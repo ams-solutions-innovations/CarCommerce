@@ -1,3 +1,4 @@
+import { isTabletDown } from '../utils/viewport.js';
 import { t, getCurrentLang } from '../core/i18n.js';
 import { escHtml } from '../utils/escHtml.js';
 import { createCustomSelect } from '../utils/customSelect.js';
@@ -367,7 +368,7 @@ export async function initAutoHubHomePage() {
         const categoryMatch = category === 'motor' ? ['motor','moto'].includes(listing.category) : listing.category === category;
         const price = Number(listing.salePriceEur || listing.priceEur || listing.priceRaw || listing.price);
         const maxPrice = parseFormattedNumber(select('home-price-to').value);
-        const compact = window.innerWidth < 1024;
+        const compact = isTabletDown();
         const maxKm = compact ? 0 : Number(select('home-mileage-to').value);
         const minYear = Number(year.value);
         const location = listing.location;
@@ -497,9 +498,9 @@ export async function initAutoHubHomePage() {
             values.priceDay = parseFormattedNumber(select('home-price-to').value);
         } else {
             values.priceTo = parseFormattedNumber(select('home-price-to').value);
-            if (window.innerWidth >= 1024) Object.assign(values,{mileageTo:select('home-mileage-to').value});
+            if (!isTabletDown()) Object.assign(values,{mileageTo:select('home-mileage-to').value});
         }
-        if (window.innerWidth >= 1024) Object.assign(values,{country:country.value,region:region.value});
+        if (!isTabletDown()) Object.assign(values,{country:country.value,region:region.value});
         Object.entries(values).forEach(([key,value])=>{ if (value) params.set(key,value); });
         return params;
     }

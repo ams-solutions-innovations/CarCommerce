@@ -1,3 +1,4 @@
+import { isPhone } from '../utils/viewport.js';
 // Advanced Search page — platform-aware (vehicles / vessels)
 // Category-aware: reads ?cat=, ?sub=, ?searchType=, ?vtype=, ?najem= from URL
 import { getListings } from '../services/listingService.js';
@@ -332,7 +333,7 @@ function bindAccordions() {
         trigger.dataset.accordionBound = 'true';
 
         const isPersistent = acc.classList.contains('persistent-open');
-        const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 768;
+        const isDesktop = typeof window !== 'undefined' && !isPhone();
         // On desktop, sections matching VecFiltrovMoto.dc.html start open (Osnovni, Motor, Oprema, Ponudnik, Garancija)
         const startsOpen = isPersistent || (isDesktop && (
             acc.classList.contains('open') ||

@@ -244,17 +244,6 @@
   .platform-avto .ah-segment button { white-space: normal; }
 
   .platform-avto .ah-search-top .results-header { gap: 12px; }
-  .platform-avto #carListingsContainer.grid-layout { grid-template-columns: minmax(0,1fr); gap: 16px; }
-  .platform-avto #carListingsContainer.grid-layout .ah-listing-card { padding: 8px; border-radius: 24px; }
-  .platform-avto #carListingsContainer.grid-layout .ah-card-content { padding: 16px 8px 8px; gap: 12px; }
-  .platform-avto #carListingsContainer.grid-layout .ah-card-heading h2 { font-size: 18px; }
-  .platform-avto #carListingsContainer.grid-layout .ah-card-price strong { font-size: 25px; }
-  .platform-avto #carListingsContainer.grid-layout .ah-spec { font-size: 12px; padding: 6px 9px; }
-  .platform-avto #carListingsContainer.grid-layout .ah-card-seller { flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; }
-  .platform-avto #carListingsContainer.grid-layout .ah-card-seller span { justify-content: center; text-align: center; }
-  .platform-avto #carListingsContainer.grid-layout .ah-card-quick-actions button { font-size: 13px; }
-  .platform-avto #carListingsContainer.list-layout .ah-listing-card { flex-direction: column; }
-  .platform-avto #carListingsContainer.list-layout .ah-card-photo { width: 100%; }
   .platform-avto .ah-card-photo :is(.card-gallery-arrow,.listing-fav-btn) { width: 44px; height: 44px; }
   .platform-avto .ah-search-layout { padding-bottom: 100px; }
   .platform-avto .oglasi-sidebar { height: 88dvh !important; max-height: 88dvh !important; }
@@ -333,7 +322,7 @@
   .platform-avto :is(.mobile-sort-sheet,.oglasi-sidebar,.mobile-split-pill,.sticky-mobile-bar) { transition: none !important; animation: none !important; }
 }
 
-.platform-avto :is(.ah-bottom-nav,.ah-mobile-compare,.ah-footer-toggle,.ah-listing-sticky-title,.ah-focus-exit) { display: none; }
+.platform-avto :is(.ah-bottom-nav,.ah-mobile-compare,.ah-footer-toggle,.ah-focus-exit) { display: none; }
 .platform-avto .ah-filter-sections { display: none; }
 .platform-avto .ah-photo-brand-name { display: none; }
 .platform-avto .ah-contact-questions { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
@@ -562,10 +551,6 @@
   .platform-avto .ah-listing-detail .ah-summary-contact { position: fixed; bottom: var(--ah-bottom-height); left: 0; right: 0; display: flex; gap: 8px; padding: 10px 16px; background: var(--ah-surface); border-top: 1px solid var(--ah-line); z-index: 800; }
   .platform-avto .ah-listing-detail .ah-summary-contact > a { flex: 1; min-width: 0; font-size: 12px; padding: 10px; }
   .platform-avto.ah-listing-detail-page #footer { padding-bottom: 80px; }
-  .platform-avto .ah-listing-sticky-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: var(--ah-header-offset); z-index: 30; padding: 10px 16px; margin: 0 -16px 12px; background: var(--ah-surface); border-bottom: 1px solid var(--ah-line); }
-  .platform-avto .ah-listing-sticky-title strong { font-size: 14px; }
-  .platform-avto .ah-listing-sticky-title span { color: #2563eb; font-weight: 800; white-space: nowrap; }
-  .platform-avto .ah-listing-detail .lp-key-specs-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .platform-avto .ah-advanced-search .sticky-mobile-bar { bottom: var(--ah-bottom-height); }
   .platform-avto .ah-advanced-search { padding-bottom: 100px; }
   .platform-avto #footer .footer-grid { display: block; }
@@ -668,140 +653,6 @@
   .platform-avto .ah-hero-copy h1 { max-width: 370px; font-size: clamp(32px, 8.2vw, 36px); line-height: 1.12; letter-spacing: -.035em; font-weight: 800; }
   .platform-avto .ah-home-search { padding-inline: 16px; }
   .platform-avto .ah-search-card { padding: 22px 20px 16px; border: 1px solid #cbd5e1; border-radius: 28px; box-shadow: 0 16px 36px rgba(15,23,42,.08); }
-  .platform-avto .ah-search-tabs {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 10px !important;
-    flex-wrap: nowrap !important;
-    width: 100% !important;
-    margin-bottom: 14px !important;
-  }
-  .platform-avto .ah-search-mode-desktop,
-  .platform-avto .ah-category-tabs,
-  .platform-avto .ah-category-picker,
-  .platform-avto .ah-category-sheet {
-    display: none !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) {
-    display: flex !important;
-    flex: 1 1 50% !important;
-    min-width: 0 !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-container {
-    width: 100% !important;
-    position: relative !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger {
-    min-height: 46px !important;
-    height: 46px !important;
-    padding: 0 12px !important;
-    border: 1px solid var(--ah-line) !important;
-    border-radius: 999px !important;
-    background: var(--ah-soft) !important;
-    color: var(--ah-ink) !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    cursor: pointer !important;
-    box-shadow: none !important;
-    box-sizing: border-box !important;
-    width: 100% !important;
-    transition: background .18s, border-color .18s, color .18s !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger:hover,
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger:focus-visible,
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.active {
-    background: var(--ah-surface) !important;
-    border-color: #a9c0e3 !important;
-  }
-  body.dark-mode .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger,
-  .platform-avto.dark-mode :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger {
-    background: var(--ah-soft) !important;
-    color: #ffffff !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    box-shadow: none !important;
-  }
-  body.dark-mode .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger:hover,
-  .platform-avto.dark-mode :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger:hover,
-  body.dark-mode .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger:focus-visible,
-  .platform-avto.dark-mode :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger:focus-visible,
-  body.dark-mode .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.active,
-  .platform-avto.dark-mode :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.active {
-    background: #233b5c !important;
-    border-color: rgba(255, 255, 255, 0.25) !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-value {
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 5px !important;
-    min-width: 0 !important;
-    flex: 1 1 auto !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-icon {
-    width: 16px !important;
-    height: 16px !important;
-    flex-shrink: 0 !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-icon svg,
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-icon .ah-icon {
-    color: var(--ah-blue) !important;
-  }
-  body.dark-mode .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-icon svg,
-  .platform-avto.dark-mode :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-icon svg,
-  body.dark-mode .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-icon .ah-icon,
-  .platform-avto.dark-mode :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-icon .ah-icon {
-    color: #60a5fa !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-text {
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .select-icon {
-    display: inline-block !important;
-    position: relative !important;
-    right: auto !important;
-    width: 14px !important;
-    height: 14px !important;
-    color: var(--ah-muted) !important;
-    stroke-width: 2.2px !important;
-    flex-shrink: 0 !important;
-    margin-left: 2px !important;
-  }
-  body.dark-mode .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .select-icon,
-  .platform-avto.dark-mode :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .select-icon {
-    color: #94a3b8 !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.is-icon-only {
-    padding: 0 16px !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.is-icon-only .custom-select-value {
-    justify-content: center !important;
-    gap: 0 !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.is-icon-only .custom-select-trigger-icon {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 24px !important;
-    height: 24px !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.is-icon-only .custom-select-trigger-icon svg {
-    width: 22px !important;
-    height: 22px !important;
-    color: var(--ah-blue) !important;
-    stroke-width: 2px !important;
-  }
-  body.dark-mode .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.is-icon-only .custom-select-trigger-icon svg,
-  .platform-avto.dark-mode :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.is-icon-only .custom-select-trigger-icon svg {
-    color: #60a5fa !important;
-  }
   .platform-avto .ah-home .ah-search-grid { gap: 16px 12px; margin-top: 20px; }
   .platform-avto .ah-search-grid .ah-field > label { display: block; margin: 0 0 7px 5px; color: #334155; font-size: 14px; line-height: 1.2; font-weight: 700; text-transform: none; letter-spacing: 0; }
   .platform-avto .ah-search-grid .pill-input { min-height: 64px; height: 64px; padding: 0 18px; border: 2px solid #e2e2e2; border-radius: 999px; background-color: #fff; color: #111827; font-size: 18px; text-align: left; }
@@ -892,111 +743,6 @@
   }
   .platform-avto .ah-bottom-nav [data-bottom-tab=publish] > svg { width: 32px; height: 32px; padding: 10px; border-radius: 50%; margin-top: -18px; box-shadow: 0 8px 18px rgba(56,99,233,.3); }
 
-  /* Center listing card information on mobile */
-  .platform-avto .ah-listing-card .ah-card-content {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    text-align: center !important;
-    padding: 18px 16px 20px !important;
-    gap: 12px !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-heading {
-    position: relative !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
-    width: 100% !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-heading > div {
-    text-align: center !important;
-    width: 100% !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-heading h2 {
-    text-align: center !important;
-    font-size: 20px !important;
-    line-height: 1.25 !important;
-    margin: 0 !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-subtitle {
-    text-align: center !important;
-    font-size: 14px !important;
-    margin: 4px 0 0 !important;
-    color: var(--ah-muted, #94a3b8) !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-brand {
-    position: absolute !important;
-    top: 0 !important;
-    right: 0 !important;
-    width: 34px !important;
-    height: 34px !important;
-    padding: 5px !important;
-    box-sizing: border-box !important;
-    border-radius: 10px !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-price {
-    display: flex !important;
-    justify-content: center !important;
-    align-items: baseline !important;
-    gap: 8px !important;
-    text-align: center !important;
-    width: 100% !important;
-    margin: 0 !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-price strong {
-    font-size: 24px !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-rating {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    text-align: center !important;
-    width: 100% !important;
-    gap: 6px !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-rating span {
-    text-align: center !important;
-  }
-  .platform-avto .ah-listing-card .ah-rating-track {
-    width: 100% !important;
-    max-width: 260px !important;
-    margin: 0 auto !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-specs {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    justify-content: center !important;
-    align-items: center !important;
-    gap: 6px 8px !important;
-    width: 100% !important;
-    margin: 4px 0 !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-seller {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
-    width: 100% !important;
-    gap: 4px !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-seller span {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
-    gap: 6px !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-quick-actions {
-    display: flex !important;
-    justify-content: center !important;
-    align-items: center !important;
-    width: 100% !important;
-    gap: 12px !important;
-    margin-top: 6px !important;
-  }
 
   /* Recommended section mobile header with bottom sheet trigger */
   .platform-avto .ah-home-listings {

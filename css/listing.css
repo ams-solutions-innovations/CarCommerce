@@ -227,17 +227,18 @@ body.dark-mode .lp-sale-price {
     align-items: start;
 }
 
+/* Navtika only: the avto detail page uses autohub-detail.css / autohub-mobile.css */
 @media (max-width: 900px) {
 
     /* JS moves .lp-price-card right after gallery; CSS just stacks everything */
-    .lp-layout {
+    body.platform-navtika .lp-layout {
         display: flex;
         flex-direction: column;
         gap: 0;
     }
 
-    .lp-main,
-    .lp-sidebar {
+    body.platform-navtika .lp-main,
+    body.platform-navtika .lp-sidebar {
         display: flex;
         flex-direction: column;
         align-items: stretch;
@@ -245,49 +246,49 @@ body.dark-mode .lp-sale-price {
         width: 100%;
     }
 
-    .lp-sidebar {
+    body.platform-navtika .lp-sidebar {
         position: static !important;
     }
 
-    .lp-sidebar-card,
-    .lp-header-price,
-    .lp-title-card {
+    body.platform-navtika .lp-sidebar-card,
+    body.platform-navtika .lp-header-price,
+    body.platform-navtika .lp-title-card {
         width: 100% !important;
         box-sizing: border-box;
     }
 
-    .lp-section {
+    body.platform-navtika .lp-section {
         margin-bottom: 1.25rem !important;
     }
 
-    .lp-main > * {
+    body.platform-navtika .lp-main > * {
         margin-bottom: 1.25rem !important;
         margin-top: 0 !important;
     }
 
-    .lp-sidebar > * {
+    body.platform-navtika .lp-sidebar > * {
         margin-bottom: 0.85rem !important;
         margin-top: 0 !important;
     }
 
-    .lp-title-card {
+    body.platform-navtika .lp-title-card {
         margin-bottom: 0.65rem !important;
     }
 
-    .lp-header-price {
+    body.platform-navtika .lp-header-price {
         margin-bottom: 0.65rem !important;
     }
 
-    .lp-action-row.lp-sidebar-actions {
+    body.platform-navtika .lp-action-row.lp-sidebar-actions {
         margin-bottom: 1.25rem !important;
     }
 
     /* Compact closed accordion trigger (excluding seller trigger) */
-    .adv-accordion .adv-acc-trigger:not(.lp-seller-trigger) {
+    body.platform-navtika .adv-accordion .adv-acc-trigger:not(.lp-seller-trigger) {
         padding: 0.65rem 1.1rem !important;
     }
 
-    .adv-accordion .adv-acc-title {
+    body.platform-navtika .adv-accordion .adv-acc-title {
         font-size: 0.875rem !important;
     }
 }

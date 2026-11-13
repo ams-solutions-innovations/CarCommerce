@@ -1,3 +1,4 @@
+import { isTabletDown } from '../utils/viewport.js';
 // ═══════════════════════════════════════════════════════════════════════════════
 // Listing Detail Page — Carcommerce
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -628,7 +629,7 @@ function renderListing(l, preloadedAll = []) {
     // Init icons
     // Relocate layout elements on stacked/mobile widths:
     const syncResponsiveLayout = () => {
-        const isMobile = window.innerWidth <= 900;
+        const isMobile = isTabletDown();
         const titleCard = page.querySelector('.lp-title-card');
         const priceBlock = page.querySelector('.lp-header-price');
         const actionRow = page.querySelector('.lp-action-row.lp-sidebar-actions');

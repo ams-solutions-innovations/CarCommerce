@@ -1,3 +1,4 @@
+import { isPhone } from '../../utils/viewport.js';
 // ═══════════════════════════════════════════════════════════════════════════════
 // AutoHub Listing Detail View — 1:1 Implementation of 04 Oglas.dc.html
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -757,7 +758,7 @@ export function syncAutoHubListingLayout(page) {
     const tabs = page.querySelector('.ah-detail-tabs');
     if (!summary || !sidebar) return;
 
-    if (window.innerWidth < 600) {
+    if (isPhone()) {
         const gallery = page.querySelector('.lp-gallery');
         if (gallery && summary.previousElementSibling !== gallery) {
             gallery.after(summary);

@@ -449,8 +449,7 @@ body {
 
 
 /* ── Header ──────────────────────────────────────────────────────────────── */
-#header,
-header {
+#header {
   position: relative;
   z-index: 2000;
   width: 100%;
@@ -1738,8 +1737,7 @@ body.dark-mode .page-container p {
     display: block;
   }
 
-  #header,
-  header {
+  #header {
     position: sticky;
     top: 0;
     z-index: 2000;
@@ -9821,8 +9819,7 @@ body.dark-mode .catalog-offers-title {
 
 @media (max-width: 768px) {
   /* ── Mobile Floating Pill Navbar (Desktop Style adapted for phone) ── */
-  #header,
-  header {
+  #header {
     position: sticky;
     top: 0;
     z-index: 2000;
@@ -9832,8 +9829,7 @@ body.dark-mode .catalog-offers-title {
     box-shadow: none !important;
     pointer-events: none;
   }
-  body.dark-mode #header,
-  body.dark-mode header {
+  body.dark-mode #header {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
