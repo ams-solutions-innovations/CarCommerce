@@ -56,7 +56,7 @@ export async function initAdminPage() {
     if (!document.getElementById('adm-hide-sitenav')) {
         const s = document.createElement('style');
         s.id = 'adm-hide-sitenav';
-        s.textContent = '.sticky-nav { display: none !important; }';
+        s.textContent = '.sticky-nav, #header, .ah-bottom-nav { display: none !important; } body.platform-avto { padding-bottom: 0 !important; }';
         document.head.appendChild(s);
     }
 

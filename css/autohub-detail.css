@@ -97,7 +97,7 @@ body.platform-avto.dark-mode #listingPage.ah-listing-detail {
   flex-direction: column;
   gap: 20px;
   position: sticky;
-  top: 85px;
+  top: calc(var(--ah-header-offset, 85px) + 12px);
 }
 
 /* Cards & Glass Surfaces */

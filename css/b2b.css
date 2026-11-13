@@ -36,7 +36,7 @@ body.is-b2b #app-container {
 .b2b-shell {
   display: grid;
   grid-template-columns: var(--b2b-sidebar-w) 1fr;
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* ── Sidebar ───────────────────────────────────────────────────────────── */
@@ -48,7 +48,7 @@ body.is-b2b #app-container {
   padding: 1rem;
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100dvh;
   overflow-y: auto;
 }
 

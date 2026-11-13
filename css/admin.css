@@ -6,7 +6,7 @@
 /* ── Layout shell ──────────────────────────────────────────────────────────── */
 .adm-wrap {
     display: flex;
-    min-height: 100vh;
+    min-height: 100dvh;
     background: #f0f4f8;
     font-family: 'Inter', sans-serif;
 }
@@ -14,7 +14,7 @@
 /* ── Sidebar ─────────────────────────────────────────────────────────────── */
 .adm-sidebar {
     width: 232px;
-    height: 100vh;
+    height: 100dvh;
     background: #0d1117;
     display: flex;
     flex-direction: column;
@@ -190,7 +190,7 @@
     margin-left: 232px;
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    min-height: 100dvh;
     transition: margin-left .25s ease;
     padding-top: 60px;
 }
@@ -1211,7 +1211,7 @@ textarea.adm-input { resize: vertical; min-height: 80px; }
 .adm-drawer {
     background: #fff;
     width: 100%; max-width: 500px;
-    height: 100vh;
+    height: 100dvh;
     box-shadow: -10px 0 30px rgba(0,0,0,.1);
     display: flex; flex-direction: column;
     transform: translateX(100%);
@@ -1293,3 +1293,9 @@ textarea.adm-input { resize: vertical; min-height: 80px; }
 .adm-kpi-trend.is-negative { color: #dc2626; }
 .adm-kpi-trend.is-neutral { color: #6b7280; }
 
+
+/* Phone/tablet: topbar spans full width (sidebar is an off-canvas drawer) */
+@media (max-width: 900px) {
+    .adm-topbar,
+    .adm-sidebar.is-collapsed ~ .adm-topbar { left: 0; }
+}

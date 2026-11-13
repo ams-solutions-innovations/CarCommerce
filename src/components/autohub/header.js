@@ -93,50 +93,37 @@ export function initAutoHubHeader() {
                     <button type="button" class="ah-icon-button ah-theme" id="ahTheme" aria-label="${label(dark ? 'theme_light' : 'theme_dark',dark ? 'Svetla tema' : 'Temna tema')}">${icon(dark ? 'sun' : 'moon')}</button>
                     <button type="button" class="ah-icon-button ah-burger" id="ahMobileButton" aria-expanded="false" aria-controls="ahMobileMenu" aria-label="${label('menu', 'Meni')}">${icon('menu')}</button>
                 </div>
-                <div class="ah-popover ah-mobile-menu" id="ahMobileMenu" hidden>
-                    ${menuLink('/oglasi','newspaper',label('all_listings','Vsi oglasi'))}
-                    ${menuLink('/drazbe','gavel',label('nav_auctions','Dražbe'))}
-                    ${menuLink('/najem','key',label('nav_rentals','Najem'))}
-                    ${menuLink('/avtohise','dealer',label('nav_dealers','Avtohiše'))}
-                    ${menuLink('/gume-in-deli','disc',label('header_tires_parts','Gume in deli'))}
-                    ${menuLink('/iskanje','sliders',label('adv_search','Napredno iskanje'))}
-                    ${menuLink('/primerjava','scale',label('compare_btn','Primerjava'))}
-                    ${menuLink('/oceni-vrednost','chart',label('evaluate_car','Oceni vozilo'))}
-                    <div class="ah-menu-divider"></div>
-                    ${user ? `
-                        <div class="ah-menu-person"><span class="ah-avatar">${escHtml(shortName.charAt(0).toUpperCase())}</span><div><strong>${escHtml(name)}</strong><small>${escHtml(user.email || '')}</small></div></div>
-                        ${menuLink('/dashboard','newspaper',label('dashboard_link','Nadzorna plošča'))}
-                        ${menuLink('/profil','user',label('my_profile','Moj profil'))}
-                        ${menuLink('/mape','folder',label('ah_my_folders','Moje mape'))}
-                        ${menuLink('/oglasne-deske','board',label('ah_boards','Oglasne deske'))}
-                        ${menuLink('/garaža','car',label('my_garage','Moja garaža'))}
-                    ` : `
-                        ${menuLink('/prijava','user',label('login_title','Prijava'))}
-                        ${menuLink('/registracija','plus',label('register_title','Registracija'))}
-                    `}
-                    <div class="ah-menu-divider"></div>
-                    <div class="ah-mobile-settings">
-                        <button type="button" class="ah-menu-row ah-menu-theme-row" id="ahMobileTheme" aria-label="${label(dark ? 'theme_light' : 'theme_dark', dark ? 'Svetla tema' : 'Temna tema')}">
-                            ${icon(dark ? 'sun' : 'moon', 'ah-theme-icon')}
-                            <span class="ah-menu-theme-text">${label(dark ? 'theme_light' : 'theme_dark', dark ? 'Svetla tema' : 'Temna tema')}</span>
-                            <span class="ah-theme-switch-indicator ${dark ? 'is-dark' : 'is-light'}" aria-hidden="true"><span class="ah-theme-switch-thumb"></span></span>
-                        </button>
-                    </div>
-                    ${user ? `<div class="ah-menu-divider"></div><button type="button" class="ah-menu-row ah-logout" id="ahMobileLogout">${icon('arrow')}${label('logout','Odjava')}</button>` : ''}
-                </div>
             </nav>
-
-            <!-- Dedicated Mobile Mode Switcher Bar -->
-            <div class="ah-mobile-modes-bar" role="tablist" aria-label="${label('ah_search_mode','Kategorija ponudbe')}">
-                <a href="/oglasi" class="ah-mobile-mode-pill" data-mobile-mode="oglasi" role="tab">
-                    ${icon('car','ah-mode-ico')}<span>${label('header_listings','Oglasi')}</span>
-                </a>
-                <a href="/drazbe" class="ah-mobile-mode-pill" data-mobile-mode="drazbe" role="tab">
-                    ${icon('gavel','ah-mode-ico')}<span>${label('nav_auctions','Dražbe')}</span>
-                </a>
-                <a href="/najem" class="ah-mobile-mode-pill" data-mobile-mode="najem" role="tab">
-                    ${icon('key','ah-mode-ico')}<span>${label('nav_rentals','Najem')}</span>
-                </a>
+            <div class="ah-popover ah-mobile-menu" id="ahMobileMenu" hidden>
+                ${menuLink('/oglasi','newspaper',label('all_listings','Vsi oglasi'))}
+                ${menuLink('/drazbe','gavel',label('nav_auctions','Dražbe'))}
+                ${menuLink('/najem','key',label('nav_rentals','Najem'))}
+                ${menuLink('/avtohise','dealer',label('nav_dealers','Avtohiše'))}
+                ${menuLink('/gume-in-deli','disc',label('header_tires_parts','Gume in deli'))}
+                ${menuLink('/iskanje','sliders',label('adv_search','Napredno iskanje'))}
+                ${menuLink('/primerjava','scale',label('compare_btn','Primerjava'))}
+                ${menuLink('/oceni-vrednost','chart',label('evaluate_car','Oceni vozilo'))}
+                <div class="ah-menu-divider"></div>
+                ${user ? `
+                    <div class="ah-menu-person"><span class="ah-avatar">${escHtml(shortName.charAt(0).toUpperCase())}</span><div><strong>${escHtml(name)}</strong><small>${escHtml(user.email || '')}</small></div></div>
+                    ${menuLink('/dashboard','newspaper',label('dashboard_link','Nadzorna plošča'))}
+                    ${menuLink('/profil','user',label('my_profile','Moj profil'))}
+                    ${menuLink('/mape','folder',label('ah_my_folders','Moje mape'))}
+                    ${menuLink('/oglasne-deske','board',label('ah_boards','Oglasne deske'))}
+                    ${menuLink('/garaža','car',label('my_garage','Moja garaža'))}
+                ` : `
+                    ${menuLink('/prijava','user',label('login_title','Prijava'))}
+                    ${menuLink('/registracija','plus',label('register_title','Registracija'))}
+                `}
+                <div class="ah-menu-divider"></div>
+                <div class="ah-mobile-settings">
+                    <button type="button" class="ah-menu-row ah-menu-theme-row" id="ahMobileTheme" aria-label="${label(dark ? 'theme_light' : 'theme_dark', dark ? 'Svetla tema' : 'Temna tema')}">
+                        ${icon(dark ? 'sun' : 'moon', 'ah-theme-icon')}
+                        <span class="ah-menu-theme-text">${label(dark ? 'theme_light' : 'theme_dark', dark ? 'Svetla tema' : 'Temna tema')}</span>
+                        <span class="ah-theme-switch-indicator ${dark ? 'is-dark' : 'is-light'}" aria-hidden="true"><span class="ah-theme-switch-thumb"></span></span>
+                    </button>
+                </div>
+                ${user ? `<div class="ah-menu-divider"></div><button type="button" class="ah-menu-row ah-logout" id="ahMobileLogout">${icon('arrow')}${label('logout','Odjava')}</button>` : ''}
             </div>
         </div>
 
@@ -239,21 +226,6 @@ export function initAutoHubHeader() {
             }, options);
         });
 
-        // Mobile pills interaction: if on home page, switch home search mode directly
-        host.querySelectorAll('.ah-mobile-mode-pill').forEach(pill => {
-            pill.addEventListener('click', (e) => {
-                const path = window.location.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/,''),'') || '/';
-                const targetMode = pill.dataset.mobileMode;
-                if (path === '/') {
-                    e.preventDefault();
-                    if (window.__setHomeSearchMode) {
-                        window.__setHomeSearchMode(targetMode);
-                    }
-                    updateActiveLinks();
-                }
-            }, options);
-        });
-
         document.addEventListener('click', event => {
             if (!host.contains(event.target) || event.target.closest('a')) closeAll();
         }, options);
@@ -329,13 +301,6 @@ export function initAutoHubHeader() {
 
         host.querySelector('#ahListingsButton')?.classList.toggle('is-active', isListings || isAuction || isRental || path === '/');
 
-        // Update mobile pills
-        host.querySelectorAll('.ah-mobile-mode-pill').forEach(pill => {
-            const active = pill.dataset.mobileMode === currentMode;
-            pill.classList.toggle('is-active', active);
-            pill.setAttribute('aria-selected', String(active));
-        });
-
         // Contextual search tab in bottom nav
         const searchTab = host.querySelector('[data-bottom-tab="search"]');
         if (searchTab) {
@@ -349,6 +314,7 @@ export function initAutoHubHeader() {
             else link.removeAttribute('aria-current');
         });
         document.body.classList.toggle('ah-focus-flow',path === '/novi-oglas' || path === '/booking');
+        document.body.classList.toggle('ah-detail-route',path === '/oglas' || path === '/drazba');
     }
 
     window.updateHeaderCompare = () => {
