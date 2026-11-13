@@ -1473,12 +1473,12 @@
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
-   Compact mobile listing card (search results + home recommendations).
-   Horizontal "row" layout inspired by classic classifieds apps: thumbnail on
-   the left, title / price / fair-price meter on the right, then a dense
-   bullet-separated spec line, seller row and labelled actions full width.
-   `.ah-card-content` becomes `display: contents` so its children can be
-   placed directly on the card grid without changing the shared markup.
+   Phone listing card (search results, home recommendations, saved, profile).
+   Default = compact row: 40% thumbnail left; title (2 lines), price, two fact
+   lines and location right. The whole card is the tap target (see
+   oglasi.js bindCardEvents); only the heart stays, overlaid on the photo.
+   `.grid-layout` (view toggle "mreža") = one column, big 16/10 photo on top.
+   `.ah-card-content` is `display: contents` so children sit on the card grid.
    ─────────────────────────────────────────────────────────────────────────── */
 @media (max-width: 599px) {
   .platform-avto :is(#carListingsContainer, #ahHomeListings):is(.grid-layout, .list-layout, .ah-home-card-grid) {
@@ -1488,14 +1488,15 @@
   }
 
   .platform-avto .ah-listing-card.listing-card[data-car-id] {
+    position: relative;
     display: grid !important;
-    grid-template-columns: minmax(0, 43%) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
     grid-template-rows: auto auto auto 1fr;
     column-gap: 12px;
     row-gap: 0;
     align-items: start;
     padding: 10px !important;
-    border-radius: 20px !important;
+    border-radius: 18px !important;
   }
 
   /* Thumbnail */
@@ -1507,34 +1508,17 @@
     height: auto !important;
     min-height: 0 !important;
     aspect-ratio: 4 / 3 !important;
-    border-radius: 14px !important;
+    border-radius: 12px !important;
   }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-photo :is(.card-gallery-arrow, .card-gallery-dots) { display: none !important; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-photo-badge {
-    top: 6px; left: 6px; min-height: 20px; padding: 2px 7px; font-size: 10px;
-  }
-  .platform-avto .ah-listing-card[data-car-id] .ah-photo-count {
-    right: 6px; bottom: 6px; min-height: 20px; padding: 2px 6px; gap: 3px; font-size: 10px;
-  }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-photo :is(.card-gallery-arrow, .card-gallery-dots, .ah-photo-brand) { display: none !important; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-photo-badge { top: 6px; left: 6px; min-height: 20px; padding: 2px 7px; font-size: 10px; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-photo-count { right: 6px; bottom: 6px; min-height: 20px; padding: 2px 6px; gap: 3px; font-size: 10px; }
   .platform-avto .ah-listing-card[data-car-id] .ah-photo-count .ah-icon { width: 11px; height: 11px; }
-  /* Brand: small logo-only chip on the thumbnail (the title already names it). */
-  .platform-avto .ah-listing-card[data-car-id] .ah-photo-brand {
-    display: flex !important;
-    left: 6px; bottom: 6px;
-    width: 28px !important; height: 28px !important; max-width: none !important;
-    padding: 4px !important; gap: 0 !important;
-    border-radius: 9px !important;
-    box-shadow: 0 3px 8px rgba(8,22,45,.25);
-  }
-  .platform-avto .ah-listing-card[data-car-id] .ah-photo-brand img { width: 100% !important; height: 100% !important; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-photo-brand-name,
   .platform-avto .ah-listing-card[data-car-id] .ah-card-brand { display: none !important; }
 
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-content {
-    display: contents !important;
-  }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-content { display: contents !important; }
 
-  /* Right column: title, price, fair-price meter */
+  /* Title / price */
   .platform-avto .ah-listing-card[data-car-id] .ah-card-heading {
     grid-column: 2; grid-row: 1;
     display: block !important;
@@ -1554,16 +1538,7 @@
     line-height: 1.25 !important;
     text-align: left !important;
   }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-subtitle {
-    margin: 2px 0 0 !important;
-    font-size: 12px !important;
-    line-height: 1.3;
-    text-align: left !important;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-subtitle:empty { display: none; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-subtitle { display: none !important; }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-price {
     grid-column: 2; grid-row: 2;
     justify-content: flex-start !important;
@@ -1571,136 +1546,147 @@
     flex-wrap: wrap !important;
     gap: 0 8px !important;
     width: auto !important;
-    margin: 6px 0 0 !important;
+    margin: 4px 0 0 !important;
     text-align: left !important;
   }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-price strong { font-size: 19px !important; line-height: 1.2; white-space: nowrap; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-price strong { font-size: 18px !important; line-height: 1.2; white-space: nowrap; }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-price del { font-size: 12px; color: #ea580c; white-space: nowrap; }
   .platform-avto.dark-mode .ah-listing-card[data-car-id] .ah-card-price del { color: #fb923c; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-rating {
-    grid-column: 2; grid-row: 3;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    gap: 5px !important;
-    width: 100% !important;
-    margin-top: 7px;
-    font-size: 11px;
-    text-align: left !important;
-  }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-rating[hidden] { display: none !important; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-rating span { text-align: left !important; line-height: 1.2; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-rating-track {
-    width: 100% !important; max-width: 128px !important; height: 4px; margin: 0 !important;
-  }
-  .platform-avto .ah-listing-card[data-car-id] .ah-rating-track i {
-    top: -3px; width: 10px; height: 10px; margin-left: -5px; border-width: 2px;
-  }
 
-  /* Full-width rows */
-  .platform-avto .ah-listing-card[data-car-id] .drazba-badges { grid-column: 1 / -1; margin-top: 10px; }
-  /* Specs as compact pills with icons, left-aligned and wrapping. */
+  /* Fair-price meter is shown only on the big (grid) card. */
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-rating { display: none !important; }
+
+  /* Facts: max two lines (first four visible specs, 2 per line, plain text). */
+  .platform-avto .ah-listing-card[data-car-id] .drazba-badges { grid-column: 2; margin-top: 6px; }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-specs {
-    grid-column: 1 / -1;
-    display: flex !important;
-    flex-wrap: wrap !important;
-    justify-content: flex-start !important;
-    align-items: center !important;
-    gap: 6px !important;
+    grid-column: 2; grid-row: 3;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, auto));
+    justify-content: start;
+    gap: 2px 12px !important;
     width: auto !important;
-    margin: 10px 0 0 !important;
+    margin: 6px 0 0 !important;
     text-align: left !important;
   }
   .platform-avto .ah-listing-card[data-car-id] .ah-spec {
     display: inline-flex !important;
     align-items: center;
-    gap: 5px;
-    padding: 4px 9px !important;
-    border-radius: 9999px;
+    gap: 4px;
+    min-width: 0;
+    padding: 0 !important;
+    background: none !important;
+    border: 0 !important;
+    border-radius: 0;
     font-size: 12px !important;
     font-weight: 600;
-    line-height: 1.3;
+    line-height: 1.35;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--ah-muted) !important;
   }
+  .platform-avto .ah-listing-card[data-car-id] .ah-spec .ah-icon { width: 12px; height: 12px; flex-shrink: 0; }
   .platform-avto .ah-listing-card[data-car-id] .ah-spec[hidden] { display: none !important; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-spec .ah-icon { width: 13px; height: 13px; flex-shrink: 0; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-specs > .ah-spec:nth-child(n+5) { display: none !important; }
 
-  /* Alternative (revert option): plain text line separated by bullets.
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-specs {
-    grid-column: 1 / -1; display: block !important; width: auto !important; margin: 10px 2px 0 !important;
-    color: var(--ah-ink); font-size: 13px; line-height: 1.55; text-align: left !important;
-  }
-  .platform-avto .ah-listing-card[data-car-id] .ah-spec {
-    display: inline-block !important; padding: 0 !important; border-radius: 0; background: none !important;
-    color: var(--ah-ink) !important; font-size: 13px !important; font-weight: 600; white-space: nowrap;
-  }
-  .platform-avto .ah-listing-card[data-car-id] .ah-spec[hidden] { display: none !important; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-spec :is(.ah-icon, svg) { display: none; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-spec:not([hidden]) ~ .ah-spec:not([hidden])::before {
-    content: "•"; margin: 0 6px; color: var(--ah-muted); font-weight: 400;
-  }
-  */
-
+  /* Location on one line (seller name only on the grid card). */
   .platform-avto .ah-listing-card[data-car-id] .ah-card-seller {
-    grid-column: 1 / -1;
+    grid-column: 2; grid-row: 4;
+    align-self: end;
     display: flex !important;
     flex-direction: row !important;
     flex-wrap: nowrap !important;
     align-items: center !important;
     justify-content: flex-start !important;
-    gap: 14px !important;
-    width: auto !important;
-    margin: 10px 2px 0;
-    padding-top: 10px !important;
-    font-size: 12px !important;
-    text-align: left !important;
-  }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-seller span {
-    justify-content: flex-start !important;
-    gap: 5px !important;
-    width: auto !important;
-    text-align: left !important;
-  }
-  .platform-avto .ah-listing-card[data-car-id] .ah-seller-name { flex: 1 1 auto; color: var(--ah-ink); font-weight: 600; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-seller-location { flex: 0 1 auto; }
-
-  /* Labelled actions: contact first & highlighted, then save + compare. */
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions {
-    grid-column: 1 / -1;
-    display: grid !important;
-    grid-template-columns: 1.25fr 1fr 1fr;
     gap: 8px !important;
     width: auto !important;
-    margin-top: 10px !important;
+    min-width: 0;
+    margin: 6px 0 0;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 11.5px !important;
+    color: var(--ah-muted);
+    text-align: left !important;
   }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions button {
-    width: auto !important;
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-seller span { display: inline-flex; align-items: center; justify-content: flex-start !important; gap: 4px !important; min-width: 0; width: auto !important; text-align: left !important; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-seller .ah-icon { width: 12px; height: 12px; flex-shrink: 0; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-seller-location { flex: 0 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-seller-name { display: none !important; }
+
+  /* Only the heart remains, overlaid top-right on the photo (44px tap target). */
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions { display: contents !important; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions :is(.listing-compare-btn, .ah-contact-button, .contact-btn) { display: none !important; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .listing-fav-btn {
+    position: absolute;
+    top: 14px;
+    left: calc(10px + (100% - 20px) * .4 - 48px);
+    z-index: 3;
+    isolation: isolate;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 44px !important;
     height: 44px !important;
     min-height: 44px !important;
-    flex: none !important;
-    gap: 6px;
-    padding: 0 8px !important;
-    border-radius: 14px !important;
-    font-size: 13px !important;
-    font-weight: 700;
-    white-space: nowrap;
-  }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions button .ah-icon { width: 17px; height: 17px; flex-shrink: 0; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .ah-qa-label { display: inline !important; overflow: hidden; text-overflow: ellipsis; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .ah-contact-button {
-    order: -1;
-    border-color: #2563eb !important;
-    background: #2563eb !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    box-shadow: none !important;
     color: #fff !important;
   }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .ah-contact-button:is(:hover, :active) {
-    border-color: #1d4ed8 !important;
-    background: #1d4ed8 !important;
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .listing-fav-btn::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    background: rgba(9, 22, 42, .45);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: -1;
   }
-}
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .listing-fav-btn .ah-icon { width: 18px; height: 18px; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .listing-fav-btn.active { color: #ef4444 !important; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .listing-fav-btn.active .ah-icon { fill: currentColor; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .ah-qa-label { display: none !important; }
 
-@media (max-width: 359px) {
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions { grid-template-columns: 1fr 44px 44px; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions :is(.listing-fav-btn, .listing-compare-btn) .ah-qa-label { display: none !important; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions :is(.listing-fav-btn, .listing-compare-btn) { padding: 0 !important; }
+  /* "Mreža" view: one column, large 16/10 photo on top, details below. */
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card.listing-card[data-car-id] {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px !important;
+    border-radius: 22px !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-photo { aspect-ratio: 16 / 10 !important; border-radius: 16px !important; }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] :is(.ah-card-heading, .ah-card-price, .ah-card-specs, .ah-card-seller) { margin-inline: 6px !important; }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-heading { margin-top: 12px !important; }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-heading h2 { font-size: 17px !important; }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-price strong { font-size: 22px !important; }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-subtitle:not(:empty) { display: block !important; margin: 2px 0 0 !important; font-size: 12.5px !important; }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-specs { display: flex !important; flex-wrap: wrap; gap: 4px 14px !important; margin-top: 8px !important; }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-seller { margin-top: 8px !important; margin-bottom: 4px; }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-seller-name { display: inline-flex !important; }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-quick-actions .listing-fav-btn { top: 14px; left: auto; right: 14px; }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-photo-brand { display: flex !important; }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-rating:not([hidden]) { display: flex !important; flex-direction: column; align-items: flex-start; gap: 5px; margin: 8px 6px 0; }
+
+  /* Saved items: compare checkbox moves to the top-right corner (44px tap area); heart is redundant here. */
+  .platform-avto .ah-saved-car .ah-listing-card[data-car-id] .ah-card-quick-actions .listing-fav-btn { display: none !important; }
+  .platform-avto .ah-saved-car .ah-listing-card[data-car-id] .ah-card-heading { padding-right: 36px; }
+  .platform-avto .ah-saved-car .ah-card-compare-check {
+    top: 6px; right: 6px; left: auto; width: 44px; height: 44px;
+    border: 0; background: transparent; border-radius: 0; isolation: isolate;
+  }
+  .platform-avto .ah-saved-car .ah-card-compare-check::before {
+    content: ''; position: absolute; inset: 9px; z-index: -1;
+    border: 2px solid #b3c3da; border-radius: 8px; background: rgba(255, 255, 255, .92);
+  }
+  .platform-avto .ah-saved-car .ah-card-compare-check.is-selected::before { background: #2563eb; border-color: #2563eb; }
+
+  /* Seller "Moji oglasi": two primary actions + "⋯" opening a bottom sheet with the rest. */
+  .platform-avto .ah-seller-listing-actions .ah-act-secondary { display: none; }
+  .platform-avto .ah-seller-listing-actions .ah-seller-more { display: inline-flex; align-items: center; justify-content: center; margin-left: auto; min-width: 44px; min-height: 44px; font-size: 20px; line-height: 1; }
+  .platform-avto .ah-seller-listing-actions .ah-pill { min-height: 44px; }
+  .platform-avto .ah-seller-more-sheet .ah-category-choice.ah-danger { color: #d64649; }
 }

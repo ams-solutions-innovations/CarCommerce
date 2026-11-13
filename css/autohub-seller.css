@@ -749,3 +749,6 @@
 .platform-avto.dark-mode .ah-seller-chart-area {
   fill: rgba(37, 99, 235, 0.15) !important;
 }
+
+/* Phone-only overflow button for seller listing actions (see autohub-mobile.css) */
+.platform-avto .ah-seller-more { display: none; }

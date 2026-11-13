@@ -769,6 +769,8 @@ export function bindCardEvents(container, cars) {
         const width = scrollElem.offsetWidth;
         const idx = Math.round(scrollLeft / width);
         dots.forEach((dot, i) => dot.classList.toggle('active', i === idx));
+        const counter = wrapper.querySelector('.ah-photo-index');
+        if (counter) counter.textContent = String(idx + 1);
     }, { capture: true });
 
     container.addEventListener('click', async e => {
