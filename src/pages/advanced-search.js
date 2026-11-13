@@ -2,6 +2,7 @@ import { isPhone } from '../utils/viewport.js';
 // Advanced Search page — platform-aware (vehicles / vessels)
 // Category-aware: reads ?cat=, ?sub=, ?searchType=, ?vtype=, ?najem= from URL
 import { getListings } from '../services/listingService.js';
+import { buildCountFilter } from '../lib/searchFilter.js';
 import { navigateTo } from '../router.js';
 import { getApprovedProposalsForBrand } from '../services/adminService.js';
 import { t } from '../core/i18n.js';
@@ -53,6 +54,9 @@ export function initAdvancedSearchPage(options = {}) {
             import('./advanced-search.navtika.js').then(m => m.initNavtikaSearchPage());
             return;
         }
+
+        // Enables the scoped mobile layer (css/autohub-mobile.css, autohub-workspace.css).
+        document.querySelector('.search-container')?.classList.add('ah-advanced-search');
 
         initCustomSelects();
 
@@ -288,11 +292,12 @@ function applyCategoryContext(ctx) {
 // Show the correct body-type grid for a tab
 // ═══════════════════════════════════════════════════════════════════════════════
 function showGridForTab(tabKey) {
+    // display:'' (not inline flex/block) so the .vgrid CSS grid applies.
     const gridMap = {
-        'avto': { id: 'grid-cars', display: 'flex' },
-        'moto': { id: 'grid-motorbikes', display: 'block' },
-        'gospodarska': { id: 'grid-commercial', display: 'block' },
-        'prosti-cas': { id: 'grid-leisure', display: 'flex' },
+        'avto': { id: 'grid-cars', display: '' },
+        'moto': { id: 'grid-motorbikes', display: '' },
+        'gospodarska': { id: 'grid-commercial', display: '' },
+        'prosti-cas': { id: 'grid-leisure', display: '' },
     };
     Object.values(gridMap).forEach(({ id }) => {
         const el = document.getElementById(id);
@@ -302,6 +307,12 @@ function showGridForTab(tabKey) {
     if (target) {
         const el = document.getElementById(target.id);
         if (el) el.style.display = target.display;
+    }
+    // Keep the active category tab visible in the horizontally scrollable tab row (phones).
+    const tabsEl = document.getElementById('vehicleTypeTabs');
+    const activeBtn = tabsEl?.querySelector(`.tab-btn[data-tab="${tabKey}"]`);
+    if (tabsEl && activeBtn && tabsEl.scrollWidth > tabsEl.clientWidth) {
+        tabsEl.scrollTo({ left: activeBtn.offsetLeft - (tabsEl.clientWidth - activeBtn.offsetWidth) / 2, behavior: 'smooth' });
     }
 }
 
@@ -313,9 +324,8 @@ function bindStickyMobileBar() {
     const stickyBar = document.getElementById("advStickyBar");
     const stickyBtn = document.getElementById("advStickySubmit");
     if (!searchForm || !stickyBar || !stickyBtn) return;
-    const showSticky = () => stickyBar.classList.add('visible');
-    searchForm.addEventListener('change', showSticky);
-    searchForm.addEventListener('input', showSticky);
+    // Always visible on phones (CSS shows it from the start); the old "show after first change" is gone.
+    stickyBar.classList.add('visible');
     stickyBtn.addEventListener('click', (e) => {
         e.preventDefault();
         searchForm.requestSubmit();
@@ -1088,9 +1098,6 @@ function bindSearchLogic(catContext) {
         const powerFrom = document.getElementById('powerFromInput');
         const powerTo = document.getElementById('powerToInput');
         const powerNote = document.getElementById('powerNote');
-        const powerSliderFill = document.getElementById('powerSliderFill');
-        const powerMinHandle = document.getElementById('powerSliderHandleMin');
-        const powerMaxHandle = document.getElementById('powerSliderHandleMax');
         const powerUnitSuffixFrom = document.getElementById('powerUnitSuffixFrom');
         const powerUnitSuffixTo = document.getElementById('powerUnitSuffixTo');
 
@@ -1119,15 +1126,6 @@ function bindSearchLogic(catContext) {
                     powerNote.textContent = isKM ? 'od 48 KM (35 kW)' : 'od 35 kW (48 KM)';
                 }
             }
-            if (powerSliderFill && powerMinHandle && powerMaxHandle) {
-                const maxVal = isKM ? 200 : 150;
-                const minPct = Math.min(100, Math.max(0, (pFrom / maxVal) * 100));
-                const maxPct = isNaN(pTo) ? 100 : Math.min(100, Math.max(0, (pTo / maxVal) * 100));
-                powerMinHandle.style.left = `${minPct}%`;
-                powerMaxHandle.style.left = `${maxPct}%`;
-                powerSliderFill.style.left = `${minPct}%`;
-                powerSliderFill.style.right = `${100 - maxPct}%`;
-            }
         };
 
         if (powerUnitToggle) {
@@ -1137,6 +1135,7 @@ function bindSearchLogic(catContext) {
                     btn.classList.add('on', 'active');
                     activePowerUnit = btn.dataset.unit || 'kw';
                     updatePowerUI();
+                    document.getElementById('powerSlider')?.dispatchEvent(new Event('sl:sync'));
                     updateLiveCount();
                 });
             });
@@ -1149,9 +1148,6 @@ function bindSearchLogic(catContext) {
         const dispFrom = document.getElementById('dispFromInput');
         const dispTo = document.getElementById('dispToInput');
         const dispNote = document.getElementById('dispNote');
-        const dispSliderFill = document.getElementById('dispSliderFill');
-        const dispMinHandle = document.getElementById('dispSliderHandleMin');
-        const dispMaxHandle = document.getElementById('dispSliderHandleMax');
 
         const updateDispUI = () => {
             const dFrom = parseFloat(dispFrom?.value) || 0;
@@ -1166,14 +1162,6 @@ function bindSearchLogic(catContext) {
                 } else {
                     dispNote.textContent = '600 – 1.300 ccm';
                 }
-            }
-            if (dispSliderFill && dispMinHandle && dispMaxHandle) {
-                const minPct = Math.min(100, Math.max(0, ((dFrom - 50) / 1750) * 100));
-                const maxPct = isNaN(dTo) ? 100 : Math.min(100, Math.max(0, ((dTo - 50) / 1750) * 100));
-                dispMinHandle.style.left = `${minPct}%`;
-                dispMaxHandle.style.left = `${maxPct}%`;
-                dispSliderFill.style.left = `${minPct}%`;
-                dispSliderFill.style.right = `${100 - maxPct}%`;
             }
         };
         if (dispFrom) dispFrom.addEventListener('input', () => { updateDispUI(); updateLiveCount(); });
@@ -1607,6 +1595,8 @@ function bindSearchLogic(catContext) {
         touchStartY = touch.clientY;
         touchDraggingCard = card;
         touchDragging = false;
+        detachTouchDragListeners();
+        attachTouchDragListeners();
 
         const cardRect = card.getBoundingClientRect();
         touchOffsetX = touch.clientX - cardRect.left;
@@ -1655,6 +1645,7 @@ function bindSearchLogic(catContext) {
             if (Math.sqrt(dx * dx + dy * dy) > 10) {
                 clearTimeout(touchStartTimeout);
                 touchDraggingCard = null;
+                detachTouchDragListeners();
             }
             return;
         }
@@ -1732,11 +1723,21 @@ function bindSearchLogic(catContext) {
         touchDraggingCard = null;
         touchDragging = false;
         touchStartData = null;
+        detachTouchDragListeners();
     }
 
-    document.addEventListener('touchmove', handleTouchMove, { passive: false });
-    document.addEventListener('touchend', handleTouchEnd, { passive: false });
-    document.addEventListener('touchcancel', handleTouchEnd, { passive: false });
+    // Document-level touch listeners are attached only while a card press is in progress
+    // (passive:false would otherwise block scrolling for the whole page) and removed afterwards.
+    function attachTouchDragListeners() {
+        document.addEventListener('touchmove', handleTouchMove, { passive: false });
+        document.addEventListener('touchend', handleTouchEnd);
+        document.addEventListener('touchcancel', handleTouchEnd);
+    }
+    function detachTouchDragListeners() {
+        document.removeEventListener('touchmove', handleTouchMove);
+        document.removeEventListener('touchend', handleTouchEnd);
+        document.removeEventListener('touchcancel', handleTouchEnd);
+    }
 
     function bindCardDrag(el) {
         el.querySelectorAll('[draggable]').forEach(card => {
@@ -1747,7 +1748,7 @@ function bindSearchLogic(catContext) {
             });
             card.addEventListener('dragend', () => card.classList.remove('vec-dragging'));
 
-            card.addEventListener('touchstart', (e) => handleTouchStart(e, card), { passive: false });
+            card.addEventListener('touchstart', (e) => handleTouchStart(e, card), { passive: true });
         });
     }
 
@@ -1947,6 +1948,7 @@ bindCardDrag(excludedVehicleCardsEl);
                 }
 
                 activePowerUnit = newUnit;
+                document.getElementById('powerSlider')?.dispatchEvent(new Event('sl:sync'));
                 updateLiveCount();
             });
         });
@@ -2110,7 +2112,14 @@ bindCardDrag(excludedVehicleCardsEl);
         const o2 = document.createElement("option"); o2.value = y; o2.textContent = y; yearToSelect.appendChild(o2);
     }
 
-    async function updateLiveCount() {
+    // Debounced (250ms) entry point used by every filter control; stale results are dropped.
+    function updateLiveCount() {
+        clearTimeout(updateLiveCount._timer);
+        updateLiveCount._timer = setTimeout(runLiveCount, 250);
+    }
+
+    async function runLiveCount() {
+        const seq = (runLiveCount._seq = (runLiveCount._seq || 0) + 1);
         try {
             const fd = new FormData(searchForm);
             const selectedBodyTypes = bodyTypeHidden ? (bodyTypeHidden.value ? bodyTypeHidden.value.split(',') : []) : [];
@@ -2183,10 +2192,29 @@ bindCardDrag(excludedVehicleCardsEl);
                 }
             }
 
-            let all = await getListings();
             let count = 0;
             const currentLang = localStorage.getItem('avto_lang') || 'sl';
-            if (searchMode === 'drazbe') {
+            // Preferred: Typesense count (per_page:0). Falls back to client-side matching
+            // when the filters aren't expressible in the index or Typesense is unreachable.
+            let typesenseCount = null;
+            const filterBy = buildCountFilter(filters);
+            if (filterBy) {
+                const { countListings } = await import('../lib/search.js');
+                typesenseCount = await countListings({ filterBy });
+            }
+            if (seq !== runLiveCount._seq) return;
+            const all = typesenseCount === null ? await getListings() : [];
+            if (seq !== runLiveCount._seq) return;
+            if (typesenseCount !== null) {
+                count = typesenseCount;
+                const label = searchMode === 'drazbe'
+                    ? (currentLang === 'en' ? 'Show auctions · ' : 'Prikaži dražbe · ')
+                    : (currentLang === 'en' ? 'Show results · ' : 'Prikaži rezultate · ');
+                const btn = document.getElementById("searchBtnText");
+                if (btn) btn.textContent = `${label}${count}`;
+                const stickyBtn = document.getElementById("advStickySubmit");
+                if (stickyBtn) stickyBtn.textContent = `${label}${count}`;
+            } else if (searchMode === 'drazbe') {
                 const auctionListings = all.filter(l => l.entryType === 'auction');
                 count = auctionListings.filter(l => matchesFilters(l, filters)).length;
                 const badge = document.getElementById("auctionCountBadge");
@@ -2275,133 +2303,170 @@ bindCardDrag(excludedVehicleCardsEl);
     });
 
     // ── Setup Dual Sliders ──
+    // Pointer Events + setPointerCapture (mouse, touch, pen). Handles have a 44px hit area
+    // (CSS), tapping the track moves the nearest handle, arrow keys nudge the value.
+    // `max` may be a function (the power slider switches between kW and KM).
+    // `single: true` → only the min handle is used (WLTP range, battery capacity).
+    // Min/max extremes clear the bound ("no limit") instead of writing the edge value.
     const sliderResetters = [];
-    function setupDualSlider({ sliderId, inputFromId, inputToId, min, max, step = 1, unit = '', formatNum = false, summaryId }) {
+    function setupDualSlider({ sliderId, inputFromId, inputToId, min, max, step = 1, unit = '', formatNum = false, summaryId, single = false }) {
         const slider = document.getElementById(sliderId);
         if (!slider) return;
-        const inputFrom = document.getElementById(inputFromId);
-        const inputTo = document.getElementById(inputToId);
+        const inputFrom = inputFromId ? document.getElementById(inputFromId) : null;
+        const inputTo = inputToId ? document.getElementById(inputToId) : null;
         const summary = summaryId ? document.getElementById(summaryId) : null;
         const fill = slider.querySelector('.sl-f');
         const handles = slider.querySelectorAll('.handle');
-        if (handles.length < 2 || !fill) return;
+        if (!fill || handles.length < (single ? 1 : 2)) return;
+        if (slider.dataset.slBound) return;
+        slider.dataset.slBound = '1';
 
         const handleMin = handles[0];
-        const handleMax = handles[1];
+        const handleMax = single ? null : handles[1];
+        if (single && handles[1]) handles[1].style.display = 'none';
+        const getMax = () => (typeof max === 'function' ? max() : max);
+        const fmt = (v) => (formatNum ? v.toLocaleString('sl-SI') : String(v));
+        let pMin = 0;
+        let pMax = 100;
 
-        function valToPct(val) {
+        const valToPct = (val) => {
             if (val == null || isNaN(val) || val === '') return null;
-            const clamped = Math.max(min, Math.min(max, Number(val)));
-            return ((clamped - min) / (max - min)) * 100;
-        }
+            const m = getMax();
+            return ((Math.max(min, Math.min(m, Number(val))) - min) / (m - min)) * 100;
+        };
+        const pctToVal = (pct) => {
+            const m = getMax();
+            const stepped = Math.round((min + (pct / 100) * (m - min)) / step) * step;
+            return Math.max(min, Math.min(m, stepped));
+        };
 
-        function pctToVal(pct) {
-            const raw = min + (pct / 100) * (max - min);
-            const stepped = Math.round(raw / step) * step;
-            return Math.max(min, Math.min(max, stepped));
-        }
-
-        function updateVisuals(pctMin, pctMax) {
-            pctMin = Math.max(0, Math.min(100, pctMin));
-            pctMax = Math.max(0, Math.min(100, pctMax));
-            if (pctMin > pctMax) {
-                const tmp = pctMin; pctMin = pctMax; pctMax = tmp;
-            }
-            handleMin.style.left = `${pctMin}%`;
-            handleMax.style.left = `${pctMax}%`;
-            fill.style.left = `${pctMin}%`;
-            fill.style.right = `${100 - pctMax}%`;
-
-            if (summary) {
-                const vMin = pctToVal(pctMin);
-                const vMax = pctToVal(pctMax);
-                if (pctMin <= 0 && pctMax >= 100) {
-                    summary.textContent = 'Vse';
-                } else if (pctMin <= 0) {
-                    summary.textContent = `do ${formatNum ? vMax.toLocaleString('sl-SI') : vMax} ${unit}`.trim();
-                } else if (pctMax >= 100) {
-                    summary.textContent = `od ${formatNum ? vMin.toLocaleString('sl-SI') : vMin} ${unit}`.trim();
-                } else {
-                    summary.textContent = `${formatNum ? vMin.toLocaleString('sl-SI') : vMin} – ${formatNum ? vMax.toLocaleString('sl-SI') : vMax} ${unit}`.trim();
-                }
-            }
+        function render() {
+            handleMin.style.left = `${pMin}%`;
+            fill.style.left = `${pMin}%`;
+            if (handleMax) handleMax.style.left = `${pMax}%`;
+            fill.style.right = `${100 - pMax}%`;
+            const setAria = (h, pct) => {
+                h.setAttribute('role', 'slider');
+                h.setAttribute('aria-valuemin', String(min));
+                h.setAttribute('aria-valuemax', String(getMax()));
+                h.setAttribute('aria-valuenow', String(pctToVal(pct)));
+            };
+            setAria(handleMin, pMin);
+            if (handleMax) setAria(handleMax, pMax);
+            if (!summary) return;
+            const vMin = pctToVal(pMin);
+            const vMax = pctToVal(pMax);
+            const u = unit ? ` ${unit}` : '';
+            if (pMin <= 0 && pMax >= 100) summary.textContent = 'Vse';
+            else if (pMin <= 0) summary.textContent = `do ${fmt(vMax)}${u}`;
+            else if (pMax >= 100) summary.textContent = `od ${fmt(vMin)}${u}`;
+            else summary.textContent = `${fmt(vMin)} – ${fmt(vMax)}${u}`;
         }
 
         function syncFromInputs() {
-            const vMin = inputFrom ? (formatNum ? parseFormattedNumber(inputFrom.value) : Number(inputFrom.value)) : null;
-            const vMax = inputTo ? (formatNum ? parseFormattedNumber(inputTo.value) : Number(inputTo.value)) : null;
-
-            const pMin = vMin ? valToPct(vMin) : 0;
-            const pMax = vMax ? valToPct(vMax) : 100;
-            updateVisuals(pMin != null ? pMin : 0, pMax != null ? pMax : 100);
+            const read = (inp) => (inp && inp.value !== '' ? (formatNum ? parseFormattedNumber(inp.value) : Number(inp.value)) : null);
+            const vMin = read(inputFrom);
+            const vMax = read(inputTo);
+            pMin = vMin ? (valToPct(vMin) ?? 0) : 0;
+            pMax = single ? 100 : (vMax ? (valToPct(vMax) ?? 100) : 100);
+            if (pMin > pMax) [pMin, pMax] = [pMax, pMin];
+            render();
         }
 
-        let activeDragHandle = null;
-
-        function onPointerDown(e, handle) {
-            e.preventDefault();
-            activeDragHandle = handle;
-            document.addEventListener('pointermove', onPointerMove);
-            document.addEventListener('pointerup', onPointerUp);
+        function writeInput(inp, pct, isMin) {
+            if (!inp) return;
+            const atEdge = isMin ? pct <= 0 : pct >= 100;
+            inp.value = atEdge ? '' : fmt(pctToVal(pct));
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+            inp.dispatchEvent(new Event('change', { bubbles: true }));
         }
 
-        function onPointerMove(e) {
-            if (!activeDragHandle) return;
+        function pctFromEvent(e) {
             const rect = slider.getBoundingClientRect();
-            const clientX = e.clientX;
-            const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
-            const val = pctToVal(pct);
+            return Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+        }
 
-            const currentPMin = parseFloat(handleMin.style.left) || 0;
-            const currentPMax = 100 - (parseFloat(fill.style.right) || 0);
-
-            if (activeDragHandle === handleMin) {
-                const newPMin = Math.min(pct, currentPMax);
-                updateVisuals(newPMin, currentPMax);
-                if (inputFrom) {
-                    inputFrom.value = formatNum ? val.toLocaleString('sl-SI') : val;
-                    inputFrom.dispatchEvent(new Event('input', { bubbles: true }));
-                    inputFrom.dispatchEvent(new Event('change', { bubbles: true }));
-                }
+        function apply(which, pct) {
+            if (which === 'min') {
+                pMin = single ? pct : Math.min(pct, pMax);
+                writeInput(inputFrom, pMin, true);
             } else {
-                const newPMax = Math.max(pct, currentPMin);
-                updateVisuals(currentPMin, newPMax);
-                if (inputTo) {
-                    inputTo.value = formatNum ? val.toLocaleString('sl-SI') : val;
-                    inputTo.dispatchEvent(new Event('input', { bubbles: true }));
-                    inputTo.dispatchEvent(new Event('change', { bubbles: true }));
-                }
+                pMax = Math.max(pct, pMin);
+                writeInput(inputTo, pMax, false);
             }
+            render();
         }
 
-        function onPointerUp() {
-            activeDragHandle = null;
-            document.removeEventListener('pointermove', onPointerMove);
-            document.removeEventListener('pointerup', onPointerUp);
+        function bindHandle(h, which) {
+            let dragging = false;
+            let startPct = 0;
+            let resolved = which; // when both handles overlap, the direction of the first move decides
+            h.style.touchAction = 'none';
+            h.addEventListener('pointerdown', (e) => {
+                if (e.button != null && e.button > 0) return;
+                e.preventDefault();
+                e.stopPropagation();
+                dragging = true;
+                startPct = pctFromEvent(e);
+                resolved = which;
+                try { h.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+                h.classList.add('dragging');
+            });
+            h.addEventListener('pointermove', (e) => {
+                if (!dragging) return;
+                const pct = pctFromEvent(e);
+                if (!single && pMin === pMax && Math.abs(pct - startPct) > 0.5) {
+                    resolved = pct < pMin ? 'min' : 'max';
+                }
+                apply(resolved, pct);
+            });
+            const end = (e) => {
+                if (!dragging) return;
+                dragging = false;
+                h.classList.remove('dragging');
+                try { h.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
+            };
+            h.addEventListener('pointerup', end);
+            h.addEventListener('pointercancel', end);
+            h.addEventListener('keydown', (e) => {
+                const dir = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : (e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0);
+                if (!dir) return;
+                e.preventDefault();
+                const cur = which === 'min' ? pMin : pMax;
+                const stepPct = (step / (getMax() - min)) * 100;
+                apply(which, Math.max(0, Math.min(100, cur + dir * stepPct)));
+            });
         }
+        bindHandle(handleMin, 'min');
+        if (handleMax) bindHandle(handleMax, 'max');
 
-        handleMin.addEventListener('pointerdown', (e) => onPointerDown(e, handleMin));
-        handleMax.addEventListener('pointerdown', (e) => onPointerDown(e, handleMax));
+        // Tap on the track → move the nearest handle (click does not fire on scroll gestures).
+        slider.addEventListener('click', (e) => {
+            if (e.target.closest('.handle')) return;
+            const pct = pctFromEvent(e);
+            const which = single || Math.abs(pct - pMin) <= Math.abs(pct - pMax) ? 'min' : 'max';
+            apply(which, pct);
+        });
 
-        if (inputFrom) {
-            inputFrom.addEventListener('change', syncFromInputs);
-            inputFrom.addEventListener('input', syncFromInputs);
-        }
-        if (inputTo) {
-            inputTo.addEventListener('change', syncFromInputs);
-            inputTo.addEventListener('input', syncFromInputs);
-        }
+        [inputFrom, inputTo].forEach(inp => {
+            if (!inp) return;
+            inp.addEventListener('change', syncFromInputs);
+            inp.addEventListener('input', syncFromInputs);
+        });
+        slider.addEventListener('sl:sync', syncFromInputs);
 
         syncFromInputs();
-        sliderResetters.push(() => updateVisuals(0, 100));
+        sliderResetters.push(() => { pMin = 0; pMax = 100; render(); });
     }
 
     setupDualSlider({ sliderId: 'priceSlider', inputFromId: 'priceFromInput', inputToId: 'priceToInput', min: 0, max: 200000, step: 1000, unit: '€', formatNum: true, summaryId: 'priceRangeSummary' });
-    setupDualSlider({ sliderId: 'yearSlider', inputFromId: 'year-from', inputToId: 'year-to', min: 1990, max: curYear, step: 1, summaryId: 'yearRangeSummary' });
+    setupDualSlider({ sliderId: 'yearSlider', inputFromId: 'year-from', inputToId: 'year-to', min: 2000, max: curYear, step: 1, summaryId: 'yearRangeSummary' });
     setupDualSlider({ sliderId: 'kmSlider', inputFromId: 'mileageFromInput', inputToId: 'mileage-to', min: 0, max: 300000, step: 5000, unit: 'km', formatNum: true, summaryId: 'mileageRangeSummary' });
-    setupDualSlider({ sliderId: 'powerSlider', inputFromId: 'powerFromInput', inputToId: 'powerToInput', min: 0, max: 400, step: 10, unit: 'kW', summaryId: 'powerSummary' });
-    setupDualSlider({ sliderId: 'dispSlider', inputFromId: 'displacementFrom', inputToId: 'displacementTo', min: 500, max: 5000, step: 100, unit: 'ccm', formatNum: true, summaryId: 'displacementSummary' });
-    setupDualSlider({ sliderId: 'seatsSlider', inputFromId: 'seatsFrom', inputToId: 'seatsTo', min: 1, max: 9, step: 1, summaryId: 'seatsRangeSummary' });
+    setupDualSlider({ sliderId: 'powerSlider', inputFromId: 'powerFromInput', inputToId: 'powerToInput', min: 0, max: () => (activePowerUnit === 'km' ? 200 : 150), step: 5 });
+    setupDualSlider({ sliderId: 'dispSlider', inputFromId: 'dispFromInput', inputToId: 'dispToInput', min: 50, max: 1800, step: 50 });
+    setupDualSlider({ sliderId: 'seatsSlider', inputFromId: 'seatsFromInput', inputToId: 'seatsToInput', min: 1, max: 9, step: 1, summaryId: 'seatsRangeSummary' });
+    setupDualSlider({ sliderId: 'wltpSlider', inputFromId: 'rangeKmFromInput', min: 100, max: 700, step: 10, unit: 'km', summaryId: 'wltpSummary', single: true });
+    setupDualSlider({ sliderId: 'batterySlider', inputFromId: 'batteryKwhFromInput', min: 20, max: 130, step: 5, unit: 'kWh', summaryId: 'batterySummary', single: true });
 
     searchForm.querySelectorAll('input, select').forEach(el => {
         el.addEventListener('change', updateLiveCount);

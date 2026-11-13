@@ -39,3 +39,24 @@ export async function searchListings({ q = '*', filterBy, sortBy, page = 1, perP
     per_page: perPage,
   });
 }
+
+// ── Result counting ───────────────────────────────────────────────────────────
+// See searchFilter.js (buildCountFilter) for which filters the index can answer.
+
+let countDownUntil = 0;
+const COUNT_COOLDOWN_MS = 60 * 1000;
+
+/**
+ * Count listings matching a filter via Typesense (per_page:0 → no documents transferred).
+ * @returns {Promise<number|null>} the count, or null if Typesense is not available.
+ */
+export async function countListings({ filterBy, q = '*' } = {}) {
+  if (!ENV.typesense.host || Date.now() < countDownUntil) return null;
+  try {
+    const res = await searchListings({ q, filterBy, perPage: 0 });
+    return typeof res?.found === 'number' ? res.found : null;
+  } catch {
+    countDownUntil = Date.now() + COUNT_COOLDOWN_MS;
+    return null;
+  }
+}

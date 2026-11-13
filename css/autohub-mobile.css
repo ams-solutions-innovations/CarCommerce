@@ -251,19 +251,6 @@
   .platform-avto .mobile-sort-sheet { max-height: 88dvh !important; overflow-y: auto; overscroll-behavior-y: contain; }
   .platform-avto :is(.mobile-sheet-close,.view-toggle-btn) { min-width: 44px; min-height: 44px; }
   .platform-avto :is(.mobile-sort-item,.mobile-filter-footer-apply,.mobile-filter-footer-reset) { min-height: 48px; }
-
-  .platform-avto .ah-advanced-search #vehicleTypeTabs {
-    display: none;
-  }
-  .platform-avto .ah-advanced-search .ah-advanced-category-picker { display: flex; margin: 0 0 16px; }
-  .platform-avto .ah-advanced-category-sheet[open] { display: block; }
-  .platform-avto .ah-advanced-search .remember-toggle { min-height: 44px; min-width: 44px; justify-content: center; }
-  .platform-avto .ah-advanced-search .sticky-mobile-bar {
-    padding-bottom: max(12px,env(safe-area-inset-bottom));
-    background: var(--ah-surface);
-  }
-  .platform-avto .ah-advanced-search .btn-sticky { min-height: 48px; font-size: 15px; }
-  .platform-avto .ah-advanced-search { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
   .platform-avto .ah-parts-modes { flex-wrap: wrap; }
   .platform-avto .ah-parts-modes button { min-height: 44px; font-size: 12px; }
   .platform-avto .ah-directory .ah-workspace-heading > .ah-actions { width: 100%; }
@@ -348,7 +335,6 @@
   .platform-avto .ah-search-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .platform-avto .ah-search-actions .ah-cta { background: #2563eb; border-color: #2563eb; color: #fff; }
   .platform-avto .ah-search-actions .ah-cta { box-shadow: none; }
-  .platform-avto .ah-advanced-search .btn-sticky { background: #2563eb; color: #fff; box-shadow: none; }
   .platform-avto .ah-search-top .mobile-split-pill,
   .platform-avto .mobile-split-pill {
     display: flex; position: static; transform: none; width: 100%; max-width: none;
@@ -546,8 +532,6 @@
   .platform-avto .ah-quick-searches { display: none; }
   .platform-avto #carListingsContainer:is(.grid-layout,.list-layout) { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; }
   .platform-avto .ah-search-layout { padding-bottom: 24px; }
-  .platform-avto .ah-advanced-search .sticky-mobile-bar { bottom: var(--ah-bottom-height); }
-  .platform-avto .ah-advanced-search { padding-bottom: 100px; }
   .platform-avto #footer .footer-grid { display: block; }
   .platform-avto #footer .footer-col { padding: 0; border-bottom: 1px solid var(--ah-line); }
   .platform-avto #footer .footer-col-title { display: none; }
@@ -632,10 +616,6 @@
   .platform-avto .ah-compare-table :is(th,td) { padding: 12px 10px; }
   .platform-avto .ah-compare-car h2 { font-size: 14px; }
   .platform-avto .ah-compare-car .ah-pill { font-size: 11px; padding-inline: 8px; white-space: normal; }
-  .platform-avto .ah-advanced-search #advancedSearchForm { display: grid; grid-template-columns: 170px minmax(0,1fr); gap: 0 20px; align-items: start; }
-  .platform-avto .ah-advanced-search #advancedSearchForm > :not(.ah-filter-sections) { grid-column: 2; }
-  .platform-avto .ah-advanced-search #advancedSearchForm > .ah-filter-sections { grid-column: 1; grid-row: 1 / span 12; flex-direction: column; overflow: auto; max-height: calc(100dvh - 120px); top: 90px; padding: 0; }
-  .platform-avto .ah-advanced-search .ah-filter-sections button { text-align: left; white-space: normal; }
 }
 
 /* Mobile home follows the compact search-first layout from the redesign reference. */
@@ -1765,3 +1745,5 @@
   .platform-avto .ah-listing-detail .ah-detail-tabs::-webkit-scrollbar { display: none; }
   .platform-avto .ah-listing-detail .ah-detail-tabs .tab { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding-inline: 16px; scroll-snap-align: start; }
 }
+
+

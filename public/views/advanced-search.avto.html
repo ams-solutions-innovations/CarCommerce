@@ -368,7 +368,7 @@
                         <svg class="i"><use href="#i-shield"></use></svg>
                         <span>Poškodovana in zalita vozila</span>
                     </div>
-                    <div class="seg" role="group">
+                    <div class="seg seg-wrap" role="group">
                         <label class="seg-btn"><input type="radio" name="damaged" value="" checked ><button type="button" class="on">Vsa vozila</button></label>
                         <label class="seg-btn"><input type="radio" name="damaged" value="only" ><button type="button">Samo poškodovana</button></label>
                         <label class="seg-btn"><input type="radio" name="damaged" value="exclude" ><button type="button">Brez poškodovanih</button></label>
@@ -386,35 +386,7 @@
                             <span>Cena</span>
                             <small id="priceRangeSummary">Vse cene</small>
                         </div>
-                        <!-- Price Distribution Histogram -->
-                        <div style="display:flex;align-items:flex-end;gap:3px;height:60px;padding:0 8px" aria-hidden="true">
-                            <div style="flex:1;height:18px;background:#c9d9f2;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:30px;background:#c9d9f2;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:41px;background:#c9d9f2;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:52px;background:#c9d9f2;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:60px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:57px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:50px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:41px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:34px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:28px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:23px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:20px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:16px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:14px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:11px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:10px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:8px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:7px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:6px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:5px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:4px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:3px;background:#c9d9f2;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:3px;background:#c9d9f2;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:3px;background:#c9d9f2;border-radius:3px 3px 0 0"></div>
-                            <div style="flex:1;height:3px;background:#c9d9f2;border-radius:3px 3px 0 0"></div>
-                        </div>
-                        <div class="sl adv-slider" id="priceSlider">
+<div class="sl adv-slider" id="priceSlider">
                             <div class="sl-t"></div>
                             <div class="sl-f" style="left:0%;right:0%"></div>
                             <button type="button" class="handle" style="left:0%" aria-label="Najmanj"></button>
@@ -445,7 +417,7 @@
                             <span>1. registracija</span>
                             <small id="yearRangeSummary">Vsi letniki</small>
                         </div>
-                        <div class="sl adv-slider" id="yearSlider" style="margin-top:60px;">
+                        <div class="sl adv-slider" id="yearSlider">
                             <div class="sl-t"></div>
                             <div class="sl-f" style="left:0%;right:0%"></div>
                             <button type="button" class="handle" style="left:0%" aria-label="Najmanj"></button>
@@ -456,7 +428,7 @@
                             <div style="flex:1">
                                 <div class="lbl">Od</div>
                                 <div class="fld num sm">
-                                    <select name="yearFrom" id="year-from" class="fld-select">
+                                    <select name="yearFrom" id="year-from" class="fld-select" data-no-search="true">
                                         <option value="">Vse</option>
                                     </select>
                                     <svg class="i" style="width:15px;height:15px;margin-left:auto;color:#5a6b83"><use href="#i-down"></use></svg>
@@ -465,7 +437,7 @@
                             <div style="flex:1">
                                 <div class="lbl">Do</div>
                                 <div class="fld num sm">
-                                    <select name="yearTo" id="year-to" class="fld-select">
+                                    <select name="yearTo" id="year-to" class="fld-select" data-no-search="true">
                                         <option value="">Vse</option>
                                     </select>
                                     <svg class="i" style="width:15px;height:15px;margin-left:auto;color:#5a6b83"><use href="#i-down"></use></svg>
@@ -481,7 +453,7 @@
                             <span>Prevoženi kilometri</span>
                             <small id="mileageRangeSummary">Vsi kilometri</small>
                         </div>
-                        <div class="sl adv-slider" id="kmSlider" style="margin-top:60px;">
+                        <div class="sl adv-slider" id="kmSlider">
                             <div class="sl-t"></div>
                             <div class="sl-f" style="left:0%;right:0%"></div>
                             <button type="button" class="handle" style="left:0%" aria-label="Najmanj"></button>
@@ -583,12 +555,12 @@
                                 <div class="fl">
                                     <svg class="i"><use href="#i-gauge"></use></svg>
                                     <span>Domet (WLTP)</span>
-                                    <small>od 400 km</small>
+                                    <small id="wltpSummary">Vse</small>
                                 </div>
-                                <div class="sl adv-slider" id="wltpSlider">
+                                <div class="sl adv-slider" id="wltpSlider" data-single="1">
                                     <div class="sl-t"></div>
-                                    <div class="sl-f" style="left:40%;right:0%"></div>
-                                    <button type="button" class="handle" style="left:40%" aria-label="Najmanj"></button>
+                                    <div class="sl-f" style="left:0%;right:0%"></div>
+                                    <button type="button" class="handle" style="left:0%" aria-label="Najmanj"></button>
                                     <button type="button" class="handle" style="left:100%" aria-label="Največ"></button>
                                 </div>
                                 <div class="tk"><span>100</span><span>300</span><span>500</span><span>700+ km</span></div>
@@ -606,12 +578,12 @@
                                 <div class="fl">
                                     <svg class="i"><use href="#i-battery"></use></svg>
                                     <span>Kapaciteta baterije</span>
-                                    <small>od 60 kWh</small>
+                                    <small id="batterySummary">Vse</small>
                                 </div>
-                                <div class="sl adv-slider" id="batterySlider">
+                                <div class="sl adv-slider" id="batterySlider" data-single="1">
                                     <div class="sl-t"></div>
-                                    <div class="sl-f" style="left:30%;right:0%"></div>
-                                    <button type="button" class="handle" style="left:30%" aria-label="Najmanj"></button>
+                                    <div class="sl-f" style="left:0%;right:0%"></div>
+                                    <button type="button" class="handle" style="left:0%" aria-label="Najmanj"></button>
                                     <button type="button" class="handle" style="left:100%" aria-label="Največ"></button>
                                 </div>
                                 <div class="tk"><span>20</span><span>60</span><span>100</span><span>130+ kWh</span></div>
@@ -633,7 +605,7 @@
                                 <span>Polnjenje 0–80 %</span>
                                 <small>do 30 min</small>
                             </div>
-                            <div class="seg sm" role="group">
+                            <div class="seg sm seg-wrap" role="group">
                                 <button type="button">Vse</button>
                                 <button type="button">do 20 min</button>
                                 <button type="button" class="on">do 30 min</button>
@@ -674,8 +646,8 @@
                         </div>
                         <div class="sl adv-slider" id="powerSlider">
                             <div class="sl-t"></div>
-                            <div class="sl-f" id="powerSliderFill" style="left:17%;right:0%"></div>
-                            <button type="button" class="handle" id="powerSliderHandleMin" style="left:17%" aria-label="Najmanj"></button>
+                            <div class="sl-f" id="powerSliderFill" style="left:0%;right:0%"></div>
+                            <button type="button" class="handle" id="powerSliderHandleMin" style="left:0%" aria-label="Najmanj"></button>
                             <button type="button" class="handle" id="powerSliderHandleMax" style="left:100%" aria-label="Največ"></button>
                         </div>
                         <div class="tk"><span>0</span><span>50</span><span>100</span><span>150+ kW</span></div>
@@ -736,7 +708,7 @@
                             <svg class="i"><use href="#i-gear"></use></svg>
                             <span>Menjalnik</span>
                         </div>
-                        <div class="seg" id="advTransmissionSeg" role="group">
+                        <div class="seg seg-wrap" id="advTransmissionSeg" role="group">
                             <button type="button" class="on active" data-val="">Vsi</button>
                             <button type="button" data-val="Ročni">Ročni</button>
                             <button type="button" data-val="Avtomatski">Avtomatski</button>
@@ -767,25 +739,6 @@
                         </div>
                     </div>
 
-                    <!-- ── CAR-ONLY: Poraba goriva ── -->
-                    <div class="car-only-field fg">
-                        <div class="fl">
-                            <svg class="i"><use href="#i-droplet"></use></svg>
-                            <span>Poraba goriva</span>
-                            <small id="consumptionSummary">Brez omejitve</small>
-                        </div>
-                        <div class="sl adv-slider" id="consumptionSlider">
-                            <div class="sl-t"></div>
-                            <div class="sl-f" style="left:0;right:0%"></div>
-                            <button type="button" class="handle" style="left:100%" aria-label="Vrednost"></button>
-                        </div>
-                        <div class="tk"><span>0</span><span>5</span><span>10</span><span>15+ L</span></div>
-                        <div style="font-size:12.5px;color:#5a6b83;display:flex;align-items:center;gap:6px;margin-top:4px;">
-                            <svg class="i" style="width:14px;height:14px"><use href="#i-info"></use></svg>
-                            <span>Električni avtomobili so pri tem filtru vedno vključeni.</span>
-                        </div>
-                        <input type="hidden" name="consumptionTo" id="consumptionToInput" value="">
-                    </div>
                 </div>
 
                 <!-- ── MOTO-ONLY: Takt motorja & Valji & Postavitev & Prenos moči ── -->
@@ -1107,14 +1060,14 @@
                             <div style="flex:1">
                                 <div class="lbl">Od</div>
                                 <div class="fld num sm">
-                                    <input type="number" name="seatsFrom" value="" placeholder="1" min="1" max="9" class="fld-raw">
+                                    <input type="number" name="seatsFrom" id="seatsFromInput" value="" placeholder="1" min="1" max="9" class="fld-raw">
                                     <svg class="i" style="width:15px;height:15px;margin-left:auto;color:#5a6b83"><use href="#i-down"></use></svg>
                                 </div>
                             </div>
                             <div style="flex:1">
                                 <div class="lbl">Do</div>
                                 <div class="fld num sm">
-                                    <input type="number" name="seatsTo" value="" placeholder="9" min="1" max="9" class="fld-raw">
+                                    <input type="number" name="seatsTo" id="seatsToInput" value="" placeholder="9" min="1" max="9" class="fld-raw">
                                     <svg class="i" style="width:15px;height:15px;margin-left:auto;color:#5a6b83"><use href="#i-down"></use></svg>
                                 </div>
                             </div>
@@ -1249,7 +1202,7 @@
                         </div>
                         <div class="sub" id="exhaust-tags-row" style="display:none; margin-top:6px;">
                             <div style="display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap;">
-                                <div style="width:260px;">
+                                <div style="width:min(260px,100%);">
                                     <div class="lbl">Znamka izpuha</div>
                                     <select id="exhaust-brand-select" class="glass-select custom-select-hidden">
                                         <option value="">Vse znamke</option>
@@ -1328,7 +1281,7 @@
                             <span>Država</span>
                         </div>
                         <div class="pill-select-wrapper">
-                            <select id="vendor-country" name="country" class="pill-input">
+                            <select id="vendor-country" name="country" class="pill-input" data-no-search="true">
                                 <option value="">Vse države</option>
                                 <option value="SI" selected>Slovenija</option>
                                 <option value="DE">Nemčija</option>
@@ -1359,7 +1312,7 @@
                             <span>Radij iskanja</span>
                         </div>
                         <div class="pill-select-wrapper">
-                            <select id="search-radius" name="radius" class="pill-input">
+                            <select id="search-radius" name="radius" class="pill-input" data-no-search="true">
                                 <option value="">Točna lokacija</option>
                                 <option value="15">Do 15 km</option>
                                 <option value="40">Do 40 km</option>
