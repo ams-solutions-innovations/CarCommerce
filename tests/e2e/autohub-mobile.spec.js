@@ -138,12 +138,17 @@ test('listing gallery, contact and tablet summary remain usable',async ({page}) 
     await page.setViewportSize({width:390,height:844});
     await page.goto('/oglas?id=mobile-car');
     await expect(page.locator('#galleryMainImg')).toBeVisible();
-    await expect(page.locator('.lp-title-meta')).toContainText('2026');
+    await expect(page.locator('.lp-title-meta')).toContainText('2023'); // real year only, no invented date
     await expect(page.locator('.lp-title-meta')).not.toContainText('Invalid Date');
     const initial = await page.locator('#galleryMainImg').getAttribute('src');
-    await page.locator('#gallNext').tap();
-    await expect(page.locator('#galleryMainImg')).not.toHaveAttribute('src',initial);
+    // Phone hero is swipe-only (arrows hidden); the fullscreen lightbox opens from the hero.
+    await expect(page.locator('#gallNext')).toBeHidden();
+    await page.locator('#gallFullscreen').tap();
+    await expect(page.locator('.ah-lightbox')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.ah-lightbox')).toHaveCount(0);
     await withinViewport(page.locator('.ah-summary-contact a[href^="tel:"]'));
+    await expect(page.locator('.ah-summary-contact .ah-bar-save')).toBeVisible();
     await page.setViewportSize({width:768,height:1024});
     await expect(page.locator('.lp-sidebar > .ah-listing-summary')).toBeVisible();
     const gallery = await page.locator('.lp-gallery-main').boundingBox();
@@ -216,7 +221,7 @@ test('advanced search preserves the home price and opens a requested filter sect
 for (const width of [390,820]) test(`seller contact supports quick questions and phone reveal at ${width}px`,async ({page}) => {
     await page.setViewportSize({width,height:1000});
     await page.goto('/oglas?id=mobile-car');
-    await page.locator('.ah-summary-contact [href^="mailto:"]').click();
+    await (width < 600 ? page.locator('[data-seller-msg]') : page.locator('.ah-summary-contact [href^="mailto:"]')).click();
     const dialog=page.locator('.ah-contact-dialog');
     await expect(dialog).toBeVisible();
     await dialog.locator('[data-question="0"]').click();

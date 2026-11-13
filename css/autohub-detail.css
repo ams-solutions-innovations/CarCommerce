@@ -1074,3 +1074,28 @@ body.platform-avto.dark-mode .ah-listing-detail #react-cost-panel-root .cost-pan
 .platform-avto .ah-listing-detail .lp-sidebar-actions { margin-top: 0; padding-top: 0; }
 .platform-avto .ah-listing-detail .lp-header-price .lp-price-card,
 .platform-avto .ah-listing-detail #lpServiceBadge:empty { display: none; }
+
+/* ── Detail: structural helpers (replace former inline styles) ───────────── */
+.platform-avto .ah-listing-detail .lp-float-btn,
+.platform-avto .ah-listing-detail .ah-bar-save,
+.platform-avto .ah-listing-detail .lp-seller-cta { display: none; }
+.platform-avto .ah-listing-detail .lp-thumbs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(112px, 100%), 1fr)); gap: 12px; margin-top: 14px; }
+.platform-avto .ah-listing-detail .lp-view-toggle { position: absolute; left: 20px; bottom: 20px; }
+.platform-avto .ah-listing-detail .lp-view-btn:disabled { opacity: .4; cursor: not-allowed; }
+.platform-avto .ah-listing-detail .lp-key-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); }
+.platform-avto .ah-listing-detail .lp-all-specs { margin: 12px 14px 14px; border-radius: 20px; padding: 20px; background: rgba(12, 27, 48, .03); }
+.platform-avto .ah-listing-detail .lp-all-specs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px; font-size: 14px; }
+.platform-avto .ah-listing-detail .lp-gallery-main #galleryMainImg { cursor: zoom-in; }
+
+/* ── Gallery lightbox ────────────────────────────────────────────────────── */
+body.ah-lightbox-open { overflow: hidden; }
+.ah-lightbox { position: fixed; inset: 0; z-index: 10050; display: flex; flex-direction: column; background: rgba(5, 12, 24, .96); color: #fff; overscroll-behavior: contain; }
+.ah-lightbox-top { display: flex; align-items: center; justify-content: space-between; padding: max(12px, env(safe-area-inset-top)) 16px 8px; font-weight: 700; font-size: 15px; }
+.ah-lightbox-close, .ah-lightbox-nav { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; cursor: pointer; }
+.ah-lightbox-close .i, .ah-lightbox-nav .i { width: 22px; height: 22px; }
+.ah-lightbox-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 0 max(12px, env(safe-area-inset-bottom)); overflow: hidden; touch-action: pan-y; }
+.ah-lightbox-img { max-width: 100%; max-height: 100%; object-fit: contain; touch-action: pinch-zoom; user-select: none; -webkit-user-drag: none; }
+.ah-lightbox-nav { position: absolute; top: 50%; transform: translateY(-50%); }
+.ah-lightbox-nav.prev { left: 16px; }
+.ah-lightbox-nav.next { right: 16px; }
+@media (max-width: 599px) { .ah-lightbox-nav { display: none; } }
