@@ -400,15 +400,16 @@
     width: 100% !important;
     margin-bottom: 14px !important;
   }
-  .platform-avto .ah-search-mode-desktop,
   .platform-avto .ah-category-tabs,
   .platform-avto .ah-category-picker,
   .platform-avto .ah-category-sheet {
     display: none !important;
   }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) {
+  /* Faza 2.3: the mode is a segmented switch (#homeSearchMode); the select stays in the DOM for state sync only. */
+  .platform-avto .ah-mobile-search-mode-wrap { display: none !important; }
+  .platform-avto .ah-mobile-category-wrap {
     display: flex !important;
-    flex: 1 1 50% !important;
+    flex: 1 1 100% !important;
     min-width: 0 !important;
   }
   .platform-avto .ah-search-tabs { flex-wrap: wrap !important; }
