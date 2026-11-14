@@ -22,9 +22,9 @@
 
 @media (max-width: 599px) {
   .platform-avto .ah-category-picker,
-  .platform-avto .ah-category-sheet { display: none !important; }
+  .platform-avto .ah-category-sheet:not([open]) { display: none !important; }
   .platform-avto .ah-category-sheet { opacity: 0; transform: translateY(100%); transition: opacity .24s ease,transform .32s cubic-bezier(.2,.8,.2,1),display .32s allow-discrete,overlay .32s allow-discrete; }
-  .platform-avto .ah-category-sheet[open] { display: block; position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: min(75dvh,520px); margin: 0; padding: 8px 20px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; border: 0; border-radius: 24px 24px 0 0; background: var(--ah-surface); color: var(--ah-ink); box-shadow: 0 -16px 48px rgba(13,31,57,.2); opacity: 1; transform: translateY(0); }
+  .platform-avto .ah-category-sheet[open] { display: block !important; position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: min(75dvh,520px); margin: 0; padding: 8px 20px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; border: 0; border-radius: 24px 24px 0 0; background: var(--ah-surface); color: var(--ah-ink); box-shadow: 0 -16px 48px rgba(13,31,57,.2); opacity: 1; transform: translateY(0); }
   @starting-style { .platform-avto .ah-category-sheet[open] { opacity: 0; transform: translateY(100%); } }
   .platform-avto .ah-category-sheet::backdrop { background: rgba(9,22,42,.48); backdrop-filter: blur(3px); opacity: 0; transition: opacity .24s ease,display .32s allow-discrete,overlay .32s allow-discrete; }
   .platform-avto .ah-category-sheet[open]::backdrop { opacity: 1; }
@@ -558,7 +558,6 @@
   .platform-avto.ah-focus-flow .ah-nav :is(.ah-burger,.ah-mobile-compare) { display: none; }
   body.platform-avto.ah-focus-flow { padding-bottom: 0; }
   .platform-avto.ah-focus-flow #footer { display: none; }
-  .platform-avto .cl-nav { position: sticky; bottom: var(--ah-keyboard-offset,0px); z-index: 40; background: var(--ah-surface); border-top: 1px solid var(--ah-line); padding: 12px 0 max(12px,env(safe-area-inset-bottom)); }
   .platform-avto .ah-seller-steps > span { flex: 1; font-size: 0; }
   .platform-avto .ah-seller-steps { overflow: visible; }
   .platform-avto .ah-profile-listing-grid { grid-template-columns: minmax(0,1fr); }
@@ -1366,4 +1365,322 @@
   .platform-avto .active-filter-chip { min-height: 36px; padding: 0 0.5rem 0 0.85rem; }
   .platform-avto .active-filter-chip i.close { width: 22px; height: 22px; }
   .platform-avto .active-filter-clear-all { min-height: 36px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Workspace & Boards (/oglasne-deske) — Faza 3.1
+   Fixes horizontal overflow at <=390px, keeps Kanban columns swipeable &
+   all touch targets >=44px, and adapts dialogs to mobile bottom sheets.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 1023px) {
+  .platform-avto .ah-workspace-page { min-width: 0; max-width: 100%; }
+  .platform-avto .ah-breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+  .platform-avto .ah-workspace-page .ah-breadcrumbs a { display: inline-flex; align-items: center; min-height: 40px; padding: 4px 2px; }
+  .platform-avto .ah-text-button {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 48px; min-height: 44px; padding: 6px 10px;
+  }
+
+  .platform-avto .ah-board-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .platform-avto .ah-board-layout > *,
+  .platform-avto .ah-kanban-area,
+  .platform-avto .ah-kanban,
+  .platform-avto .ah-kanban-column,
+  .platform-avto .ah-kanban-cards,
+  .platform-avto .ah-board-car,
+  .platform-avto .ah-board-detail,
+  .platform-avto .ah-board-rejected-bar,
+  .platform-avto .ah-rejected-list,
+  .platform-avto .ah-rejected-item { min-width: 0; max-width: 100%; box-sizing: border-box; }
+
+  .platform-avto .ah-board-detail { scroll-margin-top: calc(var(--ah-header-offset, 76px) + 12px); }
+
+  /* Touch targets >=44px & >=16px inputs/selects */
+  .platform-avto .ah-kanban-heading .ah-icon-button { width: 44px; height: 44px; flex-shrink: 0; }
+  .platform-avto .ah-board-criteria [data-edit-criteria] {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 44px; min-height: 44px; padding: 8px 12px;
+  }
+  .platform-avto .ah-board-add { min-height: 44px; }
+  .platform-avto .ah-rejected-info { min-height: 44px; }
+  .platform-avto .ah-kanban-cards select,
+  .platform-avto .ah-rejected-item select,
+  .platform-avto .ah-board-detail :is(input, select, textarea) {
+    max-width: 100%; min-height: 44px; font-size: 16px;
+  }
+  .platform-avto .ah-board-banner .ah-actions :is(a, button),
+  .platform-avto .ah-board-detail :is([data-vote], [data-save-note], [data-remove-card], .ah-blue-button) {
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1023px) {
+  .platform-avto .ah-board-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .platform-avto .ah-kanban { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .platform-avto .ah-kanban-column { padding: 12px; }
+  .platform-avto .ah-board-car { padding: 10px; }
+  .platform-avto .ah-board-car-media { aspect-ratio: 16 / 10; }
+}
+
+@media (max-width: 599px) {
+  .platform-avto .ah-board-banner { padding: 16px; border-radius: 20px; gap: 12px; }
+  .platform-avto .ah-board-banner .ah-actions { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+  .platform-avto .ah-board-banner .ah-actions :is(a, button) { flex: 1 1 auto; justify-content: center; }
+  .platform-avto .ah-board-banner [data-add-card] { flex: 1 1 100%; }
+
+  .platform-avto .ah-board-criteria { padding: 12px 14px; border-radius: 16px; gap: 8px; }
+
+  /* Compact horizontal stat strip so Kanban starts higher on phones */
+  .platform-avto .ah-workspace-stats {
+    display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 10px;
+    padding-bottom: 2px; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
+  }
+  .platform-avto .ah-workspace-stats::-webkit-scrollbar { display: none; }
+  .platform-avto .ah-workspace-stats .ah-stat-card {
+    flex: 0 0 auto; min-width: 168px; max-width: 220px; padding: 12px 14px;
+    border-radius: 18px; scroll-snap-align: start;
+  }
+
+  /* Horizontal swipeable Kanban columns carousel (keeps all 3 columns interactive) */
+  .platform-avto .ah-kanban {
+    display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 12px;
+    padding-bottom: 4px; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+  }
+  .platform-avto .ah-kanban::-webkit-scrollbar { display: none; }
+  .platform-avto .ah-kanban-column {
+    flex: 0 0 84%; max-width: 84%; scroll-snap-align: start;
+    padding: 12px; border-radius: 20px;
+  }
+  .platform-avto .ah-board-car { padding: 10px; border-radius: 16px; }
+  .platform-avto .ah-board-car-media { aspect-ratio: 16 / 9; max-height: 150px; border-radius: 12px; }
+
+  /* Rejected bar stacks nicely instead of squishing inside a pill */
+  .platform-avto .ah-board-rejected-bar { padding: 12px; border-radius: 20px; }
+  .platform-avto .ah-rejected-item {
+    display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+    border-radius: 16px; padding: 10px 12px;
+  }
+  .platform-avto .ah-rejected-info { width: 100%; justify-content: flex-start; text-align: left; }
+  .platform-avto .ah-rejected-item select { width: 100%; }
+
+  /* Selected card detail panel */
+  .platform-avto .ah-board-detail { padding: 16px; border-radius: 22px; }
+  .platform-avto .ah-board-detail-media { aspect-ratio: 16 / 9; max-height: 185px; border-radius: 16px; }
+  .platform-avto .ah-board-votes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .platform-avto .ah-board-votes button { justify-content: center; }
+  .platform-avto .ah-board-detail [data-save-note] { width: 100%; justify-content: center; }
+
+  /* AutoHub modal dialogs become mobile bottom sheets */
+  .platform-avto .ah-dialog[open] {
+    width: 100%; max-width: none; max-height: 88dvh;
+    margin: auto 0 0; border-radius: 24px 24px 0 0;
+    padding: 20px 16px max(20px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+  .platform-avto .ah-dialog-heading .ah-icon-button { width: 44px; height: 44px; }
+  .platform-avto .ah-dialog :is(input, select, textarea) { font-size: 16px; min-height: 44px; max-width: 100%; }
+  .platform-avto .ah-dialog-actions { display: flex; gap: 10px; }
+  .platform-avto .ah-dialog-actions > * { flex: 1; min-height: 44px; justify-content: center; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Create Listing Wizard (/novi-oglas) — Faza 3.2
+   Touch targets >=44px across all 10 steps, 16px form controls on tablet &
+   phone, clean bottom-docked nav bar on phones (hidden when keyboard open),
+   and stacked business hours / rental grids.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 1023px) {
+  .platform-avto .cl-page,
+  .platform-avto .cl-container,
+  .platform-avto .cl-card { min-width: 0; max-width: 100%; box-sizing: border-box; }
+
+  .platform-avto .cl-card :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea) {
+    font-size: 16px;
+    min-height: 44px;
+    max-width: 100%;
+  }
+
+  .platform-avto .ah-seller-brands { display: flex; flex-wrap: wrap; gap: 8px; }
+  .platform-avto .ah-seller-brands .ah-pill,
+  .platform-avto .cl-chip,
+  .platform-avto .cl-seller-btn,
+  .platform-avto .unit-btn,
+  .platform-avto .cl-mode-pill,
+  .platform-avto .cl-btn,
+  .platform-avto .cl-btn-inline,
+  .platform-avto .cl-media-tab,
+  .platform-avto .cl-unit-btn,
+  .platform-avto .cl-review-edit-btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .platform-avto .cl-unit-btn { min-width: 44px; padding: 6px 12px; font-size: 13px; }
+  .platform-avto .cl-review-edit-btn { min-width: 64px; padding: 6px 12px; border-radius: 10px; }
+  .platform-avto .cl-chip { padding: 8px 14px; text-align: left; }
+
+  /* Photo grid: 44x44 touch controls for cover, remove, and left/right reorder */
+  .platform-avto .ah-seller-photo-tile { position: relative; min-height: 156px; }
+  .platform-avto .ah-seller-photo-tile .ah-photo-remove {
+    width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+    top: 6px; right: 6px; font-size: 16px;
+  }
+  .platform-avto .ah-seller-photo-tile .ah-photo-cover {
+    min-width: 44px; min-height: 44px; height: 44px;
+    top: 6px; left: 6px; padding: 0 10px;
+    max-width: calc(100% - 58px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .platform-avto .ah-seller-photo-move { bottom: 6px; left: 6px; gap: 8px; }
+  .platform-avto .ah-seller-photo-tile [data-photo-move] {
+    width: 44px; height: 44px; min-width: 44px; min-height: 44px; font-size: 16px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+
+  /* Auction contract / signature pad */
+  .platform-avto .ac-contract,
+  .platform-avto .ac-sig-pad { max-width: 100%; overflow: hidden; }
+  .platform-avto .ac-contract canvas { max-width: 100%; touch-action: none; }
+}
+
+@media (max-width: 599px) {
+  .platform-avto.ah-focus-flow .cl-page { padding: 12px 12px 104px; min-height: 0; }
+  .platform-avto .cl-card { padding: 20px 16px; border-radius: 22px; }
+  .platform-avto .cl-row { flex-direction: column; gap: 12px; }
+  .platform-avto .cl-row > .cl-field { width: 100%; min-width: 0; }
+
+  /* Edge-to-edge fixed bottom wizard bar (replaces hidden bottom-nav, never slices mid-card) */
+  .platform-avto .cl-nav {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 880;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin: 0;
+    padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+    background: var(--ah-surface, #ffffff);
+    border-top: 1px solid var(--ah-line, #e2e8f0);
+    box-shadow: 0 -10px 26px -12px rgba(15, 23, 42, .2);
+  }
+  body.dark-mode .platform-avto .cl-nav,
+  .platform-avto.dark-mode .cl-nav {
+    background: #101b33;
+    border-top-color: rgba(255, 255, 255, .14);
+    box-shadow: 0 -10px 26px -12px rgba(0, 0, 0, .55);
+  }
+  .platform-avto .cl-nav > .cl-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 46px;
+    justify-content: center;
+  }
+  .platform-avto.ah-keyboard-open .cl-nav {
+    position: static;
+    margin: 18px 0 0;
+    padding: 12px 0 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .platform-avto .ah-seller-bodies {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .platform-avto .cl-promo-grid,
+  .platform-avto .cl-entry-cards,
+  .platform-avto .cl-redit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .platform-avto .ah-seller-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+  /* Business hours row overrides inline grid on narrow screens */
+  .platform-avto .cl-bh-row {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
+    gap: 8px !important;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--ah-line, #e2e8f0);
+  }
+  .platform-avto .cl-bh-row > .cl-checkbox-label { grid-column: 1 / -1; min-height: 36px; }
+  .platform-avto .cl-bh-row > .cl-bh-closed { grid-column: 1 / -1; width: auto !important; }
+  .platform-avto .cl-bh-row > input[type=time] { width: 100%; min-width: 0; }
+}
+
+@media (max-width: 399px) {
+  .platform-avto .cl-grid-2 { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Seller Dashboard (/dashboard) — Faza 3.3
+   Fixes invisible .ah-seller-more-sheet on phones, white-on-blue CTA contrast,
+   floating Cancel button in bookings, tablet metrics overflow, 44px touch
+   targets & 16px inputs across all tabs, plus responsive inbox & stats table.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.platform-avto :is(a, button).ah-blue-button { color: #ffffff; }
+
+@media (max-width: 1023px) {
+  .platform-avto .ah-seller-dashboard,
+  .platform-avto .ah-seller-section,
+  .platform-avto .ah-seller-card,
+  .platform-avto .ah-seller-listing,
+  .platform-avto .ah-seller-booking,
+  .platform-avto .ah-seller-inbox { min-width: 0; max-width: 100%; box-sizing: border-box; }
+
+  .platform-avto .ah-seller-dashboard :is(input:not([type=checkbox]):not([type=radio]), select, textarea) {
+    font-size: 16px;
+    min-height: 44px;
+    max-width: 100%;
+  }
+  .platform-avto .ah-seller-dashboard :is(a.ah-pill, button.ah-pill, .ah-seller-tab, .ah-blue-button, .ah-orange-button, .ah-seller-more) {
+    min-height: 44px;
+  }
+  .platform-avto .ah-seller-more { min-width: 44px; width: 44px; height: 44px; }
+
+  .platform-avto .ah-seller-listing h3 a,
+  .platform-avto .ah-seller-listing-title a {
+    display: inline-flex; align-items: center; min-height: 40px; padding-block: 4px; line-height: 1.3;
+  }
+
+  /* Prevent .ah-seller-metrics labels like "Povpraševanja" from overflowing on tablet */
+  .platform-avto .ah-seller-metrics > * { min-width: 0; overflow: hidden; padding: 10px 8px; }
+  .platform-avto .ah-seller-metrics span {
+    display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  /* Fix Prekliči button hanging outside .ah-seller-booking card */
+  .platform-avto .ah-seller-booking { display: flow-root; }
+  .platform-avto .ah-seller-booking > .ah-danger {
+    float: none !important; display: inline-flex; min-height: 44px; margin: 12px 0 0;
+  }
+
+  /* Horizontal scroll tab bar */
+  .platform-avto .ah-seller-dashboard-tabs {
+    scroll-padding-inline: 16px;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .platform-avto .ah-seller-dashboard-tabs::-webkit-scrollbar { display: none; }
+
+  /* Inbox stacks cleanly on tablet & phone */
+  .platform-avto .ah-seller-inbox { grid-template-columns: minmax(0, 1fr); }
+  .platform-avto .ah-seller-thread { min-height: 52px; }
+  .platform-avto .ah-seller-stats-table-wrap,
+  .platform-avto .ah-seller-stats-card { max-width: 100%; overflow-x: auto; }
+}
+
+@media (max-width: 599px) {
+  .platform-avto .ah-seller-list-toolbar select { width: 100%; }
+  .platform-avto .ah-seller-booking > .ah-danger { width: 100%; justify-content: center; }
+
+  /* Listings "⋯" bottom action sheet buttons */
+  .platform-avto .ah-seller-more-sheet .ah-seller-more-actions,
+  .platform-avto .ah-seller-more-sheet form,
+  .platform-avto .ah-seller-more-sheet > div:last-child {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .platform-avto .ah-seller-more-sheet :is(a, button):not(.ah-icon-button) {
+    width: 100%; min-height: 48px; justify-content: flex-start; padding-inline: 16px;
+  }
+  .platform-avto .ah-seller-more-sheet .ah-icon-button { width: 44px; height: 44px; }
+}
+
+@media (max-width: 359px) {
+  .platform-avto .ah-seller-quick-links { grid-template-columns: minmax(0, 1fr); }
 }
