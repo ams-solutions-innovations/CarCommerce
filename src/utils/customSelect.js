@@ -4,6 +4,8 @@ import { getBrandLogo, getBrandInitial, isBrandMonochrome } from '../data/brandL
 import { getBrandRgb } from '../data/brandColors.js';
 import { getCountryRgb, getCountryOptionHtml, getCountryTriggerHtml } from '../data/countryFlags.js';
 import { getBrandCount } from '../data/popularBrands.js';
+import { isPhone } from './viewport.js';
+import '../../css/custom-select-sheet.css';
 
 function getIconTriggerHtml(text, iconName, isIconOnly = false) {
     if (!iconName) return text;
@@ -445,7 +447,7 @@ export function createCustomSelect(select) {
     let liftedAncestors = [];
 
     function openMenu() {
-        const isMobile = window.innerWidth < 768;
+        const isMobile = isPhone();
         const isSheet = isMobile && !container.classList.contains('custom-select-compact');
 
         if (isSheet) {

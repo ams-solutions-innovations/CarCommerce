@@ -14,6 +14,7 @@ import { COUNTRIES, getRegions } from '../data/locationData.js';
 import { showAuthGate } from '../utils/authGate.js';
 import { addToFavourites, removeFromFavourites, isFavourite, getFavourites } from '../services/garageService.js';
 import { getListings, getListingsPaged } from '../services/listingService.js';
+import { buildCountFilter } from '../lib/searchFilter.js';
 import { matchesAdvancedSearch } from '../services/advancedSearchFilters.js';
 import { renderLoading } from '../utils/uiState.js';
 import { initCustomSelects } from '../utils/customSelect.js';
@@ -563,9 +564,9 @@ function renderActiveFilterChips() {
         const parts = [v.make, v.model, v.variant, v.linija].filter(Boolean);
         const logo = v.make ? getBrandLogo(v.make) : null;
         const logoHtml = logo ? `<span class="active-chip-logo-wrap"><img class="active-chip-logo" src="${escHtml(logo)}" alt="${escHtml(v.make)}" onerror="this.parentElement.style.display='none'"></span>` : '';
-        chipsHtml += `<span class="active-filter-chip" data-key="vehicles" data-val="${idx}">
-            ${logoHtml}<span>${escHtml(parts.join(' › '))}</span> <i class="close" title="Odstrani"></i>
-        </span>`;
+        chipsHtml += `<button type="button" class="active-filter-chip" data-key="vehicles" data-val="${idx}" aria-label="Odstrani filter">
+            ${logoHtml}<span>${escHtml(parts.join(' › '))}</span> <i class="close" aria-hidden="true"></i>
+        </button>`;
     });
 
     const excludedVehicles = getSidebarExcludedVehicles();
@@ -574,9 +575,9 @@ function renderActiveFilterChips() {
         const parts = [v.make, v.model, v.variant, v.linija].filter(Boolean);
         const logo = v.make ? getBrandLogo(v.make) : null;
         const logoHtml = logo ? `<span class="active-chip-logo-wrap"><img class="active-chip-logo" src="${escHtml(logo)}" alt="${escHtml(v.make)}" onerror="this.parentElement.style.display='none'"></span>` : '';
-        chipsHtml += `<span class="active-filter-chip active-filter-chip--excluded" data-key="excludedVehicles" data-val="${idx}">
-            ⊘ ${logoHtml}<span>${escHtml(parts.join(' › '))}</span> <i class="close" title="Odstrani"></i>
-        </span>`;
+        chipsHtml += `<button type="button" class="active-filter-chip active-filter-chip--excluded" data-key="excludedVehicles" data-val="${idx}" aria-label="Odstrani filter">
+            ⊘ ${logoHtml}<span>${escHtml(parts.join(' › '))}</span> <i class="close" aria-hidden="true"></i>
+        </button>`;
     });
 
     for (const [key, value] of params.entries()) {
@@ -594,15 +595,15 @@ function renderActiveFilterChips() {
                             logoHtml = `<span class="active-chip-logo-wrap"><img class="active-chip-logo" src="${escHtml(logo)}" alt="${escHtml(trimmed)}" onerror="this.parentElement.style.display='none'"></span>`;
                         }
                     }
-                    chipsHtml += `<span class="active-filter-chip" data-key="${escHtml(key)}" data-val="${escHtml(trimmed)}">
-                        ${logoHtml}<span>${escHtml(label)}</span> <i class="close" title="Odstrani"></i>
-                    </span>`;
+                    chipsHtml += `<button type="button" class="active-filter-chip" data-key="${escHtml(key)}" data-val="${escHtml(trimmed)}" aria-label="Odstrani filter">
+                        ${logoHtml}<span>${escHtml(label)}</span> <i class="close" aria-hidden="true"></i>
+                    </button>`;
                 }
             });
         }
     }
     if (chipsHtml) {
-        chipsHtml += `<span class="active-filter-clear-all">Počisti vse</span>`;
+        chipsHtml += `<button type="button" class="active-filter-clear-all">Počisti vse</button>`;
     }
     container.innerHTML = chipsHtml;
 
@@ -628,12 +629,12 @@ function renderActiveFilterChips() {
 
     // Bind events
     container.onclick = (e) => {
-        if (e.target.matches('.close')) {
-            const chip = e.target.closest('.active-filter-chip');
+        const chip = e.target.closest('.active-filter-chip');
+        if (chip) {
             const key = chip.getAttribute('data-key');
             const val = chip.getAttribute('data-val');
             removeSidebarFilter(key, val);
-        } else if (e.target.matches('.active-filter-clear-all')) {
+        } else if (e.target.closest('.active-filter-clear-all')) {
             clearAllSidebarFilters();
         }
     };
@@ -1184,6 +1185,7 @@ function setupMobileSplitPillAndSheets() {
     const sortItems = document.querySelectorAll('.mobile-sort-item');
     const sortSelect = document.getElementById('sortSelect') || document.getElementById('drazbeSortSelect');
     const sortLabel = document.getElementById('mobilePillSortLabel');
+    const viewBtn = document.getElementById('mobilePillViewBtn');
 
     if (!splitPill) return;
     // Keep the existing filter/sort actions, but place them above the results.
@@ -1242,6 +1244,17 @@ function setupMobileSplitPillAndSheets() {
         access?.deactivate(restoreFocus !== false);
     }
 
+    // Third toolbar item: list (compact rows) <-> grid (large photo) toggle.
+    const syncViewBtn = () => {
+        if (!viewBtn) return;
+        const isGrid = currentViewMode === 'grid';
+        viewBtn.innerHTML = `<i data-lucide="${isGrid ? 'list' : 'layout-grid'}"></i>`;
+        viewBtn.setAttribute('aria-label', isGrid ? 'Prikaži kot seznam' : 'Prikaži kot mrežo');
+        if (window.lucide) window.lucide.createIcons();
+    };
+    viewBtn?.addEventListener('click', () => { applyViewMode(currentViewMode === 'grid' ? 'list' : 'grid'); syncViewBtn(); },options);
+    syncViewBtn();
+
     filterBtn?.addEventListener('click', openFilterSheet,options);
     sortBtn?.addEventListener('click', openSortSheet,options);
     backdrop?.addEventListener('click', closeAllSheets,options);
@@ -1279,6 +1292,8 @@ function setupMobileSplitPillAndSheets() {
                     sortLabel.textContent = 'Letnik ↓';
                 } else if (val === 'km-asc') {
                     sortLabel.textContent = 'Kilometri ↑';
+                } else if (val === 'power-desc') {
+                    sortLabel.textContent = 'Moč ↓';
                 }
             }
 
@@ -2640,10 +2655,42 @@ function applySidebarFilters() {
     renderListings(filtered);
     const countEl = document.querySelector(".results-header h1 .ah-results-count, .results-header h1 > span:not(.ah-results-title)");
     if (countEl) countEl.textContent = `(${filtered.length} vozil)`;
+    refreshResultCountFromIndex(filtered.length);
     const mobileCount = document.getElementById('mobileFilterCountBadge');
     if (mobileCount) mobileCount.textContent = filtered.length;
     updateAccordionSummaries();
     updateFiltersUI();
+}
+
+// Total result count from the search index (Typesense, per_page:0) instead of the number of
+// listings loaded so far. Only used when the active filters are expressible in the index;
+// otherwise (or when Typesense is unavailable) the client-side count already shown stays.
+let _countSeq = 0;
+async function refreshResultCountFromIndex() {
+    const seq = ++_countSeq;
+    try {
+        const params = parseHashParams();
+        const allowed = new Set(['make', 'model', 'priceFrom', 'priceTo', 'yearFrom', 'yearTo', 'sort', 'cat', 'mode', 'showNoPrice', 'advanced', 'id']);
+        if ([...params.keys()].some(k => params.get(k) && !allowed.has(k))) return;
+        if (params.get('mode') === 'drazbe' || params.get('mode') === 'najem') return;
+        const make = params.get('make') || '';
+        const model = params.get('model') || '';
+        if (make.includes(',') || model.includes(',')) return;
+        if (getSidebarVehicles().length || getSidebarExcludedVehicles().length) return;
+        const priceTo = parseInt(params.get('priceTo'), 10);
+        const yearTo = parseInt(params.get('yearTo'), 10);
+        const filterBy = buildCountFilter({
+            make, model,
+            priceFrom: parseInt(params.get('priceFrom'), 10) || 0, priceTo: priceTo || Infinity,
+            yearFrom: parseInt(params.get('yearFrom'), 10) || 0, yearTo: yearTo || Infinity,
+        });
+        if (!filterBy) return;
+        const { countListings } = await import('../lib/search.js');
+        const total = await countListings({ filterBy });
+        if (total === null || seq !== _countSeq) return;
+        const countEl = document.querySelector('.results-header h1 .ah-results-count, .results-header h1 > span:not(.ah-results-title)');
+        if (countEl) countEl.textContent = `(${total} vozil)`;
+    } catch { /* keep the client-side count */ }
 }
 
 function getSidebarFormState() {
