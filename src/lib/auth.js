@@ -58,7 +58,7 @@ export async function sendPasswordReset(email, { captchaToken } = {}) {
   // Always behave the same whether or not the email exists — no enumeration.
   await supabase.auth
     .resetPasswordForEmail(clamp(email, LIMITS.email).trim().toLowerCase(), {
-      redirectTo: `${window.location.origin}/#/reset-password`,
+      redirectTo: `${window.location.origin}/ponastavi-geslo`,
       ...(captchaToken ? { captchaToken } : {}),
     })
     .catch(() => undefined);

@@ -103,27 +103,17 @@ export function initAutoHubHeader() {
                 ${menuLink('/iskanje','sliders',label('adv_search','Napredno iskanje'))}
                 ${menuLink('/primerjava','scale',label('compare_btn','Primerjava'))}
                 ${menuLink('/oceni-vrednost','chart',label('evaluate_car','Oceni vozilo'))}
-                <div class="ah-menu-divider"></div>
                 ${user ? `
+                    <div class="ah-menu-divider"></div>
                     <div class="ah-menu-person"><span class="ah-avatar">${escHtml(shortName.charAt(0).toUpperCase())}</span><div><strong>${escHtml(name)}</strong><small>${escHtml(user.email || '')}</small></div></div>
                     ${menuLink('/dashboard','newspaper',label('dashboard_link','Nadzorna plošča'))}
                     ${menuLink('/profil','user',label('my_profile','Moj profil'))}
                     ${menuLink('/mape','folder',label('ah_my_folders','Moje mape'))}
                     ${menuLink('/oglasne-deske','board',label('ah_boards','Oglasne deske'))}
                     ${menuLink('/garaža','car',label('my_garage','Moja garaža'))}
-                ` : `
-                    ${menuLink('/prijava','user',label('login_title','Prijava'))}
-                    ${menuLink('/registracija','plus',label('register_title','Registracija'))}
-                `}
-                <div class="ah-menu-divider"></div>
-                <div class="ah-mobile-settings">
-                    <button type="button" class="ah-menu-row ah-menu-theme-row" id="ahMobileTheme" aria-label="${label(dark ? 'theme_light' : 'theme_dark', dark ? 'Svetla tema' : 'Temna tema')}">
-                        ${icon(dark ? 'sun' : 'moon', 'ah-theme-icon')}
-                        <span class="ah-menu-theme-text">${label(dark ? 'theme_light' : 'theme_dark', dark ? 'Svetla tema' : 'Temna tema')}</span>
-                        <span class="ah-theme-switch-indicator ${dark ? 'is-dark' : 'is-light'}" aria-hidden="true"><span class="ah-theme-switch-thumb"></span></span>
-                    </button>
-                </div>
-                ${user ? `<div class="ah-menu-divider"></div><button type="button" class="ah-menu-row ah-logout" id="ahMobileLogout">${icon('arrow')}${label('logout','Odjava')}</button>` : ''}
+                    <div class="ah-menu-divider"></div>
+                    <button type="button" class="ah-menu-row ah-logout" id="ahMobileLogout">${icon('arrow')}${label('logout','Odjava')}</button>
+                ` : ''}
             </div>
         </div>
 

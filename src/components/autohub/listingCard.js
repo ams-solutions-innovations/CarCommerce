@@ -16,7 +16,6 @@ import {
     deriveCarBatteryHealth
 } from '../../utils/listingUtils.js';
 import { icon } from './icons.js';
-import { isPhone } from '../../utils/viewport.js';
 
 const fmt = value => new Intl.NumberFormat('sl-SI').format(value);
 const price = value => `${fmt(value)} €`;
@@ -37,10 +36,8 @@ export function listingDisplayPrice(car) {
 
 // Retain the existing delegated card/gallery/favourite/compare event contract.
 export function renderAutoHubListingCard(car, { images: allImages, inCompare, favourite, rating, auctionBadges = '', auction }) {
-    // Phone: load only the cover image (the card is a compact row; the rest load on the detail page).
-    const phone = isPhone();
     const totalPhotos = Math.max(Number(car.imgCount) || 0, allImages.length);
-    const images = phone ? allImages.slice(0, 1) : allImages;
+    const images = allImages;
     const prefs = getCardDisplayPrefs();
     const id = escHtml(String(car.id));
     const originalPrice = Number(car.priceEur || car.priceRaw || (typeof car.price === 'number' ? car.price : 0));
@@ -83,7 +80,7 @@ export function renderAutoHubListingCard(car, { images: allImages, inCompare, fa
             <div class="card-gallery-scroll">${images.map((src,index) => `<img src="${escHtml(src)}" alt="${escHtml(car.title || title)}${index ? ` — ${index + 1}` : ''}" loading="lazy" decoding="async">`).join('')}</div>
             ${discounted ? `<span class="ah-photo-badge">−${Math.round((1-salePrice/originalPrice)*100)} %</span>` : car.isNew ? `<span class="ah-photo-badge ah-badge-blue">${t('badge_new','NOVO')}</span>` : ''}
             ${images.length > 1 ? `<button type="button" class="card-gallery-arrow card-gallery-prev ah-gallery-prev" aria-label="${t('gallery_prev','Prejšnja slika')}">${icon('right')}</button><button type="button" class="card-gallery-arrow card-gallery-next" aria-label="${t('gallery_next','Naslednja slika')}">${icon('right')}</button><div class="card-gallery-dots">${images.map((_,i)=>`<span class="card-gallery-dot ${i ? '' : 'active'}" data-dot-idx="${i}"></span>`).join('')}</div>` : ''}
-            ${totalPhotos > 1 ? `<span class="ah-photo-count">${icon('camera')}${phone ? totalPhotos : `<span class="ah-photo-index">1</span> / ${images.length}`}</span>` : ''}
+            ${totalPhotos > 1 ? `<span class="ah-photo-count">${icon('camera')}${images.length > 1 ? `<span class="ah-photo-index">1</span> / ${images.length}` : totalPhotos}</span>` : ''}
             ${isAuction ? `<span class="drazba-card-timer" data-ends="${ends ? new Date(ends).getTime() : ''}">—</span>${auction?.bidCount > 0 ? `<span class="drazba-card-live">${t('auction_live_badge','● V ŽIVO')}</span>` : ''}` : ''}
             ${logo ? `<span class="ah-photo-brand" style="--brand-rgb:${getBrandRgb(car.make || car.brand)}"><img src="${escHtml(logo)}" alt="${escHtml(car.make || '')}"><span class="ah-photo-brand-name">${escHtml(car.make || car.brand || '')}</span></span>` : ''}
         </div>

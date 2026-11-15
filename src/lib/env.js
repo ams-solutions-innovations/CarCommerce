@@ -30,7 +30,6 @@ export const ENV = {
 
   // Cloudflare Turnstile public site key (anti-bot widget).
   turnstileSiteKey: e.VITE_TURNSTILE_SITE_KEY || '',
-  geminiApiKey: e.VITE_GEMINI_API_KEY || '',
 
   platform: getPlatform(), // 'avto' | 'navtika'
   isDev: !!e.DEV,

@@ -41,7 +41,8 @@ const routes = {
     '/faq': { view: 'faq', protected: false, title: 'Pogosta vprašanja' },
     '/pravno-obvestilo': { view: 'pravno-obvestilo', protected: false, title: 'Pravno obvestilo' },
     '/zasebnost': { view: 'zasebnost', protected: false, title: 'Zasebnost' },
-    '/admin': { view: 'admin', protected: true, title: 'Admin' },
+    '/piskotki': { view: 'piskotki', protected: false, title: 'Politika piškotkov' },
+    '/admin': { view: 'admin', protected: true, adminOnly: true, title: 'Admin' },
     '/zemljevid': { view: 'map', protected: false, title: 'Zemljevid' },
     '/poslovni-profil': { view: 'business-profile', protected: false, title: 'Poslovni profil' },
     '/booking': { view: 'booking', protected: false, title: 'Rezervacija' },
@@ -145,6 +146,8 @@ async function loadView(viewName) {
         APP.dataset.view=viewName;
         // Translate the newly loaded content
         translatePage(APP);
+        // Inject active platform identity (brand, domain, emails, company info) into legal/info pages
+        applyLegalPlatformTokens(APP);
 
         // Track the loaded path so filter-only param changes skip a full reload.
         _lastLoadedPath = decodeURIComponent(window.location.pathname);
@@ -206,6 +209,17 @@ async function router(guardApproved=false) {
         const user = session?.user ?? null;
         if (!user) {
             navigateTo(PROTECTED_REDIRECT);
+        } else if (route.adminOnly) {
+            const { data: prof } = await supabase
+                .from('profiles')
+                .select('is_admin')
+                .eq('id', user.id)
+                .maybeSingle();
+            if (!prof?.is_admin) {
+                navigateTo('/');
+            } else {
+                await loadView(route.view);
+            }
         } else if (route.b2bOnly) {
             const profile = await fetchB2BProfile(user);
             if (profile?.sellerType !== 'business') {
@@ -231,13 +245,57 @@ async function router(guardApproved=false) {
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 window.addEventListener('popstate', router);
-window.addEventListener('load', router);
+
+let _booted = false;
+function bootRouter() {
+    if (_booted) return;
+    _booted = true;
+    router();
+}
+
+if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    bootRouter();
+} else {
+    window.addEventListener('DOMContentLoaded', bootRouter);
+    window.addEventListener('load', bootRouter);
+}
 
 // Force a full re-render of the current route (e.g. after a language switch),
 // bypassing the same-path guard so JS-rendered views rebuild with new strings.
 function reloadCurrentView() {
     _lastLoadedPath = null;
     return router();
+}
+
+function applyLegalPlatformTokens(root) {
+    if (!root) return;
+    const brandFull = `${PLATFORM.brandName}${PLATFORM.tld}`;
+    const privacyEmail = PLATFORM.company.privacyEmail || PLATFORM.company.email;
+    const dsaEmail = PLATFORM.company.dsaEmail || PLATFORM.company.email;
+
+    root.querySelectorAll('[data-legal-brand]').forEach((el) => { el.textContent = brandFull; });
+    root.querySelectorAll('[data-legal-domain]').forEach((el) => { el.textContent = PLATFORM.domain; });
+    root.querySelectorAll('[data-legal-company]').forEach((el) => { el.textContent = PLATFORM.company.name; });
+    root.querySelectorAll('[data-legal-tax]').forEach((el) => { el.textContent = PLATFORM.company.taxNo; });
+    root.querySelectorAll('[data-legal-reg]').forEach((el) => { el.textContent = PLATFORM.company.regNo; });
+    root.querySelectorAll('[data-legal-sibling]').forEach((el) => {
+        el.textContent = PLATFORM.siblingName;
+        if (el.tagName === 'A' && PLATFORM.siblingUrl) el.setAttribute('href', PLATFORM.siblingUrl);
+    });
+
+    const bindMail = (sel, addr) => {
+        root.querySelectorAll(sel).forEach((el) => {
+            el.textContent = addr;
+            if (el.tagName === 'A') el.setAttribute('href', `mailto:${addr}`);
+        });
+    };
+    bindMail('[data-legal-email]', PLATFORM.company.email);
+    bindMail('[data-legal-privacy-email]', privacyEmail);
+    bindMail('[data-legal-dsa-email]', dsaEmail);
+
+    root.querySelectorAll('[data-legal-platform-only]').forEach((el) => {
+        if (el.dataset.legalPlatformOnly !== PLATFORM.id) el.remove();
+    });
 }
 
 export { router, reloadCurrentView };

@@ -1,0 +1,5 @@
+Contact: mailto:info@carcommerce.net
+Contact: mailto:info@mojanavtika.si
+Expires: 2027-11-14T00:00:00.000Z
+Preferred-Languages: sl, en
+Policy: https://carcommerce.net/pravno-obvestilo

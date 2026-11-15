@@ -8,7 +8,7 @@ import { t } from '../../core/i18n.js';
 import { openSellerContact } from './contact.js';
 import { getListingViewStats, formatPrice } from '../../services/listingService.js';
 import { getBrandRgb } from '../../data/brandColors.js';
-import { getBrandLogo } from '../../data/brandLogos.js';
+import { getBrandLogo, isBrandMonochrome } from '../../data/brandLogos.js';
 import { getVehicleRating } from '../../utils/valuationScore.js';
 import { EQUIPMENT_GROUPS } from '../../data/equipment.js';
 import { navigateTo } from '../../router.js';
@@ -50,6 +50,10 @@ const SVG_DEFS = `
 <symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></symbol>
 <symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></symbol>
 <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></symbol>
+<symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h14l2 5v5h-2"></path><circle cx="7.5" cy="17" r="2"></circle><circle cx="16.5" cy="17" r="2"></circle><path d="M9.5 17h5"></path></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><circle cx="9" cy="10" r="1"></circle><circle cx="14" cy="9" r="1"></circle><circle cx="15" cy="14" r="1"></circle></symbol>
+<symbol id="i-door" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"></rect><circle cx="15" cy="12" r="1"></circle></symbol>
+<symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6"></path></symbol>
 </defs>
 </svg>
 `;
@@ -240,16 +244,21 @@ export function renderAutoHubListing(page, listing, allListings = []) {
         ['i-wheel', 'Pogon', l.driveType || l.drivetrain || ''],
         ['i-box', 'Prostornina', dispCc ? `${fmtNum(dispCc)} cm³` : '']
     ].filter(([, , value]) => value !== '' && value != null);
+    const specCatMap = { avto: 'Avtomobil', moto: 'Motorno kolo', motor: 'Motorno kolo', gospodarska: 'Gospodarsko vozilo', 'prosti-cas': 'Prosti čas' };
+    const fmtSpecVal = v => {
+        const s = String(v || '').trim();
+        return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+    };
     const detailSpecs = [
-        ['Kategorija', l.category],
-        ['Oblika karoserije', l.bodyType],
-        ['Barva', l.color],
-        ['Število vrat', l.doorsCount || l.doors],
-        ['Število sedežev', l.seatsCount || l.seats],
-        ['Emisijski razred', l.emissionClass],
-        ['VIN številka', l.vin],
-        ['Poreklo', l.origin]
-    ].filter(([, value]) => value !== '' && value != null);
+        ['i-folder', 'Kategorija', l.category ? (specCatMap[String(l.category).toLowerCase()] || fmtSpecVal(l.category)) : ''],
+        ['i-car', 'Karoserija', l.bodyType ? fmtSpecVal(l.bodyType) : ''],
+        ['i-palette', 'Barva', l.color ? fmtSpecVal(l.color) : ''],
+        ['i-door', 'Število vrat', l.doorsCount || l.doors],
+        ['i-usercheck', 'Število sedežev', l.seatsCount || l.seats],
+        ['i-leaf', 'Emisijski razred', l.emissionClass],
+        ['i-box', 'VIN številka', l.vin],
+        ['i-pin', 'Poreklo', l.origin ? fmtSpecVal(l.origin) : '']
+    ].filter(([, , value]) => value !== '' && value != null);
 
     // Equipment — real values grouped like the create-listing form
     const ownEquipment = new Set(Array.isArray(l.equipment) ? l.equipment : []);
@@ -387,20 +396,15 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                     <section id="podatki" data-tab-panel="podatki" class="card lp-section lp-key-specs-box" style="padding:8px" aria-label="Tehnični podatki">
                         <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 20px 6px">
                             <h2 class="h3">Ključni podatki</h2>
-                            ${(detailSpecs.length || facts.length > 6) ? `<button type="button" id="toggleAllSpecsBtn" style="background:transparent;border:0;cursor:pointer;font-size:13px;font-weight:700;color:#1d4ed8;display:inline-flex;align-items:center;gap:6px;min-height:44px">
-                                <span>Vse specifikacije</span>
-                                <svg class="i" style="width:15px;height:15px;transition:transform .2s"><use href="#i-right"></use></svg>
-                            </button>` : ''}
                         </div>
                         <div class="lp-key-grid">
                             ${facts.map(([sym, label, value]) => icoFact(sym, label, value)).join('')}
                         </div>
                         ${detailSpecs.length ? `
-                        <!-- Expandable accordion for full specifications -->
-                        <div id="allSpecsContainer" class="adv-accordion lp-all-specs" style="display:none">
-                            <div class="lp-all-specs-grid">
-                                ${detailSpecs.map(([label, value]) => `<div><strong style="display:block;font-size:12px;color:#5a6b83">${label}:</strong> ${escHtml(String(value))}</div>`).join('')}
-                            </div>
+                        <div id="allSpecsContainer" class="lp-all-specs-direct">
+                            <ul class="lp-specs-list">
+                                ${detailSpecs.map(([sym, label, value]) => `<li class="lp-spec-row"><span class="lp-spec-k"><svg class="i" aria-hidden="true"><use href="#${sym}"></use></svg><span>${label}</span></span><strong class="lp-spec-v">${escHtml(String(value))}</strong></li>`).join('')}
+                            </ul>
                         </div>` : ''}
                     </section>` : ''}
 
@@ -560,7 +564,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                                 ${variant ? `<div class="lp-subtitle">${escHtml(variant)}</div>` : ''}
                                 ${metaText ? `<div class="lp-title-meta">${escHtml(metaText)}</div>` : ''}
                             </div>
-                            ${brandLogo ? `<img class="lp-title-card-logo" src="${escHtml(brandLogo)}" alt="${escHtml(make)}">` : ''}
+                            ${brandLogo ? `<img class="lp-title-card-logo ${isBrandMonochrome(make) ? 'is-monochrome' : ''}" src="${escHtml(brandLogo)}" alt="${escHtml(make)}">` : ''}
                         </div>
 
                         <!-- Price block & Actions -->
@@ -671,22 +675,6 @@ export function renderAutoHubListing(page, listing, allListings = []) {
             });
         });
         showTab('pregled');
-    }
-
-    // Bind Expandable specifications accordion
-    const toggleSpecsBtn = page.querySelector('#toggleAllSpecsBtn');
-    const specsContainer = page.querySelector('#allSpecsContainer');
-    if (toggleSpecsBtn) {
-        const keyGrid = page.querySelector('.lp-key-grid');
-        toggleSpecsBtn.addEventListener('click', () => {
-            const open = !keyGrid?.classList.contains('is-expanded');
-            keyGrid?.classList.toggle('is-expanded', open);
-            if (specsContainer) specsContainer.style.display = open ? 'block' : 'none';
-            toggleSpecsBtn.setAttribute('aria-expanded', String(open));
-            toggleSpecsBtn.querySelector('span').textContent = open ? 'Manj specifikacij' : 'Vse specifikacije';
-            const chevron = toggleSpecsBtn.querySelector('svg');
-            if (chevron) chevron.style.transform = open ? 'rotate(90deg)' : 'none';
-        });
     }
 
     // Bind Message CTA (bar + seller section) and Book Viewing CTA

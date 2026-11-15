@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /profil
+Disallow: /b2b
+Disallow: /b2b/
+Disallow: /zacetek
+Disallow: /poslovni-uvod
+Disallow: /potrdi-eposto
+Disallow: /pozabljeno-geslo
+Disallow: /ponastavi-geslo

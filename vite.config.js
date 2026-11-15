@@ -54,6 +54,7 @@ export default defineConfig({
   build: {
     outDir: OUT_DIR,
     emptyOutDir: true,
+    sourcemap: false,
   },
   server: {
     port: 3000,

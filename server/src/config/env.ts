@@ -75,6 +75,10 @@ const schema = z.object({
   // Shared secret the scheduler (EventBridge / Cloudflare cron) sends as
   // `X-Cron-Secret` to POST /internal/cron/*. Unset → those routes 503.
   CRON_SECRET: z.string().optional(),
+
+  // ── Google Gemini AI (server-side listing text extraction) ─────────────
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
 });
 
 function load() {

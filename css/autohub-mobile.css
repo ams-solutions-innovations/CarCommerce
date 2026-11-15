@@ -263,7 +263,7 @@
   .platform-avto .ah-seller-list-toolbar .ah-segment button { flex: 1; padding-inline: 10px; }
   .platform-avto .ah-listing-detail .lp-breadcrumb { flex-wrap: wrap; }
   .platform-avto .ah-listing-detail .ah-summary-contact a { min-height: 48px; white-space: normal; text-align: center; }
-  .platform-avto .ah-listing-detail .ah-detail-tabs { border-radius: 18px; }
+  .platform-avto .ah-listing-detail .ah-detail-tabs { border-radius: 9999px; }
   .platform-avto .ah-listing-detail .lp-gallery-main { touch-action: pan-y pinch-zoom; }
 
   .platform-avto .ah-dialog {
@@ -333,8 +333,7 @@
   .platform-avto .ah-search-bottom > .ah-field { display: none; }
   .platform-avto .ah-search-bottom { display: block; margin-top: 16px; }
   .platform-avto .ah-search-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-  .platform-avto .ah-search-actions .ah-cta { background: #2563eb; border-color: #2563eb; color: #fff; }
-  .platform-avto .ah-search-actions .ah-cta { box-shadow: none; }
+  .platform-avto .ah-search-actions .ah-cta { background: linear-gradient(180deg, #fb923c, #f97316); border: 0; color: #0b1f3f; box-shadow: none; }
   .platform-avto .ah-search-top .mobile-split-pill,
   .platform-avto .mobile-split-pill {
     display: flex; position: static; transform: none; width: 100%; max-width: none;
@@ -367,17 +366,83 @@
   .platform-avto .ah-booking-step { display: block; }
   .platform-avto .ah-account-layout { display: block; }
   .platform-avto .ah-account-story { display: none; }
-  .platform-avto .ah-account-panel .ah-orange-button { background: #2563eb; box-shadow: none; color: #fff; }
+  .platform-avto .ah-account-panel .ah-orange-button { background: linear-gradient(180deg, #fb923c, #f97316); box-shadow: 0 12px 24px -10px rgba(249, 115, 22, .55); color: #0b1f3f; }
 }
 
 @media (max-width: 599px) {
-  body.platform-avto { --ah-bottom-height: calc(68px + env(safe-area-inset-bottom)); padding-bottom: var(--ah-bottom-height); }
-  .platform-avto .ah-bottom-nav { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); height: var(--ah-bottom-height); padding: 6px max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left)); background: var(--ah-surface); border-top: 1px solid var(--ah-line); z-index: 890; }
+  body.platform-avto { --ah-bottom-height: calc(84px + env(safe-area-inset-bottom)); padding-bottom: var(--ah-bottom-height); }
+  .platform-avto .ah-bottom-nav {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    height: 64px;
+    padding: 4px 8px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: 0 12px 32px -8px rgba(9, 22, 42, 0.22), 0 2px 8px rgba(9, 22, 42, 0.08);
+    z-index: 890;
+  }
+  body.dark-mode .platform-avto .ah-bottom-nav,
+  .platform-avto.dark-mode .ah-bottom-nav {
+    background: rgba(15, 29, 50, 0.76);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.55);
+  }
   .platform-avto .ah-bottom-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; color: var(--ah-muted); text-decoration: none; font-size: 11px; font-weight: 650; line-height: 1.2; min-height: 48px; }
   .platform-avto .ah-bottom-nav .ah-icon { width: 22px; height: 22px; }
   .platform-avto .ah-bottom-nav a[aria-current=page] { color: #2563eb; }
-  .platform-avto .ah-bottom-nav [data-bottom-tab=publish] > svg { box-sizing: content-box; padding: 8px; border-radius: 14px; background: #2563eb; color: white; margin-top: -12px; }
-  .platform-avto .ah-mobile-menu { position: fixed; inset: var(--ah-header-offset) 0 var(--ah-bottom-height); max-height: none; margin: 0; border: 0; border-radius: 0; padding: 16px; box-shadow: none; }
+  .platform-avto .ah-bottom-nav [data-bottom-tab=publish] { gap: 2px; }
+  .platform-avto .ah-bottom-nav [data-bottom-tab=publish] > svg {
+    box-sizing: content-box;
+    width: 22px;
+    height: 22px;
+    padding: 8px;
+    border-radius: 50%;
+    background: #2563eb;
+    color: white;
+    margin-top: -2px;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.42);
+  }
+  @keyframes ah-sheet-up {
+    from { opacity: 0; transform: translateY(100%); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .platform-avto .ah-mobile-menu {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: min(82dvh, 620px) !important;
+    margin: 0 !important;
+    padding: 12px 16px calc(20px + env(safe-area-inset-bottom)) !important;
+    border: 0 !important;
+    border-top: 1px solid var(--ah-line) !important;
+    border-radius: 24px 24px 0 0 !important;
+    box-shadow: 0 -16px 48px rgba(9, 22, 42, .24) !important;
+    overflow-y: auto !important;
+    z-index: 950 !important;
+    animation: ah-sheet-up .22s cubic-bezier(.16, 1, .3, 1) both !important;
+  }
+  .platform-avto .ah-mobile-menu::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 12px;
+    border-radius: 9999px;
+    background: var(--ah-line);
+  }
   body.platform-avto:has(#ahMobileMenu:not([hidden])) { overflow: hidden; }
   .platform-avto .ah-home { padding-top: 12px; }
   .platform-avto .ah-hero { background: transparent; border-radius: 20px; }
@@ -415,11 +480,11 @@
   .platform-avto .ah-search-tabs { flex-wrap: wrap !important; }
   .platform-avto .ah-search-tabs .ah-search-mode-desktop {
     order: -1; display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
-    flex: 1 1 100%; width: 100%; padding: 4px; border-radius: 16px;
+    flex: 1 1 100%; width: 100%; padding: 4px; border-radius: 9999px;
   }
   .platform-avto .ah-search-tabs .ah-search-mode-desktop button {
     min-height: 44px; padding: 0 6px; justify-content: center; gap: 6px;
-    font-size: 13px; font-weight: 700; border-radius: 12px; white-space: nowrap;
+    font-size: 13px; font-weight: 700; border-radius: 9999px; white-space: nowrap;
   }
   .platform-avto .ah-search-tabs .ah-search-mode-desktop button :is(svg,.ah-icon) { width: 16px; height: 16px; flex: none; }
   .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-container {
@@ -685,14 +750,37 @@
   }
   .platform-avto .ah-search-bottom { margin-top: 0; }
   .platform-avto .ah-search-bottom > .ah-field { display: none; }
-  .platform-avto .ah-search-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
-  .platform-avto .ah-search-actions .ah-cta { grid-column: 1 / -1; order: 0; min-height: 48px; height: 48px; padding: 0 20px; border-radius: 999px; background: #3863e9; box-shadow: 0 4px 14px rgba(56,99,233,.22); font-size: 15px; font-weight: 700; gap: 8px; }
+  .platform-avto .ah-search-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .platform-avto .ah-search-actions .ah-cta { grid-column: 1 / -1; order: 0; min-height: 48px; height: 48px; padding: 0 20px; border-radius: 999px; background: linear-gradient(180deg, #fb923c, #f97316); color: #0b1f3f; box-shadow: none; font-size: 15px; font-weight: 800; gap: 8px; }
   .platform-avto .ah-search-actions .ah-cta :is(.ah-icon, svg) { width: 18px; height: 18px; flex-shrink: 0; }
-  .platform-avto .ah-search-actions .ah-cta:hover { background: #2563eb; box-shadow: 0 6px 18px rgba(56,99,233,.3); }
+  .platform-avto .ah-search-actions .ah-cta:hover { filter: brightness(1.04); box-shadow: none; }
   .platform-avto .ah-search-actions .ah-cta:active { transform: translateY(1px); }
-  .platform-avto .ah-search-actions .ah-pill { min-height: 44px; padding: 8px 10px; border: 0; background: transparent; color: #3863e9; font-size: 14px; font-weight: 700; }
-  .platform-avto .ah-search-actions #homeAdvancedSearchLink { order: 1; justify-content: flex-start; }
-  .platform-avto .ah-search-actions > button[type=reset] { order: 2; justify-content: flex-end; color: #64748b; }
+  .platform-avto .ah-search-actions .ah-pill {
+    min-height: 44px;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--ah-line);
+    border-radius: 9999px;
+    background: var(--ah-soft);
+    color: var(--ah-ink);
+    box-shadow: none;
+    font-size: 13.5px;
+    font-weight: 700;
+    justify-content: center;
+  }
+  .platform-avto .ah-search-actions #homeAdvancedSearchLink { order: 1; justify-content: center; }
+  .platform-avto .ah-search-actions > button[type=reset] { order: 2; justify-content: center; color: var(--ah-muted); }
+  body.dark-mode .platform-avto .ah-search-actions .ah-pill,
+  .platform-avto.dark-mode .ah-search-actions .ah-pill {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #f1f5f9;
+    box-shadow: none;
+  }
+  body.dark-mode .platform-avto .ah-search-actions > button[type=reset],
+  .platform-avto.dark-mode .ah-search-actions > button[type=reset] {
+    color: #cbd5e1;
+  }
   .platform-avto .ah-vehicle-section, .platform-avto .ah-home-features { display: none; }
   .platform-avto .ah-mobile-valuation { display: flex; align-items: center; gap: 12px; min-height: 96px; margin: 22px 16px 18px; padding: 14px 18px; border: 1px solid #e2e8f0; border-radius: 25px; background: #fff; color: #111827; text-decoration: none; box-shadow: 0 8px 20px rgba(15,23,42,.04); }
   .platform-avto .ah-mobile-valuation > svg:first-child { box-sizing: content-box; width: 24px; height: 24px; padding: 13px; border-radius: 18px; background: #e2ecff; color: #274fc5; }
@@ -723,7 +811,7 @@
     min-width: 280px;
     scroll-snap-align: none !important;
   }
-  .platform-avto .ah-bottom-nav [data-bottom-tab=publish] > svg { width: 32px; height: 32px; padding: 10px; border-radius: 50%; margin-top: -18px; box-shadow: 0 8px 18px rgba(56,99,233,.3); }
+  .platform-avto .ah-bottom-nav [data-bottom-tab=publish] > svg { width: 22px; height: 22px; padding: 8px; border-radius: 50%; margin-top: -2px; box-shadow: 0 6px 16px rgba(37,99,235,.42); }
 
 
   /* Recommended section mobile header with bottom sheet trigger */
@@ -972,47 +1060,79 @@
     gap: 12px !important;
   }
 
-  .platform-avto .ah-listing-card.listing-card[data-car-id] {
+  .platform-avto .ah-listing-card.listing-card[data-car-id],
+  .platform-avto #carListingsContainer.list-layout .ah-listing-card.listing-card[data-car-id] {
     position: relative;
     display: grid !important;
-    grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+    grid-template-rows: auto;
     column-gap: 12px;
     row-gap: 0;
-    align-items: start;
+    align-items: stretch;
     padding: 10px !important;
-    border-radius: 18px !important;
+    border-radius: 20px !important;
   }
 
-  /* Thumbnail */
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-photo {
+  /* Thumbnail + horizontal swipe gallery */
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-photo,
+  .platform-avto #carListingsContainer.list-layout .ah-listing-card[data-car-id] .ah-card-photo {
     grid-column: 1;
-    grid-row: 1 / span 4;
-    align-self: start;
+    grid-row: 1;
+    align-self: stretch;
     width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    aspect-ratio: 4 / 3 !important;
-    border-radius: 12px !important;
+    height: 100% !important;
+    min-height: 124px !important;
+    aspect-ratio: auto !important;
+    border-radius: 14px !important;
+    overflow: hidden;
+  }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-photo .card-gallery-scroll {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    touch-action: pan-x pan-y;
+  }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-photo .card-gallery-scroll::-webkit-scrollbar { display: none; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-photo .card-gallery-scroll img {
+    width: 100%;
+    min-width: 100%;
+    height: 100%;
+    flex: 0 0 100%;
+    object-fit: cover;
+    scroll-snap-align: start;
   }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-photo :is(.card-gallery-arrow, .card-gallery-dots, .ah-photo-brand) { display: none !important; }
   .platform-avto .ah-listing-card[data-car-id] .ah-photo-badge { top: 6px; left: 6px; min-height: 20px; padding: 2px 7px; font-size: 10px; }
   .platform-avto .ah-listing-card[data-car-id] .ah-photo-count { right: 6px; bottom: 6px; min-height: 20px; padding: 2px 6px; gap: 3px; font-size: 10px; }
   .platform-avto .ah-listing-card[data-car-id] .ah-photo-count .ah-icon { width: 11px; height: 11px; }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-brand { display: none !important; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-photo-brand-name { display: none !important; }
 
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-content { display: contents !important; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-content,
+  .platform-avto #carListingsContainer.list-layout .ah-listing-card[data-car-id] .ah-card-content {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+    padding: 2px 2px 0 0 !important;
+    min-width: 0;
+  }
 
-  /* Title / price */
+  /* Title / subtitle / price */
   .platform-avto .ah-listing-card[data-car-id] .ah-card-heading {
-    grid-column: 2; grid-row: 1;
     display: block !important;
     position: static !important;
-    width: auto !important;
+    width: 100% !important;
     min-width: 0;
     text-align: left !important;
   }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-heading > div { width: auto !important; text-align: left !important; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-heading > div { width: 100% !important; text-align: left !important; }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-heading h2 {
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -1020,37 +1140,65 @@
     overflow: hidden;
     margin: 0 !important;
     font-size: 15px !important;
+    font-weight: 800 !important;
     line-height: 1.25 !important;
     text-align: left !important;
   }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-subtitle { display: none !important; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-subtitle:not(:empty) {
+    display: block !important;
+    margin: 2px 0 0 !important;
+    font-size: 11.5px !important;
+    color: var(--ah-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-price {
-    grid-column: 2; grid-row: 2;
     justify-content: flex-start !important;
     align-items: baseline !important;
     flex-wrap: wrap !important;
     gap: 0 8px !important;
-    width: auto !important;
-    margin: 4px 0 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
     text-align: left !important;
   }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-price strong { font-size: 18px !important; line-height: 1.2; white-space: nowrap; }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-price del { font-size: 12px; color: #ea580c; white-space: nowrap; }
   .platform-avto.dark-mode .ah-listing-card[data-car-id] .ah-card-price del { color: #fb923c; }
 
-  /* Fair-price meter is shown only on the big (grid) card. */
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-rating { display: none !important; }
+  /* Fair-price meter matching home card style */
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-rating:not([hidden]) {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 4px !important;
+    width: 100%;
+    margin: 0 !important;
+    font-size: 11px !important;
+    text-align: left !important;
+  }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-rating .ah-rating-track {
+    width: 100%;
+    max-width: 180px;
+    height: 4px;
+    margin-inline: 0;
+  }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-rating .ah-rating-track i {
+    top: -3.5px;
+    width: 11px;
+    height: 11px;
+    border-width: 2.5px;
+  }
 
-  /* Facts: max two lines (first four visible specs, 2 per line, plain text). */
-  .platform-avto .ah-listing-card[data-car-id] .drazba-badges { grid-column: 2; margin-top: 6px; }
+  /* Facts: each spec (km, year, fuel, power) in its own separate pill */
+  .platform-avto .ah-listing-card[data-car-id] .drazba-badges { margin-top: 2px; }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-specs {
-    grid-column: 2; grid-row: 3;
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, auto));
-    justify-content: start;
-    gap: 2px 12px !important;
-    width: auto !important;
-    margin: 6px 0 0 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+    gap: 4px 5px !important;
+    width: 100% !important;
+    margin: 2px 0 0 !important;
     text-align: left !important;
   }
   .platform-avto .ah-listing-card[data-car-id] .ah-spec {
@@ -1058,53 +1206,56 @@
     align-items: center;
     gap: 4px;
     min-width: 0;
-    padding: 0 !important;
-    background: none !important;
-    border: 0 !important;
-    border-radius: 0;
-    font-size: 12px !important;
+    max-width: 100%;
+    padding: 3px 8px !important;
+    background: var(--ah-soft) !important;
+    border: 1px solid rgba(12, 27, 48, .06) !important;
+    border-radius: 9999px !important;
+    font-size: 11px !important;
     font-weight: 600;
-    line-height: 1.35;
+    line-height: 1.3;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--ah-muted) !important;
+    color: var(--ah-ink) !important;
   }
-  .platform-avto .ah-listing-card[data-car-id] .ah-spec .ah-icon { width: 12px; height: 12px; flex-shrink: 0; }
+  .platform-avto.dark-mode .ah-listing-card[data-car-id] .ah-spec {
+    border-color: rgba(255, 255, 255, .08) !important;
+    color: #cbd5e1 !important;
+  }
+  .platform-avto .ah-listing-card[data-car-id] .ah-spec .ah-icon { width: 11px; height: 11px; flex-shrink: 0; opacity: .8; }
   .platform-avto .ah-listing-card[data-car-id] .ah-spec[hidden] { display: none !important; }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-specs > .ah-spec:nth-child(n+5) { display: none !important; }
 
-  /* Location on one line (seller name only on the grid card). */
+  /* Seller + Location footer matching home card */
   .platform-avto .ah-listing-card[data-car-id] .ah-card-seller {
-    grid-column: 2; grid-row: 4;
-    align-self: end;
+    margin-top: auto !important;
     display: flex !important;
     flex-direction: row !important;
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap !important;
     align-items: center !important;
     justify-content: flex-start !important;
-    gap: 8px !important;
-    width: auto !important;
+    gap: 4px 10px !important;
+    width: 100% !important;
     min-width: 0;
-    margin: 6px 0 0;
-    padding: 0 !important;
-    border: 0 !important;
-    font-size: 11.5px !important;
+    padding: 6px 0 0 !important;
+    border-top: 1px solid var(--ah-line) !important;
+    font-size: 11px !important;
     color: var(--ah-muted);
     text-align: left !important;
   }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-seller span { display: inline-flex; align-items: center; justify-content: flex-start !important; gap: 4px !important; min-width: 0; width: auto !important; text-align: left !important; }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-seller .ah-icon { width: 12px; height: 12px; flex-shrink: 0; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-seller-location { flex: 0 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-seller-name { display: none !important; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-seller-name,
+  .platform-avto .ah-listing-card[data-car-id] .ah-seller-location { display: inline-flex !important; flex: 0 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
   /* Only the heart remains, overlaid top-right on the photo (44px tap target). */
   .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions { display: contents !important; }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions :is(.listing-compare-btn, .ah-contact-button, .contact-btn) { display: none !important; }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .listing-fav-btn {
     position: absolute;
-    top: 14px;
-    left: calc(10px + (100% - 20px) * .4 - 48px);
+    top: 12px;
+    left: calc(10px + (100% - 20px) * .38 - 44px);
     z-index: 3;
     isolation: isolate;
     display: inline-flex !important;
@@ -1135,26 +1286,117 @@
   .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .listing-fav-btn.active .ah-icon { fill: currentColor; }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .ah-qa-label { display: none !important; }
 
-  /* "Mreža" view: one column, large 16/10 photo on top, details below. */
+  /* "Mreža" view: one column, large 16/10 swipeable photo on top, centered details below. */
   .platform-avto #carListingsContainer.grid-layout .ah-listing-card.listing-card[data-car-id] {
     display: flex !important;
     flex-direction: column;
     align-items: stretch;
-    padding: 8px !important;
+    padding: 10px 10px 14px !important;
     border-radius: 22px !important;
   }
-  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-photo { aspect-ratio: 16 / 10 !important; border-radius: 16px !important; }
-  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] :is(.ah-card-heading, .ah-card-price, .ah-card-specs, .ah-card-seller) { margin-inline: 6px !important; }
-  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-heading { margin-top: 12px !important; }
-  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-heading h2 { font-size: 17px !important; }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-photo {
+    grid-column: auto;
+    grid-row: auto;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 16 / 10 !important;
+    border-radius: 16px !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-content {
+    grid-column: auto;
+    grid-row: auto;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 10px !important;
+    padding: 12px 6px 4px !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-photo .card-gallery-dots {
+    display: flex !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-photo-brand {
+    display: flex !important;
+    width: 38px !important;
+    height: 38px !important;
+    max-width: none !important;
+    padding: 6px !important;
+    border-radius: 50% !important;
+    gap: 0 !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-photo-brand img {
+    width: 100% !important;
+    height: 100% !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-photo-brand-name {
+    display: none !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] :is(.ah-card-heading, .ah-card-price, .ah-card-specs, .ah-card-seller) {
+    margin-inline: 0 !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-heading {
+    margin-top: 0 !important;
+    text-align: center !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-heading > div {
+    width: 100% !important;
+    text-align: center !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-heading h2 {
+    font-size: 17px !important;
+    text-align: center !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-subtitle:not(:empty) {
+    display: block !important;
+    margin: 2px 0 0 !important;
+    font-size: 12.5px !important;
+    text-align: center !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-price {
+    justify-content: center !important;
+    text-align: center !important;
+    margin-top: 0 !important;
+  }
   .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-price strong { font-size: 22px !important; }
-  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-subtitle:not(:empty) { display: block !important; margin: 2px 0 0 !important; font-size: 12.5px !important; }
-  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-specs { display: flex !important; flex-wrap: wrap; gap: 4px 14px !important; margin-top: 8px !important; }
-  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-seller { margin-top: 8px !important; margin-bottom: 4px; }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-rating:not([hidden]) {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 5px !important;
+    width: 100%;
+    margin: 0 !important;
+    font-size: 12px !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-rating .ah-rating-track {
+    width: 100%;
+    max-width: 240px;
+    height: 5px;
+    margin-inline: auto;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-specs {
+    display: flex !important;
+    flex-wrap: wrap;
+    justify-content: center !important;
+    gap: 6px 8px !important;
+    margin-top: 0 !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-specs .ah-spec {
+    background: var(--ah-soft) !important;
+    padding: 4px 10px !important;
+    border-radius: 9999px !important;
+    font-size: 12px !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-seller {
+    justify-content: center !important;
+    text-align: center !important;
+    flex-wrap: wrap !important;
+    padding-top: 10px !important;
+    margin-top: 2px !important;
+    margin-bottom: 0;
+  }
   .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-seller-name { display: inline-flex !important; }
-  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-quick-actions .listing-fav-btn { top: 14px; left: auto; right: 14px; }
-  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-photo-brand { display: flex !important; }
-  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-rating:not([hidden]) { display: flex !important; flex-direction: column; align-items: flex-start; gap: 5px; margin: 8px 6px 0; }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-quick-actions .listing-fav-btn { top: 16px; left: auto; right: 16px; }
 
   /* Saved items: compare checkbox moves to the top-right corner (44px tap area); heart is redundant here. */
   .platform-avto .ah-saved-car .ah-listing-card[data-car-id] .ah-card-quick-actions .listing-fav-btn { display: none !important; }
@@ -1178,7 +1420,7 @@
   /* ── Listing detail (phone) ─────────────────────────────────────────────── */
   .platform-avto .ah-listing-detail .lp-container { padding-top: 0; }
   .platform-avto .ah-listing-detail .lp-breadcrumb { display: none; }
-  .platform-avto .ah-listing-detail .lp-layout { padding-bottom: calc(72px + env(safe-area-inset-bottom)); gap: 16px; }
+  .platform-avto .ah-listing-detail .lp-layout { padding-bottom: 24px; gap: 16px; }
 
   /* Full-bleed 4/3 hero with floating back / share and a photo counter. */
   .platform-avto .ah-listing-detail .lp-gallery { margin-inline: -16px; border-radius: 0; }
@@ -1204,13 +1446,13 @@
   /* backdrop-filter would make .lp-header-price the containing block of the fixed bar below. */
   .platform-avto .ah-listing-detail .lp-header-price { backdrop-filter: none; -webkit-backdrop-filter: none; }
 
-  /* Fixed contact bar (bottom nav is hidden on detail routes): Shrani + Pokliči. */
+  /* Contact bar (in-flow inside summary card, not floating): Shrani + Pokliči / Pošlji sporočilo. */
   .platform-avto .ah-listing-detail .ah-summary-contact {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 850;
+    position: static;
     display: flex; flex-direction: row; align-items: stretch; gap: 10px;
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-    background: var(--ah-surface); border-top: 1px solid var(--ah-line);
-    box-shadow: 0 -8px 24px rgba(9, 22, 42, .08);
+    padding: 16px 0 0;
+    background: transparent; border-top: 1px solid var(--ah-line);
+    box-shadow: none;
   }
   .platform-avto .ah-listing-detail .ah-summary-contact > :is(a, button) {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -1226,6 +1468,20 @@
   .platform-avto .ah-listing-detail .lp-seller-cta { display: flex; flex-direction: column; gap: 8px; }
   .platform-avto .ah-listing-detail .lp-seller-cta > button { min-height: 48px; justify-content: center; }
 
+  /* Ensure .btn-blue keeps its solid blue styling even when combined with .ah-pill (light & dark mode). */
+  .platform-avto .ah-listing-detail .btn-blue.ah-pill,
+  .platform-avto.dark-mode .ah-listing-detail .btn-blue.ah-pill,
+  body.platform-avto.dark-mode .ah-listing-detail .btn-blue.ah-pill {
+    background: #2563eb;
+    border: 0;
+    color: #fff !important;
+  }
+  .platform-avto .ah-listing-detail .btn-blue.ah-pill:hover,
+  .platform-avto.dark-mode .ah-listing-detail .btn-blue.ah-pill:hover,
+  body.platform-avto.dark-mode .ah-listing-detail .btn-blue.ah-pill:hover {
+    background: #1d4ed8;
+  }
+
   /* Order: hero → title/price → key facts → seller → description → rest. */
   .platform-avto .ah-listing-detail .lp-main { display: flex; flex-direction: column; min-width: 0; }
   .platform-avto .ah-listing-detail .lp-main > .lp-gallery { order: 0; }
@@ -1240,20 +1496,38 @@
   .platform-avto .ah-listing-detail .lp-main > #service-history-container { order: 9; }
   .platform-avto .ah-listing-detail .lp-main > .lp-similar { order: 10; }
 
-  /* Key facts as a 2-column grid (first six); the rest unfold with "Vse specifikacije". */
+  /* Key facts + all specifications shown directly in a 2-column icon grid. */
   .platform-avto .ah-listing-detail .lp-key-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .platform-avto .ah-listing-detail .lp-key-grid .fact { padding: 12px; gap: 10px; min-width: 0; }
-  .platform-avto .ah-listing-detail .lp-key-grid .fact .ic { width: 38px; height: 38px; }
+  .platform-avto .ah-listing-detail .lp-key-grid .fact .ic { width: 38px; height: 38px; border-radius: 12px; }
   .platform-avto .ah-listing-detail .lp-key-grid .fact > div { min-width: 0; }
-  .platform-avto .ah-listing-detail .lp-key-grid .fact:nth-child(n+7) { display: none; }
-  .platform-avto .ah-listing-detail .lp-key-grid.is-expanded .fact:nth-child(n+7) { display: flex; }
+  .platform-avto .ah-listing-detail .lp-key-grid .fact .k { font-size: 11.5px; line-height: 1.25; }
+  .platform-avto .ah-listing-detail .lp-key-grid .fact .v { font-size: 14.5px; line-height: 1.25; word-break: break-word; }
+  .platform-avto .ah-listing-detail .lp-all-specs-direct {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--ah-line);
+  }
+  body.platform-avto.dark-mode .ah-listing-detail .lp-key-grid .fact .k,
+  .platform-avto.dark-mode .ah-listing-detail .lp-key-grid .fact .k {
+    color: #9cb0ce;
+  }
+  body.platform-avto.dark-mode .ah-listing-detail .lp-key-grid .fact .v,
+  .platform-avto.dark-mode .ah-listing-detail .lp-key-grid .fact .v {
+    color: #f8fafc;
+  }
+  body.platform-avto.dark-mode .ah-listing-detail .lp-key-grid .fact .ic,
+  .platform-avto.dark-mode .ah-listing-detail .lp-key-grid .fact .ic {
+    background: rgba(249, 115, 22, 0.18);
+    color: #fb923c;
+  }
 
-  /* Tabs: one scrollable row, sticky under the header, 44px targets. */
+  /* Tabs: one scrollable pill-shaped row, static in flow (not floating), 44px targets. */
   .platform-avto .ah-listing-detail .ah-detail-tabs {
     display: flex; flex-wrap: nowrap; gap: 4px; padding: 4px;
     overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
-    position: sticky; top: var(--ah-header-offset); z-index: 40;
-    border-radius: 18px;
+    position: static;
+    border-radius: 9999px;
   }
   .platform-avto .ah-listing-detail .ah-detail-tabs::-webkit-scrollbar { display: none; }
   .platform-avto .ah-listing-detail .ah-detail-tabs .tab { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding-inline: 16px; scroll-snap-align: start; }
@@ -1341,18 +1615,69 @@
    [Filtri (N)] [Razvrsti] [▤] is sticky under the header; active filters are
    real buttons in one horizontally scrolling row.
    ═══════════════════════════════════════════════════════════════════════════ */
-.platform-avto .active-filter-chip { font-family: inherit; cursor: pointer; }
+.platform-avto .active-filter-chip {
+  font-family: inherit;
+  cursor: pointer;
+  background: rgba(37, 99, 235, 0.08);
+  border: 1px solid rgba(37, 99, 235, 0.22);
+  color: #1d4ed8;
+}
+.platform-avto .active-filter-chip i.close {
+  background: rgba(37, 99, 235, 0.14);
+  color: #1d4ed8;
+}
+.platform-avto .active-filter-chip.active-filter-chip--excluded {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.25);
+  color: #b91c1c;
+}
+.platform-avto .active-filter-chip.active-filter-chip--excluded i.close {
+  background: rgba(239, 68, 68, 0.16);
+  color: #b91c1c;
+}
+body.platform-avto.dark-mode .active-filter-chip,
+.platform-avto.dark-mode .active-filter-chip {
+  background: rgba(37, 99, 235, 0.22) !important;
+  border-color: rgba(96, 165, 250, 0.42) !important;
+  color: #eff6ff !important;
+}
+body.platform-avto.dark-mode .active-filter-chip i.close,
+.platform-avto.dark-mode .active-filter-chip i.close {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
+}
+body.platform-avto.dark-mode .active-filter-chip i.close:hover,
+.platform-avto.dark-mode .active-filter-chip i.close:hover {
+  background: rgba(255, 255, 255, 0.28) !important;
+}
+body.platform-avto.dark-mode .active-filter-chip.active-filter-chip--excluded,
+.platform-avto.dark-mode .active-filter-chip.active-filter-chip--excluded {
+  background: rgba(239, 68, 68, 0.2) !important;
+  border-color: rgba(248, 113, 113, 0.42) !important;
+  color: #fecaca !important;
+}
+body.platform-avto.dark-mode .active-filter-chip.active-filter-chip--excluded i.close,
+.platform-avto.dark-mode .active-filter-chip.active-filter-chip--excluded i.close {
+  background: rgba(248, 113, 113, 0.26) !important;
+  color: #fecaca !important;
+}
 .platform-avto .active-filter-clear-all {
   font-family: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer;
   background: transparent; border: 1px solid var(--ah-line); color: var(--ah-muted, #5a6b83);
   border-radius: 99px; padding: 0.35rem 0.85rem;
+}
+body.platform-avto.dark-mode .active-filter-clear-all,
+.platform-avto.dark-mode .active-filter-clear-all {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #cbd5e1 !important;
 }
 @media (max-width: 1023px) {
   /* the section wrapper is dissolved so the toolbar can stick for the whole results list */
   .platform-avto .ah-search-top { display: contents; }
   .platform-avto .ah-search-top > * { margin-inline: 12px; }
   .platform-avto .ah-search-top .mobile-split-pill {
-    position: sticky; top: calc(var(--ah-header-offset) - 4px); z-index: 60; width: auto;
+    position: static; width: auto;
     margin: 8px 12px; box-shadow: 0 6px 18px -10px rgba(12,27,48,.35);
   }
   .platform-avto .mobile-split-pill .split-pill-view { flex: 0 0 52px; }
@@ -1683,4 +2008,172 @@
 
 @media (max-width: 359px) {
   .platform-avto .ah-seller-quick-links { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Mobile Filters Bottom Sheet & Drawer (/oglasi)
+   Removes duplicate "Filtri" header, nested card borders, mismatched accordion
+   backgrounds, and triple padding inside .oglasi-sidebar.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 1023px) {
+  body.platform-avto .ah-search-layout .oglasi-sidebar,
+  .platform-avto .ah-search-layout .oglasi-sidebar {
+    background: var(--ah-surface) !important;
+    border-color: var(--ah-line) !important;
+    padding: 0 !important;
+  }
+
+  body.platform-avto .ah-search-layout .oglasi-sidebar .mobile-sheet-header {
+    padding: 10px 16px 12px !important;
+    min-height: 52px;
+    border-bottom: 1px solid var(--ah-line) !important;
+    background: var(--ah-surface) !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar .mobile-sheet-title {
+    color: var(--ah-ink) !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar .mobile-sheet-close {
+    right: 14px !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    background: var(--ah-soft) !important;
+    border: 1px solid var(--ah-line) !important;
+    color: var(--ah-muted) !important;
+  }
+
+  /* Hide duplicate inner "Filtri / Skrči vse" bar */
+  body.platform-avto .ah-search-layout .oglasi-sidebar :is(.sidebar-filters-header, .ah-sidebar-header) {
+    display: none !important;
+  }
+
+  /* Strip nested rounded card styling so sections sit flush in the sheet */
+  body.platform-avto .ah-search-layout .oglasi-sidebar .oglasi-sidebar-card,
+  body.platform-avto .ah-search-layout .oglasi-sidebar #filtersCard,
+  body.platform-avto.dark-mode .ah-search-layout .oglasi-sidebar .oglasi-sidebar-card,
+  .platform-avto.dark-mode .ah-search-layout .oglasi-sidebar .oglasi-sidebar-card {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar .filters-card-inner {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar #sidebarFiltersForm {
+    gap: 0 !important;
+  }
+
+  /* Edge-to-edge sticky quick-jump pills */
+  body.platform-avto .ah-search-layout .oglasi-sidebar .ah-filter-sections {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding: 10px 16px;
+    margin: 0;
+    background: var(--ah-surface);
+    border-bottom: 1px solid var(--ah-line);
+    position: sticky;
+    top: 0;
+    z-index: 4;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar .ah-filter-sections::-webkit-scrollbar {
+    display: none;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar .ah-filter-sections button {
+    min-height: 38px;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* Flatten accordion boxes and remove double/triple horizontal padding */
+  body.platform-avto .ah-search-layout .oglasi-sidebar #sidebarFiltersForm .adv-accordion,
+  body.platform-avto.dark-mode .ah-search-layout .oglasi-sidebar #sidebarFiltersForm .adv-accordion,
+  .platform-avto.dark-mode .ah-search-layout .oglasi-sidebar #sidebarFiltersForm .adv-accordion {
+    margin: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--ah-line) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    scroll-margin-top: 64px;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar #sidebarFiltersForm .adv-accordion:last-of-type {
+    border-bottom: 0 !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar #sidebarFiltersForm .adv-acc-trigger {
+    padding: 15px 16px !important;
+    background: transparent !important;
+    justify-content: space-between !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar #sidebarFiltersForm .adv-acc-body {
+    padding: 0 !important;
+    border-top: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar #sidebarFiltersForm .adv-acc-body-inner {
+    padding: 2px 16px 18px !important;
+    gap: 12px !important;
+    border-top: 0 !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar #sidebarFiltersForm :is(.pill-input, .custom-select-trigger) {
+    border-radius: 9999px !important;
+  }
+
+  /* Unified bottom action footer */
+  body.platform-avto .ah-search-layout .oglasi-sidebar .mobile-filter-footer {
+    background: var(--ah-surface) !important;
+    border-top: 1px solid var(--ah-line) !important;
+    padding: 12px 16px max(14px, env(safe-area-inset-bottom, 14px)) !important;
+    gap: 10px !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar .mobile-filter-footer-reset {
+    background: var(--ah-soft) !important;
+    border: 1px solid var(--ah-line) !important;
+    color: var(--ah-ink) !important;
+    height: 46px !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar .mobile-filter-footer-apply {
+    height: 46px !important;
+    box-shadow: none !important;
+  }
+}
+
+@media (max-width: 599px) {
+  body.platform-avto .ah-search-layout .oglasi-sidebar,
+  .platform-avto .ah-search-layout .oglasi-sidebar {
+    z-index: 10010 !important;
+    border-radius: 24px 24px 0 0 !important;
+    border: 1px solid var(--ah-line) !important;
+    border-bottom: 0 !important;
+    height: 88dvh !important;
+    max-height: 88dvh !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar .mobile-sheet-handle {
+    width: 40px;
+    height: 4px;
+    margin: 10px auto 2px;
+    background: rgba(12, 27, 48, 0.2) !important;
+  }
+  body.platform-avto.dark-mode .ah-search-layout .oglasi-sidebar .mobile-sheet-handle,
+  .platform-avto.dark-mode .ah-search-layout .oglasi-sidebar .mobile-sheet-handle {
+    background: rgba(255, 255, 255, 0.24) !important;
+  }
 }

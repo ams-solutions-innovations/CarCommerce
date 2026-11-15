@@ -6,11 +6,12 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { supabaseAdmin, supabaseForUser } from '../lib/supabase.js';
 import { indexListing, removeListingFromIndex } from '../lib/typesense.js';
-import { writeLimiter } from '../plugins/rateLimit.js';
+import { enforceIpLimit, ipUploadLimiter, writeLimiter } from '../plugins/rateLimit.js';
 import { assertOwner } from '../lib/ownership.js';
 import { audit } from '../lib/audit.js';
+import { requireTurnstile } from '../lib/turnstile.js';
 import { boundedText, LIMITS } from '../lib/validation.js';
-import { isProd } from '../config/env.js';
+import { env, isProd } from '../config/env.js';
 
 // `.strip()` drops unknown keys (#10 — blocks prototype-pollution / mass-assign).
 const listingInput = z
@@ -158,4 +159,93 @@ export const listingRoutes: FastifyPluginAsync = async (app) => {
     await audit({ actorId: req.user!.id, action: 'listing.delete', targetType: 'listing', targetId: id });
     return reply.code(204).send();
   });
+
+  // Server-side Gemini proxy so GEMINI_API_KEY never reaches the browser bundle.
+  const aiParseBody = z
+    .object({
+      text: boundedText(10, 15000),
+      turnstileToken: z.string().max(2048).optional(),
+    })
+    .strip();
+
+  const AI_PARSE_SYSTEM_PROMPT = `Pretvori surovo besedilo oglasa za vozilo v izključno en veljaven JSON objekt.
+Pravila:
+- Vrni SAMO dejansko prisotne podatke brez izmišljanja ali ugibanja.
+- Uporabi polna imena znamk (npr. "Volkswagen", "Mercedes-Benz").
+- Enote: prostornina v cm3 (engineCc), moč v kW (powerKw), prevoženi kilometri (mileageKm), poraba v L/100km.
+- Prva registracija: "YYYY-MM" (firstRegistration).
+- Polja: category ("avto"|"moto"|"gospodarska"|"mehanizacija"|"prosti-cas"), bodyType, make, model, variant, linija, year, firstRegistration, mileageKm, condition ("Novo"|"Rabljeno"|"Karambolirano"|"Poškodovano"|"Za dele"|"Oldtimer"), color, colorType ("solid"|"metallic"|"matte"|"pearl"), doorsCount, seatsCount, fuel ("Petrol"|"Dizel"|"Hibrid"|"Elektrika"|"LPG"|"CNG"|"Vodik"), transmission ("Ročni"|"Avtomatski"|"Polavtomatski"), driveType, engineCc, engineConfig, powerKw, co2, emissionClass, fuelL100kmCombined, fuelL100kmCity, fuelL100kmHighway, batteryKwh, rangeKm, towingKg, description, priceEur, priceNegotiable, priceInclVat, location ({ "region": "..." }), equipment (seznam kod npr. ["ABS","ESP","LED","Navigation"]), customEquipment ([{ "category": "varnost"|"udobje"|"multimedija"|"asistenti"|"zunanjost"|"drugo", "value": "..." }]).`;
+
+  app.post(
+    '/listings/ai-parse',
+    { preHandler: [app.requireAuth, requireTurnstile] },
+    async (req, reply) => {
+      await enforceIpLimit(ipUploadLimiter, req.ip);
+      if (!env.GEMINI_API_KEY) {
+        return reply.code(503).send({
+          error: 'AI uvoz na strežniku trenutno ni konfiguriran.',
+          statusCode: 503,
+        });
+      }
+
+      const body = aiParseBody.parse(req.body);
+      const model = env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+      const gemRes = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': env.GEMINI_API_KEY,
+        },
+        signal: AbortSignal.timeout(25_000),
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: AI_PARSE_SYSTEM_PROMPT }] },
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  text: `Pretvori naslednje neobdelano besedilo oglasa v strukturiran JSON po navodilih:\n\n${body.text}`,
+                },
+              ],
+            },
+          ],
+          generationConfig: {
+            response_mime_type: 'application/json',
+            temperature: 0.1,
+            maxOutputTokens: 2048,
+          },
+        }),
+      });
+
+      if (!gemRes.ok) {
+        req.log.warn({ status: gemRes.status, model }, 'Gemini upstream call failed');
+        return reply.code(502).send({
+          error: 'AI obdelava besedila trenutno ni uspela. Poskusite znova.',
+          statusCode: 502,
+        });
+      }
+
+      const gemJson = (await gemRes.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const candidateText = gemJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!candidateText) {
+        return reply.code(502).send({
+          error: 'AI ni vrnil nobenih podatkov o vozilu.',
+          statusCode: 502,
+        });
+      }
+
+      await audit({
+        actorId: req.user!.id,
+        action: 'listing.ai_parse',
+        targetType: 'listing',
+        metadata: { model, inputLength: body.text.length },
+      });
+
+      return { text: candidateText, model };
+    },
+  );
 };

@@ -59,7 +59,7 @@ export async function initAutoHubHomePage() {
                 </select>
             </div>
             <div class="ah-mobile-category-wrap">
-                <select id="homeCategorySelect" class="pill-input" aria-label="${text('ah_vehicle_type','Vrsta vozila')}" data-no-search="true" data-icon-only="true" data-sheet-title="${text('ah_vehicle_type','Vrsta vozila')}">
+                <select id="homeCategorySelect" class="pill-input" aria-label="${text('ah_vehicle_type','Vrsta vozila')}" data-no-search="true" data-sheet-title="${text('ah_vehicle_type','Vrsta vozila')}">
                     ${categories.map(([cat,glyph,key,fallback],i)=>`<option value="${cat}" data-icon="${glyph}" ${i ? '' : 'selected'}>${text(key,fallback)}</option>`).join('')}
                 </select>
             </div>

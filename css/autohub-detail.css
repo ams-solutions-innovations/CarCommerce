@@ -707,6 +707,10 @@ body.platform-avto.dark-mode .ah-listing-detail .lp-title-meta {
   object-fit: contain;
   flex: none;
 }
+body.platform-avto.dark-mode .ah-listing-detail .lp-title-card-logo.is-monochrome,
+.platform-avto.dark-mode .ah-listing-detail .lp-title-card-logo.is-monochrome {
+  filter: brightness(0) invert(1);
+}
 
 /* Price & CTAs block inside summary */
 .platform-avto .ah-listing-detail .lp-header-price {
@@ -1084,6 +1088,54 @@ body.platform-avto.dark-mode .ah-listing-detail #react-cost-panel-root .cost-pan
 .platform-avto .ah-listing-detail .lp-view-btn:disabled { opacity: .4; cursor: not-allowed; }
 .platform-avto .ah-listing-detail .lp-key-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); }
 .platform-avto .ah-listing-detail .lp-all-specs { margin: 12px 14px 14px; border-radius: 20px; padding: 20px; background: rgba(12, 27, 48, .03); }
+.platform-avto .ah-listing-detail .lp-all-specs-direct { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--ah-line); }
+.platform-avto .ah-listing-detail .lp-specs-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 12px 6px;
+  display: flex;
+  flex-direction: column;
+}
+.platform-avto .ah-listing-detail .lp-spec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 6px;
+  border-bottom: 1px solid var(--ah-line);
+  font-size: 14px;
+}
+.platform-avto .ah-listing-detail .lp-spec-row:last-child { border-bottom: 0; }
+.platform-avto .ah-listing-detail .lp-spec-k {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ah-muted, #5a6b83);
+  font-weight: 500;
+  min-width: 0;
+}
+.platform-avto .ah-listing-detail .lp-spec-k .i {
+  width: 17px;
+  height: 17px;
+  color: #c2410c;
+  flex: none;
+}
+.platform-avto .ah-listing-detail .lp-spec-v {
+  color: var(--ah-ink, #0c1b30);
+  font-weight: 700;
+  text-align: right;
+  word-break: break-word;
+}
+body.platform-avto.dark-mode .ah-listing-detail .lp-spec-row,
+.platform-avto.dark-mode .ah-listing-detail .lp-spec-row {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+body.platform-avto.dark-mode .ah-listing-detail .lp-spec-k,
+.platform-avto.dark-mode .ah-listing-detail .lp-spec-k { color: #9cb0ce; }
+body.platform-avto.dark-mode .ah-listing-detail .lp-spec-k .i,
+.platform-avto.dark-mode .ah-listing-detail .lp-spec-k .i { color: #fb923c; }
+body.platform-avto.dark-mode .ah-listing-detail .lp-spec-v,
+.platform-avto.dark-mode .ah-listing-detail .lp-spec-v { color: #f8fafc; }
 .platform-avto .ah-listing-detail .lp-all-specs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px; font-size: 14px; }
 .platform-avto .ah-listing-detail .lp-gallery-main #galleryMainImg { cursor: zoom-in; }
 
