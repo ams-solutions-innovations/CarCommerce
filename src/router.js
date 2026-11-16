@@ -87,14 +87,38 @@ const PLATFORM_VIEW_VARIANTS = {
     navtika: new Set(['home', 'advanced-search', 'oglasi', 'drazbe', 'auction-listing']),
 };
 
+// ── Scroll position restoration ───────────────────────────────────────────────
+export function restoreScrollPosition() {
+    const doScroll = () => {
+        if (window.location.hash) {
+            const id = decodeURIComponent(window.location.hash.slice(1));
+            const el = document.getElementById(id) || document.querySelector(`[name="${id}"]`);
+            if (el) {
+                el.scrollIntoView();
+                return;
+            }
+        }
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+    };
+
+    doScroll();
+    requestAnimationFrame(doScroll);
+}
+
 // ── Programmatic navigation ───────────────────────────────────────────────────
-export async function navigateTo(path) {
+export async function navigateTo(path, { scrollToTop = true } = {}) {
     const base = import.meta.env.BASE_URL;
     const cleanBase = base.endsWith('/') ? base.slice(0, -1) : base;
     const targetPath = (base !== '/' && path.startsWith('/')) ? `${cleanBase}${path}` : path;
     if(!await mayNavigate(targetPath))return;
     history.pushState({}, '', targetPath);
-    return router(true);
+    const result = await router(true);
+    if (scrollToTop) {
+        restoreScrollPosition();
+    }
+    return result;
 }
 // Expose globally for inline onclick handlers in dynamically-generated HTML.
 window.navigateTo = navigateTo;
@@ -153,6 +177,9 @@ async function loadView(viewName) {
         _lastLoadedPath = decodeURIComponent(window.location.pathname);
         lastLoadedUrl=window.location.pathname+window.location.search;
 
+        // Reset scroll position to top (or hash target) on every view navigation
+        restoreScrollPosition();
+
         // Dispatch so page-specific scripts can init
         document.dispatchEvent(new CustomEvent('routeChanged', { detail: { view: viewName } }));
     } catch {
@@ -190,6 +217,7 @@ async function router(guardApproved=false) {
     if (path === _lastLoadedPath && ['/oglasi','/iskanje','/iskanje-drazbe','/iskanje-najem','/drazbe','/najem','/profil','/garaža'].includes(path)) {
         document.dispatchEvent(new CustomEvent('routeParamsChanged', { detail: { path, search: window.location.search } }));
         lastLoadedUrl=window.location.pathname+window.location.search;
+        restoreScrollPosition();
         return;
     }
 

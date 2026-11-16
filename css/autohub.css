@@ -282,10 +282,11 @@ body.dark-mode .platform-avto .ah-field .pill-input.has-value,
   text-align: left !important;
 }
 .platform-avto .custom-select-trigger.brand-selected .custom-select-brand-item {
-  display: flex !important;
+  display: inline-flex !important;
   align-items: center !important;
-  justify-content: space-between !important;
-  width: 100% !important;
+  justify-content: flex-start !important;
+  width: auto !important;
+  max-width: 100% !important;
   min-width: 0 !important;
   gap: 8px !important;
 }
@@ -297,20 +298,20 @@ body.dark-mode .platform-avto .ah-field .pill-input.has-value,
   white-space: nowrap !important;
 }
 .platform-avto .custom-select-trigger.brand-selected .custom-select-brand-watermark {
-  order: 1 !important;
-  margin-left: auto !important;
-  margin-right: 2px !important;
-  display: flex !important;
+  order: -1 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 28px !important;
+  width: 24px !important;
   height: 20px !important;
   opacity: 1 !important;
   position: static !important;
   flex-shrink: 0 !important;
 }
 .platform-avto .custom-select-trigger.brand-selected .custom-select-brand-logo {
-  max-width: 28px !important;
+  max-width: 24px !important;
   max-height: 20px !important;
   object-fit: contain !important;
   display: block !important;

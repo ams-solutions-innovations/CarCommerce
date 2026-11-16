@@ -27,6 +27,8 @@ import {
     codeMatchesLayout,
 } from '../data/searchRelevance.js';
 import { bindPaintworkColorDynamics } from '../utils/paintworkDynamics.js';
+import { getBrandLogo } from '../data/brandLogos.js';
+import { initLocationRadiusMap } from '../components/autohub/locationRadiusMap.js';
 
 // Search target: 'oglasi' (normal listings) | 'drazbe' (auctions). Set by the
 // search-mode pills; drives whether submit routes to /oglasi or /drazbe.
@@ -80,7 +82,9 @@ export function initAdvancedSearchPage(options = {}) {
         bindSearchLogic(catContext);
         console.log('[AdvancedSearchPage] after bindSearchLogic bodyTypeHidden: ' + document.getElementById('bodyTypeHidden')?.value);
         bindHybridSubOptions();
+        bindCarEngineSubOptions();
         bindPaintworkColorDynamics();
+        initLocationRadiusMap();
 
         bindStickyMobileBar();
         
@@ -500,6 +504,14 @@ function bindSearchLogic(catContext) {
         const accInterior = document.getElementById('acc-interior');
         const engineAcc = document.getElementById('acc-engine');
 
+        const dispTicks = document.getElementById('dispSliderTicks');
+        if (dispTicks) {
+            dispTicks.innerHTML = (tab === 'moto')
+                ? '<span>50</span><span>250</span><span>600</span><span>1.000</span><span>1.800+ ccm</span>'
+                : '<span>500</span><span>1.000</span><span>1.600</span><span>2.000</span><span>3.000</span><span>5.000+ ccm</span>';
+        }
+        document.getElementById('dispSlider')?.dispatchEvent(new CustomEvent('sl:sync'));
+
         if (tab === 'moto') {
             if (engineAcc) engineAcc.classList.add('is-moto-engine');
             carFields.forEach(el => {
@@ -557,13 +569,9 @@ function bindSearchLogic(catContext) {
         const hibridCheck = document.getElementById('fuelHibridCheck');
         const typeGroup   = document.getElementById('hybridTypeGroup');
         const engineGroup = document.getElementById('hybridEngineGroup');
-        if (typeGroup) typeGroup.style.display = (hibridCheck && hibridCheck.checked) ? 'block' : 'none';
-        if (engineGroup) {
-            const anyType = typeGroup
-                ? [...typeGroup.querySelectorAll('.hybrid-type-check')].some(c => c.checked)
-                : false;
-            engineGroup.style.display = anyType ? 'block' : 'none';
-        }
+        const isHibrid = Boolean(hibridCheck && hibridCheck.checked);
+        if (typeGroup) typeGroup.style.display = isHibrid ? 'flex' : 'none';
+        if (engineGroup) engineGroup.style.display = isHibrid ? 'block' : 'none';
     }
     toggleVehicleSpecificFields(activeTab);
     showGridForTab(activeTab);
@@ -1154,13 +1162,13 @@ function bindSearchLogic(catContext) {
             const dTo = parseFloat(dispTo?.value);
             if (dispNote) {
                 if (dFrom > 0 && !isNaN(dTo)) {
-                    dispNote.textContent = `${dFrom} – ${dTo} ccm`;
+                    dispNote.textContent = `${dFrom.toLocaleString('sl-SI')} – ${dTo.toLocaleString('sl-SI')} ccm`;
                 } else if (dFrom > 0) {
-                    dispNote.textContent = `od ${dFrom} ccm`;
+                    dispNote.textContent = `od ${dFrom.toLocaleString('sl-SI')} ccm`;
                 } else if (!isNaN(dTo)) {
-                    dispNote.textContent = `do ${dTo} ccm`;
+                    dispNote.textContent = `do ${dTo.toLocaleString('sl-SI')} ccm`;
                 } else {
-                    dispNote.textContent = '600 – 1.300 ccm';
+                    dispNote.textContent = 'Vse prostornine';
                 }
             }
         };
@@ -1214,7 +1222,7 @@ function bindSearchLogic(catContext) {
             });
         }
 
-        // 6. Število valjev chips & dynamic layout
+        // 6. Število valjev chips & dynamic layout (multi-select)
         const cylChips = document.getElementById('motoCylChips');
         const cylSelect = document.getElementById('moto-cylinders');
         const cylSummary = document.getElementById('motoCylSummary');
@@ -1223,52 +1231,160 @@ function bindSearchLogic(catContext) {
         const layoutCylLabel = document.getElementById('motoLayoutCylLabel');
         const layoutBadge = document.getElementById('motoLayoutChosenBadge');
 
-        const renderLayoutChipsForCyl = (cyl) => {
+        const selectedLayouts = new Map(); // key: `${cyl}:${layoutVal}` -> { cyl, val, label }
+
+        const formatCylLabel = (c) => {
+            if (c === '1') return '1 valj';
+            if (c === '2') return '2 valja';
+            if (c === '3') return '3 valji';
+            if (c === '4') return '4 valji';
+            if (c === '6') return '6 valjev';
+            if (c === 'Wankel') return 'Wankel';
+            return `${c} valjev`;
+        };
+
+        const syncLayoutBadgeAndFilters = (activeCyls) => {
+            const chosen = Array.from(selectedLayouts.values());
+            if (layoutBadge) {
+                layoutBadge.textContent = chosen.length > 0 ? chosen.map(item => item.label).join(', ') : '';
+            }
+
+            const newFilters = [];
+            activeCyls.forEach(c => {
+                const layoutsForC = chosen.filter(item => item.cyl === c);
+                if (layoutsForC.length > 0) {
+                    layoutsForC.forEach(item => {
+                        newFilters.push({
+                            cylinders: c,
+                            layout: item.val,
+                            label: item.label,
+                            key: 'i|' + c + '|' + item.val,
+                            exclude: false
+                        });
+                    });
+                } else {
+                    newFilters.push({
+                        cylinders: c,
+                        layout: '',
+                        label: formatCylLabel(c),
+                        key: 'i|' + c + '|',
+                        exclude: false
+                    });
+                }
+            });
+            window._cylFilters = newFilters;
+
+            const layoutSelect = document.getElementById('moto-cylinder-layout');
+            if (layoutSelect) {
+                layoutSelect.value = chosen.length === 1 ? chosen[0].val : '';
+            }
+        };
+
+        const renderLayoutChips = (activeCyls) => {
             if (!layoutChipsContainer || !layoutSub) return;
-            const layouts = MOTO_LAYOUTS[cyl];
-            if (!layouts || layouts.length === 0) {
+
+            // Remove layouts for cylinders that are no longer active
+            for (const [key, item] of selectedLayouts.entries()) {
+                if (!activeCyls.includes(item.cyl)) {
+                    selectedLayouts.delete(key);
+                }
+            }
+
+            const cylsWithLayouts = activeCyls.filter(c => MOTO_LAYOUTS[c] && MOTO_LAYOUTS[c].length > 0);
+            if (cylsWithLayouts.length === 0) {
                 layoutSub.style.display = 'none';
+                syncLayoutBadgeAndFilters(activeCyls);
                 return;
             }
+
             layoutSub.style.display = 'flex';
-            if (layoutCylLabel) layoutCylLabel.textContent = cyl === '1' ? '1 valj' : (cyl === '2' ? '2 valja' : (cyl === 'Wankel' ? 'Wankel' : `${cyl} valji`));
-            
-            layoutChipsContainer.innerHTML = layouts.map(l => {
-                return `<button type="button" class="chip sm" data-layout="${l.v}"><span>${l.l}</span></button>`;
-            }).join('');
+            layoutSub.style.flexDirection = 'column';
+            layoutSub.style.gap = '8px';
+
+            if (layoutCylLabel) {
+                layoutCylLabel.textContent = cylsWithLayouts.map(formatCylLabel).join(', ');
+            }
+
+            if (cylsWithLayouts.length === 1) {
+                const c = cylsWithLayouts[0];
+                const layouts = MOTO_LAYOUTS[c] || [];
+                layoutChipsContainer.innerHTML = layouts.map(l => {
+                    const key = `${c}:${l.v}`;
+                    const isSelected = selectedLayouts.has(key);
+                    return `<button type="button" class="chip sm ${isSelected ? 'on active' : ''}" data-cyl="${c}" data-layout="${l.v}" data-label="${l.l}"><span>${l.l}</span></button>`;
+                }).join('');
+            } else {
+                layoutChipsContainer.innerHTML = cylsWithLayouts.map(c => {
+                    const layouts = MOTO_LAYOUTS[c] || [];
+                    const chipsHtml = layouts.map(l => {
+                        const key = `${c}:${l.v}`;
+                        const isSelected = selectedLayouts.has(key);
+                        return `<button type="button" class="chip sm ${isSelected ? 'on active' : ''}" data-cyl="${c}" data-layout="${l.v}" data-label="${l.l}"><span>${l.l}</span></button>`;
+                    }).join('');
+                    return `<div class="moto-layout-row" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; width:100%;">
+                        <span style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; margin-right:4px;">${formatCylLabel(c)}:</span>
+                        ${chipsHtml}
+                    </div>`;
+                }).join('');
+            }
 
             layoutChipsContainer.querySelectorAll('button').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    btn.classList.toggle('on');
-                    btn.classList.toggle('active');
-                    const selectedLayouts = Array.from(layoutChipsContainer.querySelectorAll('button.on')).map(b => b.dataset.layout);
-                    if (layoutBadge) layoutBadge.textContent = selectedLayouts.length > 0 ? `${selectedLayouts.length} izbrani` : '';
-                    window._cylFilters = selectedLayouts.map(lay => ({
-                        cylinders: cyl,
-                        layout: lay,
-                        label: lay,
-                        key: 'i|' + cyl + '|' + lay,
-                        exclude: false
-                    }));
-                    const layoutSelect = document.getElementById('moto-cylinder-layout');
-                    if (layoutSelect) layoutSelect.value = selectedLayouts[0] || '';
+                    const c = btn.dataset.cyl;
+                    const lay = btn.dataset.layout;
+                    const lbl = btn.dataset.label || btn.querySelector('span')?.textContent.trim() || lay;
+                    const key = `${c}:${lay}`;
+                    if (selectedLayouts.has(key)) {
+                        selectedLayouts.delete(key);
+                        btn.classList.remove('on', 'active');
+                    } else {
+                        selectedLayouts.set(key, { cyl: c, val: lay, label: lbl });
+                        btn.classList.add('on', 'active');
+                    }
+                    syncLayoutBadgeAndFilters(activeCyls);
                     updateLiveCount();
                 });
             });
+
+            syncLayoutBadgeAndFilters(activeCyls);
+        };
+
+        window._resetMotoCylFilters = () => {
+            selectedLayouts.clear();
+            if (cylSummary) cylSummary.textContent = 'Vsi';
+            if (layoutSub) layoutSub.style.display = 'none';
+            if (layoutBadge) layoutBadge.textContent = '';
+            window._cylFilters = [];
+            if (cylSelect) cylSelect.value = '';
+            const layoutSelect = document.getElementById('moto-cylinder-layout');
+            if (layoutSelect) layoutSelect.value = '';
         };
 
         if (cylChips) {
             cylChips.querySelectorAll('button').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    cylChips.querySelectorAll('button').forEach(b => b.classList.remove('on', 'active'));
-                    btn.classList.add('on', 'active');
-                    const cylVal = btn.dataset.cyl || '';
+                    btn.classList.toggle('on');
+                    btn.classList.toggle('active');
+
+                    const activeBtns = Array.from(cylChips.querySelectorAll('button.on'));
+                    const activeCyls = activeBtns.map(b => b.dataset.cyl).filter(Boolean);
+
                     if (cylSelect) {
-                        cylSelect.value = cylVal;
+                        cylSelect.value = activeCyls.length === 1 ? activeCyls[0] : '';
                         cylSelect.dispatchEvent(new Event('change', { bubbles: true }));
                     }
-                    if (cylSummary) cylSummary.textContent = cylVal ? (cylVal === '1' ? '1 valj' : (cylVal === '2' ? '2 valja' : (cylVal === 'Wankel' ? 'Wankel' : `${cylVal} valjev`))) : 'Vsi';
-                    renderLayoutChipsForCyl(cylVal);
+
+                    if (cylSummary) {
+                        if (activeCyls.length === 0) {
+                            cylSummary.textContent = 'Vsi';
+                        } else if (activeCyls.length === 1) {
+                            cylSummary.textContent = formatCylLabel(activeCyls[0]);
+                        } else {
+                            cylSummary.textContent = activeCyls.join(', ') + ' valji';
+                        }
+                    }
+
+                    renderLayoutChips(activeCyls);
                     applyRelevance();
                     updateLiveCount();
                 });
@@ -1570,8 +1686,10 @@ function bindSearchLogic(catContext) {
         if (v.variant) parts.push(v.variant);
         if (v.linija) parts.push(v.linija);
         const cls = zone === 'exclude' ? 'vehicle-entry-card vec-excluded' : 'vehicle-entry-card';
+        const logoUrl = v.make ? getBrandLogo(String(v.make).trim()) : null;
+        const logoHtml = logoUrl ? `<span class="vec-logo-wrap"><img class="vec-logo" src="${logoUrl}" alt="${String(v.make).replace(/"/g, '&quot;')}" onerror="this.parentElement.style.display='none'"></span>` : '';
         return `<div class="${cls}" draggable="true" data-idx="${i}" data-zone="${zone}">
-            <div class="vec-info">${parts.map(p => `<span>${p}</span>`).join('<span class="vec-sep">›</span>')}</div>
+            <div class="vec-info">${logoHtml}${parts.map(p => `<span>${p}</span>`).join('<span class="vec-sep">›</span>')}</div>
             <button type="button" class="vec-remove" data-idx="${i}" data-zone="${zone}">&times;</button>
         </div>`;
     }
@@ -2148,6 +2266,10 @@ bindCardDrag(excludedVehicleCardsEl);
                 conditions: fd.getAll('condition'), damaged: fd.get('damaged'),
                 fuels: fd.getAll('fuel').filter(Boolean), gears: fd.getAll('transmission').filter(Boolean), drivetrain: fd.getAll('drivetrain'),
                 engineConfigs: fd.getAll('engineConfig').filter(Boolean),
+                hybridTypes: fd.getAll('hybridType').filter(Boolean),
+                hybridEngines: fd.getAll('hybridEngine').filter(Boolean),
+                displacementFrom: parseFormattedNumber(fd.get('displacementFrom')),
+                displacementTo: parseFormattedNumber(fd.get('displacementTo')) || Infinity,
                 stroke: fd.get('stroke'), cylinders: fd.get('cylinders'), cylinderLayout: fd.get('cylinderLayout'),
                 cylFilters: window._cylFilters || [],
                 motoDrivetrain: fd.getAll('motoDrivetrain'),
@@ -2156,6 +2278,8 @@ bindCardDrag(excludedVehicleCardsEl);
                 customEquipment: fd.getAll('customEquipment'),
                 exhaustBrands: fd.getAll('exhaustBrand'),
                 exhaustTypes: fd.getAll('exhaustType'),
+                colors: fd.getAll('color').filter(Boolean),
+                paintwork: fd.getAll('paintwork').filter(Boolean),
                 priceFrom: parseFormattedNumber(fd.get('priceFrom')), priceTo: parseFormattedNumber(fd.get('priceTo')) || Infinity,
                 includeCallForPrice: fd.get('includeCallForPrice') === '1',
                 yearFrom: Number(fd.get('yearFrom')) || 0, yearTo: Number(fd.get('yearTo')) || Infinity,
@@ -2181,7 +2305,7 @@ bindCardDrag(excludedVehicleCardsEl);
             const evSection = document.getElementById('electricSubSection');
             if (evSection) {
                 const elektrikaChecked = document.querySelector('input[name="fuel"][value="Elektrika"]')?.checked;
-                const pluginChecked = document.querySelector('input[name="fuel"][value="Plug-in Hibrid"]')?.checked;
+                const pluginChecked = document.querySelector('input[name="hybridType"][value="Plug-in hibrid"]')?.checked;
                 const showEv = !!(elektrikaChecked || pluginChecked);
                 evSection.style.display = showEv ? 'block' : 'none';
                 if (!showEv) {
@@ -2252,6 +2376,8 @@ bindCardDrag(excludedVehicleCardsEl);
             });
             body.querySelectorAll('input[type="text"], input[type="number"], select').forEach(inp => {
                 if (inp.value && inp.value !== '' && inp.name !== 'bodyType' && inp.name !== 'cat' && inp.name !== 'sub' && inp.name !== 'searchType' && inp.name !== 'najem' && inp.name !== 'vtype') {
+                    if (inp.name === 'country' && inp.value === 'SI') return;
+                    if (inp.name === 'radius' && !body.querySelector('#cityInput')?.value?.trim()) return;
                     count++;
                 }
             });
@@ -2279,12 +2405,14 @@ bindCardDrag(excludedVehicleCardsEl);
         const btn = swt.querySelector('.sw2');
         const inp = swt.querySelector('input[name="color"]');
         if (!btn || !inp) return;
-        btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            inp.checked = !inp.checked;
+        const syncSw = () => {
             btn.classList.toggle('on', inp.checked);
-            inp.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        inp.addEventListener('change', () => {
+            syncSw();
+            updateLiveCount();
         });
+        syncSw();
     });
 
     searchForm.querySelectorAll('.seg').forEach(seg => {
@@ -2324,20 +2452,25 @@ bindCardDrag(excludedVehicleCardsEl);
         const handleMin = handles[0];
         const handleMax = single ? null : handles[1];
         if (single && handles[1]) handles[1].style.display = 'none';
+        const getMin = () => (typeof min === 'function' ? min() : min);
         const getMax = () => (typeof max === 'function' ? max() : max);
+        const getStep = () => (typeof step === 'function' ? step() : step);
         const fmt = (v) => (formatNum ? v.toLocaleString('sl-SI') : String(v));
         let pMin = 0;
         let pMax = 100;
 
         const valToPct = (val) => {
             if (val == null || isNaN(val) || val === '') return null;
-            const m = getMax();
-            return ((Math.max(min, Math.min(m, Number(val))) - min) / (m - min)) * 100;
+            const mn = getMin();
+            const mx = getMax();
+            return ((Math.max(mn, Math.min(mx, Number(val))) - mn) / (mx - mn)) * 100;
         };
         const pctToVal = (pct) => {
-            const m = getMax();
-            const stepped = Math.round((min + (pct / 100) * (m - min)) / step) * step;
-            return Math.max(min, Math.min(m, stepped));
+            const mn = getMin();
+            const mx = getMax();
+            const stp = getStep();
+            const stepped = Math.round((mn + (pct / 100) * (mx - mn)) / stp) * stp;
+            return Math.max(mn, Math.min(mx, stepped));
         };
 
         function render() {
@@ -2347,7 +2480,7 @@ bindCardDrag(excludedVehicleCardsEl);
             fill.style.right = `${100 - pMax}%`;
             const setAria = (h, pct) => {
                 h.setAttribute('role', 'slider');
-                h.setAttribute('aria-valuemin', String(min));
+                h.setAttribute('aria-valuemin', String(getMin()));
                 h.setAttribute('aria-valuemax', String(getMax()));
                 h.setAttribute('aria-valuenow', String(pctToVal(pct)));
             };
@@ -2433,7 +2566,7 @@ bindCardDrag(excludedVehicleCardsEl);
                 if (!dir) return;
                 e.preventDefault();
                 const cur = which === 'min' ? pMin : pMax;
-                const stepPct = (step / (getMax() - min)) * 100;
+                const stepPct = (getStep() / (getMax() - getMin())) * 100;
                 apply(which, Math.max(0, Math.min(100, cur + dir * stepPct)));
             });
         }
@@ -2463,7 +2596,7 @@ bindCardDrag(excludedVehicleCardsEl);
     setupDualSlider({ sliderId: 'yearSlider', inputFromId: 'year-from', inputToId: 'year-to', min: 2000, max: curYear, step: 1, summaryId: 'yearRangeSummary' });
     setupDualSlider({ sliderId: 'kmSlider', inputFromId: 'mileageFromInput', inputToId: 'mileage-to', min: 0, max: 300000, step: 5000, unit: 'km', formatNum: true, summaryId: 'mileageRangeSummary' });
     setupDualSlider({ sliderId: 'powerSlider', inputFromId: 'powerFromInput', inputToId: 'powerToInput', min: 0, max: () => (activePowerUnit === 'km' ? 200 : 150), step: 5 });
-    setupDualSlider({ sliderId: 'dispSlider', inputFromId: 'dispFromInput', inputToId: 'dispToInput', min: 50, max: 1800, step: 50 });
+    setupDualSlider({ sliderId: 'dispSlider', inputFromId: 'dispFromInput', inputToId: 'dispToInput', min: () => (activeTab === 'moto' ? 50 : 500), max: () => (activeTab === 'moto' ? 1800 : 5000), step: () => (activeTab === 'moto' ? 50 : 100) });
     setupDualSlider({ sliderId: 'seatsSlider', inputFromId: 'seatsFromInput', inputToId: 'seatsToInput', min: 1, max: 9, step: 1, summaryId: 'seatsRangeSummary' });
     setupDualSlider({ sliderId: 'wltpSlider', inputFromId: 'rangeKmFromInput', min: 100, max: 700, step: 10, unit: 'km', summaryId: 'wltpSummary', single: true });
     setupDualSlider({ sliderId: 'batterySlider', inputFromId: 'batteryKwhFromInput', min: 20, max: 130, step: 5, unit: 'kWh', summaryId: 'batterySummary', single: true });
@@ -2507,6 +2640,7 @@ bindCardDrag(excludedVehicleCardsEl);
             bodyTypeHidden.value = '';
             if (motoGroupSelector) motoGroupSelector.reset();
             if (commercialSelector) commercialSelector.reset();
+            window._resetMotoCylFilters?.();
             // Collapse non-persistent accordions on reset so only Osnovni podatki is open
             document.querySelectorAll('.adv-accordion').forEach(a => {
                 if (!a.classList.contains('persistent-open')) {
@@ -2574,6 +2708,22 @@ bindCardDrag(excludedVehicleCardsEl);
         if (mileageFrom) params.set('mileageFrom', mileageFrom);
         if (mileageTo) params.set('mileageTo', mileageTo);
 
+        // Displacement From/To
+        const displacementFrom = parseFormattedNumber(fd.get('displacementFrom'));
+        const displacementTo = parseFormattedNumber(fd.get('displacementTo'));
+        if (displacementFrom) params.set('displacementFrom', displacementFrom);
+        if (displacementTo) params.set('displacementTo', displacementTo);
+
+        // Engine Config & Layouts (V6, V8, etc.)
+        const engineConfigs = fd.getAll('engineConfig').filter(Boolean);
+        if (engineConfigs.length > 0) params.set('engineConfig', engineConfigs.join(','));
+
+        // Hybrid Type & Hybrid Engine
+        const hybridTypes = fd.getAll('hybridType').filter(Boolean);
+        if (hybridTypes.length > 0) params.set('hybridType', hybridTypes.join(','));
+        const hybridEngines = fd.getAll('hybridEngine').filter(Boolean);
+        if (hybridEngines.length > 0) params.set('hybridEngine', hybridEngines.join(','));
+
         // Operating hours From/To (machinery)
         const engineHoursFrom = parseFormattedNumber(fd.get('engineHoursFrom'));
         const engineHoursTo = parseFormattedNumber(fd.get('engineHoursTo'));
@@ -2615,6 +2765,23 @@ bindCardDrag(excludedVehicleCardsEl);
         const batteryKwhFrom = fd.get('batteryKwhFrom');
         if (rangeKmFrom) params.set('rangeKmFrom', rangeKmFrom);
         if (batteryKwhFrom) params.set('batteryKwhFrom', batteryKwhFrom);
+
+        // Moto specific parameters
+        const stroke = fd.get('stroke');
+        if (stroke) params.set('stroke', stroke);
+        const cylinders = fd.get('cylinders');
+        if (cylinders) params.set('cylinders', cylinders);
+        const cylinderLayout = fd.get('cylinderLayout');
+        if (cylinderLayout) params.set('cylinderLayout', cylinderLayout);
+        if (window._cylFilters && window._cylFilters.length > 0) {
+            params.set('cylFilters', JSON.stringify(window._cylFilters));
+        }
+
+        // Color & Paintwork
+        const colors = fd.getAll('color').filter(Boolean);
+        if (colors.length > 0) params.set('color', colors.join(','));
+        const paintworks = fd.getAll('paintwork').filter(Boolean);
+        if (paintworks.length > 0) params.set('paintwork', paintworks.join(','));
 
         params.set('advanced', '1');
 
@@ -2842,12 +3009,12 @@ function matchesFilters(l, filters) {
             if (cyl === 'Wankel') return (l.engine_type || l.engineType || l.stroke || '') === 'Wankel';
             if (l.cylinders !== cyl && String(l.cylinders) !== cyl) return false;
             if (lay) {
-                const ec = l.engine_code || '';
+                const ec = l.engine_code || l.engineCode || l.cylinder_layout || l.cylinderLayout || '';
                 if (lay.endsWith('(vsi)')) {
                     const prefix = lay.replace(' (vsi)', '');
-                    return ec === prefix || ec.startsWith(prefix + ' ');
+                    return ec === prefix || ec.startsWith(prefix + ' ') || ec.startsWith(prefix);
                 }
-                return ec === lay;
+                return ec === lay || codeMatchesLayout(ec, lay);
             }
             return true;
         }
@@ -2917,12 +3084,67 @@ function matchesFilters(l, filters) {
         });
         if (!matchesFuel) return false;
     }
+    // Displacement (ccm) matching
+    if (filters.displacementFrom > 0 || (filters.displacementTo !== Infinity && filters.displacementTo > 0)) {
+        const cc = Number(l.engineCc ?? l.data?.engineCc ?? l.displacement ?? l.data?.displacement ?? 0);
+        if (filters.displacementFrom > 0 && cc < filters.displacementFrom) return false;
+        if (filters.displacementTo !== Infinity && filters.displacementTo > 0 && cc > filters.displacementTo) return false;
+    }
+
+    // Hybrid type matching
+    if (filters.hybridTypes && filters.hybridTypes.length > 0) {
+        const carHType = ((l.hybridType || '') + ' ' + (l.subtitle || '') + ' ' + (l.variant || '') + ' ' + (l.title || '')).toLowerCase();
+        const matchesHType = filters.hybridTypes.some(ht => {
+            const htl = ht.toLowerCase();
+            if (htl.includes('plug-in') || htl.includes('phev')) {
+                return carHType.includes('plug-in') || carHType.includes('phev') || carHType.includes('plugin');
+            }
+            if (htl.includes('blagi') || htl.includes('mhev')) {
+                return carHType.includes('blagi') || carHType.includes('mhev') || carHType.includes('mild');
+            }
+            if (htl.includes('klasični') || htl.includes('hev')) {
+                return carHType.includes('klasični') || carHType.includes('hev') || (!carHType.includes('plug-in') && !carHType.includes('phev'));
+            }
+            return carHType.includes(htl);
+        });
+        if (!matchesHType) return false;
+    }
+
+    // Hybrid engine matching
+    if (filters.hybridEngines && filters.hybridEngines.length > 0) {
+        const carText = ((l.fuel || '') + ' ' + (l.subtitle || '') + ' ' + (l.variant || '') + ' ' + (l.title || '')).toLowerCase();
+        const matchesHEngine = filters.hybridEngines.some(he => {
+            const hel = he.toLowerCase();
+            if (hel.includes('bencin')) return carText.includes('bencin') || carText.includes('petrol') || carText.includes('tsi') || carText.includes('tfsi') || carText.includes('v8') || carText.includes('v6');
+            if (hel.includes('dizel')) return carText.includes('dizel') || carText.includes('diesel') || carText.includes('tdi');
+            return carText.includes(hel);
+        });
+        if (!matchesHEngine) return false;
+    }
+
     const transmission = l.transmission || l.data?.transmission;
     if (filters.gears.length > 0 && !filters.gears.includes(transmission)) return false;
     const drivetrain = l.drivetrain || l.data?.drivetrain;
     if (filters.drivetrain.length > 0 && !filters.drivetrain.includes(drivetrain)) return false;
-    const engineConfig = l.engineConfig || l.data?.engineConfig;
-    if (filters.engineConfigs && filters.engineConfigs.length > 0 && !filters.engineConfigs.includes(engineConfig)) return false;
+
+    // Engine configuration & specific layout (V6, V8, R4, Boxer-6, etc.) matching
+    if (filters.engineConfigs && filters.engineConfigs.length > 0) {
+        const carLayout = ((l.engineLayout || '') + ' ' + (l.engineConfig || '') + ' ' + (l.subtitle || '') + ' ' + (l.variant || '') + ' ' + (l.title || '')).toLowerCase();
+        const matchesAnyCfg = filters.engineConfigs.some(cfg => {
+            const c = cfg.toLowerCase();
+            if (c === 'v-engine' || c === 'v-motor') return carLayout.includes('v6') || carLayout.includes('v8') || carLayout.includes('v10') || carLayout.includes('v12') || carLayout.includes('v-');
+            if (c === 'inline' || c === 'vrstni') return carLayout.includes('r3') || carLayout.includes('r4') || carLayout.includes('r5') || carLayout.includes('r6') || carLayout.includes('i3') || carLayout.includes('i4') || carLayout.includes('i5') || carLayout.includes('i6') || carLayout.includes('vrstni') || carLayout.includes('inline') || carLayout.includes('tdi') || carLayout.includes('tsi');
+            if (c === 'boxer' || c === 'bokser') return carLayout.includes('boxer') || carLayout.includes('bokser') || carLayout.includes('b4') || carLayout.includes('b6');
+            if (c === 'w-engine' || c === 'w-motor') return carLayout.includes('w12') || carLayout.includes('w16') || carLayout.includes('w-');
+            if (c === 'rotary' || c === 'wankel') return carLayout.includes('rotary') || carLayout.includes('wankel');
+            if (c === 'electric') return carLayout.includes('elektr') || l.fuel === 'Elektrika' || l.fuel === 'Electric';
+            if (c.startsWith('v')) return carLayout.includes(c);
+            if (c.startsWith('r')) return carLayout.includes(c) || carLayout.includes('i' + c.slice(1));
+            if (c.startsWith('boxer-')) return carLayout.includes(c) || carLayout.includes('b' + c.slice(6));
+            return carLayout.includes(c);
+        });
+        if (!matchesAnyCfg) return false;
+    }
 
     // Features (Equipment)
     if (filters.features && filters.features.length > 0) {
@@ -2954,6 +3176,16 @@ function matchesFilters(l, filters) {
     if (filters.features && filters.features.includes('SportExhaust')) {
         if (filters.exhaustBrands && filters.exhaustBrands.length > 0 && !filters.exhaustBrands.includes(l.exhaustBrand)) return false;
         if (filters.exhaustTypes && filters.exhaustTypes.length > 0 && !filters.exhaustTypes.includes(l.exhaustType)) return false;
+    }
+
+    // Color & Paintwork
+    if (filters.colors && filters.colors.length > 0) {
+        const col = l.color || l.colour || l.data?.color || '';
+        if (!filters.colors.includes(col)) return false;
+    }
+    if (filters.paintwork && filters.paintwork.length > 0) {
+        const pw = l.paintwork || l.colorType || l.data?.paintwork || '';
+        if (!filters.paintwork.includes(pw)) return false;
     }
 
     // Rental filter
@@ -2996,23 +3228,34 @@ function setupMotoGroupSelector({ bodyTypeHidden, getActiveTab, onChange }) {
     }
 
     function showSub() {
-        mainGrid.style.display = 'none';
-        subGrid.style.display = 'flex';
+        mainGrid.classList.add('is-hidden');
+        mainGrid.style.setProperty('display', 'none', 'important');
+        subGrid.classList.remove('is-hidden');
+        subGrid.style.setProperty('display', 'flex', 'important');
         subGrid.style.justifyContent = 'center';
-        if (header) header.style.display = 'flex';
-        if (title) title.textContent = '4 in 3 Kolesna motorna vozila';
+        if (header) {
+            header.classList.remove('is-hidden');
+            header.style.setProperty('display', 'flex', 'important');
+        }
+        if (title) title.textContent = '4 in 3 kolesna vozila';
         if (window.lucide) window.lucide.createIcons();
     }
 
     function showMain() {
-        subGrid.style.display = 'none';
-        mainGrid.style.display = 'flex';
+        subGrid.classList.add('is-hidden');
+        subGrid.style.setProperty('display', 'none', 'important');
+        if (header) {
+            header.classList.add('is-hidden');
+            header.style.setProperty('display', 'none', 'important');
+        }
+        mainGrid.classList.remove('is-hidden');
+        mainGrid.style.removeProperty('display');
+        mainGrid.style.setProperty('display', 'flex', 'important');
         mainGrid.style.justifyContent = 'center';
-        if (header) header.style.display = 'none';
         const grp = document.querySelector('.moto-group-card[data-group="4in3kolesa"]');
         if (grp) {
-            if (selected.size > 0) grp.classList.add('active');
-            else grp.classList.remove('active');
+            if (selected.size > 0) grp.classList.add('active', 'on');
+            else grp.classList.remove('active', 'on');
         }
         writeFilter();
         if (onChange) onChange();
@@ -3020,38 +3263,51 @@ function setupMotoGroupSelector({ bodyTypeHidden, getActiveTab, onChange }) {
 
     function reset() {
         selected.clear();
-        subGrid.querySelectorAll('.body-type-card').forEach(c => c.classList.remove('active'));
+        subGrid.querySelectorAll('.body-type-card').forEach(c => c.classList.remove('active', 'on'));
         const grp = document.querySelector('.moto-group-card[data-group="4in3kolesa"]');
-        if (grp) grp.classList.remove('active');
-        subGrid.style.display = 'none';
-        mainGrid.style.display = 'flex';
-        if (header) header.style.display = 'none';
+        if (grp) grp.classList.remove('active', 'on');
+        subGrid.classList.add('is-hidden');
+        subGrid.style.setProperty('display', 'none', 'important');
+        if (header) {
+            header.classList.add('is-hidden');
+            header.style.setProperty('display', 'none', 'important');
+        }
+        mainGrid.classList.remove('is-hidden');
+        mainGrid.style.removeProperty('display');
+        mainGrid.style.setProperty('display', 'flex', 'important');
         writeFilter();
     }
 
-    groupCard.addEventListener('click', showSub);
+    groupCard.addEventListener('click', (e) => {
+        e.preventDefault();
+        showSub();
+    });
 
     subGrid.querySelectorAll('.body-type-card').forEach(card => {
-        card.addEventListener('click', () => {
+        card.addEventListener('click', (e) => {
+            e.preventDefault();
             const val = card.dataset.value;
             if (selected.has(val)) {
                 selected.delete(val);
-                card.classList.remove('active');
+                card.classList.remove('active', 'on');
             } else {
                 selected.add(val);
-                card.classList.add('active');
+                card.classList.add('active', 'on');
             }
             const grp = document.querySelector('.moto-group-card[data-group="4in3kolesa"]');
             if (grp) {
-                if (selected.size > 0) grp.classList.add('active');
-                else grp.classList.remove('active');
+                if (selected.size > 0) grp.classList.add('active', 'on');
+                else grp.classList.remove('active', 'on');
             }
             writeFilter();
             if (onChange) onChange();
         });
     });
 
-    if (backBtn) backBtn.addEventListener('click', showMain);
+    if (backBtn) backBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        showMain();
+    });
 
     return { reset, drillInto: showSub };
 }
@@ -3175,25 +3431,76 @@ function bindHybridSubOptions() {
     const hibridCheck = document.getElementById('fuelHibridCheck');
     const typeGroup   = document.getElementById('hybridTypeGroup');
     const engineGroup = document.getElementById('hybridEngineGroup');
-    if (!hibridCheck || !typeGroup || !engineGroup) return;
+    if (!hibridCheck || !typeGroup) return;
 
-    function updateEngineGroup() {
-        const anyTypeChecked = [...typeGroup.querySelectorAll('.hybrid-type-check')].some(c => c.checked);
-        engineGroup.style.display = anyTypeChecked ? 'block' : 'none';
-        if (!anyTypeChecked) engineGroup.querySelectorAll('input[type=checkbox]').forEach(c => c.checked = false);
+    function updateEV() {
+        const evSection = document.getElementById('electricSubSection');
+        if (evSection) {
+            const elektrikaChecked = document.querySelector('input[name="fuel"][value="Elektrika"]')?.checked;
+            const pluginChecked = document.querySelector('input[name="hybridType"][value="Plug-in hibrid"]')?.checked;
+            evSection.style.display = (elektrikaChecked || pluginChecked) ? 'block' : 'none';
+        }
     }
 
     hibridCheck.addEventListener('change', () => {
         const show = hibridCheck.checked;
-        typeGroup.style.display = show ? 'block' : 'none';
+        typeGroup.style.display = show ? 'flex' : 'none';
         if (!show) {
             typeGroup.querySelectorAll('input[type=checkbox]').forEach(c => c.checked = false);
-            engineGroup.style.display = 'none';
-            engineGroup.querySelectorAll('input[type=checkbox]').forEach(c => c.checked = false);
+            if (engineGroup) {
+                engineGroup.style.display = 'none';
+                engineGroup.querySelectorAll('input[type=checkbox]').forEach(c => c.checked = false);
+            }
+        } else if (engineGroup) {
+            engineGroup.style.display = 'block';
         }
+        updateEV();
+        const form = hibridCheck.closest('form');
+        form?.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
-    typeGroup.querySelectorAll('.hybrid-type-check').forEach(c => c.addEventListener('change', updateEngineGroup));
+    typeGroup.querySelectorAll('input[type=checkbox]').forEach(c => {
+        c.addEventListener('change', () => {
+            updateEV();
+            const form = hibridCheck.closest('form');
+            form?.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+    });
+
+    const elektrikaCheck = document.querySelector('input[name="fuel"][value="Elektrika"]');
+    if (elektrikaCheck) {
+        elektrikaCheck.addEventListener('change', updateEV);
+    }
+}
+
+// ── Car Engine Configuration Sub-options (V6, V8, R4, Boxer-6...) ─────────────
+function bindCarEngineSubOptions() {
+    const configs = [
+        { checkId: 'cfgVEngine', subId: 'carVEngineSub' },
+        { checkId: 'cfgInline', subId: 'carInlineSub' },
+        { checkId: 'cfgBoxer', subId: 'carBoxerSub' },
+        { checkId: 'cfgWEngine', subId: 'carWEngineSub' },
+    ];
+    configs.forEach(({ checkId, subId }) => {
+        const check = document.getElementById(checkId);
+        const sub = document.getElementById(subId);
+        if (check && sub) {
+            check.addEventListener('change', () => {
+                sub.style.display = check.checked ? 'flex' : 'none';
+                if (!check.checked) {
+                    sub.querySelectorAll('input[type=checkbox]').forEach(c => c.checked = false);
+                }
+                const form = check.closest('form');
+                form?.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+            sub.querySelectorAll('input[type=checkbox]').forEach(c => {
+                c.addEventListener('change', () => {
+                    const form = check.closest('form');
+                    form?.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+            });
+        }
+    });
 }
 
 export function initAdvancedSearchAuctionsPage() {

@@ -8,6 +8,7 @@
             <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></symbol>
             <symbol id="i-up2" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"></path></symbol>
             <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></symbol>
+            <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></symbol>
             <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></symbol>
             <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></symbol>
             <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path></symbol>
@@ -155,11 +156,11 @@
                     <!-- Alternate Category Grids (Moto/Commercial/Leisure) -->
                     <div id="grid-motorbikes" class="commercial-selector" style="display:none;">
                         <div class="commercial-drill-header" id="motoDrillHeader" style="display:none;">
-                            <button type="button" class="commercial-back-btn" id="motoBackBtn">
-                                <i data-lucide="arrow-left"></i>
+                            <button type="button" class="commercial-back-btn" id="motoBackBtn" aria-label="Nazaj na vrste motorjev">
+                                <svg class="i" style="width:16px;height:16px"><use href="#i-left"></use></svg>
                                 <span>Nazaj</span>
                             </button>
-                            <span class="commercial-drill-title" id="motoDrillTitle">4 in 3 kolesna</span>
+                            <span class="commercial-drill-title" id="motoDrillTitle">4 in 3 kolesna vozila</span>
                         </div>
                         <div class="vgrid body-type-grid" id="motoMainGrid">
                             <button type="button" class="body-type-card vt" data-value="SportniMotor">
@@ -257,31 +258,31 @@
                             <button type="button" class="body-type-card vt" data-value="ATV" style="min-width:140px;">
                                 <span class="vi"><img src="/brand/autohub/e010ae310cbe3f4a11cf04ad1155cd7c.svg" alt=""></span>
                                 <span class="vn">ATV / Štirikolesnik</span>
-                                <span class="vk" style="display:none;"><i data-lucide="check"></i></span>
+                                <span class="vk" style="display:none;"><svg class="i"><use href="#i-check"></use></svg></span>
                             </button>
                             <button type="button" class="body-type-card vt" data-value="UTV" style="min-width:140px;">
                                 <span class="vi"><img src="/brand/autohub/e010ae310cbe3f4a11cf04ad1155cd7c.svg" alt=""></span>
                                 <span class="vn">UTV / Side-by-Side</span>
-                                <span class="vk" style="display:none;"><i data-lucide="check"></i></span>
+                                <span class="vk" style="display:none;"><svg class="i"><use href="#i-check"></use></svg></span>
                             </button>
                             <button type="button" class="body-type-card vt" data-value="Trikolesnik" style="min-width:140px;">
                                 <span class="vi"><img src="/brand/autohub/e010ae310cbe3f4a11cf04ad1155cd7c.svg" alt=""></span>
                                 <span class="vn">Trikolesnik</span>
-                                <span class="vk" style="display:none;"><i data-lucide="check"></i></span>
+                                <span class="vk" style="display:none;"><svg class="i"><use href="#i-check"></use></svg></span>
                             </button>
                             <button type="button" class="body-type-card vt" data-value="Gocart" style="min-width:140px;">
                                 <span class="vi"><img src="/brand/autohub/e010ae310cbe3f4a11cf04ad1155cd7c.svg" alt=""></span>
                                 <span class="vn">Gokart</span>
-                                <span class="vk" style="display:none;"><i data-lucide="check"></i></span>
+                                <span class="vk" style="display:none;"><svg class="i"><use href="#i-check"></use></svg></span>
                             </button>
                         </div>
                     </div>
 
                     <div id="grid-commercial" class="commercial-selector" style="display:none;">
                         <div class="commercial-drill-header" id="commercialDrillHeader" style="display:none;">
-                            <button type="button" class="commercial-back-btn" id="commercialBackBtn">
-                                <svg class="i" style="width:16px;height:16px"><use href="#i-right"></use></svg>
-                                <span>Nazaj na vrste</span>
+                            <button type="button" class="commercial-back-btn" id="commercialBackBtn" aria-label="Nazaj na vrste">
+                                <svg class="i" style="width:16px;height:16px"><use href="#i-left"></use></svg>
+                                <span>Nazaj</span>
                             </button>
                             <span class="commercial-drill-title" id="commercialDrillTitle"></span>
                         </div>
@@ -392,6 +393,7 @@
                             <button type="button" class="handle" style="left:0%" aria-label="Najmanj"></button>
                             <button type="button" class="handle" style="left:100%" aria-label="Največ"></button>
                         </div>
+                        <div class="tk"><span>0</span><span>50.000</span><span>100.000</span><span>200.000+ €</span></div>
                         <div style="display:flex;gap:10px;margin-top:6px">
                             <div style="flex:1">
                                 <div class="lbl">Od</div>
@@ -480,7 +482,7 @@
                 </div>
 
                 <!-- Price options checkboxes -->
-                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
                     <label class="chip"><input type="checkbox" name="hideVAT" value="1" >Prikaži cene brez DDV</label>
                     <label class="chip"><input type="checkbox" name="includeCallForPrice" value="1" >Prikaži tudi oglase brez cene</label>
                 </div>
@@ -524,23 +526,26 @@
                     </div>
 
                     <!-- Hybrid Sub-section -->
-                    <div class="sub" id="hybridTypeGroup">
+                    <div class="sub" id="hybridTypeGroup" style="display:none; margin-top:14px;">
                         <div class="fl">
                             <svg class="i"><use href="#i-zap"></use></svg>
                             <span>Vrsta hibrida</span>
                         </div>
                         <div class="chips">
-                            <label class="chip"><input type="checkbox" name="hybridType" value="Blagi hibrid" >Blagi hibrid</label>
-                            <label class="chip"><input type="checkbox" name="hybridType" value="Plug-in hibrid" >Plug-in hibrid</label>
+                            <label class="chip"><input type="checkbox" name="hybridType" value="Plug-in hibrid" class="hybrid-type-check">Plug-in hibrid (PHEV)</label>
+                            <label class="chip"><input type="checkbox" name="hybridType" value="Klasični hibrid" class="hybrid-type-check">Klasični hibrid (HEV)</label>
+                            <label class="chip"><input type="checkbox" name="hybridType" value="Blagi hibrid" class="hybrid-type-check">Blagi hibrid (MHEV)</label>
                         </div>
 
-                        <div class="fl">
-                            <svg class="i"><use href="#i-engine"></use></svg>
-                            <span>Motor hibrida</span>
-                        </div>
-                        <div class="chips">
-                            <label class="chip"><input type="checkbox" name="hybridEngine" value="Bencin hibrid" >Bencin hibrid</label>
-                            <label class="chip"><input type="checkbox" name="hybridEngine" value="Dizel hibrid" >Dizel hibrid</label>
+                        <div id="hybridEngineGroup" style="margin-top:10px;">
+                            <div class="fl">
+                                <svg class="i"><use href="#i-engine"></use></svg>
+                                <span>Kombinacija goriva</span>
+                            </div>
+                            <div class="chips">
+                                <label class="chip"><input type="checkbox" name="hybridEngine" value="Bencin hibrid">Bencin + elektro</label>
+                                <label class="chip"><input type="checkbox" name="hybridEngine" value="Dizel hibrid">Dizel + elektro</label>
+                            </div>
                         </div>
                     </div>
 
@@ -683,7 +688,7 @@
                             <button type="button" class="handle" id="dispSliderHandleMin" style="left:0%" aria-label="Najmanj"></button>
                             <button type="button" class="handle" id="dispSliderHandleMax" style="left:100%" aria-label="Največ"></button>
                         </div>
-                        <div class="tk"><span>50</span><span>250</span><span>600</span><span>1.000</span><span>1.800+ ccm</span></div>
+                        <div class="tk" id="dispSliderTicks"><span>500</span><span>1.000</span><span>1.600</span><span>2.000</span><span>3.000</span><span>5.000+ ccm</span></div>
                         <div style="display:flex;gap:10px;margin-top:6px">
                             <div style="flex:1">
                                 <div class="lbl">Od</div>
@@ -838,18 +843,70 @@
 
                 <!-- ── CAR-ONLY: Konfiguracija motorja & Pogon ── -->
                 <div class="car-only-field dv"></div>
-                <div class="car-only-field fg">
+                <div class="car-only-field fg" id="carEngineConfigSection">
                     <div class="fl">
                         <svg class="i"><use href="#i-engine"></use></svg>
-                        <span>Konfiguracija motorja</span>
+                        <span>Konfiguracija in vrsta motorja</span>
                     </div>
-                    <div class="chips">
-                        <label class="chip"><input type="checkbox" name="engineConfig" value="Inline" >Vrstni</label>
-                        <label class="chip"><input type="checkbox" name="engineConfig" value="V-Engine" >V-motor</label>
-                        <label class="chip"><input type="checkbox" name="engineConfig" value="Boxer" >Bokser</label>
-                        <label class="chip"><input type="checkbox" name="engineConfig" value="W-Engine" >W-motor</label>
-                        <label class="chip"><input type="checkbox" name="engineConfig" value="Rotary" >Rotacijski (Wankel)</label>
-                        <label class="chip"><input type="checkbox" name="engineConfig" value="Electric" >Električni</label>
+                    <div class="chips" id="carEngineBaseChips">
+                        <label class="chip"><input type="checkbox" name="engineConfig" value="V-Engine" id="cfgVEngine">V-motor</label>
+                        <label class="chip"><input type="checkbox" name="engineConfig" value="Inline" id="cfgInline">Vrstni (R)</label>
+                        <label class="chip"><input type="checkbox" name="engineConfig" value="Boxer" id="cfgBoxer">Bokser</label>
+                        <label class="chip"><input type="checkbox" name="engineConfig" value="W-Engine" id="cfgWEngine">W-motor</label>
+                        <label class="chip"><input type="checkbox" name="engineConfig" value="Rotary">Rotacijski (Wankel)</label>
+                        <label class="chip"><input type="checkbox" name="engineConfig" value="Electric">Električni</label>
+                    </div>
+
+                    <!-- V-motor sub-chips -->
+                    <div class="sub" id="carVEngineSub" style="display:none; margin-top:12px;">
+                        <div class="fl">
+                            <svg class="i"><use href="#i-engine"></use></svg>
+                            <span>Izbira V-motorja</span>
+                        </div>
+                        <div class="chips">
+                            <label class="chip"><input type="checkbox" name="engineConfig" value="V6">V6</label>
+                            <label class="chip"><input type="checkbox" name="engineConfig" value="V8">V8</label>
+                            <label class="chip"><input type="checkbox" name="engineConfig" value="V10">V10</label>
+                            <label class="chip"><input type="checkbox" name="engineConfig" value="V12">V12</label>
+                        </div>
+                    </div>
+
+                    <!-- Vrstni sub-chips -->
+                    <div class="sub" id="carInlineSub" style="display:none; margin-top:12px;">
+                        <div class="fl">
+                            <svg class="i"><use href="#i-engine"></use></svg>
+                            <span>Izbira vrstnega motorja</span>
+                        </div>
+                        <div class="chips">
+                            <label class="chip"><input type="checkbox" name="engineConfig" value="R3">R3 (3-valjni)</label>
+                            <label class="chip"><input type="checkbox" name="engineConfig" value="R4">R4 (4-valjni)</label>
+                            <label class="chip"><input type="checkbox" name="engineConfig" value="R5">R5 (5-valjni)</label>
+                            <label class="chip"><input type="checkbox" name="engineConfig" value="R6">R6 (6-valjni)</label>
+                        </div>
+                    </div>
+
+                    <!-- Bokser sub-chips -->
+                    <div class="sub" id="carBoxerSub" style="display:none; margin-top:12px;">
+                        <div class="fl">
+                            <svg class="i"><use href="#i-engine"></use></svg>
+                            <span>Izbira bokserskega motorja</span>
+                        </div>
+                        <div class="chips">
+                            <label class="chip"><input type="checkbox" name="engineConfig" value="Boxer-4">Bokser 4-valjnik</label>
+                            <label class="chip"><input type="checkbox" name="engineConfig" value="Boxer-6">Bokser 6-valjnik</label>
+                        </div>
+                    </div>
+
+                    <!-- W-motor sub-chips -->
+                    <div class="sub" id="carWEngineSub" style="display:none; margin-top:12px;">
+                        <div class="fl">
+                            <svg class="i"><use href="#i-engine"></use></svg>
+                            <span>Izbira W-motorja</span>
+                        </div>
+                        <div class="chips">
+                            <label class="chip"><input type="checkbox" name="engineConfig" value="W12">W12</label>
+                            <label class="chip"><input type="checkbox" name="engineConfig" value="W16">W16</label>
+                        </div>
                     </div>
                 </div>
 
@@ -893,7 +950,7 @@
                     <!-- Color Swatches with labels -->
                     <div style="display:flex;flex-wrap:wrap;gap:16px 8px">
                         <div class="swt">
-                            <label class="sw2 on light" style="background:#f4f6f9;" aria-label="Bela">
+                            <label class="sw2 light" style="background:#f4f6f9;" aria-label="Bela">
                                 <input type="checkbox" name="color" value="Bela" >
                             </label>
                             <span>Bela</span>
@@ -969,11 +1026,11 @@
                         <svg class="i"><use href="#i-star"></use></svg>
                         <span>Vrsta barve</span>
                     </div>
-                    <div class="chips">
-                        <label class="chip"><input type="checkbox" name="paintwork" value="Metallic" >Kovinska</label>
-                        <label class="chip"><input type="checkbox" name="paintwork" value="Navadna" >Navadna</label>
-                        <label class="chip"><input type="checkbox" name="paintwork" value="Pearl" >Biserna</label>
-                        <label class="chip"><input type="checkbox" name="paintwork" value="Mat" >Mat</label>
+                    <div class="chips" id="paintworkChips">
+                        <label class="chip adv-chip-paintwork" data-paint="Metallic"><input type="checkbox" name="paintwork" value="Metallic"><span>Kovinska</span></label>
+                        <label class="chip adv-chip-paintwork" data-paint="Navadna"><input type="checkbox" name="paintwork" value="Navadna"><span>Navadna</span></label>
+                        <label class="chip adv-chip-paintwork" data-paint="Pearl"><input type="checkbox" name="paintwork" value="Pearl"><span>Biserna</span></label>
+                        <label class="chip adv-chip-paintwork" data-paint="Mat"><input type="checkbox" name="paintwork" value="Mat"><span>Mat</span></label>
                     </div>
                 </div>
             </div>
@@ -1252,7 +1309,7 @@
                     <span class="fi"><svg class="i"><use href="#i-pin"></use></svg></span>
                     <h2>Ponudnik in lokacija</h2>
                     <span class="cnt">0</span>
-                    <span class="sm">Trgovec · Ljubljana, do 80 km</span>
+                    <span class="sm" id="locationSummary">Celotna Slovenija</span>
                 </button>
                 <button type="button" class="rem remember-toggle" role="switch" aria-checked="false" aria-label="Zapomni izbiro">
                     <input type="checkbox" class="remember-check" data-category="ponudnik" >
@@ -1274,51 +1331,93 @@
                     </div>
                 </div>
 
-                <div class="g3">
-                    <div class="fg">
-                        <div class="fl">
-                            <svg class="i"><use href="#i-pin"></use></svg>
-                            <span>Država</span>
+                <div class="location-flex-layout">
+                    <div class="location-controls-col">
+                        <div class="location-fields-grid">
+                            <div class="fg">
+                                <div class="fl">
+                                    <svg class="i"><use href="#i-pin"></use></svg>
+                                    <span>Država</span>
+                                </div>
+                                <div class="pill-select-wrapper">
+                                    <select id="vendor-country" name="country" class="pill-input" data-no-search="true">
+                                        <option value="">Vse države</option>
+                                        <option value="SI" selected>Slovenija</option>
+                                        <option value="DE">Nemčija</option>
+                                        <option value="AT">Avstrija</option>
+                                        <option value="IT">Italija</option>
+                                        <option value="HR">Hrvaška</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="fg">
+                                <div class="fl">
+                                    <svg class="i"><use href="#i-sliders"></use></svg>
+                                    <span>Radij iskanja</span>
+                                </div>
+                                <div class="pill-select-wrapper">
+                                    <select id="search-radius" name="radius" class="pill-input" data-no-search="true">
+                                        <option value="">Točna lokacija</option>
+                                        <option value="15">Do 15 km</option>
+                                        <option value="30">Do 30 km</option>
+                                        <option value="50">Do 50 km</option>
+                                        <option value="80" selected>Do 80 km</option>
+                                        <option value="150">Do 150 km</option>
+                                    </select>
+                                </div>
+                            </div>
                         </div>
-                        <div class="pill-select-wrapper">
-                            <select id="vendor-country" name="country" class="pill-input" data-no-search="true">
-                                <option value="">Vse države</option>
-                                <option value="SI" selected>Slovenija</option>
-                                <option value="DE">Nemčija</option>
-                                <option value="AT">Avstrija</option>
-                                <option value="IT">Italija</option>
-                            </select>
+
+                        <div class="fg" style="margin-top:14px;">
+                            <div class="fl">
+                                <svg class="i"><use href="#i-pin"></use></svg>
+                                <span>Mesto / Poštna številka</span>
+                            </div>
+                            <div class="fld sm location-city-input-wrap">
+                                <svg class="i" style="width:16px;height:16px;color:#7b8ba4;margin-right:2px;"><use href="#i-search"></use></svg>
+                                <input type="text" name="city" id="cityInput" value="" placeholder="npr. Ljubljana, Maribor, 1000..." class="fld-raw">
+                                <button type="button" id="clearCityBtn" class="clear-city-btn" title="Počisti mesto (Vsa Slovenija)" style="display:none;">&times;</button>
+                            </div>
+                        </div>
+
+                        <div style="margin-top:14px;">
+                            <div class="fl" style="font-weight:600;color:#4a5b73;font-size:13px;margin-bottom:8px;">
+                                <svg class="i"><use href="#i-pin"></use></svg>
+                                <span>Hitra izbira lokacije</span>
+                            </div>
+                            <div class="chips" id="quickCityChips">
+                                <button type="button" class="chip sm on active" id="chipAllSlovenia" data-city="">
+                                    <span class="flag-mini"><img src="/images/flags/si.svg" alt="SI"></span>
+                                    <span>Celotna Slovenija</span>
+                                </button>
+                                <button type="button" class="chip sm" data-city="Ljubljana">Ljubljana</button>
+                                <button type="button" class="chip sm" data-city="Maribor">Maribor</button>
+                                <button type="button" class="chip sm" data-city="Celje">Celje</button>
+                                <button type="button" class="chip sm" data-city="Kranj">Kranj</button>
+                                <button type="button" class="chip sm" data-city="Koper">Koper</button>
+                                <button type="button" class="chip sm" data-city="Novo mesto">Novo mesto</button>
+                            </div>
                         </div>
                     </div>
-                    <div class="fg">
-                        <div class="fl">
-                            <svg class="i"><use href="#i-pin"></use></svg>
-                            <span>Mesto / Poštna številka</span>
+
+                    <div class="location-map-col">
+                        <div class="location-map-wrapper">
+                            <div id="locationRadiusMap" class="location-radius-map"></div>
+                            <div class="map-floating-badge" id="mapStatusBadge">
+                                <span class="map-badge-dot"></span>
+                                <span class="map-badge-text" id="mapStatusText">
+                                    <span class="badge-flag-wrap"><img src="/images/flags/si.svg" class="badge-flag-img" alt="SI"></span>
+                                    <span>Celotna Slovenija (brez omejitev)</span>
+                                </span>
+                            </div>
+                            <button type="button" class="map-reset-btn" id="mapResetBtn" title="Ponastavi na celotno Slovenijo">
+                                <svg class="i" style="width:13px;height:13px;"><use href="#i-reset"></use></svg>
+                                <span>Vsa Slovenija</span>
+                            </button>
                         </div>
-                        <input type="text" name="city" id="cityInput" value="" placeholder="npr. Ljubljana, 1000" class="fld sm">
-                        <div class="fl" style="margin-top:8px;font-weight:600;color:#4a5b73;font-size:13px;"><svg class="i"><use href="#i-pin"></use></svg><span>Hitra izbira mesta</span></div>
-                        <div class="chips" id="quickCityChips">
-                            <button type="button" class="chip sm" data-city="Ljubljana">Ljubljana</button>
-                            <button type="button" class="chip sm" data-city="Maribor">Maribor</button>
-                            <button type="button" class="chip sm" data-city="Celje">Celje</button>
-                            <button type="button" class="chip sm" data-city="Koper">Koper</button>
-                            <button type="button" class="chip sm" data-city="Kranj">Kranj</button>
-                            <button type="button" class="chip sm" data-city="Novo mesto">Novo mesto</button>
-                        </div>
-                    </div>
-                    <div class="fg">
-                        <div class="fl">
-                            <svg class="i"><use href="#i-sliders"></use></svg>
-                            <span>Radij iskanja</span>
-                        </div>
-                        <div class="pill-select-wrapper">
-                            <select id="search-radius" name="radius" class="pill-input" data-no-search="true">
-                                <option value="">Točna lokacija</option>
-                                <option value="15">Do 15 km</option>
-                                <option value="40">Do 40 km</option>
-                                <option value="80" selected>Do 80 km</option>
-                                <option value="150">Do 150 km</option>
-                            </select>
+                        <div class="map-hint-text">
+                            <svg class="i" style="width:13px;height:13px;"><use href="#i-pin"></use></svg>
+                            <span>Kliknite na zemljevid ali izberite mesto za interaktivni prikaz radija</span>
                         </div>
                     </div>
                 </div>

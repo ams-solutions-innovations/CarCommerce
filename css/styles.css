@@ -3877,6 +3877,14 @@ body.dark-mode .custom-select-option.highlighted {
   /* Satisfies user request for more spacing */
   position: relative;
   /* Ensure dropdowns can float above */
+  transform: none !important;
+}
+
+.adv-accordion:hover,
+.card.adv-accordion:hover,
+.card.acc:hover,
+.acc:hover {
+  transform: none !important;
 }
 
 .adv-accordion[aria-expanded="true"] {
@@ -5805,8 +5813,35 @@ body.dark-mode .seller-note-card {
 
 .vehicle-entry-card .vec-info {
   display: flex;
-  gap: 0.3rem;
+  gap: 0.35rem;
   align-items: center;
+}
+
+.vehicle-entry-card .vec-logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  padding: 2px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.16);
+  flex-shrink: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  margin-right: 1px;
+}
+
+.vehicle-entry-card .vec-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.vehicle-entry-card:has(.vec-logo-wrap) {
+  padding-left: 0.35rem;
 }
 
 .vehicle-entry-card .vec-sep {
@@ -8677,22 +8712,49 @@ body.dark-mode .unit-btn.active {
   justify-content: flex-start;
 }
 
-/* Center text inside all inputs, dropdowns, and custom select pills globally */
+/* Center text inside all inputs and glass-select pills globally */
 .adv-input,
 .glass-select,
-.pill-input,
-.custom-select-trigger {
+.pill-input {
   text-align: center !important;
   justify-content: center !important;
 }
 
 .custom-select-trigger {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
   position: relative !important;
+  padding: 0 14px 0 16px !important;
+  box-sizing: border-box !important;
 }
 
-.custom-select-trigger .select-icon {
-  position: absolute !important;
-  right: 20px !important;
+.custom-select-trigger .custom-select-value {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 6px !important;
+}
+
+.custom-select-trigger .select-icon,
+.custom-select-trigger .custom-select-arrow {
+  position: static !important;
+  flex: 0 0 auto !important;
+  flex-shrink: 0 !important;
+  margin-left: auto !important;
+  width: 16px !important;
+  height: 16px !important;
+  pointer-events: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
 
 @media (max-width: 768px) {
@@ -11144,35 +11206,32 @@ body.dark-mode .logo-adaptive {
 
 .custom-select-trigger .custom-select-brand-item {
   min-height: auto;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 8px;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   min-width: 0;
 }
 
 .custom-select-trigger .custom-select-brand-watermark {
-  display: flex;
-  position: relative;
-  right: auto;
-  top: auto;
-  bottom: auto;
+  display: inline-flex;
+  position: static !important;
   height: 20px;
-  width: 28px;
-  max-width: 32px;
+  width: 24px;
+  max-width: 28px;
   opacity: 1;
-  order: 1;
-  margin-left: auto;
-  margin-right: 2px;
+  order: -1 !important;
+  margin: 0 !important;
   justify-content: center;
   align-items: center;
   flex-shrink: 0;
 }
 
 .custom-select-trigger .custom-select-brand-logo {
-  max-width: 38px;
-  max-height: 24px;
+  max-width: 24px;
+  max-height: 20px;
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -11221,10 +11280,13 @@ body.dark-mode .logo-adaptive {
   box-shadow: 0 1px 3px rgba(0,0,0,0.15);
 }
 
+.card img.custom-select-country-flag,
 .custom-select-country-flag {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
 }
 
 .custom-select-trigger .custom-select-country-item {

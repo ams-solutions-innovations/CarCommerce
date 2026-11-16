@@ -2,6 +2,7 @@
 
 export const COUNTRY_COLORS_RGB = {
   'SI': '0, 85, 184',       // Slovenian Blue
+  'DE': '220, 38, 38',      // German Gold/Red
   'HR': '238, 28, 37',      // Croatian Red
   'RS': '198, 54, 60',      // Serbian Red
   'BA': '0, 35, 102',       // Bosnian Blue
@@ -18,6 +19,11 @@ const NAME_TO_CODE = {
   'slovenija': 'SI',
   'slovenia': 'SI',
   'si': 'SI',
+  'nemcija': 'DE',
+  'nemčija': 'DE',
+  'germany': 'DE',
+  'deutschland': 'DE',
+  'de': 'DE',
   'hrvaska': 'HR',
   'hrvaška': 'HR',
   'croatia': 'HR',

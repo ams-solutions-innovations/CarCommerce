@@ -867,17 +867,17 @@ export async function loadAutoHubSimilar(current, allListings = []) {
 
             return `
             <article class="card lp-similar-card">
-                <a href="#/oglas?id=${l.id}" style="text-decoration:none;color:inherit;display:block;">
-                    <div style="aspect-ratio:16/10;background:#0c1b30;overflow:hidden">
-                        <img src="${escHtml(img)}" alt="${escHtml(title)}" style="width:100%;height:100%;object-fit:cover;display:block">
+                <a href="/oglas?id=${l.id}" class="lp-similar-link">
+                    <div class="lp-similar-thumb">
+                        <img src="${escHtml(img)}" alt="${escHtml(title)}" loading="lazy">
                     </div>
-                    <div style="padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px">
-                        <div class="d" style="font-weight:800;font-size:17px">${escHtml(title)}</div>
-                        <div style="font-size:13px;color:#5a6b83">${escHtml(meta)}</div>
-                        <div style="display:flex;align-items:baseline;gap:10px;margin-top:6px">
-                            <span class="d num" style="font-weight:800;font-size:20px">${priceFormatted}</span>
-                            <span class="num" style="font-size:13px;font-weight:700;color:${diffColor}">${diffText}</span>
-                        </div>
+                    <div class="lp-similar-info">
+                        <div class="lp-similar-title">${escHtml(title)}</div>
+                        <div class="lp-similar-meta">${escHtml(meta)}</div>
+                    </div>
+                    <div class="lp-similar-price-col">
+                        <span class="lp-similar-price">${priceFormatted}</span>
+                        <span class="lp-similar-diff" style="color:${diffColor}">${diffText}</span>
                     </div>
                 </a>
             </article>`;
