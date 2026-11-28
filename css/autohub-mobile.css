@@ -48,6 +48,7 @@
   }
   .platform-avto .ah-header-wrap {
     position: relative;
+    z-index: 910;
     width: 100%;
     padding: max(10px, env(safe-area-inset-top)) 16px 6px !important;
     background: transparent !important;
@@ -414,6 +415,20 @@
     from { opacity: 0; transform: translateY(100%); }
     to { opacity: 1; transform: translateY(0); }
   }
+  @keyframes ah-backdrop-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .platform-avto .ah-mobile-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 940;
+    background: rgba(9, 22, 42, 0.5);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    pointer-events: auto;
+    animation: ah-backdrop-in .2s ease both;
+  }
   .platform-avto .ah-mobile-menu {
     position: fixed !important;
     inset: auto 0 0 0 !important;
@@ -423,25 +438,284 @@
     bottom: 0 !important;
     width: 100% !important;
     max-width: none !important;
-    max-height: min(82dvh, 620px) !important;
+    max-height: min(90dvh, calc(100dvh - max(12px, env(safe-area-inset-top)))) !important;
     margin: 0 !important;
-    padding: 12px 16px calc(20px + env(safe-area-inset-bottom)) !important;
+    padding: 0 16px calc(28px + env(safe-area-inset-bottom)) !important;
     border: 0 !important;
     border-top: 1px solid var(--ah-line) !important;
-    border-radius: 24px 24px 0 0 !important;
-    box-shadow: 0 -16px 48px rgba(9, 22, 42, .24) !important;
+    border-radius: 28px 28px 0 0 !important;
+    background: #f2f6fc !important;
+    box-shadow: 0 -20px 56px rgba(9, 22, 42, .32) !important;
     overflow-y: auto !important;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    pointer-events: auto !important;
     z-index: 950 !important;
-    animation: ah-sheet-up .22s cubic-bezier(.16, 1, .3, 1) both !important;
+    animation: ah-sheet-up .24s cubic-bezier(.16, 1, .3, 1) both !important;
+  }
+  .platform-avto .ah-mobile-menu::-webkit-scrollbar {
+    display: none;
+  }
+  body.dark-mode .platform-avto .ah-mobile-menu,
+  .platform-avto.dark-mode .ah-mobile-menu {
+    background: #0d1a2e !important;
+    border-top-color: rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 -20px 56px rgba(0, 0, 0, .65) !important;
   }
   .platform-avto .ah-mobile-menu::before {
-    content: '';
-    display: block;
-    width: 36px;
+    content: none !important;
+    display: none !important;
+  }
+  .platform-avto .ah-mobile-sheet-head {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    margin: 0 -16px 8px;
+    padding: 10px 16px 10px;
+    background: rgba(242, 246, 252, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(12, 27, 48, 0.06);
+  }
+  body.dark-mode .platform-avto .ah-mobile-sheet-head,
+  .platform-avto.dark-mode .ah-mobile-sheet-head {
+    background: rgba(13, 26, 46, 0.92);
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+  }
+  .platform-avto .ah-mobile-sheet-handle {
+    width: 38px;
     height: 4px;
-    margin: 0 auto 12px;
+    margin: 0 auto 10px;
     border-radius: 9999px;
-    background: var(--ah-line);
+    background: #cbd5e1;
+  }
+  body.dark-mode .platform-avto .ah-mobile-sheet-handle,
+  .platform-avto.dark-mode .ah-mobile-sheet-handle {
+    background: #334155;
+  }
+  .platform-avto .ah-mobile-sheet-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .platform-avto .ah-mobile-sheet-bar strong {
+    font: 800 18px/1.2 Manrope, Inter, sans-serif;
+    color: var(--ah-ink);
+  }
+  .platform-avto .ah-mobile-close {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 50% !important;
+  }
+  .platform-avto .ah-mobile-account-box {
+    margin-bottom: 16px;
+  }
+  .platform-avto .ah-mobile-user-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 18px;
+    background: var(--ah-surface);
+    border: 1px solid var(--ah-line);
+    color: var(--ah-ink);
+    text-decoration: none;
+    box-shadow: 0 2px 8px -2px rgba(12, 27, 48, 0.05);
+  }
+  .platform-avto .ah-mobile-user-card .ah-avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 15px;
+  }
+  .platform-avto .ah-mobile-user-meta {
+    flex: 1;
+    min-width: 0;
+  }
+  .platform-avto .ah-mobile-user-meta strong {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ah-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .platform-avto .ah-mobile-user-meta small {
+    display: block;
+    margin-top: 2px;
+    font-size: 12.5px;
+    color: var(--ah-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .platform-avto .ah-mobile-guest-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .platform-avto .ah-mobile-auth-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 0 14px;
+    border-radius: 14px;
+    border: 1px solid var(--ah-line);
+    background: var(--ah-surface);
+    color: var(--ah-ink);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .platform-avto .ah-mobile-auth-btn.is-primary {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #fff;
+    box-shadow: 0 8px 18px -6px rgba(37, 99, 235, 0.45);
+  }
+  .platform-avto .ah-mobile-section {
+    margin-bottom: 16px;
+  }
+  .platform-avto .ah-mobile-section-title {
+    display: block;
+    margin: 0 0 8px 6px;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ah-muted);
+  }
+  .platform-avto .ah-mobile-tile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .platform-avto .ah-mobile-tile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: var(--ah-surface);
+    border: 1px solid var(--ah-line);
+    color: var(--ah-ink);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 1px 3px rgba(12, 27, 48, 0.04);
+  }
+  .platform-avto .ah-mobile-tile .ah-icon {
+    width: 20px;
+    height: 20px;
+    color: #2563eb;
+    flex-shrink: 0;
+  }
+  .platform-avto .ah-mobile-tile[aria-current=page] {
+    border-color: #60a5fa;
+    background: rgba(37, 99, 235, 0.08);
+    color: var(--ah-link);
+  }
+  .platform-avto .ah-mobile-group {
+    border-radius: 18px;
+    background: var(--ah-surface);
+    border: 1px solid var(--ah-line);
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(12, 27, 48, 0.04);
+  }
+  .platform-avto .ah-mobile-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 50px;
+    padding: 10px 14px;
+    border: 0;
+    border-bottom: 1px solid var(--ah-line);
+    background: transparent;
+    color: var(--ah-ink);
+    font-size: 14.5px;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .platform-avto .ah-mobile-group > .ah-mobile-row:last-child {
+    border-bottom: 0;
+  }
+  .platform-avto .ah-mobile-row > .ah-icon:first-child {
+    width: 19px;
+    height: 19px;
+    color: #2563eb;
+    flex-shrink: 0;
+  }
+  .platform-avto .ah-mobile-row-label {
+    flex: 1;
+    min-width: 0;
+  }
+  .platform-avto .ah-mobile-chevron {
+    color: var(--ah-muted);
+    opacity: 0.65;
+    flex-shrink: 0;
+  }
+  .platform-avto .ah-mobile-row[aria-current=page] {
+    background: rgba(37, 99, 235, 0.07);
+    color: var(--ah-link);
+  }
+  .platform-avto .ah-mobile-lang-row {
+    cursor: default;
+  }
+  .platform-avto .ah-mobile-lang-pills {
+    display: inline-flex;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 9999px;
+    background: var(--ah-soft);
+  }
+  .platform-avto .ah-mobile-lang-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--ah-muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .platform-avto .ah-mobile-lang-btn.is-active {
+    background: var(--ah-surface);
+    color: var(--ah-ink);
+    box-shadow: 0 1px 3px rgba(12, 27, 48, 0.12);
+  }
+  .platform-avto .ah-mobile-logout-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 4px;
+    padding: 10px 16px;
+    border-radius: 16px;
+    border: 1px solid rgba(220, 38, 38, 0.25);
+    background: rgba(220, 38, 38, 0.07);
+    color: #dc2626;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  body.dark-mode .platform-avto .ah-mobile-logout-btn,
+  .platform-avto.dark-mode .ah-mobile-logout-btn {
+    border-color: rgba(248, 113, 113, 0.3);
+    background: rgba(248, 113, 113, 0.12);
+    color: #f87171;
   }
   body.platform-avto:has(#ahMobileMenu:not([hidden])) { overflow: hidden; }
   .platform-avto .ah-home { padding-top: 12px; }
@@ -1539,75 +1813,315 @@
    (old adv-acc-* markup, category picker sheet) was removed in Faza 2.1.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* Touch-friendly dual sliders: 28px visual handle, 44px hit area, pointer events. */
+/* Touch-friendly dual sliders: crisp 22px visual handle, 44px hit area, pointer events. */
 @media (max-width: 1023px) {
-  .platform-avto .ah-advanced-search .sl { height: 44px; margin: 4px 14px; touch-action: pan-y; cursor: pointer; }
+  .platform-avto .ah-advanced-search .sl { height: 40px; margin: 2px 12px; touch-action: pan-y; cursor: pointer; }
   .platform-avto .ah-advanced-search .sl-t,
-  .platform-avto .ah-advanced-search .sl-f { top: 20px; }
-  .platform-avto .ah-advanced-search .handle { top: 8px; width: 28px; height: 28px; margin-left: -14px; touch-action: none; }
-  .platform-avto .ah-advanced-search .handle::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
-  .platform-avto .ah-advanced-search .handle.dragging { transform: scale(1.12); box-shadow: 0 3px 10px rgba(37,99,235,.45); }
-  .platform-avto .ah-advanced-search .tk { margin: 0 14px; }
+  .platform-avto .ah-advanced-search .sl-f { top: 18px; }
+  .platform-avto .ah-advanced-search .handle { top: 9px; width: 22px; height: 22px; margin-left: -11px; touch-action: none; }
+  .platform-avto .ah-advanced-search .handle::after { content: ""; position: absolute; inset: -11px; border-radius: 50%; }
+  .platform-avto .ah-advanced-search .handle.dragging { transform: scale(1.15); box-shadow: 0 3px 10px rgba(37,99,235,.45); }
+  .platform-avto .ah-advanced-search .tk { margin: 0 8px; font-size: 11px; }
   .platform-avto .ah-advanced-search .handle:focus { outline: none; }
   .platform-avto .ah-advanced-search .handle:focus-visible { box-shadow: 0 0 0 4px rgba(37,99,235,.3); }
 }
 
-/* Sticky "Prikaži N vozil" CTA — always visible on phones/small tablets, above the bottom nav. */
+@media (min-width: 1024px) {
+  .platform-avto .ah-filter-sections { display: none !important; }
+}
+
+@media (max-width: 1023px) {
+  .platform-avto .ah-advanced-search .ah-filter-sections {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding: 0 2px 14px;
+    margin: 0;
+    background: transparent;
+    position: static;
+  }
+  .platform-avto .ah-advanced-search .ah-filter-sections::-webkit-scrollbar { display: none; }
+  .platform-avto .ah-advanced-search .ah-filter-sections button {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 0 14px;
+    border-radius: 9999px;
+    border: 1px solid var(--ah-line);
+    background: var(--ah-surface);
+    color: var(--ah-ink);
+    font-size: 12.5px;
+    font-weight: 650;
+    box-shadow: 0 1px 2px rgba(12, 27, 48, 0.04);
+  }
+}
+
+/* Sticky "Prikaži rezultate · N" floating pill CTA — zero gap, zero harsh top border. */
 @media (max-width: 767px) {
   .platform-avto .ah-advanced-search .sticky-mobile-bar {
-    display: flex; transform: none; left: 0; right: 0; width: auto;
-    bottom: var(--ah-bottom-height, 0px);
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-    background: var(--ah-surface, #fff);
-    z-index: 895;
+    display: flex;
+    position: fixed;
+    transform: none;
+    left: 16px;
+    right: 16px;
+    width: auto;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    padding: 0;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    pointer-events: none;
+    z-index: 888;
   }
-  .platform-avto .ah-advanced-search .sticky-mobile-bar .btn-sticky { min-height: 48px; font-size: 15px; padding: 0 20px; }
+  .platform-avto .ah-advanced-search .sticky-mobile-bar .btn-sticky {
+    pointer-events: auto;
+    width: 100%;
+    min-height: 50px;
+    height: 50px;
+    border-radius: 9999px;
+    font-size: 15.5px;
+    font-weight: 800;
+    padding: 0 24px;
+    box-shadow: 0 12px 28px -6px rgba(249, 115, 22, 0.55), 0 4px 14px rgba(9, 22, 42, 0.25);
+  }
   .platform-avto.ah-keyboard-open .ah-advanced-search .sticky-mobile-bar { display: none; }
   /* the in-form submit duplicates the sticky CTA */
   .platform-avto .ah-advanced-search .actions .btn-cta { display: none; }
-  .platform-avto .ah-advanced-search .actions { justify-content: stretch; padding-bottom: 104px; }
+  .platform-avto .ah-advanced-search .actions { justify-content: stretch; padding-bottom: 88px; margin-top: 16px; }
   .platform-avto .ah-advanced-search .actions .pill { flex: 1; height: 48px; padding: 0 20px; justify-content: center; }
 }
-@media (max-width: 599px) {
-  .platform-avto .ah-advanced-search .sticky-mobile-bar { padding-bottom: 10px; }
-}
 
 @media (max-width: 599px) {
-  .platform-avto .ah-advanced-search { padding-left: 12px !important; padding-right: 12px !important; }
-  .platform-avto .ah-advanced-heading h1 { font-size: 28px !important; margin-top: 6px !important; }
-  .platform-avto .ah-advanced-search .hint { display: block; font-size: 13px; line-height: 1.5; }
-  .platform-avto .ah-advanced-search .hint .rem { vertical-align: middle; }
-
-  /* Category tabs: one scrollable row instead of overflowing the viewport. */
-  .platform-avto .ah-advanced-search #vehicleTypeTabs {
-    display: flex; width: 100%; max-width: 100%; margin: 16px 0; padding: 4px; gap: 4px;
-    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
+  /* Dock floating CTA cleanly right above .ah-bottom-nav with a seamless bottom gradient scrim */
+  .platform-avto .ah-advanced-search .sticky-mobile-bar {
+    left: 12px;
+    right: 12px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
   }
-  .platform-avto .ah-advanced-search #vehicleTypeTabs::-webkit-scrollbar { display: none; }
-  .platform-avto .ah-advanced-search #vehicleTypeTabs .tab-btn { flex: 0 0 auto; height: 44px; padding: 0 16px; gap: 8px; scroll-snap-align: center; white-space: nowrap; }
+  .platform-avto .ah-advanced-search .sticky-mobile-bar::before {
+    content: "";
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(144px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--ah-bg) 56%, rgba(232, 241, 251, 0) 100%);
+    pointer-events: none;
+    z-index: -1;
+  }
+  body.dark-mode .platform-avto .ah-advanced-search .sticky-mobile-bar::before,
+  .platform-avto.dark-mode .ah-advanced-search .sticky-mobile-bar::before {
+    background: linear-gradient(to top, var(--ah-bg) 56%, rgba(11, 22, 40, 0) 100%);
+  }
 
-  /* Accordion header: title can shrink, "Zapomni" is a bare switch. */
-  .platform-avto .ah-advanced-search .acc-h { gap: 8px; padding: 12px 12px 12px 14px; }
+  .platform-avto .ah-advanced-search {
+    padding: 10px 12px calc(120px + env(safe-area-inset-bottom)) !important;
+  }
+  .platform-avto .ah-advanced-heading h1 { font-size: 26px !important; margin: 6px 0 12px !important; }
+  .platform-avto .ah-advanced-search .hint {
+    display: block;
+    margin: 0 0 14px !important;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: var(--ah-surface);
+    border: 1px solid var(--ah-line);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .platform-avto .ah-advanced-search .hint .rem { vertical-align: middle; padding: 0 3px; }
+  .platform-avto .ah-advanced-search .hint .rem .tl { font-size: 10.5px; }
+  .platform-avto .ah-advanced-search .hint .rem .ts { width: 32px; height: 18px; }
+  .platform-avto .ah-advanced-search .hint .rem .ts::after { width: 12px; height: 12px; top: 3px; left: 3px; }
+  .platform-avto .ah-advanced-search .hint .rem.on .ts::after { left: 17px; }
+
+  /* Category picker on mobile matches main page (#homeCategorySelect bottom-sheet pill) */
+  .platform-avto .ah-advanced-search .ah-adv-mobile-category {
+    display: flex !important;
+    width: 100% !important;
+    margin: 0 0 12px !important;
+  }
+  .platform-avto .ah-advanced-search .ah-adv-mobile-category .custom-select-trigger {
+    min-height: 48px !important;
+    height: 48px !important;
+    padding: 0 16px !important;
+    background: var(--ah-surface) !important;
+    border: 1px solid var(--ah-line) !important;
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 2px 8px -2px rgba(12, 27, 48, 0.06) !important;
+  }
+  body.dark-mode .platform-avto .ah-advanced-search .ah-adv-mobile-category .custom-select-trigger,
+  .platform-avto.dark-mode .ah-advanced-search .ah-adv-mobile-category .custom-select-trigger {
+    background: rgba(19, 35, 58, 0.92) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+  }
+  .platform-avto .ah-advanced-search #vehicleTypeTabs {
+    display: none !important;
+  }
+
+  /* Accordion cards, headers & breathable vertical rhythm */
+  .platform-avto .ah-advanced-search .acc { border-radius: 24px; margin-bottom: 14px; }
+  .platform-avto .ah-advanced-search .acc-h { min-height: 60px; gap: 8px; padding: 10px 12px 10px 14px; }
   .platform-avto .ah-advanced-search .acc-t { gap: 10px; }
-  .platform-avto .ah-advanced-search .acc-t .fi { width: 36px; height: 36px; border-radius: 12px; }
-  .platform-avto .ah-advanced-search .acc-t h2 { font-size: 16px; white-space: normal; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .platform-avto .ah-advanced-search .acc-t .fi { width: 36px; height: 36px; border-radius: 11px; }
+  .platform-avto .ah-advanced-search .acc-t h2 { font-size: 16px; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .platform-avto .ah-advanced-search .acc-t .sm { display: none; }
   .platform-avto .ah-advanced-search .acc-h .rem { min-width: 44px; min-height: 44px; justify-content: center; }
   .platform-avto .ah-advanced-search .acc-h .rem .tl { display: none; }
-  .platform-avto .ah-advanced-search .acc-b { padding-left: 14px; padding-right: 14px; min-width: 0; }
+  .platform-avto .ah-advanced-search .acc-b,
+  .platform-avto .ah-advanced-search .acc-b.adv-acc-body {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 18px 16px 22px !important;
+    gap: 22px !important;
+    min-width: 0;
+  }
+  .platform-avto .ah-advanced-search .acc-b.adv-acc-body > .dv { margin: 2px 0 !important; }
+  .platform-avto .ah-advanced-search .fg { gap: 12px !important; }
+  .platform-avto .ah-advanced-search .fg > .chips + .fl { margin-top: 12px !important; }
+  .platform-avto .ah-advanced-search .g2,
+  .platform-avto .ah-advanced-search .g3 { gap: 20px !important; }
+  .platform-avto .ah-advanced-search .fld.sm { padding: 0 12px !important; gap: 6px !important; height: 44px !important; }
+  .platform-avto .ah-advanced-search .fld.sm input::placeholder { font-size: 13px !important; }
 
-  /* Segmented switches wrap/fill the width instead of overflowing. */
-  .platform-avto .ah-advanced-search .seg { display: flex; flex-wrap: wrap; width: 100%; border-radius: 20px; }
-  .platform-avto .ah-advanced-search .seg > :is(button,.seg-btn) { flex: 1 1 auto; min-width: 0; }
-  .platform-avto .ah-advanced-search .seg > .seg-btn > button { width: 100%; }
-  .platform-avto .ah-advanced-search .seg button { min-height: 40px; padding: 0 12px; white-space: normal; line-height: 1.15; }
-  .platform-avto .ah-advanced-search .fl .seg.sm { width: auto; flex-wrap: nowrap; }
-  .platform-avto .ah-advanced-search .fl .seg.sm button { min-height: 32px; }
-  .platform-avto .ah-advanced-search .fl { flex-wrap: wrap; }
+  /* Znamka / Model / Različica + side-by-side Dodaj & Izloči */
+  .platform-avto .ah-advanced-search .ah-vehicle-selector {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .platform-avto .ah-advanced-search .ah-vehicle-selector > div:first-child {
+    grid-column: 1 / -1 !important;
+  }
+  .platform-avto .ah-advanced-search .ah-vehicle-selector :is(#addVehicleBtn, #excludeVehicleBtn) {
+    width: 100% !important;
+    height: 44px !important;
+    padding: 0 12px !important;
+    font-size: 13.5px !important;
+  }
 
-  /* Compact 3-column body-type grid. */
-  .platform-avto .ah-advanced-search .vgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .platform-avto .ah-advanced-search .vgrid .vi { height: 44px; }
-  .platform-avto .ah-advanced-search .vgrid .vn { font-size: 12px; }
+  /* Multi-option segmented groups (.seg-wrap) render as clean pill chips instead of uneven 2-row gray blocks */
+  .platform-avto .ah-advanced-search .seg.seg-wrap {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    width: 100% !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+  }
+  .platform-avto .ah-advanced-search .seg.seg-wrap > :is(button, .seg-btn) {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+  }
+  .platform-avto .ah-advanced-search .seg.seg-wrap > button,
+  .platform-avto .ah-advanced-search .seg.seg-wrap > .seg-btn > button {
+    width: auto !important;
+    min-height: 38px !important;
+    height: 38px !important;
+    padding: 0 14px !important;
+    border-radius: 9999px !important;
+    border: 1px solid var(--ah-line) !important;
+    background: var(--ah-surface) !important;
+    color: var(--ah-ink) !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+  body.dark-mode .platform-avto .ah-advanced-search .seg.seg-wrap > button,
+  body.dark-mode .platform-avto .ah-advanced-search .seg.seg-wrap > .seg-btn > button,
+  .platform-avto.dark-mode .ah-advanced-search .seg.seg-wrap > button,
+  .platform-avto.dark-mode .ah-advanced-search .seg.seg-wrap > .seg-btn > button {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    color: #e2e8f0 !important;
+  }
+  .platform-avto .ah-advanced-search .seg.seg-wrap > button:is(.on, .active),
+  .platform-avto .ah-advanced-search .seg.seg-wrap > .seg-btn > button:is(.on, .active) {
+    background: #e6eefc !important;
+    border-color: #9db9ee !important;
+    color: #1d4ed8 !important;
+    font-weight: 700 !important;
+  }
+  body.dark-mode .platform-avto .ah-advanced-search .seg.seg-wrap > button:is(.on, .active),
+  body.dark-mode .platform-avto .ah-advanced-search .seg.seg-wrap > .seg-btn > button:is(.on, .active),
+  .platform-avto.dark-mode .ah-advanced-search .seg.seg-wrap > button:is(.on, .active),
+  .platform-avto.dark-mode .ah-advanced-search .seg.seg-wrap > .seg-btn > button:is(.on, .active) {
+    background: rgba(59, 130, 246, 0.28) !important;
+    border-color: #3b82f6 !important;
+    color: #ffffff !important;
+  }
+
+  /* Compact 2-3 item inline segmented switches (kW/KM, A2, Takt) */
+  .platform-avto .ah-advanced-search .seg:not(.seg-wrap) {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    width: auto;
+    max-width: 100%;
+    border-radius: 9999px;
+  }
+  .platform-avto .ah-advanced-search .fl {
+    align-items: center !important;
+    flex-wrap: wrap;
+    gap: 6px 8px !important;
+  }
+
+  /* Subtle separation between stacked range sliders in .g2 & .g3 */
+  .platform-avto .ah-advanced-search :is(.g2, .g3) > .fg + .fg {
+    padding-top: 18px;
+    border-top: 1px solid rgba(12, 27, 48, 0.06);
+  }
+  body.dark-mode .platform-avto .ah-advanced-search :is(.g2, .g3) > .fg + .fg,
+  .platform-avto.dark-mode .ah-advanced-search :is(.g2, .g3) > .fg + .fg {
+    border-top-color: rgba(255, 255, 255, 0.08);
+  }
+  .platform-avto .ah-advanced-search #acc-warranty .g3 > .fg + .fg {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  /* Framed 3-column body-type tiles matching Home .ah-vehicle-tile */
+  .platform-avto .ah-advanced-search .vgrid,
+  .platform-avto .ah-advanced-search #motoMainGrid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .platform-avto .ah-advanced-search #motoMainGrid > .body-type-card {
+    max-width: none !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+  .platform-avto .ah-advanced-search .vgrid .vt,
+  .platform-avto .ah-advanced-search .vt.body-type-card {
+    padding: 5px 5px 9px !important;
+    gap: 6px !important;
+    border-radius: 16px !important;
+  }
+  .platform-avto .ah-advanced-search .vgrid .vi,
+  .platform-avto .ah-advanced-search .vt .vi {
+    height: 50px !important;
+    border-radius: 12px !important;
+  }
+  .platform-avto .ah-advanced-search .vgrid .vi img,
+  .platform-avto .ah-advanced-search .vt .vi img {
+    width: 74px !important;
+    height: 42px !important;
+  }
+  .platform-avto .ah-advanced-search .vgrid .vn,
+  .platform-avto .ah-advanced-search .vt .vn {
+    font-size: 11.5px !important;
+    min-height: 0 !important;
+  }
+
+  /* Compact color swatches grid on mobile */
+  .platform-avto .ah-advanced-search .swt { width: 58px; gap: 6px; }
+  .platform-avto .ah-advanced-search .sw2 { width: 40px; height: 40px; }
+  .platform-avto .ah-advanced-search .actions { padding-bottom: 32px; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

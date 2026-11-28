@@ -8,7 +8,7 @@ export function addFilterSectionNavigation(form) {
     nav.setAttribute('aria-label',t('ah_filter_sections','Razdelki filtrov'));
     [...form.querySelectorAll('.adv-accordion')].forEach((section,index) => {
         const trigger = section.querySelector('.adv-acc-trigger');
-        const title = section.querySelector('.adv-acc-title');
+        const title = section.querySelector('.adv-acc-title, h2');
         if (!trigger || !title) return;
         const button = document.createElement('button');
         button.type = 'button';

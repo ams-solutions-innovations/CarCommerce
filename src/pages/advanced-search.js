@@ -76,6 +76,26 @@ export function initAdvancedSearchPage(options = {}) {
         injectRentalToggle(catContext);
         populateEquipmentChips(catContext.cat || 'avto');
         repairAdvancedSearchView(document.querySelector('.search-container') || document);
+        import('../components/autohub/responsive.js').then(({ addFilterSectionNavigation }) => {
+            addFilterSectionNavigation(document.getElementById('advancedSearchForm'));
+        });
+        const mobCatSelect = document.getElementById('advMobileCategorySelect');
+        const tabsBar = document.getElementById('vehicleTypeTabs');
+        if (mobCatSelect && tabsBar) {
+            mobCatSelect.addEventListener('change', () => {
+                const targetBtn = tabsBar.querySelector(`.tab-btn[data-tab="${mobCatSelect.value}"]`);
+                if (targetBtn && !targetBtn.classList.contains('on')) {
+                    targetBtn.click();
+                }
+            });
+            tabsBar.addEventListener('click', (e) => {
+                const btn = e.target.closest('.tab-btn[data-tab]');
+                if (btn && mobCatSelect.value !== btn.dataset.tab) {
+                    mobCatSelect.value = btn.dataset.tab;
+                    mobCatSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+        }
         applyCategoryContext(catContext);
         console.log('[AdvancedSearchPage] after applyCategoryContext bodyTypeHidden: ' + document.getElementById('bodyTypeHidden')?.value);
         bindAccordions();
@@ -233,6 +253,11 @@ function applyCategoryContext(ctx) {
         });
         // Show correct grid
         showGridForTab(tabMap[ctx.cat]);
+        const mobCatSelect = document.getElementById('advMobileCategorySelect');
+        if (mobCatSelect && mobCatSelect.value !== tabMap[ctx.cat]) {
+            mobCatSelect.value = tabMap[ctx.cat];
+            mobCatSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        }
     }
 
     // ── Search-mode pills: separated into /iskanje and /iskanje-drazbe ──

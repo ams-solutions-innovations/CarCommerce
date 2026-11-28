@@ -1483,7 +1483,7 @@ body.dark-mode .platform-avto .search-container .chip:is(.on, .active),
 body.dark-mode .platform-avto .search-container .seg button:not(.on):not(.active),
 .platform-avto.dark-mode .search-container .seg button:not(.on):not(.active) { color: #cbd5e1; }
 body.dark-mode .platform-avto .search-container .seg button:is(.on, .active),
-.platform-avto.dark-mode .search-container .seg button:is(.on, .active) { background: #fff; color: #1d4ed8; }
+.platform-avto.dark-mode .search-container .seg button:is(.on, .active) { background: #2563eb !important; color: #ffffff !important; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.38) !important; }
 
 /* Segmented controls: one consistent look (A2, damaged, transmission …) */
 .platform-avto .search-container #moto-cylinder-layout { display: none !important; }
@@ -1491,11 +1491,218 @@ body.dark-mode .platform-avto .search-container .seg button:is(.on, .active),
 .platform-avto .search-container .seg .seg-btn > input { position: absolute; opacity: 0; pointer-events: none; }
 .platform-avto .search-container .seg .seg-btn > button { height: 38px; padding: 0 18px; border-radius: 9999px; font-size: 14px; font-weight: 600; color: #4a5b73; background: transparent; border: 0; cursor: pointer; }
 .platform-avto .search-container .seg .seg-btn > button:is(.on, .active) { background: #fff; color: #1d4ed8; font-weight: 700; box-shadow: 0 1px 2px rgba(12,27,48,.08), 0 4px 10px -4px rgba(12,27,48,.16); }
-.platform-avto .search-container .adv-a2-cell .seg .unit-btn { height: 30px; padding: 0 16px; font-size: 13px; font-weight: 600; background: transparent; color: #4a5b73; box-shadow: none; }
-.platform-avto .search-container .adv-a2-cell .seg .unit-btn:is(.on, .active) { background: #fff !important; color: #1d4ed8 !important; font-weight: 700; box-shadow: 0 1px 2px rgba(12,27,48,.08), 0 4px 10px -4px rgba(12,27,48,.16); }
+.platform-avto .search-container .seg.sm { padding: 3px !important; gap: 2px !important; border-radius: 9999px !important; }
+.platform-avto .search-container .seg.sm :is(button, .unit-btn),
+.platform-avto .search-container .adv-a2-cell .seg .unit-btn { height: 28px !important; min-height: 28px !important; padding: 0 12px !important; font-size: 12.5px !important; font-weight: 700 !important; background: transparent; color: #4a5b73; box-shadow: none; border-radius: 9999px !important; }
+.platform-avto .search-container .seg.sm :is(button, .unit-btn):is(.on, .active),
+.platform-avto .search-container .adv-a2-cell .seg .unit-btn:is(.on, .active) { background: #fff !important; color: #1d4ed8 !important; font-weight: 700 !important; box-shadow: 0 1px 2px rgba(12,27,48,.08), 0 4px 10px -4px rgba(12,27,48,.16) !important; }
 body.dark-mode .platform-avto .search-container .seg .seg-btn > button { color: #cbd5e1; }
-body.dark-mode .platform-avto .search-container .adv-a2-cell .seg .unit-btn:not(.on):not(.active) { color: #cbd5e1; }
-body.dark-mode .platform-avto .search-container .seg .seg-btn > button:is(.on, .active) { background: #fff; color: #1d4ed8; }
+body.dark-mode .platform-avto .search-container .seg.sm :is(button, .unit-btn):not(.on):not(.active),
+body.dark-mode .platform-avto .search-container .adv-a2-cell .seg .unit-btn:not(.on):not(.active) { color: #cbd5e1 !important; }
+body.dark-mode .platform-avto .search-container .seg .seg-btn > button:is(.on, .active),
+body.dark-mode .platform-avto .search-container .seg.sm :is(button, .unit-btn):is(.on, .active),
+body.dark-mode .platform-avto .search-container .adv-a2-cell .seg .unit-btn:is(.on, .active),
+.platform-avto.dark-mode .search-container .seg .seg-btn > button:is(.on, .active),
+.platform-avto.dark-mode .search-container .seg.sm :is(button, .unit-btn):is(.on, .active),
+.platform-avto.dark-mode .search-container .adv-a2-cell .seg .unit-btn:is(.on, .active) { background: #2563eb !important; color: #ffffff !important; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.38) !important; }
+
+/* Main-page style Category Tabs (#vehicleTypeTabs) & Body-Type Tiles (.vgrid .vt) */
+.platform-avto .ah-adv-mobile-category { display: none; }
+.platform-avto .search-container #vehicleTypeTabs.ah-adv-category-tabs {
+    display: inline-flex;
+    gap: 2px;
+    padding: 4px;
+    margin: 22px 0 24px;
+    border-radius: 9999px;
+    background: var(--ah-soft, #eaf0f8) !important;
+    border: 1px solid var(--ah-line, #d5e0ee) !important;
+    box-shadow: 0 2px 8px -2px rgba(12, 27, 48, 0.05) !important;
+}
+body.dark-mode .platform-avto .search-container #vehicleTypeTabs.ah-adv-category-tabs,
+.platform-avto.dark-mode .search-container #vehicleTypeTabs.ah-adv-category-tabs {
+    background: var(--ah-soft, #1d304a) !important;
+    border-color: var(--ah-line, #2c405b) !important;
+}
+.platform-avto .search-container #vehicleTypeTabs.ah-adv-category-tabs .tab-btn {
+    height: 42px;
+    padding: 0 18px;
+    gap: 8px;
+    border-radius: 9999px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ah-muted, #5a6b83) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+.platform-avto .search-container #vehicleTypeTabs.ah-adv-category-tabs .tab-btn:is(.on, .active) {
+    background: var(--ah-surface, #ffffff) !important;
+    color: #1d4ed8 !important;
+    box-shadow: 0 1px 2px rgba(12, 27, 48, 0.08), 0 4px 10px -4px rgba(12, 27, 48, 0.16) !important;
+}
+body.dark-mode .platform-avto .search-container #vehicleTypeTabs.ah-adv-category-tabs .tab-btn:is(.on, .active),
+.platform-avto.dark-mode .search-container #vehicleTypeTabs.ah-adv-category-tabs .tab-btn:is(.on, .active) {
+    background: var(--ah-surface, #13233a) !important;
+    color: #93bbff !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Redesigned Body-Type Tiles (.vt) matching Home .ah-vehicle-tile */
+.platform-avto .search-container .vt.body-type-card,
+.platform-avto .search-container .vgrid .vt {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 6px 6px 10px !important;
+    gap: 8px !important;
+    border-radius: 20px !important;
+    background: var(--ah-surface, #ffffff) !important;
+    border: 1px solid var(--ah-line, #d5e0ee) !important;
+    color: var(--ah-ink, #0c1b30) !important;
+    box-shadow: 0 1px 2px rgba(12, 27, 48, 0.04) !important;
+    justify-content: flex-start !important;
+    transform: none !important;
+}
+body.dark-mode .platform-avto .search-container .vt.body-type-card,
+body.dark-mode .platform-avto .search-container .vgrid .vt,
+.platform-avto.dark-mode .search-container .vt.body-type-card,
+.platform-avto.dark-mode .search-container .vgrid .vt {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #e2e8f0 !important;
+    box-shadow: none !important;
+}
+.platform-avto .search-container .vt .vi {
+    width: 100% !important;
+    height: 62px !important;
+    border-radius: 14px !important;
+    background: #eef4fc !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+    transition: background .18s ease !important;
+}
+body.dark-mode .platform-avto .search-container .vt .vi,
+.platform-avto.dark-mode .search-container .vt .vi {
+    background: rgba(255, 255, 255, 0.055) !important;
+}
+.platform-avto .search-container .vt .vi img {
+    width: 82px !important;
+    height: 50px !important;
+    max-width: 88% !important;
+    object-fit: contain !important;
+    transition: transform .2s ease, filter .2s ease !important;
+}
+body.dark-mode .platform-avto .search-container .vt .vi img,
+.platform-avto.dark-mode .search-container .vt .vi img {
+    filter: brightness(0) invert(0.9) !important;
+}
+.platform-avto .search-container .vt:hover {
+    border-color: #93b4eb !important;
+}
+body.dark-mode .platform-avto .search-container .vt:hover,
+.platform-avto.dark-mode .search-container .vt:hover {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border-color: rgba(147, 197, 253, 0.35) !important;
+}
+.platform-avto .search-container .vt:is(.on, .active) {
+    background: #eff5ff !important;
+    border: 1.5px solid #3b82f6 !important;
+    color: #1d4ed8 !important;
+    box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.25) !important;
+}
+.platform-avto .search-container .vt:is(.on, .active) .vi {
+    background: #dbeafe !important;
+}
+body.dark-mode .platform-avto .search-container .vt:is(.on, .active),
+.platform-avto.dark-mode .search-container .vt:is(.on, .active) {
+    background: rgba(37, 99, 235, 0.2) !important;
+    border: 1.5px solid #60a5fa !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.45) !important;
+}
+body.dark-mode .platform-avto .search-container .vt:is(.on, .active) .vi,
+.platform-avto.dark-mode .search-container .vt:is(.on, .active) .vi {
+    background: rgba(59, 130, 246, 0.22) !important;
+}
+body.dark-mode .platform-avto .search-container .vt:is(.on, .active) .vi img,
+.platform-avto.dark-mode .search-container .vt:is(.on, .active) .vi img {
+    filter: brightness(0) invert(1) drop-shadow(0 2px 6px rgba(96, 165, 250, 0.5)) !important;
+}
+.platform-avto .search-container .vt .vn {
+    min-height: 0 !important;
+    padding: 0 2px !important;
+    font-family: Manrope, Inter, sans-serif !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    letter-spacing: -0.01em !important;
+    color: inherit !important;
+}
+.platform-avto .search-container .vt .vk {
+    top: 9px !important;
+    right: 9px !important;
+    width: 18px !important;
+    height: 18px !important;
+    background: #2563eb !important;
+    box-shadow: 0 2px 6px rgba(12, 27, 48, 0.25) !important;
+}
+
+/* Consistent vertical spacing inside accordion bodies (overrides styles.css gap:0 !important) */
+.platform-avto .search-container .acc-b.adv-acc-body {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 24px !important;
+    padding: 22px 24px 26px !important;
+}
+.platform-avto .search-container .acc-b.adv-acc-body > .dv {
+    margin: 0 !important;
+}
+.platform-avto .search-container .fg > .chips + .fl {
+    margin-top: 10px !important;
+}
+
+/* Dark mode polish for breadcrumbs, tabs, sliders, exclude button, switches & vehicle silhouettes */
+body.dark-mode .platform-avto .search-container .crumb,
+.platform-avto.dark-mode .search-container .crumb,
+body.dark-mode .platform-avto .search-container .hint,
+.platform-avto.dark-mode .search-container .hint,
+body.dark-mode .platform-avto .search-container .lbl,
+.platform-avto.dark-mode .search-container .lbl,
+body.dark-mode .platform-avto .search-container .tk,
+.platform-avto.dark-mode .search-container .tk { color: #94a3b8 !important; }
+body.dark-mode .platform-avto .search-container .crumb a,
+.platform-avto.dark-mode .search-container .crumb a { color: #93c5fd !important; }
+body.dark-mode .platform-avto .search-container .tabs,
+.platform-avto.dark-mode .search-container .tabs { background: rgba(19, 35, 58, 0.85) !important; border: 1px solid rgba(255, 255, 255, 0.12) !important; }
+body.dark-mode .platform-avto .search-container .tabs button:not(.on),
+.platform-avto.dark-mode .search-container .tabs button:not(.on) { color: #cbd5e1 !important; }
+body.dark-mode .platform-avto .search-container .sl-t,
+.platform-avto.dark-mode .search-container .sl-t { background: rgba(255, 255, 255, 0.16) !important; }
+.platform-avto .search-container .handle { background: #ffffff !important; border: 3px solid #2563eb !important; box-shadow: 0 2px 8px rgba(12, 27, 48, 0.28) !important; }
+body.dark-mode .platform-avto .search-container .handle,
+.platform-avto.dark-mode .search-container .handle { background: #ffffff !important; border-color: #3b82f6 !important; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5) !important; }
+body.dark-mode .platform-avto .search-container #excludeVehicleBtn,
+.platform-avto.dark-mode .search-container #excludeVehicleBtn { background: rgba(239, 68, 68, 0.14) !important; border-color: rgba(248, 113, 113, 0.38) !important; color: #fca5a5 !important; }
+body.dark-mode .platform-avto .search-container .bchip,
+.platform-avto.dark-mode .search-container .bchip { color: #f8fafc !important; }
+body.dark-mode .platform-avto .search-container .bchip .mdl,
+.platform-avto.dark-mode .search-container .bchip .mdl { color: #cbd5e1 !important; }
+body.dark-mode .platform-avto .search-container .xchip,
+.platform-avto.dark-mode .search-container .xchip { background: rgba(239, 68, 68, 0.16) !important; border-color: rgba(248, 113, 113, 0.38) !important; color: #fecaca !important; }
+body.dark-mode .platform-avto .search-container .trow,
+.platform-avto.dark-mode .search-container .trow,
+body.dark-mode .platform-avto .search-container .imu,
+.platform-avto.dark-mode .search-container .imu { background: rgba(255, 255, 255, 0.05) !important; border-color: rgba(255, 255, 255, 0.12) !important; color: #f1f5f9 !important; }
+body.dark-mode .platform-avto .search-container .trow .ti,
+.platform-avto.dark-mode .search-container .trow .ti { background: rgba(59, 130, 246, 0.18) !important; color: #93c5fd !important; }
+body.dark-mode .platform-avto .search-container .sw:not(.on):not([aria-checked="true"]),
+.platform-avto.dark-mode .search-container .sw:not(.on):not([aria-checked="true"]) { background: #334155 !important; }
+body.dark-mode .platform-avto .search-container .eq-group h4,
+.platform-avto.dark-mode .search-container .eq-group h4 { color: #f1f5f9 !important; }
+body.dark-mode .platform-avto .search-container .sub:not(.ev),
+.platform-avto.dark-mode .search-container .sub:not(.ev) { border-left-color: rgba(96, 165, 250, 0.35) !important; }
+body.dark-mode .platform-avto .search-container .vgrid .vt .vi img,
+.platform-avto.dark-mode .search-container .vgrid .vt .vi img { filter: invert(0.92) hue-rotate(180deg) brightness(1.12) contrast(1.05); }
 
 /* Location & Radius Map UI */
 .platform-avto .location-flex-layout {

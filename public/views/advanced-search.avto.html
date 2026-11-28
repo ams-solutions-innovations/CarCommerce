@@ -59,11 +59,19 @@
     </div>
     <div class="hint">Pri vsakem razdelku lahko vklopiš <span class="rem on"><span class="tl">Zapomni</span><span class="ts"></span></span> in izbrani filtri ostanejo shranjeni za naslednji obisk.</div>
 
-    <!-- Category Selector Tabs -->
-    <div class="glass tabs" role="tablist" aria-label="Vrsta vozila" id="vehicleTypeTabs">
-        <button type="button" class="tab-btn on" data-tab="avto"><svg class="i"><use href="#nv-car"></use></svg>Avtomobili</button>
-        <button type="button" class="tab-btn" data-tab="moto"><svg class="i"><use href="#nv-bike"></use></svg>Motorji</button>
-        <button type="button" class="tab-btn" data-tab="gospodarska"><svg class="i"><use href="#nv-truck"></use></svg>Gospodarska</button>
+    <!-- Category Selector (Mobile Bottom-Sheet Pill + Desktop Segmented Bar, matching Home) -->
+    <div class="ah-mobile-category-wrap ah-adv-mobile-category">
+        <select id="advMobileCategorySelect" class="pill-input" aria-label="Vrsta vozila" data-no-search="true" data-sheet-title="Vrsta vozila">
+            <option value="avto" data-icon="car" selected>Avtomobili</option>
+            <option value="moto" data-icon="bike">Motorna kolesa</option>
+            <option value="gospodarska" data-icon="truck">Gospodarska vozila</option>
+            <option value="prosti-cas" data-icon="tent">Prosti čas</option>
+        </select>
+    </div>
+    <div class="glass tabs ah-segment ah-adv-category-tabs" role="tablist" aria-label="Vrsta vozila" id="vehicleTypeTabs">
+        <button type="button" class="tab-btn on active" data-tab="avto"><svg class="i"><use href="#nv-car"></use></svg>Avtomobili</button>
+        <button type="button" class="tab-btn" data-tab="moto"><svg class="i"><use href="#nv-bike"></use></svg>Motorna kolesa</button>
+        <button type="button" class="tab-btn" data-tab="gospodarska"><svg class="i"><use href="#nv-truck"></use></svg>Gospodarska vozila</button>
         <button type="button" class="tab-btn" data-tab="prosti-cas"><svg class="i"><use href="#nv-tent"></use></svg>Prosti čas</button>
     </div>
 
