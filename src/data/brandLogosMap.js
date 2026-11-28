@@ -1,3 +1,5 @@
+import { TIRE_BRAND_SPECS } from './tireBrands.js';
+
 export const BRAND_LOGOS = {
   "Abarth": "abarth.png",
   "Acura": "acura.png",
@@ -651,4 +653,5 @@ export const BRAND_LOGOS = {
   "Westfalia": "westfalia.svg",
   "Willerby": "willerby.svg",
   "Winnebago": "winnebago.svg",
+  ...Object.fromEntries(TIRE_BRAND_SPECS.filter(b => b.name !== 'Apollo' && b.file).map(b => [b.name, b.file])),
 };

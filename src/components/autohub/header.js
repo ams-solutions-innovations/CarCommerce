@@ -5,6 +5,7 @@ import { escHtml } from '../../utils/escHtml.js';
 import { key as lsKey } from '../../config/storageKeys.js';
 import { icon, brandAsset, AUTOHUB_LOGO } from './icons.js';
 import { businessIcon } from './businessIcons.js';
+import { isBusiness, onB2BChange } from '../../core/b2bContext.js';
 
 export function initAutoHubHeader() {
     const host = document.getElementById('header');
@@ -77,7 +78,8 @@ export function initAutoHubHeader() {
                         <button type="button" class="ah-account ${user ? 'is-logged-in' : 'is-guest'}" id="ahAccountButton" aria-expanded="false" aria-controls="ahAccountMenu" aria-label="${user ? escHtml(name) : label('login_title','Prijava')}"><span class="ah-avatar ${user ? 'has-avatar' : 'is-guest-avatar'}">${user ? escHtml(shortName.charAt(0).toUpperCase()) : icon('user')}</span><span class="ah-account-name">${user ? escHtml(shortName) : label('login_title','Prijava')}</span>${icon('down','ah-small')}</button>
                         <div class="ah-popover ah-account-menu" id="ahAccountMenu" hidden>
                             ${user ? `<div class="ah-menu-person"><span class="ah-avatar">${escHtml(shortName.charAt(0).toUpperCase())}</span><div><strong>${escHtml(name)}</strong><small>${escHtml(user.email || '')}</small></div></div>
-                            ${menuLink('/dashboard','newspaper',label('dashboard_link','Nadzorna plošča'))}
+                            ${isBusiness() ? menuLink('/b2b','building',label('b2b_portal','B2B portal')) : ''}
+                            ${menuLink(isBusiness() ? '/dashboard?view=personal' : '/dashboard','newspaper',label('dashboard_link','Nadzorna plošča'))}
                             ${menuLink('/profil','user',label('my_profile','Moj profil'))}
                             ${menuLink('/mape','folder',label('ah_my_folders','Moje mape'))}
                             ${menuLink('/oglasne-deske','board',label('ah_boards','Oglasne deske'))}
@@ -106,7 +108,8 @@ export function initAutoHubHeader() {
                 ${user ? `
                     <div class="ah-menu-divider"></div>
                     <div class="ah-menu-person"><span class="ah-avatar">${escHtml(shortName.charAt(0).toUpperCase())}</span><div><strong>${escHtml(name)}</strong><small>${escHtml(user.email || '')}</small></div></div>
-                    ${menuLink('/dashboard','newspaper',label('dashboard_link','Nadzorna plošča'))}
+                    ${isBusiness() ? menuLink('/b2b','building',label('b2b_portal','B2B portal')) : ''}
+                    ${menuLink(isBusiness() ? '/dashboard?view=personal' : '/dashboard','newspaper',label('dashboard_link','Nadzorna plošča'))}
                     ${menuLink('/profil','user',label('my_profile','Moj profil'))}
                     ${menuLink('/mape','folder',label('ah_my_folders','Moje mape'))}
                     ${menuLink('/oglasne-deske','board',label('ah_boards','Oglasne deske'))}
@@ -320,6 +323,7 @@ export function initAutoHubHeader() {
 
     render();
     onAuth(next => { user = window.__mockUser || next; render(); });
+    onB2BChange(() => { if (user) render(); });
     window.__setMockHeaderUser = (u) => { user = u; render(); };
     document.addEventListener('langChanged',render);
     document.addEventListener('routeChanged',updateActiveLinks);

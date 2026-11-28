@@ -1236,16 +1236,16 @@ const BOAT_DEFS = [
 ];
 
 // ── Build ───────────────────────────────────────────────────────────────────
-const _carBuilt = CAR_DEFS.map(([listing, opts]) => buildAuction(listing, opts));
-const _boatBuilt = BOAT_DEFS.map(([listing, opts]) => buildAuction(listing, opts));
+const _useMockAuctions = Boolean(import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCK_DATA !== 'false');
+const _carBuilt = _useMockAuctions ? CAR_DEFS.map(([listing, opts]) => buildAuction(listing, opts)) : [];
+const _boatBuilt = _useMockAuctions ? BOAT_DEFS.map(([listing, opts]) => buildAuction(listing, opts)) : [];
 
-/** Auction listing docs (entryType: 'auction') — merged into getListings(). */
+/** Auction listing docs (entryType: 'auction') — merged into getListings() in dev only. */
 export const sampleAuctionCars = _carBuilt.map(b => b.listing);
 export const sampleAuctionBoats = _boatBuilt.map(b => b.listing);
 
 /**
- * Mock auction state keyed by listing id: { auction, bids }. auctionService falls
- * back to this when no Firestore auction doc exists (demo listings have none).
+ * Mock auction state keyed by listing id: { auction, bids }. Empty in production.
  */
 export const sampleAuctionState = {};
 [..._carBuilt, ..._boatBuilt].forEach(b => {

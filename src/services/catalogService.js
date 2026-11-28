@@ -31,7 +31,8 @@ export async function getCatalogProducts({ itemType, vehicleCategory, strict=fal
         if(error)throw error;
         products = (data || []).map(normalizeCatalogProduct);
     } catch (err) {
-        if(strict)throw err;
+        const missingDevTable = import.meta.env.DEV && (err?.code === 'PGRST205' || err?.code === '42P01');
+        if (strict && !missingDevTable) throw err;
         console.warn('Could not fetch parts_catalog from Supabase, using sample catalog only.', err);
     }
 

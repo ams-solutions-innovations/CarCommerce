@@ -13,6 +13,7 @@ import { getCatalogProducts, getLowestPrice } from '../services/catalogService.j
 import { VEHICLE_CATEGORIES, getPartGroups, getPartTypes } from '../data/partTypes.js';
 import { getEquipmentGroups, getEquipmentTypes, getEquipmentTypeLabel, EQUIPMENT_SIZES } from '../data/equipmentTypes.js';
 import { initCustomSelects } from '../utils/customSelect.js';
+import { tireBrandOptionsHtml } from '../data/tireBrands.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
 import { PLATFORM } from '../config/platform.js';
 
@@ -152,8 +153,9 @@ function renderCarcommerceLanding(root) {
         const brands = brandList();
         const brandFieldHtml = `<div class="pill-select-wrapper">
                    <select id="gdLandBrand" class="pill-input" data-type="brand">
-                       <option value="">${t('all_brands', 'Vse znamke')}</option>
-                       ${brands.map(b => `<option value="${escAttr(b)}" ${state.filters.brand === b ? 'selected' : ''}>${escHtml(b)}</option>`).join('')}
+                       ${state.itemType === 'tire'
+                           ? tireBrandOptionsHtml(state.filters.brand || '', t('all_brands', 'Vse znamke'), t('ah_popular_brands', 'Priljubljene znamke'))
+                           : `<option value="">${t('all_brands', 'Vse znamke')}</option>${brands.map(b => `<option value="${escAttr(b)}" ${state.filters.brand === b ? 'selected' : ''}>${escHtml(b)}</option>`).join('')}`}
                    </select>
                </div>`;
 
@@ -844,8 +846,7 @@ function tireFiltersHtml() {
         <div class="gd-filter-group">
             <label class="gd-flabel">${t('gd_part_brand', 'Znamka')}</label>
             <select class="glass-select" id="fBrand" data-type="brand">
-                <option value="">${t('all_brands', 'Vse znamke')}</option>
-                ${tireBrands.map(b => `<option value="${escAttr(b)}" ${f.brand === b ? 'selected' : ''}>${escHtml(b)}</option>`).join('')}
+                ${tireBrandOptionsHtml(f.brand || '', t('all_brands', 'Vse znamke'), t('ah_popular_brands', 'Priljubljene znamke'))}
             </select>
         </div>
 

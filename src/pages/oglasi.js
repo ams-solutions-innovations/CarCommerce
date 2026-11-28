@@ -2890,8 +2890,9 @@ function updateAccordionSummaries() {
         });
     }
     if (priceTo) {
+        const cleanPriceTo = String(priceTo).replace(/\s*€\s*$/u, '').trim();
         cenaItems.push({
-            label: `do ${priceTo} €`,
+            label: `do ${cleanPriceTo} €`,
             onRemove: () => {
                 if (priceToEl) priceToEl.value = '';
                 updateUrlParamsFromInputs();
@@ -3122,8 +3123,9 @@ function updateFiltersUI() {
         });
     }
     if (pFromEl?.value) {
+        const cleanFrom = String(pFromEl.value).replace(/\s*€\s*$/u, '').trim();
         cenaPills.push({
-            label: `od ${pFromEl.value} €`,
+            label: `od ${cleanFrom} €`,
             onRemove: () => {
                 pFromEl.value = '';
                 updateUrlParamsFromInputs();
@@ -3132,8 +3134,9 @@ function updateFiltersUI() {
         });
     }
     if (pToEl?.value) {
+        const cleanTo = String(pToEl.value).replace(/\s*€\s*$/u, '').trim();
         cenaPills.push({
-            label: `do ${pToEl.value} €`,
+            label: `do ${cleanTo} €`,
             onRemove: () => {
                 pToEl.value = '';
                 updateUrlParamsFromInputs();

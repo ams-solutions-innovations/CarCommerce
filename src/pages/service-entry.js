@@ -50,17 +50,27 @@ export async function initServiceEntryPage() {
     }
 }
 
+function localToday() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function renderAccessDenied(page) {
+    const isB2BRoute = /\/b2b\/servis-vnos\/?$/.test(window.location.pathname);
+    const backHref = isB2BRoute ? '/b2b' : '/dashboard';
     page.innerHTML = `
         <div style="max-width:480px;margin:4rem auto;text-align:center;padding:2rem;">
             <div style="font-size:3rem;margin-bottom:1rem;">🔒</div>
-            <h2 style="font-size:1.3rem;font-weight:800;color:#1e293b;margin:0 0 0.5rem;">${t('access_denied_title', 'Dostop zavrnjen')}</h2>
-            <p style="color:#64748b;margin:0 0 1.5rem;">${t('access_denied_mechanic', 'Ta stran je dostopna le verificiranim delavnicam in serviserjem.')}</p>
-            <a href="/dashboard" style="display:inline-block;padding:0.7rem 1.5rem;background:var(--color-primary-start);color:#fff;border-radius:0.75rem;text-decoration:none;font-weight:600;">${t('back_to_dashboard', '← Nazaj na nadzorno ploščo')}</a>
+            <h2 style="font-size:1.3rem;font-weight:800;color:var(--b2b-ink, #1e293b);margin:0 0 0.5rem;">${t('access_denied_title', 'Dostop zavrnjen')}</h2>
+            <p style="color:var(--b2b-muted, #64748b);margin:0 0 1.5rem;">${t('access_denied_mechanic', 'Ta stran je dostopna le verificiranim delavnicam in serviserjem.')}</p>
+            <a href="${backHref}" style="display:inline-block;padding:0.7rem 1.5rem;background:var(--color-primary-start, #2563eb);color:#fff;border-radius:0.75rem;text-decoration:none;font-weight:600;">${t('back_to_dashboard', '← Nazaj na nadzorno ploščo')}</a>
         </div>`;
 }
 
 function renderForm(page, user) {
+    const isB2BRoute = /\/b2b\/servis-vnos\/?$/.test(window.location.pathname);
+    const headingTag = isB2BRoute ? 'h2' : 'h1';
+    const todayVal = localToday();
     const typeOptions = getServiceTypes().map(item =>
         `<option value="${item.value}">${item.label}</option>`
     ).join('');
@@ -70,19 +80,22 @@ function renderForm(page, user) {
             <div class="se-card glass-card">
                 <div class="se-card-header">
                     <i data-lucide="wrench"></i>
-                    <h1 class="se-title">${t('service_entry_title', 'Vnos v digitalno servisno knjižico')}</h1>
+                    <${headingTag} class="se-title">${t('service_entry_title', 'Vnos v digitalno servisno knjižico')}</${headingTag}>
                 </div>
                 <p class="se-subtitle">${t('service_entry_subtitle', 'Vneseni podatki se trajno povežejo z VIN številko vozila.')}</p>
 
                 <form id="serviceEntryForm" class="se-form" novalidate>
                     <div class="se-field">
-                        <label for="se-vin">${t('service_vin_label', 'VIN številka')} <span class="se-required">*</span></label>
-                        <input id="se-vin" type="text" maxlength="17" placeholder="npr. WBA3A5G59DNP26082" required />
+                        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:0.5rem;">
+                            <label for="se-vin">${t('service_vin_label', 'VIN številka')} <span class="se-required">*</span></label>
+                            <span id="se-vin-count" style="font-size:0.78rem;color:#64748b;font-variant-numeric:tabular-nums;">0 / 17</span>
+                        </div>
+                        <input id="se-vin" type="text" maxlength="17" autocomplete="off" spellcheck="false" style="text-transform:uppercase;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:0.04em;" placeholder="npr. WBA3A5G59DNP26082" required />
                     </div>
                     <div class="se-row">
                         <div class="se-field">
                             <label for="se-date">${t('service_date_label', 'Datum servisa')} <span class="se-required">*</span></label>
-                            <input id="se-date" type="date" required />
+                            <input id="se-date" type="date" value="${todayVal}" required />
                         </div>
                         <div class="se-field">
                             <label for="se-mileage">${t('service_mileage_label', 'Stanje števca (km)')}</label>
@@ -120,6 +133,17 @@ function renderForm(page, user) {
 
     if (window.lucide) window.lucide.createIcons();
 
+    const vinInput = document.getElementById('se-vin');
+    const vinCount = document.getElementById('se-vin-count');
+    const updateVinCounter = () => {
+        if (!vinInput || !vinCount) return;
+        const cleaned = vinInput.value.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, '').slice(0, 17);
+        if (vinInput.value !== cleaned) vinInput.value = cleaned;
+        vinCount.textContent = `${cleaned.length} / 17`;
+        vinCount.style.color = cleaned.length === 17 ? '#16a34a' : '#64748b';
+    };
+    vinInput?.addEventListener('input', updateVinCounter);
+
     loadHistory(user.id);
 
     const form = document.getElementById('serviceEntryForm');
@@ -136,7 +160,7 @@ function renderForm(page, user) {
         errorEl.style.display = 'none';
 
         if (!vin) { showError(errorEl, t('service_err_vin_req', 'VIN številka je obvezna.')); return; }
-        if (vin.length < 5) { showError(errorEl, t('service_err_vin_short', 'VIN številka mora imeti vsaj 5 znakov.')); return; }
+        if (vin.length < 5) { showError(errorEl, t('service_err_vin_short', 'VIN številka mora imeti vsaj 5 znakov (brez črk I, O, Q).')); return; }
         if (!date) { showError(errorEl, t('service_err_date_req', 'Datum servisa je obvezen.')); return; }
 
         btn.disabled = true;
@@ -154,6 +178,9 @@ function renderForm(page, user) {
             });
             showToast(t('service_toast_success', '✅ Vnos uspešno shranjen!'));
             form.reset();
+            const dateInput = document.getElementById('se-date');
+            if (dateInput) dateInput.value = localToday();
+            updateVinCounter();
             loadHistory(user.id);
         } catch (err) {
             console.error('[ServiceEntry]', err);

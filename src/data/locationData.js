@@ -3,11 +3,12 @@
 
 export const COUNTRIES = [
     { code: 'SI', label: 'Slovenija' },
+    { code: 'DE', label: 'Nemčija' },
+    { code: 'AT', label: 'Avstrija' },
+    { code: 'IT', label: 'Italija' },
     { code: 'HR', label: 'Hrvaška' },
     { code: 'RS', label: 'Srbija' },
     { code: 'BA', label: 'Bosna in Hercegovina' },
-    { code: 'IT', label: 'Italija' },
-    { code: 'AT', label: 'Avstrija' },
     { code: 'HU', label: 'Madžarska' },
     { code: 'SK', label: 'Slovaška' },
     { code: 'CZ', label: 'Češka' },
@@ -16,6 +17,24 @@ export const COUNTRIES = [
 ];
 
 export const REGIONS = {
+    DE: [
+        'Baden-Württemberg',
+        'Bayern',
+        'Berlin',
+        'Brandenburg',
+        'Bremen',
+        'Hamburg',
+        'Hessen',
+        'Mecklenburg-Vorpommern',
+        'Niedersachsen',
+        'Nordrhein-Westfalen',
+        'Rheinland-Pfalz',
+        'Saarland',
+        'Sachsen',
+        'Sachsen-Anhalt',
+        'Schleswig-Holstein',
+        'Thüringen',
+    ],
     SI: [
         'Osrednjeslovenska',
         'Gorenjska',

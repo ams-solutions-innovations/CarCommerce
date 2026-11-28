@@ -223,6 +223,9 @@ async function router(guardApproved=false) {
 
     // Restore site navbar if leaving admin
     document.getElementById('adm-hide-sitenav')?.remove();
+    const isB2BRoute = path === '/b2b' || path.startsWith('/b2b/');
+    document.body.classList.toggle('is-b2b-route', isB2BRoute);
+    document.body.classList.toggle('is-b2b', isB2BRoute);
 
     // Dispatch event to allow cleanup (e.g. unmounting React) before replacing content
     document.dispatchEvent(new CustomEvent('beforeRouteChange', { detail: { path } }));
@@ -257,7 +260,9 @@ async function router(guardApproved=false) {
             }
         } else if (route.view === 'dashboard') {
             const profile = await fetchB2BProfile(user);
-            if (profile?.sellerType === 'business') {
+            const params = new URLSearchParams(window.location.search);
+            const explicitPersonal = params.get('view') === 'personal' || params.has('tab');
+            if (profile?.sellerType === 'business' && !explicitPersonal) {
                 navigateTo('/b2b');
             } else {
                 await loadView(route.view);

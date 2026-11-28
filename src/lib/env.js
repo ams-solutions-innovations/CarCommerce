@@ -32,5 +32,9 @@ export const ENV = {
   turnstileSiteKey: e.VITE_TURNSTILE_SITE_KEY || '',
 
   platform: getPlatform(), // 'avto' | 'navtika'
+  mode: e.MODE || (e.DEV ? 'development' : 'production'),
   isDev: !!e.DEV,
+  isProd: !!e.PROD,
+  // Mock/sample listings & auctions are active only in dev when not explicitly disabled.
+  useMockData: Boolean(e.DEV && e.VITE_ENABLE_MOCK_DATA !== 'false'),
 };

@@ -1,9 +1,11 @@
 import { PLATFORM } from '../config/platform.js';
+import { POPULAR_TIRE_BRANDS } from './tireBrands.js';
 
 // Top-10 "most popular" brands surfaced at the top of make dropdowns.
 // Shared by the advanced-search page and the landing-page quick search so the
 // two stay in lockstep. Keyed by canonical category slug ('avto', 'moto', …).
 export const POPULAR_BRANDS = {
+    tire: POPULAR_TIRE_BRANDS,
     avto: [
         'Audi',
         'BMW',
@@ -63,6 +65,7 @@ export function popularBrandsFor(category) {
     const norm = String(category).toLowerCase().replace(/_/g, '-');
     if (norm === 'prosti-cas' || norm === 'prosti_cas' || norm === 'avtodom' || norm === 'avtodomi' || norm === 'prikolice' || norm === 'leisure' || norm === 'rv') return POPULAR_BRANDS['prosti-cas'];
     if (norm === 'motor' || norm === 'moto') return POPULAR_BRANDS.moto;
+    if (norm === 'tire' || norm === 'tires' || norm === 'gume') return POPULAR_BRANDS.tire;
     if (norm === 'izvenkrmni' || norm === 'izvenkrmni-motorji') return POPULAR_BRANDS.izvenkrmni;
     if (norm === 'colni' || norm === 'jadrnice' || norm === 'gumenjaki' || norm === 'jet-ski' || norm === 'plovila' || norm === 'navtika' || norm === 'plovilo') {
         return POPULAR_BRANDS.plovila;

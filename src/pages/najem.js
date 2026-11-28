@@ -29,6 +29,26 @@ function calcTotalRentalPrice(car, days) {
     return { daily, total: Math.round(total) };
 }
 
+function slSeats(n) {
+    const c = Number(n) || 5;
+    if (c % 100 === 1) return `${c} sedež`;
+    if (c % 100 === 2) return `${c} sedeža`;
+    if (c % 100 === 3 || c % 100 === 4) return `${c} sedeži`;
+    return `${c} sedežev`;
+}
+
+function slBeds(n) {
+    const c = Number(n) || 4;
+    if (c % 100 === 1) return `${c} ležišče`;
+    if (c % 100 === 2) return `${c} ležišči`;
+    if (c % 100 === 3 || c % 100 === 4) return `${c} ležišča`;
+    return `${c} ležišč`;
+}
+
+function slFuel(f) {
+    return { Petrol: 'Bencin', Diesel: 'Dizel', Electric: 'Elektrika', Hybrid: 'Hibrid', 'Plug-in Hybrid': 'Priključni hibrid' }[f] || f;
+}
+
 function renderRentalCard(car, days) {
     const id = escHtml(String(car.id));
     const rp = car.rentalPricing || {};
@@ -50,7 +70,7 @@ function renderRentalCard(car, days) {
     const detailHref = `/oglas?id=${encodeURIComponent(car.id)}`;
 
     const isCamper = car.category === 'pocitniska' || (car.camperAmenities && car.camperAmenities.beds);
-    const capacityText = isCamper ? `${car.camperAmenities?.beds || car.seatsCount || 4} ležišča` : `${car.seatsCount || 5} sedežev`;
+    const capacityText = isCamper ? slBeds(car.camperAmenities?.beds || car.seatsCount || 4) : slSeats(car.seatsCount || 5);
 
     return `<article class="listing-card ah-listing-card rental-card" data-car-id="${id}" style="position:relative;">
         <div class="card-gallery-wrapper ah-card-photo">
@@ -102,7 +122,7 @@ function renderRentalCard(car, days) {
                 <span class="ah-spec">${icon('verified')}${escHtml(insuranceText)}</span>
                 <span class="ah-spec">${icon('user')}${escHtml(capacityText)}</span>
                 ${car.transmission ? `<span class="ah-spec">${icon('gear')}${escHtml(car.transmission)}</span>` : ''}
-                ${car.fuel ? `<span class="ah-spec">${icon('fuel')}${escHtml(car.fuel)}</span>` : ''}
+                ${car.fuel ? `<span class="ah-spec">${icon('fuel')}${escHtml(slFuel(car.fuel))}</span>` : ''}
                 ${location ? `<span class="ah-spec">${icon('pin')}${escHtml(location)}</span>` : ''}
                 ${rp.crossBorderAllowed ? `<span class="ah-spec">${icon('globe')}Vožnja v EU</span>` : ''}
             </div>

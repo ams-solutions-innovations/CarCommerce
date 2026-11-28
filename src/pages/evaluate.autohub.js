@@ -211,7 +211,7 @@ export async function initAutoHubEvaluatePage() {
                 <form class="ah-estimate-form" data-estimate-form>
                     <span class="ah-tag">${icon('calculator')}${text('ve_free', 'Brezplačna ocena')}</span>
                     <h1>${currentCat.title} <span>${currentCat.accent}</span></h1>
-                    <p class="ah-estimate-intro">${text('ve_intro', 'Vnesite osnovne podatke in primerjajte vozilo s podobnimi oglasi na AutoHubu.')}</p>
+                    <p class="ah-estimate-intro">${text('ve_intro_cc', 'Vnesite osnovne podatke in primerjajte vozilo s podobnimi oglasi na Carcommerce.si.')}</p>
 
                     <!-- Category Switcher -->
                     <div class="ah-eval-categories" role="tablist" aria-label="Kategorija vozila">

@@ -13,7 +13,13 @@
     "preview": "vite preview --outDir dist-avto",
     "preview:navtika": "vite preview --outDir dist-navtika",
     "lint": "eslint src main.js",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:link:dev": "supabase link --project-ref gakuvazmltztpevmbmih",
+    "db:link:prod": "supabase link --project-ref zaxfcooxzbgpfkigpfee",
+    "db:push": "supabase db push",
+    "db:push:dev": "supabase link --project-ref gakuvazmltztpevmbmih --yes && supabase db push",
+    "db:push:prod": "supabase link --project-ref zaxfcooxzbgpfkigpfee --yes && supabase db push && supabase link --project-ref gakuvazmltztpevmbmih --yes",
+    "db:status": "supabase migration list"
   },
   "dependencies": {
     "@sentry/browser": "^8.40.0",

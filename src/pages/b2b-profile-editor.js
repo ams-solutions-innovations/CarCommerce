@@ -39,7 +39,7 @@ export async function initB2bProfileEditorPage() {
             email: biz.contact?.email || userProfile?.email || '',
             phone: biz.contact?.phone || userProfile?.phone || '',
             address: biz.contact?.address || userProfile?.companyDetails?.address || '',
-            website: biz.contact?.website || '',
+            website: biz.contact?.website || biz.website || '',
         },
         social: {
             facebook: biz.social?.facebook || '',
@@ -54,16 +54,19 @@ export async function initB2bProfileEditorPage() {
     main.innerHTML = `
         ${GUIDED ? '<div id="guidedStepper" class="b2b-guided-header"></div>' : ''}
         <div class="b2b-profile-editor-toolbar">
-            <p class="b2b-hint">Javni profil je stran, ki jo vidijo stranke na Carcommerce. Uredite podatke in kliknite <strong>Predogled</strong>, da vidite končni videz.</p>
-            <div style="display:flex;gap:0.5rem;">
-                <button id="previewFullBtn" class="btn b2b-btn-secondary"><i data-lucide="eye"></i> Predogled v živo</button>
+            <div class="b2b-profile-toolbar-left">
+                <p class="b2b-hint">Javni profil je stran, ki jo vidijo stranke na Carcommerce. Uredite podatke in kliknite <strong>Predogled</strong>, da vidite končni videz.</p>
+                <span id="profileToast" class="b2b-save-toast" role="status" aria-live="polite" hidden></span>
+            </div>
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-shrink:0;">
+                <button id="previewFullBtn" type="button" class="btn b2b-btn-secondary"><i data-lucide="eye"></i> Predogled v živo</button>
                 <button id="saveProfileBtn" type="submit" form="profileForm" class="btn b2b-btn-primary"><i data-lucide="save"></i> Shrani</button>
             </div>
         </div>
 
         <div class="b2b-profile-editor-grid">
             <!-- ── LEFT: FORM ─────────────────────────────────────── -->
-            <form id="profileForm" class="b2b-form-stack">
+            <form id="profileForm" class="b2b-form b2b-form-stack" novalidate>
                 <!-- 1. BRANDING -->
                 <section class="b2b-card" data-step="4">
                     <h2 class="b2b-card-title"><i data-lucide="image"></i> Grafična podoba</h2>
@@ -133,7 +136,7 @@ export async function initB2bProfileEditorPage() {
                         <label>E-mail<input name="email" type="email" value="${esc(biz.contact?.email)}"/></label>
                     </div>
                     <label>Naslov<input name="address" value="${esc(biz.contact?.address)}"/></label>
-                    <label>Spletna stran<input name="website" type="url" placeholder="https://…" value="${esc(biz.contact?.website)}"/></label>
+                    <label>Spletna stran <span class="b2b-field-hint">(npr. avtonovak.si)</span><input name="website" type="text" inputmode="url" placeholder="https://www.vasepodjetje.si" value="${esc(biz.contact?.website)}"/></label>
                 </section>
 
                 <!-- 4. DRUŽBENA OMREŽJA -->
@@ -148,12 +151,15 @@ export async function initB2bProfileEditorPage() {
 
                 <!-- 5. DELOVNI ČAS -->
                 <section class="b2b-card" data-step="3">
-                    <h2 class="b2b-card-title"><i data-lucide="clock"></i> Delovni čas</h2>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.85rem;flex-wrap:wrap;">
+                        <h2 class="b2b-card-title" style="margin:0;"><i data-lucide="clock"></i> Delovni čas</h2>
+                        <button type="button" class="btn b2b-btn-secondary btn-sm" id="copyMonFriBtn"><i data-lucide="copy"></i> Kopiraj Pon → Pet</button>
+                    </div>
                     <div class="b2b-hours">
                         ${WEEK_DAYS.map(d => `
                             <div class="b2b-hours-row">
                                 <span>${d.label}</span>
-                                <input name="wh_${d.key}" placeholder="8:00 - 16:00 (ali 'zaprto')" value="${esc(biz.workingHours?.[d.key] || '')}"/>
+                                <input name="wh_${d.key}" placeholder="${d.key === 'sunday' ? 'Zaprto' : d.key === 'saturday' ? '08:00 - 12:00 (ali Zaprto)' : '08:00 - 17:00'}" value="${esc(biz.workingHours?.[d.key] || '')}"/>
                             </div>
                         `).join('')}
                     </div>
@@ -218,8 +224,15 @@ export async function initB2bProfileEditorPage() {
     `;
     if (window.lucide) window.lucide.createIcons();
 
+    function normalizeUrl(raw) {
+        const v = String(raw || '').trim();
+        if (!v) return '';
+        return /^https?:\/\//i.test(v) ? v : `https://${v}`;
+    }
+
     function collectForm() {
         const fd = new FormData(document.getElementById('profileForm'));
+        const website = normalizeUrl(fd.get('website'));
         return {
             name: (fd.get('name') || '').trim(),
             tagline: (fd.get('tagline') || '').trim(),
@@ -227,11 +240,12 @@ export async function initB2bProfileEditorPage() {
             logo: biz.logo || '',
             coverImage: biz.coverImage || '',
             gallery: biz.gallery || [],
+            website,
             contact: {
                 email: (fd.get('email') || '').trim(),
                 phone: (fd.get('phone') || '').trim(),
                 address: (fd.get('address') || '').trim(),
-                website: (fd.get('website') || '').trim(),
+                website,
             },
             social: {
                 facebook: (fd.get('facebook') || '').trim(),
@@ -407,6 +421,19 @@ export async function initB2bProfileEditorPage() {
 
     renderMiniPreview();
     document.getElementById('profileForm').addEventListener('input', renderMiniPreview);
+    document.querySelector('#profileForm [name="website"]')?.addEventListener('blur', (e) => {
+        if (e.target.value.trim()) e.target.value = normalizeUrl(e.target.value);
+    });
+    document.getElementById('copyMonFriBtn')?.addEventListener('click', () => {
+        const monVal = document.querySelector('#profileForm [name="wh_monday"]')?.value.trim() || '08:00 - 17:00';
+        ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'].forEach(k => {
+            const el = document.querySelector(`#profileForm [name="wh_${k}"]`);
+            if (el) el.value = monVal;
+        });
+        const sunEl = document.querySelector('#profileForm [name="wh_sunday"]');
+        if (sunEl && !sunEl.value.trim()) sunEl.value = 'Zaprto';
+        renderMiniPreview();
+    });
 
     // ── Asset upload ──
     document.querySelectorAll('[data-upload]').forEach(btn => {
@@ -495,18 +522,39 @@ export async function initB2bProfileEditorPage() {
 
     // ── Save ──
     // Saves the whole form (the service merges it into what is already stored).
-    async function persist(extra = {}) {
-        const btn = document.getElementById('saveProfileBtn');
+    let toastTimer = null;
+    function showProfileNotice(msg, isError = false) {
         const status = document.getElementById('profileStatus');
+        const toast = document.getElementById('profileToast');
+        if (status) status.textContent = msg;
+        if (toast) {
+            toast.textContent = msg;
+            toast.classList.toggle('is-error', isError);
+            toast.hidden = !msg;
+            clearTimeout(toastTimer);
+            if (msg && !isError) {
+                toastTimer = setTimeout(() => { toast.hidden = true; if (status) status.textContent = ''; }, 3500);
+            }
+        }
+    }
+
+    async function persist(extra = {}) {
+        const formEl = document.getElementById('profileForm');
+        const nameInput = formEl?.querySelector('[name="name"]');
+        if (nameInput && !nameInput.value.trim()) {
+            showProfileNotice('Vnesite ime podjetja.', true);
+            nameInput.focus();
+            return false;
+        }
+        const btn = document.getElementById('saveProfileBtn');
         btn.disabled = true;
-        status.textContent = 'Shranjujem…';
+        showProfileNotice('Shranjujem…');
         try {
             await saveMyBusiness({ ...collectForm(), ...extra });
-            status.textContent = '✓ Shranjeno — vaš profil je posodobljen.';
-            setTimeout(() => { status.textContent = ''; }, 3000);
+            showProfileNotice('✓ Shranjeno — vaš profil je posodobljen.');
             return true;
         } catch (err) {
-            status.textContent = 'Napaka: ' + err.message;
+            showProfileNotice('Napaka: ' + err.message, true);
             return false;
         } finally {
             btn.disabled = false;

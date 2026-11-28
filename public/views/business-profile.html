@@ -13,16 +13,16 @@
         <div style="font-size:2rem; margin-bottom:0.75rem;">😕</div>
         <div style="font-size:1.1rem; font-weight:700; color:#1e293b; margin-bottom:0.5rem;"><span data-i18n-key="biz_not_found">Podjetje ni najdeno</span></div>
         <div style="font-size:0.88rem; color:#94a3b8; margin-bottom:1.5rem;"><span data-i18n-key="biz_not_found_desc">Ta profil podjetja ne obstaja ali pa je bil odstranjen.</span></div>
-        <a href="/map" class="biz-cta-btn primary" style="display:inline-flex;"><i data-lucide="arrow-left"></i> <span data-i18n-key="biz_back_to_map">Nazaj na zemljevid</span></a>
+        <a href="/avtohise" class="biz-cta-btn primary" style="display:inline-flex;"><i data-lucide="arrow-left"></i> <span data-i18n-key="biz_back_to_map">Nazaj na ponudnike</span></a>
     </div>
 
     <!-- Profile content (populated dynamically) -->
     <div id="bizProfileContent" style="display:none;">
 
         <!-- Back button -->
-        <a href="/map" class="biz-back-btn" id="bizBackBtn">
+        <a href="/avtohise" class="biz-back-btn" id="bizBackBtn">
             <i data-lucide="arrow-left"></i>
-            <span data-i18n-key="biz_back_to_map">Nazaj na zemljevid</span>
+            <span data-i18n-key="biz_back_to_map">Nazaj na ponudnike</span>
         </a>
 
         <!-- HERO -->
@@ -513,7 +513,7 @@
                 </aside>
 
                 <!-- ═══ MAIN: Rezultati ═══════════════════════════════════ -->
-                <main class="oglasi-main">
+                <div class="oglasi-main" role="region" aria-label="Oglasi prodajalca">
                     <div class="results-header">
                         <h1><span class="ah-results-title">Oglasi prodajalca</span> <span class="ah-results-count"></span></h1>
                         <div class="sort-wrap">
@@ -550,7 +550,7 @@
                             <div><span data-i18n-key="biz_no_listings">Ta avtohiša nima aktivnih oglasov.</span></div>
                         </div>
                     </div>
-                </main>
+                </div>
             </div>
 
             <!-- Mobile Floating Split Pill (Filter & Sort) -->

@@ -52,6 +52,11 @@
 .platform-avto .ah-sidebar-dimensions .ah-form-field { font-size:9px; }
 .platform-avto .ah-sidebar-dimensions select { padding:8px; font-size:11px; border-radius:999px; }
 .platform-avto .ah-parts-filters>form>select,.platform-avto .ah-parts-results-tools :is(input,select),.platform-avto .ah-offers-panel>.ah-section-heading>select { background:var(--ah-surface); border:1px solid var(--ah-line); color:var(--ah-muted); border-radius:999px; padding:10px 12px; font-size:11px; width:100%; min-width:0; }
+.platform-avto .ah-parts-filters .custom-select-container { width:100%; min-width:0; }
+.platform-avto .ah-parts-filters .custom-select-trigger { height:40px !important; min-height:40px !important; border-radius:999px !important; padding:0 32px 0 12px !important; font-size:11px; border:1px solid var(--ah-line) !important; background:var(--ah-surface); color:var(--ah-muted); justify-content:space-between; }
+.platform-avto .ah-parts-filters .custom-select-trigger.brand-selected { color:var(--ah-ink); border-radius:999px !important; padding:0 32px 0 12px !important; }
+.platform-avto .ah-parts-filters .custom-select-trigger .custom-select-brand-watermark { width:auto !important; max-width:48px !important; height:16px; }
+.platform-avto .ah-parts-filters .custom-select-trigger .custom-select-brand-logo { width:auto !important; max-width:46px !important; max-height:16px !important; }
 .platform-avto .ah-parts-price-range { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .platform-avto .ah-product-switch { display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--ah-muted); font-size:11px; margin:13px 0; }
 .platform-avto .ah-product-switch input { appearance:none; width:30px; height:17px; border-radius:999px; background:#cbd5e1; position:relative; cursor:pointer; transition:background-color .25s ease; }

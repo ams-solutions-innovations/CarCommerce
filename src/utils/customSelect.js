@@ -15,12 +15,12 @@ function getIconTriggerHtml(text, iconName, isIconOnly = false) {
     return `<span class="custom-select-trigger-icon">${icon(iconName, 'custom-select-active-icon')}</span><span class="custom-select-trigger-text">${text}</span>`;
 }
 
-function getBrandOptionHtml(optText, optValue, customCount) {
+function getBrandOptionHtml(optText, optValue, customCount, brandContext) {
     if (!optValue) return optText;
-    const logoUrl = getBrandLogo(optValue);
+    const logoUrl = getBrandLogo(optValue, brandContext);
     const brandRgb = getBrandRgb(optValue || optText);
     const initial = getBrandInitial(optText);
-    const isAdaptive = isBrandMonochrome(optValue || optText);
+    const isAdaptive = isBrandMonochrome(optValue || optText, brandContext);
     const adaptiveClass = isAdaptive ? 'logo-adaptive' : '';
     const formattedCount = customCount || getBrandCount(optValue || optText) || '';
     const countHtml = formattedCount ? `<span class="custom-select-brand-count">${formattedCount}</span>` : '';
@@ -31,12 +31,12 @@ function getBrandOptionHtml(optText, optValue, customCount) {
     return `<div class="custom-select-brand-item" style="--brand-rgb: ${brandRgb};"><span class="custom-select-brand-name">${optText}</span><div class="custom-select-brand-right">${countHtml}${watermarkHtml}</div></div>`;
 }
 
-function getBrandTriggerHtml(optText, optValue) {
+function getBrandTriggerHtml(optText, optValue, brandContext) {
     if (!optValue) return optText;
-    const logoUrl = getBrandLogo(optValue);
+    const logoUrl = getBrandLogo(optValue, brandContext);
     const brandRgb = getBrandRgb(optValue || optText);
     const initial = getBrandInitial(optText);
-    const isAdaptive = isBrandMonochrome(optValue || optText);
+    const isAdaptive = isBrandMonochrome(optValue || optText, brandContext);
     const adaptiveClass = isAdaptive ? 'logo-adaptive' : '';
     const watermarkHtml = logoUrl 
         ? `<div class="custom-select-brand-watermark"><img src="${logoUrl}" class="custom-select-brand-logo ${adaptiveClass}" alt="" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" /><span class="custom-select-brand-badge" style="display:none;">${initial}</span></div>`
@@ -218,6 +218,16 @@ export function createCustomSelect(select) {
                           select.id === 'sidebarEngineMake' ||
                           select.dataset.type === 'make' ||
                           select.dataset.type === 'brand';
+    const isTireBrandSelect = isBrandSelect && (
+        select.dataset.tireBrandSelect !== undefined ||
+        select.id === 'fTireBrand' ||
+        select.id === 'gdLandBrand' ||
+        Boolean(select.querySelector('option[value="Michelin"]'))
+    );
+    const brandContext = isTireBrandSelect ? 'tire' : undefined;
+    if (isTireBrandSelect) {
+        container.classList.add('is-tire-brand');
+    }
     const isCountrySelect = select.name === 'country' ||
                             select.id === 'home-country' ||
                             select.id === 'sidebarCountry' ||
@@ -236,7 +246,7 @@ export function createCustomSelect(select) {
     if (isColorSelect && initialOpt && initialOpt.value) {
         initialValHtml = `<div style="display:flex;align-items:center;gap:4px;">${getColorDotHtml(initialOpt.value)}<span>${initialOpt.text}</span></div>`;
     } else if (isBrandSelect && initialOpt && initialOpt.value) {
-        initialValHtml = getBrandTriggerHtml(initialOpt.text, initialOpt.value);
+        initialValHtml = getBrandTriggerHtml(initialOpt.text, initialOpt.value, brandContext);
     } else if (isCountrySelect && initialOpt && initialOpt.value) {
         initialValHtml = getCountryTriggerHtml(initialOpt.text, initialOpt.value);
     } else if (isBodyTypeSelect && initialOpt) {
@@ -281,7 +291,7 @@ export function createCustomSelect(select) {
     syncTriggerCountry(initialOpt);
 
     const menu = document.createElement('div');
-    menu.className = `custom-select-menu ${isCompact ? 'custom-select-compact-menu' : 'custom-select-sheet'}`;
+    menu.className = `custom-select-menu ${isCompact ? 'custom-select-compact-menu' : 'custom-select-sheet'}${isTireBrandSelect ? ' is-tire-brand' : ''}`;
     menu.addEventListener('click', (e) => e.stopPropagation());
 
     // Mobile bottom sheet handle and header
@@ -662,7 +672,7 @@ export function createCustomSelect(select) {
                 optionElem.classList.add('brand-option');
                 const brandRgb = getBrandRgb(opt.value || opt.text);
                 optionElem.style.setProperty('--brand-rgb', brandRgb);
-                optionElem.innerHTML = getBrandOptionHtml(opt.text, opt.value, opt.dataset.count);
+                optionElem.innerHTML = getBrandOptionHtml(opt.text, opt.value, opt.dataset.count, brandContext);
             } else if (isCountrySelect && opt.value) {
                 optionElem.classList.add('country-option');
                 const countryRgb = getCountryRgb(opt.value || opt.text);
@@ -700,7 +710,7 @@ export function createCustomSelect(select) {
                 if (isColorSelect && opt.value) {
                     trigger.querySelector('.custom-select-value').innerHTML = `<div style="display:flex;align-items:center;gap:4px;">${getColorDotHtml(opt.value)}<span>${opt.text}</span></div>`;
                 } else if (isBrandSelect && opt.value) {
-                    trigger.querySelector('.custom-select-value').innerHTML = getBrandTriggerHtml(opt.text, opt.value);
+                    trigger.querySelector('.custom-select-value').innerHTML = getBrandTriggerHtml(opt.text, opt.value, brandContext);
                     syncTriggerBrand(opt);
                 } else if (isCountrySelect && opt.value) {
                     trigger.querySelector('.custom-select-value').innerHTML = getCountryTriggerHtml(opt.text, opt.value);
@@ -727,7 +737,7 @@ export function createCustomSelect(select) {
             if (isColorSelect && selectedOpt && selectedOpt.value) {
                 trigger.querySelector('.custom-select-value').innerHTML = `<div style="display:flex;align-items:center;gap:4px;">${getColorDotHtml(selectedOpt.value)}<span>${selectedOpt.text}</span></div>`;
             } else if (isBrandSelect && selectedOpt && selectedOpt.value) {
-                trigger.querySelector('.custom-select-value').innerHTML = getBrandTriggerHtml(selectedOpt.text, selectedOpt.value);
+                trigger.querySelector('.custom-select-value').innerHTML = getBrandTriggerHtml(selectedOpt.text, selectedOpt.value, brandContext);
                 syncTriggerBrand(selectedOpt);
             } else if (isCountrySelect && selectedOpt && selectedOpt.value) {
                 trigger.querySelector('.custom-select-value').innerHTML = getCountryTriggerHtml(selectedOpt.text, selectedOpt.value);
@@ -917,7 +927,7 @@ export function createCustomSelect(select) {
             if (isColorSelect && selectedOpt && selectedOpt.value) {
                 trigger.querySelector('.custom-select-value').innerHTML = `<div style="display:flex;align-items:center;gap:4px;">${getColorDotHtml(selectedOpt.value)}<span>${selectedOpt.text}</span></div>`;
             } else if (isBrandSelect && selectedOpt && selectedOpt.value) {
-                trigger.querySelector('.custom-select-value').innerHTML = getBrandTriggerHtml(selectedOpt.text, selectedOpt.value);
+                trigger.querySelector('.custom-select-value').innerHTML = getBrandTriggerHtml(selectedOpt.text, selectedOpt.value, brandContext);
                 syncTriggerBrand(selectedOpt);
             } else if (isCountrySelect && selectedOpt && selectedOpt.value) {
                 trigger.querySelector('.custom-select-value').innerHTML = getCountryTriggerHtml(selectedOpt.text, selectedOpt.value);

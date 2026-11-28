@@ -637,9 +637,8 @@
   .platform-avto .ah-compare-car h2 { font-size: 14px; }
   .platform-avto .ah-compare-car .ah-pill { font-size: 11px; padding: 8px; white-space: normal; }
   .platform-avto .ah-compare-table-scroll { border-radius: 16px; }
-  .platform-avto .ah-profile-tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
-  .platform-avto .ah-profile-tabs button { padding-inline: 4px; font-size: 11px; white-space: normal; }
-  .platform-avto .ah-profile-tabs button:nth-child(n+4) { grid-column: span 1; }
+  .platform-avto .ah-profile-tabs { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; gap: 4px; padding-inline: 12px; }
+  .platform-avto .ah-profile-tabs button { padding: 14px 12px; font-size: 12.5px; white-space: nowrap; flex-shrink: 0; }
   .platform-avto .map-page { position: relative; height: calc(100dvh - var(--ah-header-offset) - var(--ah-bottom-height)); }
   .platform-avto .map-right-panel { position: absolute; inset: 0; }
   .platform-avto .map-left-panel { position: relative; margin: 0; width: 100%; height: 100%; background: transparent; pointer-events: none; z-index: 500; }
@@ -654,8 +653,9 @@
   .platform-avto .ah-header-wrap { padding: 12px 16px; }
   .platform-avto .ah-nav { gap: 6px; height: var(--ah-header-h); padding: 8px 12px; }
   .platform-avto .ah-nav-links { display: flex; gap: 0; }
-  .platform-avto .ah-nav-link { font-size: 12px; gap: 4px; padding-inline: 7px; }
-  .platform-avto .ah-nav-link > svg { display: none; }
+  .platform-avto .ah-nav-link { font-size: 12.5px; gap: 6px; padding-inline: 10px; }
+  .platform-avto .ah-nav-link > svg:not(.ah-small) { width: 15px; height: 15px; flex-shrink: 0; }
+  .platform-avto .ah-nav-link > svg.ah-small { width: 12px; height: 12px; }
   .platform-avto .ah-nav .ah-logo,
   .platform-avto .ah-nav .ah-logo img { width: 80px; }
   .platform-avto .ah-nav :is(.ah-language,.ah-account-name,.ah-burger) { display: none; }

@@ -48,7 +48,13 @@ export function setupNumericFormatter(input,{appendUnit=true}={}) {
     } else if (name.includes('mileage') || id.includes('mileage') || placeholder.includes('km')) {
         suffix = ' km';
     }
-    if(!appendUnit)suffix='';
+    const siblingText = input.nextElementSibling?.textContent?.trim() || '';
+    const hasExternalUnit = Boolean(
+        input.dataset.noUnit ||
+        /^(€|eur|km|kw|km\/h|h)$/i.test(siblingText) ||
+        input.parentElement?.querySelector('.ah-input-suffix, .cl-mileage-unit, .input-unit')
+    );
+    if (!appendUnit || hasExternalUnit) suffix = '';
 
     input.addEventListener('input', (e) => {
         if (input._formatting) return;

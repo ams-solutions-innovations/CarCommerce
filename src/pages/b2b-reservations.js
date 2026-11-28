@@ -77,13 +77,28 @@ export async function initB2bReservationsPage() {
 
     function render() {
         const root = document.getElementById('resContent');
-        if (_all.length === 0) {
-            root.innerHTML = `<div class="b2b-empty"><i data-lucide="calendar-x"></i><p>Ni rezervacij za izbran filter.</p></div>`;
+        if (_view === 'calendar') {
+            root.innerHTML = renderCalendar(_all);
+            bindRowActions(root);
             if (window.lucide) window.lucide.createIcons();
             return;
         }
-        if (_view === 'calendar') root.innerHTML = renderCalendar(_all);
-        else root.innerHTML = renderList(_all);
+        if (_all.length === 0) {
+            root.innerHTML = `<div class="b2b-empty">
+                <i data-lucide="calendar-x"></i>
+                <p>Ni rezervacij za izbran filter.</p>
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;justify-content:center;">
+                    <button type="button" class="btn b2b-btn-secondary btn-sm" data-switch-cal><i data-lucide="calendar"></i> Odpri 7-dnevni koledar</button>
+                    <a href="/b2b/storitve" class="btn b2b-btn-secondary btn-sm"><i data-lucide="tags"></i> Preveri aktivne storitve</a>
+                </div>
+            </div>`;
+            root.querySelector('[data-switch-cal]')?.addEventListener('click', () => {
+                document.querySelector('.b2b-view-btn[data-view="calendar"]')?.click();
+            });
+            if (window.lucide) window.lucide.createIcons();
+            return;
+        }
+        root.innerHTML = renderList(_all);
         bindRowActions(root);
         if (window.lucide) window.lucide.createIcons();
     }
@@ -97,7 +112,7 @@ export async function initB2bReservationsPage() {
             render();
         });
     });
-    document.getElementById('blockSlotBtn').addEventListener('click', openBlockDialog);
+    document.getElementById('blockSlotBtn').addEventListener('click', () => openBlockDialog());
 
     // Tab switching
     document.querySelectorAll('.b2b-tab').forEach(tab => {
@@ -179,26 +194,28 @@ export async function initB2bReservationsPage() {
         });
     }
 
-    function openBlockDialog() {
+    function openBlockDialog(prefillDate = '') {
+        document.getElementById('blockSlotModal')?.remove();
+        const defaultDate = prefillDate || localYmd(new Date());
         const modalHtml = `
-            <div id="blockSlotModal" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:9999;">
-                <div class="b2b-card" style="width:100%;max-width:400px;background:white;padding:1.5rem;border-radius:0.75rem;box-shadow:0 10px 25px rgba(0,0,0,0.1);">
-                    <h3 style="margin-top:0;margin-bottom:1rem;font-size:1.1rem;"><i data-lucide="ban" style="width:18px;height:18px;margin-right:0.5rem;"></i>Blokiraj termin</h3>
-                    <div style="margin-bottom:1rem;">
-                        <label style="display:block;margin-bottom:0.25rem;font-size:0.85rem;font-weight:500;">Datum (obvezno)</label>
-                        <input type="date" id="blockDateInput" style="width:100%;padding:0.5rem;border:1px solid #cbd5e1;border-radius:0.375rem;" />
+            <div id="blockSlotModal" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:1rem;">
+                <div class="b2b-card b2b-form" style="width:100%;max-width:420px;background:var(--b2b-card, #fff);color:var(--b2b-ink, #0f172a);padding:1.5rem;border-radius:0.85rem;box-shadow:0 20px 40px rgba(0,0,0,0.2);">
+                    <h3 style="margin-top:0;margin-bottom:1rem;font-size:1.1rem;display:flex;align-items:center;gap:0.5rem;"><i data-lucide="ban" style="width:18px;height:18px;"></i>Blokiraj termin</h3>
+                    <div style="margin-bottom:0.85rem;">
+                        <label style="display:block;margin-bottom:0.25rem;font-size:0.85rem;font-weight:600;">Datum (obvezno)</label>
+                        <input type="date" id="blockDateInput" value="${esc(defaultDate)}" />
                     </div>
-                    <div style="margin-bottom:1rem;">
-                        <label style="display:block;margin-bottom:0.25rem;font-size:0.85rem;font-weight:500;">Ura (prazno za cel dan)</label>
-                        <input type="time" id="blockTimeInput" style="width:100%;padding:0.5rem;border:1px solid #cbd5e1;border-radius:0.375rem;" />
+                    <div style="margin-bottom:0.85rem;">
+                        <label style="display:block;margin-bottom:0.25rem;font-size:0.85rem;font-weight:600;">Ura (prazno za cel dan)</label>
+                        <input type="time" id="blockTimeInput" />
                     </div>
-                    <div style="margin-bottom:1.5rem;">
-                        <label style="display:block;margin-bottom:0.25rem;font-size:0.85rem;font-weight:500;">Opomba</label>
-                        <input type="text" id="blockReasonInput" style="width:100%;padding:0.5rem;border:1px solid #cbd5e1;border-radius:0.375rem;" placeholder="Npr. Dopust" />
+                    <div style="margin-bottom:1.35rem;">
+                        <label style="display:block;margin-bottom:0.25rem;font-size:0.85rem;font-weight:600;">Opomba</label>
+                        <input type="text" id="blockReasonInput" placeholder="Npr. Dopust ali polna delavnica" />
                     </div>
                     <div style="display:flex;gap:0.5rem;justify-content:flex-end;">
-                        <button class="btn b2b-btn-secondary" id="cancelBlockBtn">Prekliči</button>
-                        <button class="btn b2b-btn-primary" id="confirmBlockBtn">Shrani blokado</button>
+                        <button type="button" class="btn b2b-btn-secondary" id="cancelBlockBtn">Prekliči</button>
+                        <button type="button" class="btn b2b-btn-primary" id="confirmBlockBtn">Shrani blokado</button>
                     </div>
                 </div>
             </div>
@@ -249,6 +266,10 @@ export async function initB2bReservationsPage() {
                     sel.disabled = false;
                 }
             });
+        });
+
+        root.querySelectorAll('[data-quick-block]').forEach(btn => {
+            btn.addEventListener('click', () => openBlockDialog(btn.dataset.quickBlock));
         });
 
         root.querySelectorAll('[data-action="confirm-slot"]').forEach(btn => {
@@ -330,9 +351,25 @@ function rowHtml(b) {
         </tr>`;
 }
 
+function localYmd(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function formatCalendarDay(ymdStr) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ymdStr)) return esc(ymdStr);
+    const [y, m, d] = ymdStr.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    const label = dt.toLocaleDateString('sl-SI', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' });
+    return esc(label.charAt(0).toUpperCase() + label.slice(1));
+}
+
 function renderCalendar(bookings) {
-    // Group by date
     const grouped = {};
+    for (let i = 0; i < 7; i++) {
+        const dt = new Date();
+        dt.setDate(dt.getDate() + i);
+        grouped[localYmd(dt)] = [];
+    }
     for (const b of bookings) {
         const d = b.date || 'nedoločen';
         (grouped[d] = grouped[d] || []).push(b);
@@ -340,21 +377,26 @@ function renderCalendar(bookings) {
     const dates = Object.keys(grouped).sort();
     return `
         <div class="b2b-calendar">
-            ${dates.map(d => `
+            ${dates.map(d => {
+                const dayBookings = grouped[d].sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+                return `
                 <div class="b2b-calendar-day">
-                    <div class="b2b-calendar-date">${d}</div>
+                    <div class="b2b-calendar-date" style="display:flex;flex-direction:column;gap:0.35rem;">
+                        <span>${formatCalendarDay(d)}</span>
+                        ${/^\d{4}-\d{2}-\d{2}$/.test(d) ? `<button type="button" class="btn b2b-btn-secondary btn-sm" style="width:fit-content;font-size:0.72rem;padding:0.2rem 0.5rem;" data-quick-block="${esc(d)}"><i data-lucide="ban" style="width:12px;height:12px;"></i> Blokiraj</button>` : ''}
+                    </div>
                     <div class="b2b-calendar-slots">
-                        ${grouped[d].sort((a,b) => (a.time||'').localeCompare(b.time||'')).map(b => {
+                        ${dayBookings.length ? dayBookings.map(b => {
                             const meta = STATUS_META[b.status] || { label: b.status, color: '#64748b', bg: '#f1f5f9' };
                             return `
-                            <div class="b2b-cal-slot" style="border-left:4px solid ${meta.color};background:${meta.bg};">
-                                <div><strong>${esc(b.time || 'cel dan')}</strong> · ${esc(b.customerName || '—')}</div>
+                            <div class="b2b-cal-slot" style="border-left:4px solid ${meta.color};background:${meta.bg};color:#0f172a;">
+                                <div><strong>${esc(b.time || 'cel dan')}</strong> · ${esc(b.customerName || b.customer_name || (b.status === 'blocked' ? (b.notes || 'Blokiran termin') : '—'))}</div>
                                 <div class="b2b-cell-sub">${esc(servicesText(b) === '—' ? '' : servicesText(b))}</div>
                             </div>`;
-                        }).join('')}
+                        }).join('') : `<div class="b2b-cell-sub" style="padding:0.35rem 0;">Prosto — ni rezervacij</div>`}
                     </div>
-                </div>
-            `).join('')}
+                </div>`;
+            }).join('')}
         </div>
     `;
 }

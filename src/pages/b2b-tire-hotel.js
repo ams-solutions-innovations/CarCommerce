@@ -4,9 +4,9 @@ import { listTireStorage, saveTireStorage, deleteTireStorageItem } from '../serv
 import { hasRole } from '../core/b2bContext.js';
 
 const SEASON = [
-    { key: 'summer',     label: 'Poletne' },
+    { key: 'summer',     label: 'Letne' },
     { key: 'winter',     label: 'Zimske' },
-    { key: 'all_season', label: 'Cel.let.' },
+    { key: 'all_season', label: 'Celoletne' },
 ];
 
 export async function initB2bTireHotelPage() {
@@ -20,7 +20,7 @@ export async function initB2bTireHotelPage() {
     main.innerHTML = `
         <div class="b2b-toolbar">
             <div class="b2b-filters">
-                <input id="tireSearch" class="b2b-input" placeholder="Išči po imenu, telefonu, dimenziji…"/>
+                <input id="tireSearch" type="search" class="b2b-input" placeholder="Išči po stranki, registrski, znamki ali dimenziji…" style="min-width:290px;"/>
                 <select id="tireStatusFilter" class="b2b-select">
                     <option value="stored">V hrambi</option>
                     <option value="picked_up">Prevzeto</option>
@@ -52,6 +52,7 @@ export async function initB2bTireHotelPage() {
 
                     <fieldset>
                         <legend>Gume</legend>
+                        <label>Znamka in model pnevmatike<input name="tireBrand" placeholder="npr. Continental WinterContact TS 870"/></label>
                         <div class="b2b-form-row">
                             <label>Dimenzija<input name="tireSize" required placeholder="205/55 R16"/></label>
                             <label>Sezona<select name="season">${SEASON.map(s => `<option value="${s.key}">${s.label}</option>`).join('')}</select></label>
@@ -102,6 +103,7 @@ export async function initB2bTireHotelPage() {
         const filtered = _items.filter(i => !term
             || i.customerName?.toLowerCase().includes(term)
             || i.customerContact?.toLowerCase().includes(term)
+            || i.tireBrand?.toLowerCase().includes(term)
             || i.tireSize?.toLowerCase().includes(term)
             || i.vehicleLabel?.toLowerCase().includes(term));
 
@@ -149,7 +151,7 @@ export async function initB2bTireHotelPage() {
                             </td>
                             <td>${esc(i.vehicleLabel || '—')}</td>
                             <td>
-                                <div>${esc(i.tireSize)} · ${i.quantity || 4} kos</div>
+                                <div>${i.tireBrand ? `<strong>${esc(i.tireBrand)}</strong> · ` : ''}${esc(i.tireSize)} · ${i.quantity || 4} kos</div>
                                 <div class="b2b-cell-sub">${seasonMeta} ${i.dot ? '· DOT ' + esc(i.dot) : ''} ${i.treadDepth ? '· ' + i.treadDepth + ' mm' : ''}</div>
                             </td>
                             <td><code class="b2b-code">${esc(loc)}</code></td>
@@ -203,6 +205,7 @@ export async function initB2bTireHotelPage() {
             form.customerName.value = it.customerName || '';
             form.customerContact.value = it.customerContact || '';
             form.vehicleLabel.value = it.vehicleLabel || '';
+            if (form.tireBrand) form.tireBrand.value = it.tireBrand || '';
             form.tireSize.value = it.tireSize || '';
             form.season.value = it.season || 'summer';
             form.quantity.value = it.quantity || 4;
@@ -229,6 +232,7 @@ export async function initB2bTireHotelPage() {
             customerName: fd.get('customerName').trim(),
             customerContact: fd.get('customerContact').trim(),
             vehicleLabel: fd.get('vehicleLabel').trim(),
+            tireBrand: (fd.get('tireBrand') || '').trim(),
             tireSize: fd.get('tireSize').trim(),
             season: fd.get('season'),
             quantity: Number(fd.get('quantity')) || 4,

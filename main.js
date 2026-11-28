@@ -157,10 +157,10 @@ window.__authReady.then(() => {
         .catch(() => { /* non-critical */ });
 });
 
-// Keep <body> class in sync with B2B mode so CSS can adapt globally
+// Keep <body> class in sync with B2B account state (route-level shell hiding is handled by router.js)
 onB2BChange(profile => {
     const isBiz = profile?.sellerType === 'business';
-    document.body.classList.toggle('is-b2b', isBiz);
+    document.body.classList.toggle('is-b2b-user', isBiz);
 });
 
 // ── Platform branding ──────────────────────────────────────────────────────────

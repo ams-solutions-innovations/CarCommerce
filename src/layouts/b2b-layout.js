@@ -33,17 +33,20 @@ export function mountB2BShell({ activeRoute = '/b2b', title = '' } = {}) {
     const extensions = getExtensionsForRoles(roles);
     const verified = isVerifiedBusiness();
     const company = profile.companyDetails || {};
+    const isDark = document.body.classList.contains('dark-mode');
 
     container.innerHTML = `
         <div class="b2b-shell">
+            <div class="b2b-sidebar-backdrop" id="b2bSidebarBackdrop" hidden></div>
             <!-- Sidebar -->
             <aside class="b2b-sidebar">
                 <div class="b2b-brand">
-                    <a href="/" class="b2b-brand-link">
+                    <a href="/" class="b2b-brand-link" title="${t('back_to_marketplace', 'Nazaj na tržnico')}">
                         <span class="b2b-brand-mark">${PLATFORM.brandMark}</span>
                         <span class="b2b-brand-text">${PLATFORM.brandName}<span>${PLATFORM.tld}</span></span>
                     </a>
                     <div class="b2b-brand-tag">B2B</div>
+                    <button type="button" class="b2b-sidebar-close" id="b2bSidebarClose" aria-label="${t('close', 'Zapri')}"><i data-lucide="x"></i></button>
                 </div>
 
                 <div class="b2b-company">
@@ -64,7 +67,10 @@ export function mountB2BShell({ activeRoute = '/b2b', title = '' } = {}) {
                 </nav>
 
                 <div class="b2b-sidebar-footer">
-                    <a href="/dashboard" class="b2b-nav-item b2b-exit">
+                    <a href="/" class="b2b-nav-item">
+                        <i data-lucide="globe"></i> <span>${t('public_marketplace', 'Javni oglasnik')}</span>
+                    </a>
+                    <a href="/dashboard?view=personal" class="b2b-nav-item b2b-exit">
                         <i data-lucide="user"></i> <span>${t('personal_account', 'Osebni račun')}</span>
                     </a>
                     <button id="b2bLogoutBtn" class="b2b-nav-item b2b-logout">
@@ -84,15 +90,19 @@ export function mountB2BShell({ activeRoute = '/b2b', title = '' } = {}) {
                         ${!verified ? `
                             <div class="b2b-verify-banner">
                                 <i data-lucide="info"></i>
-                                <span>${t('b2b_unverified_warning', 'Vaše podjetje še ni verificirano — nekatere funkcije so omejene.')}</span>
+                                <span>${t('b2b_unverified_warning', 'Podjetje je v preverjanju — izpolnite profil za hitrejšo potrditev.')}</span>
+                                <a href="/b2b/profil" class="b2b-verify-link">${t('complete_profile', 'Uredi profil →')}</a>
                             </div>` : ''}
                         <div class="b2b-role-chips">
                             ${roles.map(r => `<span class="b2b-role-chip b2b-role-${r}">${roleLabel(r)}</span>`).join('')}
                         </div>
+                        <button type="button" class="b2b-theme-btn" id="b2bThemeToggle" aria-label="${isDark ? t('theme_light', 'Svetla tema') : t('theme_dark', 'Temna tema')}" title="${isDark ? t('theme_light', 'Svetla tema') : t('theme_dark', 'Temna tema')}">
+                            <i data-lucide="${isDark ? 'sun' : 'moon'}"></i>
+                        </button>
                     </div>
                 </header>
 
-                <main id="b2b-main" class="b2b-main"></main>
+                <div id="b2b-main" class="b2b-main" role="region" aria-label="${escapeHtml(title || 'B2B')}"></div>
             </div>
         </div>
     `;
@@ -100,9 +110,32 @@ export function mountB2BShell({ activeRoute = '/b2b', title = '' } = {}) {
     // Lucide icons
     if (window.lucide) window.lucide.createIcons();
 
+    const sidebar = container.querySelector('.b2b-sidebar');
+    const backdrop = document.getElementById('b2bSidebarBackdrop');
+    const setDrawer = (open) => {
+        sidebar?.classList.toggle('open', open);
+        if (backdrop) backdrop.hidden = !open;
+    };
+
     // Sidebar toggle (mobile)
     document.getElementById('b2bSidebarToggle')?.addEventListener('click', () => {
-        document.querySelector('.b2b-sidebar')?.classList.toggle('open');
+        setDrawer(!sidebar?.classList.contains('open'));
+    });
+    document.getElementById('b2bSidebarClose')?.addEventListener('click', () => setDrawer(false));
+    backdrop?.addEventListener('click', () => setDrawer(false));
+
+    // Theme toggle inside B2B
+    document.getElementById('b2bThemeToggle')?.addEventListener('click', () => {
+        document.body.classList.toggle('dark-mode');
+        const dark = document.body.classList.contains('dark-mode');
+        localStorage.setItem('theme', dark ? 'dark' : 'light');
+        const btn = document.getElementById('b2bThemeToggle');
+        if (btn) {
+            btn.innerHTML = `<i data-lucide="${dark ? 'sun' : 'moon'}"></i>`;
+            btn.setAttribute('aria-label', dark ? t('theme_light', 'Svetla tema') : t('theme_dark', 'Temna tema'));
+            if (window.lucide) window.lucide.createIcons();
+        }
+        document.dispatchEvent(new CustomEvent('themeChanged', { detail: { dark } }));
     });
 
     // Logout

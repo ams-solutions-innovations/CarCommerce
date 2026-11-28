@@ -37,6 +37,16 @@ jobs:
         run: npm install
 
       - name: Build project
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || secrets.VITE_API_BASE_URL || 'https://api.carcommerce.net' }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL || 'https://zaxfcooxzbgpfkigpfee.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_kmIR5UUmZiAn3PURr4wPkg__4oYNetl' }}
+          VITE_TYPESENSE_HOST: ${{ vars.VITE_TYPESENSE_HOST || secrets.VITE_TYPESENSE_HOST }}
+          VITE_R2_PUBLIC_BASE_URL: ${{ vars.VITE_R2_PUBLIC_BASE_URL || secrets.VITE_R2_PUBLIC_BASE_URL || 'https://cdn.carcommerce.net' }}
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN || secrets.VITE_SENTRY_DSN }}
+          VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY || secrets.VITE_POSTHOG_KEY }}
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY || secrets.VITE_TURNSTILE_SITE_KEY }}
+          VITE_ENABLE_MOCK_DATA: 'false'
         run: npm run build
 
       - name: Setup Pages
