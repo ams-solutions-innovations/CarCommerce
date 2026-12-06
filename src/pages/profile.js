@@ -4,6 +4,7 @@ import { PLATFORM } from '../config/platform.js';
 import { getVehicles, addVehicle, updateVehicle, deleteVehicle, getFavourites, removeFromFavourites } from '../services/garageService.js';
 import { navigateTo } from '../router.js';
 import { getBrands, getModels } from '../services/adminService.js';
+import { appendBrandOptions } from '../data/popularBrands.js';
 import { t } from '../core/i18n.js';
 import { key as lsKey } from '../config/storageKeys.js';
 import { scrollIntoViewOnMobile } from '../utils/viewport.js';
@@ -230,12 +231,13 @@ export async function initProfilePage() {
 
     try {
         brandsCache = await getBrands('avto');
-        brandsCache.forEach(b => {
-            const opt = document.createElement('option');
-            opt.value = b.name;
-            opt.textContent = b.name;
-            opt.dataset.brandId = b.id;
-            makeSelect.appendChild(opt);
+        const byName = new Map(brandsCache.map(b => [b.name, b]));
+        appendBrandOptions(makeSelect, brandsCache.map(b => b.name), 'avto', {
+            popularLabel: t('ah_popular_brands', 'Priljubljene znamke'),
+            onOption: (opt, name) => {
+                const match = byName.get(name);
+                if (match) opt.dataset.brandId = match.id;
+            }
         });
     } catch (err) {
         console.error('[Profile] Failed to load brands:', err);

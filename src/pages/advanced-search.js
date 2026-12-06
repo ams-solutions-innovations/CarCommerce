@@ -2338,6 +2338,8 @@ bindCardDrag(excludedVehicleCardsEl);
                     const bInput = document.getElementById('batteryKwhFromInput');
                     if (rInput) rInput.value = '';
                     if (bInput) bInput.value = '';
+                    filters.rangeKmFrom = '';
+                    filters.batteryKwhFrom = '';
                 }
             }
 

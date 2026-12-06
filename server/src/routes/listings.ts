@@ -26,7 +26,7 @@ const listingInput = z
     year: z.number().int().min(1900).max(2100).optional(),
     price: z.number().nonnegative().max(100_000_000).optional(),
     images: z.array(z.string().url()).max(40).default([]),
-    data: z.record(z.unknown()).default({}), // category-specific fields
+    data: z.record(z.string(), z.unknown()).default({}), // category-specific fields
   })
   .strip();
 

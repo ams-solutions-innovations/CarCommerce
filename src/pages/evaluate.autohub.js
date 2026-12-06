@@ -2,6 +2,7 @@ import { getListings } from '../services/listingService.js';
 import { getVehicles, updateVehicle } from '../services/garageService.js';
 import { estimateVehicle } from '../services/vehicleEstimate.js';
 import { brandsFileFor } from '../data/brandFiles.js';
+import { brandOptionsHtml } from '../data/popularBrands.js';
 import { brandAsset, icon } from '../components/autohub/icons.js';
 import { text, money, escHtml, count, compactVehicleCard } from '../components/autohub/vehicleUi.js';
 import { createCustomSelect } from '../utils/customSelect.js';
@@ -243,8 +244,11 @@ export async function initAutoHubEvaluatePage() {
                         <div class="ah-form-field">
                             <label for="eval-make">${text('profile_make_label', 'Znamka *')}</label>
                             <select id="eval-make" name="make" data-type="make" required>
-                                <option value="">Izberite znamko</option>
-                                ${brandKeys.map(b => `<option value="${escHtml(b)}" ${selectedMake === b ? 'selected' : ''}>${escHtml(b)}</option>`).join('')}
+                                ${brandOptionsHtml(brandKeys, selectedCategory, {
+                                    selected: selectedMake,
+                                    emptyLabel: text('select_brand', 'Izberite znamko'),
+                                    popularLabel: text('ah_popular_brands', 'Priljubljene znamke')
+                                })}
                             </select>
                         </div>
 

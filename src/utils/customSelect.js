@@ -209,6 +209,7 @@ export function createCustomSelect(select) {
                           select.id === 'sidebarMake' ||
                           select.id === 'eval-make' ||
                           select.id === 'fMake' ||
+                          select.id === 'fEngineBrand' ||
                           select.id === 'brandSelect' ||
                           select.id === 'brand' ||
                           select.name === 'brand' ||
@@ -402,11 +403,12 @@ export function createCustomSelect(select) {
             return;
         }
         const hasPopular = Boolean(optionsContainer.querySelector('.custom-select-option[data-popular="true"]'));
+        const hasNonPopular = Boolean(optionsContainer.querySelector('.custom-select-option[data-value]:not([data-value=""]):not([data-popular="true"])'));
         if (!hasPopular) {
             allBrandsBtn.style.display = 'none';
             return;
         }
-        allBrandsBtn.style.display = 'flex';
+        allBrandsBtn.style.display = hasNonPopular ? 'flex' : 'none';
         const options = optionsContainer.querySelectorAll('.custom-select-option');
         options.forEach(opt => {
             if (!opt.dataset.value && !opt.classList.contains('popular-label')) {

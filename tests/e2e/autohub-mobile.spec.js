@@ -19,6 +19,7 @@ test.beforeEach(async ({page}) => {
         const expiry = Math.floor(Date.now()/1000)+3600;
         localStorage.setItem('sb-placeholder-auth-token',JSON.stringify({access_token:`${encode({alg:'HS256',typ:'JWT'})}.${encode({sub:user.id,aud:'authenticated',role:'authenticated',exp:expiry})}.fixture`,refresh_token:'fixture',expires_at:expiry,expires_in:3600,token_type:'bearer',user}));
         localStorage.setItem('avto_lang','sl');
+        localStorage.setItem('avto_cookie_consent',JSON.stringify({version:'2026-11',necessary:true,functional:false,analytics:false,marketing:false}));
         localStorage.setItem('avto_compare',JSON.stringify([{id:row.id,title:row.title,make:row.brand,model:row.model,priceEur:row.price}]));
         localStorage.removeItem('theme');
     },{user,row});
@@ -166,8 +167,11 @@ test('redesign exposes the search action above the fold and keeps five navigatio
     expect(await page.locator('.ah-search-grid > .ah-field:visible').count()).toBe(4);
     await page.screenshot({path:'scratch/redesign-phone-home.png'});
     await page.locator('.ah-bottom-nav [data-bottom-tab=search]').tap();
-    await expect(page.locator('#carListingsContainer')).toBeVisible();
+    await expect(page).toHaveURL(/\/iskanje/);
+    await expect(page.locator('#advancedSearchForm')).toBeVisible();
     await expect(page.locator('.ah-bottom-nav [data-bottom-tab=search]')).toHaveAttribute('aria-current','page');
+    await page.goto('/oglasi');
+    await expect(page.locator('#carListingsContainer')).toBeVisible();
     const toolbar = await page.locator('#mobileSplitPill').boundingBox();
     const cards = await page.locator('#carListingsContainer').boundingBox();
     expect(toolbar.y).toBeLessThan(cards.y);

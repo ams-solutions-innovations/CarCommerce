@@ -4,6 +4,7 @@ test.describe('Paintwork pills dynamic coloring and font visibility', () => {
     test.beforeEach(async ({ page }) => {
         await page.goto('/iskanje');
         await page.locator('#advancedSearchForm[data-ready="true"]').waitFor();
+        await page.locator('#acc-color .adv-acc-trigger').click();
         const trigger = page.locator('#acc-exterior .adv-acc-trigger');
         if (await trigger.getAttribute('aria-expanded') !== 'true') {
             await trigger.click();
@@ -26,15 +27,14 @@ test.describe('Paintwork pills dynamic coloring and font visibility', () => {
         await expect(metallic).toHaveCSS('color', 'rgb(15, 23, 42)');
         // Navadna has dark text (#0f172a -> rgb(15, 23, 42))
         await expect(navadna).toHaveCSS('color', 'rgb(15, 23, 42)');
-        // Pearl has dark text (#0f172a -> rgb(15, 23, 42))
-        await expect(pearl).toHaveCSS('color', 'rgb(15, 23, 42)');
-        // Mat has white text (#ffffff -> rgb(255, 255, 255))
-        await expect(mat).toHaveCSS('color', 'rgb(255, 255, 255)');
+        // Pearl uses a dark violet label and Mat uses a light label.
+        await expect(pearl).toHaveCSS('color', 'rgb(59, 7, 100)');
+        await expect(mat).toHaveCSS('color', 'rgb(244, 244, 245)');
     });
 
     test('selecting Črna switches pills to black variations and white fonts', async ({ page }) => {
         // Click the black color chip
-        await page.locator('.adv-color-crna').click();
+        await page.locator('.sw2[aria-label="Črna"]').click();
 
         const metallic = page.locator('.adv-chip-paintwork[data-paint="Metallic"]');
         const navadna = page.locator('.adv-chip-paintwork[data-paint="Navadna"]');
@@ -45,12 +45,12 @@ test.describe('Paintwork pills dynamic coloring and font visibility', () => {
         await expect(metallic).toHaveCSS('color', 'rgb(255, 255, 255)');
         await expect(navadna).toHaveCSS('color', 'rgb(255, 255, 255)');
         await expect(pearl).toHaveCSS('color', 'rgb(255, 255, 255)');
-        await expect(mat).toHaveCSS('color', 'rgb(243, 244, 246)');
+        await expect(mat).toHaveCSS('color', 'rgb(244, 244, 245)');
     });
 
     test('selecting multiple colors reverts pills to default palette', async ({ page }) => {
-        await page.locator('.adv-color-crna').click();
-        await page.locator('.adv-color-rdeca').click();
+        await page.locator('.sw2[aria-label="Črna"]').click();
+        await page.locator('.sw2[aria-label="Rdeča"]').click();
 
         const metallic = page.locator('.adv-chip-paintwork[data-paint="Metallic"]');
         // Reverted to default (dark text for metallic)
@@ -58,10 +58,10 @@ test.describe('Paintwork pills dynamic coloring and font visibility', () => {
     });
 
     test('unselecting one of the multiple colors restores the remaining color palette', async ({ page }) => {
-        await page.locator('.adv-color-crna').click();
-        await page.locator('.adv-color-rdeca').click();
+        await page.locator('.sw2[aria-label="Črna"]').click();
+        await page.locator('.sw2[aria-label="Rdeča"]').click();
         // Now uncheck red -> only black remains
-        await page.locator('.adv-color-rdeca').click();
+        await page.locator('.sw2[aria-label="Rdeča"]').click();
 
         const metallic = page.locator('.adv-chip-paintwork[data-paint="Metallic"]');
         // Black metallic has white text
@@ -84,7 +84,7 @@ test.describe('Paintwork pills dynamic coloring and font visibility', () => {
     });
 
     test('form reset returns pills to default palette', async ({ page }) => {
-        await page.locator('.adv-color-crna').click();
+        await page.locator('.sw2[aria-label="Črna"]').click();
         const metallic = page.locator('.adv-chip-paintwork[data-paint="Metallic"]');
         await expect(metallic).toHaveCSS('color', 'rgb(255, 255, 255)');
 

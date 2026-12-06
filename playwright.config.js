@@ -10,12 +10,12 @@ export default defineConfig({
     },
     webServer: [
         {
-            command: 'cross-env VITE_PLATFORM=avto npx vite preview --outDir dist-avto --port 4173',
+            command: 'cross-env VITE_PLATFORM=avto npx vite preview --outDir dist-avto --port 4173 --bypass-lock',
             url: 'http://localhost:4173',
             reuseExistingServer: !process.env.CI,
         },
         {
-            command: 'cross-env VITE_PLATFORM=navtika npx vite preview --outDir dist-navtika --port 4174',
+            command: 'cross-env VITE_PLATFORM=navtika npx vite preview --outDir dist-navtika --port 4174 --bypass-lock',
             url: 'http://localhost:4174',
             reuseExistingServer: !process.env.CI,
         },

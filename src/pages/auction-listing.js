@@ -13,6 +13,7 @@
 //   • Support for all 9 auction states from DrazbaStanja (Leading, Outbid, Hot/Anti-sniper, Pre-bid, Silent, Signed, Submitted, Winner, Ended)
 
 import { escHtml } from '../utils/escHtml.js';
+import { endsAtMillis } from '../utils/countdown.js';
 import { getListingById } from '../services/listingService.js';
 import {
     subscribeAuction, subscribeBids, placeBid, minNextBid, isAuctionActive,
@@ -64,6 +65,14 @@ export async function initAuctionListingPage() {
 
     if (!listing) {
         listing = sampleAuctionCars.find(c => c.id === requestedId) || sampleAuctionCars[1] || sampleAuctionCars[0];
+    }
+
+    if (!listing) {
+        const page = document.querySelector('.auction-detail-page');
+        if (page) {
+            page.innerHTML = '<div role="alert"><h1>Dražbe ni mogoče prikazati</h1><p>Preverite povezavo ali poskusite znova pozneje.</p><a href="/drazbe">Nazaj na dražbe</a></div>';
+        }
+        return;
     }
 
     const sampleState = sampleAuctionState[listing.id] || sampleAuctionState['auction-car-porsche-gt3'];
@@ -400,7 +409,7 @@ function hydrateBidHistory(bids, auction) {
 // ── Bidding Block & Timer ─────────────────────────────────────────────────────
 function hydrateBiddingBox(auction, listing) {
     // 1. Countdown timer setup
-    const endsAt = auction.endsAt ? new Date(auction.endsAt).getTime() : Date.now() + 2 * 86400000;
+    const endsAt = endsAtMillis(auction.endsAt) ?? Date.now() + 2 * 86400000;
     
     const tick = () => {
         const now = Date.now();
@@ -726,10 +735,11 @@ export function applyAuctionState(stateNum, auction, listing) {
             if (curPriceText) curPriceText.textContent = 'Skrito do zaključka';
             break;
 
-        case 6: // Modal Zaveza k nakupu
+        case 6: { // Modal Zaveza k nakupu
             const modal = document.getElementById('aucCommitmentBackdrop');
             if (modal) modal.style.display = 'flex';
             break;
+        }
 
         case 7: // Ponudba oddana
             bannerContainer.innerHTML = `

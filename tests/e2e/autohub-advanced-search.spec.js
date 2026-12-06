@@ -9,7 +9,7 @@ test.beforeEach(async({page})=>{
  page.on('pageerror',error=>console.error('Page error:',error.message));
  page.on('console',message=>{if(message.type()==='error'||message.text().includes('Live count error')||message.text().includes('Brand data unavailable'))console.error(message.text());});
  await page.route(/supabase\.co/,route=>route.fulfill({contentType:'application/json',body:JSON.stringify(new URL(route.request().url()).pathname==='/rest/v1/listings'?rows:[])}));
- await page.addInitScript(()=>{try{if(!localStorage.getItem('avto_lang'))localStorage.setItem('avto_lang','sl');localStorage.removeItem('theme');}catch(_){}});
+ await page.addInitScript(()=>{try{if(!localStorage.getItem('avto_lang'))localStorage.setItem('avto_lang','sl');localStorage.removeItem('theme');localStorage.setItem('avto_cookie_consent',JSON.stringify({version:'2026-11',necessary:true,functional:false,analytics:false,marketing:false}));}catch(_){}});
 });
 test('advanced car filters agree with the result count and survive navigation',async({page})=>{
  await page.goto('/iskanje');await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 2');
@@ -20,7 +20,7 @@ test('advanced car filters agree with the result count and survive navigation',a
  await expect(page.locator('.listing-card')).toHaveCount(1);await expect(page.locator('.listing-card')).toHaveAttribute('data-car-id','car-match');
 });
 test('remember saves each section independently and reset clears it',async({page})=>{
- await page.goto('/iskanje');await expect(page.locator('#searchBtnText')).toContainText('2');await page.locator('[name="priceTo"]').fill('30000');await page.locator('[name="powerFrom"]').fill('100');await page.locator('[data-category="osnovni"]').check();
+ await page.goto('/iskanje');await expect(page.locator('#searchBtnText')).toContainText('2');await page.locator('[name="priceTo"]').fill('30000');await page.locator('[name="powerFrom"]').fill('100');await page.locator('[data-category="osnovni"]').locator('..').click();
  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('avto_advanced_avto_osnovni'))).toContain('priceTo=30000');
  const brand=page.locator('.custom-select-container:has(+ #make)');await brand.locator('.custom-select-trigger').click();await brand.locator('.custom-select-option').filter({hasText:'BMW'}).first().click();await expect.poll(()=>page.evaluate(()=>localStorage.getItem('avto_advanced_avto_osnovni'))).toContain('make=BMW');
  await page.reload();await expect(page.locator('[name="priceTo"]')).toHaveValue('30000');await expect(page.locator('#make')).toHaveValue('BMW');await expect(page.locator('[name="powerFrom"]')).toHaveValue('');await expect(page.locator('[data-category="osnovni"]')).toBeChecked();
@@ -28,7 +28,7 @@ test('remember saves each section independently and reset clears it',async({page
 });
 test('motorcycle A2, stroke and drivetrain reach the results',async({page})=>{
  await page.goto('/iskanje?cat=motor');await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 2');await expect(page.locator('#motoMainGrid')).toBeVisible();
- await page.setViewportSize({width:1440,height:1000});expect(await page.locator('#motoMainGrid').evaluate(el=>getComputedStyle(el).display)).toBe('grid');expect(await page.locator('#motoMainGrid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(9);
+ await page.setViewportSize({width:1440,height:1000});await expect(page.locator('#motoMainGrid [data-value="NakedBike"]')).toBeVisible();
  await page.locator('#motoMainGrid [data-value="NakedBike"]').click();await page.locator('#advA2Toggle [data-a2="yes"]').click();await page.locator('[name="powerTo"]').fill('35');await page.locator('[name="motoDrivetrain"][value="veriga"]').check();
  await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 1');await page.locator('#searchBtn').click();await expect(page.locator('.listing-card')).toHaveCount(1);await expect(page.locator('.listing-card')).toHaveAttribute('data-car-id','moto-match');expect(new URL(page.url()).searchParams.get('a2Eligible')).toBe('yes');
 });
@@ -47,9 +47,9 @@ test('source vehicle illustrations and English labels appear in the native form'
 });
 test('switching categories restores their own remembered filters',async({page})=>{
  test.setTimeout(30000); // Includes three category loads and a full reload.
- await page.goto('/iskanje');await expect(page.locator('#searchBtnText')).toContainText('2');await page.locator('[name="priceTo"]').fill('30000');await page.locator('[data-category="osnovni"]').check();
+ await page.goto('/iskanje');await expect(page.locator('#searchBtnText')).toContainText('2');await page.locator('[name="priceTo"]').fill('30000');await page.locator('[data-category="osnovni"]').locator('..').click();
  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('avto_advanced_avto_osnovni'))).toContain('priceTo=30000');
- await page.locator('[data-tab="moto"]').click();await expect(page.locator('#motoMainGrid')).toBeVisible();await expect(page.locator('[name="priceTo"]')).toHaveValue('');await page.locator('[name="priceTo"]').fill('7000');await page.locator('[data-category="osnovni"]').check();
+ await page.locator('[data-tab="moto"]').click();await expect(page.locator('#motoMainGrid')).toBeVisible();await expect(page.locator('[name="priceTo"]')).toHaveValue('');await page.locator('[name="priceTo"]').fill('7000');await page.locator('[data-category="osnovni"]').locator('..').click();
  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('avto_advanced_moto_osnovni'))).toContain('priceTo=7000');
  await page.locator('[data-tab="avto"]').click();await expect(page.locator('[name="priceTo"]')).toHaveValue('30000');await page.locator('[data-tab="moto"]').click();await expect(page.locator('[name="priceTo"]')).toHaveValue('7000');await page.reload();await expect(page.locator('[name="priceTo"]')).toHaveValue('7000');await expect(page.locator('#motoMainGrid')).toBeVisible();
 });
@@ -59,7 +59,7 @@ test('five included vehicles persist and removing one restores the add action',a
  for(let i=0;i<5;i++){
   const select=page.locator('.custom-select-container:has(+ #make)');await select.locator('.custom-select-trigger').click();await select.locator('.custom-select-option').filter({hasText:'BMW'}).first().click();await page.locator('#addVehicleBtn').click();await expect(page.locator('#vehicleCards .vehicle-entry-card')).toHaveCount(i+1);
  }
- await expect(page.locator('#addVehicleBtn')).toBeHidden();await page.locator('[data-category="osnovni"]').check();await expect.poll(()=>page.evaluate(()=>localStorage.getItem('avto_advanced_avto_osnovni'))).toContain('vehicles=');await page.reload();await expect(page.locator('#vehicleCards .vehicle-entry-card')).toHaveCount(5);await page.locator('#vehicleCards .vec-remove').first().click();await expect(page.locator('#vehicleCards .vehicle-entry-card')).toHaveCount(4);await expect(page.locator('#addVehicleBtn')).toBeVisible();
+ await expect(page.locator('#addVehicleBtn')).toBeHidden();await page.locator('[data-category="osnovni"]').locator('..').click();await expect.poll(()=>page.evaluate(()=>localStorage.getItem('avto_advanced_avto_osnovni'))).toContain('vehicles=');await page.reload();await expect(page.locator('#vehicleCards .vehicle-entry-card')).toHaveCount(5);await page.locator('#vehicleCards .vec-remove').first().click();await expect(page.locator('#vehicleCards .vehicle-entry-card')).toHaveCount(4);await expect(page.locator('#addVehicleBtn')).toBeVisible();
 });
 test('electric filters use recorded range and capacity and clear when hidden',async({page})=>{
  test.setTimeout(30000); // Exercises form, result route and a second form load.

@@ -11,6 +11,7 @@ import { escHtml } from '../utils/escHtml.js';
 import { createListing, updateListing, getListingById } from '../services/listingService.js';
 import { EQUIPMENT_GROUPS, getEquipmentForCategory } from '../data/equipment.js';
 import { tireBrandOptionsHtml } from '../data/tireBrands.js';
+import { appendBrandOptions } from '../data/popularBrands.js';
 import { currentUser } from '../lib/currentUser.js';
 import { initCustomSelects, createCustomSelect } from '../utils/customSelect.js';
 import { getCurrentUserDoc, loginWithGoogle, loginWithEmail, registerWithEmail } from '../auth/auth.js';
@@ -1464,7 +1465,7 @@ function renderOpremaDetailsStep() {
             <div class="cl-row">
                 <div class="cl-field">
                     <label class="cl-label">${t('gd_part_brand', 'Znamka / proizvajalec')}</label>
-                    <select class="cl-select" id="fEqBrand">
+                    <select class="cl-select" id="fEqBrand" data-type="brand">
                         <option value="">${t('all_brands', 'Vse znamke')}</option>
                     </select>
                 </div>
@@ -1520,13 +1521,12 @@ function renderOpremaDetailsStep() {
         .then(brands => {
             const sel = document.getElementById('fEqBrand');
             if (!sel) return;
-            brands.forEach(b => {
-                const o = document.createElement('option');
-                o.value = b; o.textContent = b;
-                if (b === state.brand) o.selected = true;
-                sel.appendChild(o);
+            appendBrandOptions(sel, brands, 'oprema', {
+                selected: state.brand || '',
+                popularLabel: t('ah_popular_brands', 'Priljubljene znamke')
             });
             sel.value = state.brand || '';
+            createCustomSelect(sel);
         })
         .catch(() => {});
 
@@ -1925,14 +1925,11 @@ function renderBasicStep() {
         if (imp.mileage) document.getElementById('fMileage')?.classList.add('imported-field');
     }
 
-    // Populate Brands
+    // Populate Brands (most popular first)
     if (brandModelData) {
-        Object.keys(brandModelData).sort().forEach(b => {
-            const opt = document.createElement('option');
-            opt.value = b;
-            opt.textContent = b;
-            if (state.make === b) opt.selected = true;
-            makeSel.appendChild(opt);
+        appendBrandOptions(makeSel, Object.keys(brandModelData), state.category || 'avto', {
+            selected: state.make || '',
+            popularLabel: t('ah_popular_brands', 'Priljubljene znamke')
         });
     }
 
@@ -2411,12 +2408,10 @@ function renderNavtikaBasicStep() {
             const modelSel = document.getElementById('fModel');
             if (!makeSel) return;
 
-            // Append known brands
-            Object.keys(data).sort().forEach(b => {
-                const opt = document.createElement('option');
-                opt.value = b; opt.textContent = b;
-                if (state.make === b) opt.selected = true;
-                makeSel.appendChild(opt);
+            // Append known brands (most popular first)
+            appendBrandOptions(makeSel, Object.keys(data), 'plovila', {
+                selected: state.make || '',
+                popularLabel: t('ah_popular_brands', 'Priljubljene znamke')
             });
             // "Not in list" option
             const notListedOpt = document.createElement('option');
@@ -3228,11 +3223,9 @@ function renderNavtikaTechnicalStep() {
             .then(data => {
                 const sel = document.getElementById('fEngineBrand');
                 if (!sel) return;
-                Object.keys(data).sort((a, b) => a.localeCompare(b, 'en')).forEach(b => {
-                    const opt = document.createElement('option');
-                    opt.value = b; opt.textContent = b;
-                    if (state.engineBrand === b) opt.selected = true;
-                    sel.appendChild(opt);
+                appendBrandOptions(sel, Object.keys(data), 'izvenkrmni', {
+                    selected: state.engineBrand || '',
+                    popularLabel: t('ah_popular_brands', 'Priljubljene znamke')
                 });
                 createCustomSelect(sel);
             })

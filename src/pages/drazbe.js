@@ -7,6 +7,7 @@ import { sampleAuctionCars, sampleAuctionState } from '../data/sampleAuctions.js
 import { PLATFORM } from '../config/platform.js';
 import { navigateTo } from '../router.js';
 import { showToast } from '../utils/toast.js';
+import { endsAtMillis } from '../utils/countdown.js';
 
 let _auctionRows = [];
 let _timerInterval = null;
@@ -104,7 +105,7 @@ export function renderAutoHubAuctionCard(listing, auction) {
     const isBinding = Boolean(auction?.bindingContract ?? listing.auctionBinding ?? true);
     const isCash = Boolean(auction?.cashAllowed ?? listing.auctionCash ?? false);
 
-    const endsAt = auction?.endsAt ? new Date(auction.endsAt).getTime() : (listing.endsAt ? new Date(listing.endsAt).getTime() : Date.now() + 3 * 86400000);
+    const endsAt = endsAtMillis(auction?.endsAt ?? listing.endsAt) ?? Date.now() + 3 * 86400000;
     const msLeft = endsAt - Date.now();
     const isHot = msLeft > 0 && msLeft < 3600 * 1000;
     const isWarn = msLeft >= 3600 * 1000 && msLeft < 48 * 3600 * 1000;
@@ -364,7 +365,7 @@ function applyFiltersAndSort() {
     // 3. Status ('active' | 'upcoming' | 'ended')
     if (_filters.status === 'active') {
         result = result.filter(r => {
-            const endsAt = r.auction?.endsAt ? new Date(r.auction.endsAt).getTime() : new Date(r.listing.endsAt).getTime();
+            const endsAt = endsAtMillis(r.auction?.endsAt ?? r.listing.endsAt);
             return endsAt > Date.now();
         });
     }
@@ -379,7 +380,7 @@ function applyFiltersAndSort() {
         else if (_filters.timeRemaining === '7d') maxMs = 7 * 24 * 3600 * 1000;
 
         result = result.filter(r => {
-            const endsAt = r.auction?.endsAt ? new Date(r.auction.endsAt).getTime() : new Date(r.listing.endsAt).getTime();
+            const endsAt = endsAtMillis(r.auction?.endsAt ?? r.listing.endsAt);
             const left = endsAt - now;
             return left > 0 && left <= maxMs;
         });
@@ -427,8 +428,8 @@ function applyFiltersAndSort() {
     // 10. Sorting
     if (_filters.sortBy === 'ending-soon') {
         result.sort((a, b) => {
-            const ea = a.auction?.endsAt ? new Date(a.auction.endsAt).getTime() : new Date(a.listing.endsAt).getTime();
-            const eb = b.auction?.endsAt ? new Date(b.auction.endsAt).getTime() : new Date(b.listing.endsAt).getTime();
+            const ea = endsAtMillis(a.auction?.endsAt ?? a.listing.endsAt) ?? Infinity;
+            const eb = endsAtMillis(b.auction?.endsAt ?? b.listing.endsAt) ?? Infinity;
             return ea - eb;
         });
     } else if (_filters.sortBy === 'price-asc') {
@@ -473,6 +474,7 @@ function renderView() {
 
     // Update 4 top Type badges
     updateTypeCardCounts();
+    renderActiveFilterChips();
 
     // Render cards
     if (totalCount === 0) {
@@ -503,9 +505,6 @@ function renderView() {
             moreWrap.style.display = 'none';
         }
     }
-
-    // Render active filter chips bar
-    renderActiveFilterChips();
 
     // Rebind card action buttons (heart, notify, compare, popover)
     bindCardEvents(container);

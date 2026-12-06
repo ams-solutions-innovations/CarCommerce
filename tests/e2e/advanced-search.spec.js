@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 test('advanced search to listings vehicle type filter works', async ({ page }) => {
     // Navigate to advanced search
     await page.goto('/iskanje');
-    await expect(page.locator('#advancedSearchForm')).toBeVisible();
+    await expect(page.locator('#advancedSearchForm[data-ready="true"]')).toBeVisible();
 
     // Click 'Limuzina'
     await page.click('.body-type-card[data-value="Limuzina"]');

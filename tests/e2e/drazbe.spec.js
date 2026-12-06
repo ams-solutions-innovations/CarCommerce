@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
+import { mockAuctions } from './auctionFixtures.js';
 
 test.describe('Auctions Board (/drazbe) — AutoHub Reference', () => {
     test.beforeEach(async ({ page }) => {
+        await mockAuctions(page);
         await page.goto('/drazbe');
         // Wait for listings to be populated
         await page.waitForSelector('#carListingsContainer article.az-c');

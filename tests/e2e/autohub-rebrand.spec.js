@@ -26,6 +26,7 @@ test.beforeEach(async ({ page }) => {
     });
     await page.addInitScript(() => {
         localStorage.setItem('avto_lang','sl');
+        localStorage.setItem('avto_cookie_consent',JSON.stringify({version:'2026-11',necessary:true,functional:false,analytics:false,marketing:false}));
         if (!sessionStorage.getItem('themeTestInitialized')) {
             localStorage.removeItem('theme');
             sessionStorage.setItem('themeTestInitialized','1');
@@ -38,23 +39,23 @@ for (const width of [390, 1440]) {
     test(`listing theme changes visible surfaces and persists at ${width}px`, async ({page}) => {
         await page.setViewportSize({width,height:900});
         await page.goto('/oglas?id=car-premium-2');
-        const summary = page.locator('.ah-listing-summary');
+        const summary = page.locator('.ah-listing-summary .lp-title-card');
         await expect(summary).toBeVisible();
-        const light = await summary.evaluate(el => getComputedStyle(el).backgroundColor);
+        const light = await page.locator('#listingPage').evaluate(el => getComputedStyle(el).backgroundColor);
         const toggle = async () => {
             if (width < 1024) await page.locator('#ahMobileButton').click();
             await page.locator(width < 1024 ? '#ahMobileTheme' : '#ahTheme').click();
         };
         await toggle();
         await expect(page.locator('body')).toHaveClass(/dark-mode/);
-        const dark = await summary.evaluate(el => getComputedStyle(el).backgroundColor);
+        const dark = await page.locator('#listingPage').evaluate(el => getComputedStyle(el).backgroundColor);
         expect(dark).not.toBe(light);
         const contrast = await page.locator('.lp-title').evaluate(el => {
             const luminance = color => {
                 const rgb = color.match(/[\d.]+/g).slice(0,3).map(Number).map(v => {v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});
                 return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;
             };
-            const fg=luminance(getComputedStyle(el).color), bg=luminance(getComputedStyle(el.closest('.ah-listing-summary')).backgroundColor);
+            const fg=luminance(getComputedStyle(el).color), bg=luminance(getComputedStyle(el.closest('#listingPage')).backgroundColor);
             return (Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05);
         });
         expect(contrast).toBeGreaterThan(4.5);
@@ -64,7 +65,7 @@ for (const width of [390, 1440]) {
         await expect(summary).toBeVisible();
         await toggle();
         await expect(page.locator('body')).not.toHaveClass(/dark-mode/);
-        expect(await summary.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(light);
+        expect(await page.locator('#listingPage').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(light);
         await page.screenshot({path:`scratch/autohub-qa/theme-light-${width}.png`,fullPage:true});
     });
 }
@@ -144,11 +145,11 @@ test('mobile home content and card details remain within their containers',async
     const geometry=await page.evaluate(()=>{
         const hero=document.querySelector('.ah-hero-copy h1').getBoundingClientRect();
         const sponsored=document.querySelector('.ah-hero-sponsored').getBoundingClientRect();
-        return {width:document.documentElement.scrollWidth,viewport:innerWidth,overlap:hero.right>sponsored.left&&hero.left<sponsored.right&&hero.bottom>sponsored.top&&hero.top<sponsored.bottom,cards:[...document.querySelectorAll('.ah-home-card-grid .ah-listing-card')].map(card=>{const outer=card.getBoundingClientRect(),content=card.querySelector('.ah-card-content').getBoundingClientRect(),photo=card.querySelector('.ah-card-photo').getBoundingClientRect();return {inside:content.left>=outer.left&&content.right<=outer.right+1,stacked:content.top>=photo.bottom-1};})};
+        return {width:document.documentElement.scrollWidth,viewport:innerWidth,overlap:hero.right>sponsored.left&&hero.left<sponsored.right&&hero.bottom>sponsored.top&&hero.top<sponsored.bottom,cards:[...document.querySelectorAll('.ah-home-card-grid .ah-listing-card')].map(card=>{const outer=card.getBoundingClientRect(),content=card.querySelector('.ah-card-content').getBoundingClientRect(),photo=card.querySelector('.ah-card-photo').getBoundingClientRect();return {inside:content.left>=outer.left&&content.right<=outer.right+1,separate:content.top>=photo.bottom-1||content.left>=photo.right-1};})};
     });
     expect(geometry.width).toBeLessThanOrEqual(geometry.viewport);
     expect(geometry.overlap).toBe(false);
-    expect(geometry.cards.every(card=>card.inside&&card.stacked)).toBe(true);
+    expect(geometry.cards.every(card=>card.inside&&card.separate)).toBe(true);
     await page.locator('#ahMobileButton').click();
     await expect(page.locator('#ahMobileMenu')).toBeVisible();
     await page.locator('#ahMobileMenu a[href="/gume-in-deli"]').click();

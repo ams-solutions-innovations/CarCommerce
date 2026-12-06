@@ -111,9 +111,10 @@ test('navbar includes Dražbe link in listings submenu and /iskanje has no aucti
     const listingsAnchor = page.locator('#ahListingsAnchor');
     await expect(listingsAnchor).toBeVisible();
     await listingsAnchor.hover();
+    await page.locator('#ahListingsMenu .ah-submenu-trigger').filter({ hasText: 'Dražbe' }).hover();
     const drazbeSubLink = page.locator('#ahListingsMenu a[href="/iskanje-drazbe"]');
     await expect(drazbeSubLink).toBeVisible();
-    await expect(drazbeSubLink).toContainText('Dražbe');
+    await expect(drazbeSubLink).toContainText(/dražb/i);
 
     // Go to /iskanje and verify #searchTypePills is absent/hidden
     await page.goto('/iskanje');

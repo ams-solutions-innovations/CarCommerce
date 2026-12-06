@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { mockAuctions } from './auctionFixtures.js';
 
 test.describe('Auction Detail Page (/drazba) — AutoHub Reference & 9 States', () => {
+    test.beforeEach(async ({ page }) => {
+        await mockAuctions(page);
+    });
 
     test('renders breadcrumbs, title card, vehicle specs grid, and price chart', async ({ page }) => {
         await page.goto('/drazba?id=auction-car-porsche-gt3');

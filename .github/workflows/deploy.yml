@@ -38,6 +38,7 @@ jobs:
 
       - name: Build project
         env:
+          GITHUB_PAGES_BUILD: 'true'
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || secrets.VITE_API_BASE_URL || 'https://api.carcommerce.net' }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL || 'https://zaxfcooxzbgpfkigpfee.supabase.co' }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_kmIR5UUmZiAn3PURr4wPkg__4oYNetl' }}

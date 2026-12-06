@@ -3568,9 +3568,7 @@ function prefillSidebarFromUrl() {
 
     applySidebarFilters();
 
-    setTimeout(() => {
-        window._isPrefilling = false;
-    }, 200);
+    window._isPrefilling = false;
 }
 
 // ── Dražbe sidebar integration ────────────────────────────────────────────────

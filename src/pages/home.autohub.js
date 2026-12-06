@@ -412,7 +412,9 @@ export async function initAutoHubHomePage() {
         const count = listings.length ? listings.filter(matches).length : null;
         if (count !== null) {
             const fmt = money(count);
-            select('offer-count-text').textContent = searchMode === 'drazbe'
+            select('offer-count-text').textContent = getCurrentLang() === 'en'
+                ? (searchMode === 'drazbe' ? `Show auctions · ${fmt}` : searchMode === 'najem' ? `Show rentals · ${fmt}` : `Show listings · ${fmt}`)
+                : searchMode === 'drazbe'
                 ? `Prikaži ${fmt} dražb`
                 : (searchMode === 'najem'
                     ? `Prikaži ${fmt} ponudb`
@@ -511,6 +513,7 @@ export async function initAutoHubHomePage() {
     const form = select('homeSearchForm');
     form.addEventListener('input',updateCount,options);
     form.addEventListener('change',updateCount,options);
+    document.addEventListener('langChanged',updateCount,options);
     form.addEventListener('reset',event=>{
         event.preventDefault();
         [make,model,year,select('home-mileage-to'),country,region].forEach(el=>{ el.value=''; el.dispatchEvent(new Event('change')); });
