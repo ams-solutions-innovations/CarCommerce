@@ -3,7 +3,8 @@ import { mountB2BShell } from '../layouts/b2b-layout.js';
 import { listServices, saveService, deleteService } from '../services/b2bService.js';
 import { SERVICE_ICONS, findIcon, groupedIcons } from '../data/serviceIcons.js';
 
-const CATEGORIES = ['Servis', 'Pnevmatike', 'Diagnostika', 'Avtoličarstvo', 'Pranje', 'Drugo'];
+const CATEGORIES = ['Servis', 'Pnevmatike', 'Diagnostika', 'Avtoličarstvo', 'Pranje', 'Splošno', 'Drugo'];
+const CATEGORY_LABELS = { general: 'Splošno / Servis', GENERAL: 'Splošno / Servis' };
 
 export async function initB2bServicesPage() {
     const main = mountB2BShell({ activeRoute: '/b2b/storitve', title: 'Storitve in cenik' });
@@ -47,6 +48,10 @@ export async function initB2bServicesPage() {
                         <label>Tip<select name="priceType"><option value="fixed">Fiksna</option><option value="from">Od …</option><option value="quote">Po ogledu</option></select></label>
                     </div>
                     <label>Opis (neobvezno)<textarea name="description" rows="3"></textarea></label>
+                    <label style="flex-direction:row;align-items:center;gap:0.5rem;cursor:pointer;">
+                        <input type="checkbox" name="active" checked style="width:16px;height:16px;accent-color:#2563eb;"/>
+                        <span>Aktivna storitev (vidna na javnem profilu)</span>
+                    </label>
 
                     <div class="b2b-dialog-actions">
                         <button type="button" class="btn b2b-btn-secondary" id="svcCancel">Prekliči</button>
@@ -94,18 +99,21 @@ export async function initB2bServicesPage() {
 
         const grouped = {};
         for (const s of _services) {
-            const c = s.category || 'Drugo';
+            const rawCat = s.category || 'Drugo';
+            const c = CATEGORY_LABELS[rawCat] || rawCat;
             (grouped[c] = grouped[c] || []).push(s);
         }
 
         root.innerHTML = Object.entries(grouped).map(([cat, items]) => `
             <div class="b2b-group">
-                <h3 class="b2b-group-title">${cat}</h3>
+                <h3 class="b2b-group-title">${esc(cat)}</h3>
                 <table class="b2b-table">
-                    <thead><tr><th style="width:60px;"></th><th>Ime</th><th>Trajanje</th><th>Cena</th><th></th></tr></thead>
+                    <thead><tr><th style="width:60px;"></th><th>Ime</th><th>Trajanje</th><th>Cena</th><th>Status</th><th></th></tr></thead>
                     <tbody>
-                        ${items.map(s => `
-                            <tr>
+                        ${items.map(s => {
+                            const isActive = s.active !== false;
+                            return `
+                            <tr class="${isActive ? '' : 'b2b-row-faded'}">
                                 <td><div class="b2b-svc-icon"><i data-lucide="${s.icon || 'wrench'}"></i></div></td>
                                 <td>
                                     <div class="b2b-cell-primary">${esc(s.name)}</div>
@@ -113,16 +121,36 @@ export async function initB2bServicesPage() {
                                 </td>
                                 <td>${s.duration ? s.duration + ' min' : '—'}</td>
                                 <td>${priceLabel(s)}</td>
+                                <td>
+                                    <button type="button" class="b2b-pill" data-toggle-active="${s.id}" style="border:1px solid ${isActive ? '#bbf7d0' : '#fde68a'};background:${isActive ? '#dcfce7' : '#fef3c7'};color:${isActive ? '#166534' : '#92400e'};cursor:pointer;">
+                                        ${isActive ? '✓ Aktivna' : 'Neaktivna (vklopi)'}
+                                    </button>
+                                </td>
                                 <td class="b2b-cell-actions">
                                     <button class="b2b-icon-btn" data-edit="${s.id}" title="Uredi"><i data-lucide="edit"></i></button>
                                     <button class="b2b-icon-btn danger" data-del="${s.id}" title="Izbriši"><i data-lucide="trash-2"></i></button>
                                 </td>
-                            </tr>
-                        `).join('')}
+                            </tr>`;
+                        }).join('')}
                     </tbody>
                 </table>
             </div>
         `).join('');
+
+        root.querySelectorAll('[data-toggle-active]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const s = _services.find(x => x.id === btn.dataset.toggleActive);
+                if (!s) return;
+                btn.disabled = true;
+                try {
+                    await saveService({ ...s, active: s.active === false });
+                    await load();
+                } catch (e) {
+                    alert(e.message);
+                    btn.disabled = false;
+                }
+            });
+        });
 
         root.querySelectorAll('[data-edit]').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -165,13 +193,16 @@ export async function initB2bServicesPage() {
 
         if (service) {
             form.name.value = service.name || '';
-            form.category.value = service.category || CATEGORIES[0];
+            const normCat = service.category === 'general' || service.category === 'GENERAL' ? 'Splošno' : service.category;
+            form.category.value = CATEGORIES.includes(normCat) ? normCat : CATEGORIES[0];
             form.duration.value = service.duration || '';
             form.price.value = service.price ?? '';
             form.priceType.value = service.priceType || 'fixed';
             form.description.value = service.description || '';
+            if (form.active) form.active.checked = service.active !== false;
             setPickedIcon(service.iconId ? findIcon(service.iconId) : null);
         } else {
+            if (form.active) form.active.checked = true;
             setPickedIcon(null);
         }
         dlg.hidden = false;
@@ -241,6 +272,7 @@ export async function initB2bServicesPage() {
             price: fd.get('priceType') === 'quote' ? null : Number(fd.get('price')),
             priceType: fd.get('priceType'),
             description: fd.get('description').trim(),
+            active: fd.has('active'),
             iconId: iconPack?.id || '',
             icon: iconPack?.icon || 'wrench',
         };

@@ -1,5 +1,6 @@
 // Main entry point — platform-aware (Carcommerce / MojaNavtika.si)
 import { initI18n, translatePage } from './src/core/i18n.js';
+import { initConsent, openConsentModal } from './src/lib/consent.js';
 import { reloadCurrentView } from './src/router.js';
 import './src/pageController.js';
 import { onAuth } from './src/auth/auth.js';
@@ -47,6 +48,12 @@ window.fetch = function (resource, options) {
 // Global click interceptor for SPA routing
 document.addEventListener('click', (e) => {
     if (e.defaultPrevented) return;
+    const cookieTrigger = e.target.closest('[data-open-cookie-settings]');
+    if (cookieTrigger) {
+        e.preventDefault();
+        openConsentModal();
+        return;
+    }
     const a = e.target.closest('a');
     if (!a) return;
     
@@ -85,6 +92,8 @@ if (localStorage.getItem('theme') === 'dark') {
 
 // Initialize translations
 await initI18n();
+// Initialize cookie consent banner & gated telemetry (PostHog, Sentry replay, guest history)
+initConsent();
 
 // Register B2B extension registry (once)
 registerDefaultExtensions();
@@ -148,10 +157,10 @@ window.__authReady.then(() => {
         .catch(() => { /* non-critical */ });
 });
 
-// Keep <body> class in sync with B2B mode so CSS can adapt globally
+// Keep <body> class in sync with B2B account state (route-level shell hiding is handled by router.js)
 onB2BChange(profile => {
     const isBiz = profile?.sellerType === 'business';
-    document.body.classList.toggle('is-b2b', isBiz);
+    document.body.classList.toggle('is-b2b-user', isBiz);
 });
 
 // ── Platform branding ──────────────────────────────────────────────────────────

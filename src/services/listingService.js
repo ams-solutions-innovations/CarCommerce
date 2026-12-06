@@ -375,7 +375,7 @@ export async function getRentalListings() {
         (l.status === undefined || l.status === 'active')
     );
     if (!rentals.length) {
-        rentals = (sampleCars || []).filter(l =>
+        rentals = (SAMPLE_LISTINGS || []).filter(l =>
             (l.listingType === 'rental' || l.isRental === true) &&
             (l.status === undefined || l.status === 'active')
         );
@@ -393,18 +393,15 @@ export async function getListings({strict=false}={}) {
             .eq('status', 'active')
             .order('created_at', { ascending: false })
             .limit(48);
-        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 800));
+        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500));
         const { data, error } = await Promise.race([fetchPromise, timeoutPromise]);
         if(error) throw error;
         listings = (data || []).map(normalizeListingRow);
     } catch (err) {
         if(strict) throw err;
-        console.warn('[getListings] Supabase error, using sample data only.', err);
+        console.warn('[getListings] Supabase error, using sample data fallback if enabled.', err);
     }
-    const fallbackList = SAMPLE_LISTINGS && SAMPLE_LISTINGS.length
-        ? SAMPLE_LISTINGS
-        : (PLATFORM.id === 'navtika' ? [...sampleBoats, ...sampleAuctionBoats] : [...sampleCars, ...sampleAuctionCars]);
-    return sortByPromotion(listings.length > 0 ? listings : fallbackList);
+    return sortByPromotion(listings.length > 0 ? listings : SAMPLE_LISTINGS);
 }
 
 // ── Paginated listings ────────────────────────────────────────────────────────
@@ -415,13 +412,14 @@ export async function getListingsPaged({ lastDoc = null, pageSize = 24 } = {}) {
 
     let snapshot = [];
     try {
-        const { data } = await supabase
+        const { data, error } = await supabase
             .from('listings')
             .select('*')
             .eq('platform', PLATFORM.id)
             .eq('status', 'active')
             .order('created_at', { ascending: false })
             .range(from, to);
+        if (error) throw error;
         snapshot = data || [];
     } catch (err) {
         console.warn('[getListingsPaged] Supabase error, returning sample data fallback.', err);
@@ -460,16 +458,18 @@ import { sampleCars } from '../data/sampleListings.js';
 import { sampleBoats } from '../data/sampleBoats.js';
 import { sampleAuctionCars, sampleAuctionBoats } from '../data/sampleAuctions.js';
 
-// Active platform's demo/fallback listings — DEV only.
-const SAMPLE_LISTINGS = import.meta.env.DEV
+// Active platform's demo/fallback listings — DEV only (when VITE_ENABLE_MOCK_DATA !== 'false').
+const _useMockListings = Boolean(import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCK_DATA !== 'false');
+const SAMPLE_LISTINGS = _useMockListings
     ? (PLATFORM.id === 'navtika' ? [...sampleBoats, ...sampleAuctionBoats] : [...sampleCars, ...sampleAuctionCars])
     : [];
 
 // ── Get single listing ────────────────────────────────────────────────────────
 export async function getListingById(listingId) {
-    const allSamples = PLATFORM.id === 'navtika' ? [...sampleBoats, ...sampleAuctionBoats] : [...sampleCars, ...sampleAuctionCars];
-    const sample = allSamples.find(c => c.id === listingId);
-    if (sample) return sample;
+    if (SAMPLE_LISTINGS.length > 0) {
+        const sample = SAMPLE_LISTINGS.find(c => c.id === listingId);
+        if (sample) return sample;
+    }
     const row = await api.get(`/api/listings/${listingId}`, { auth: false });
     return normalizeListingRow(row);
 }

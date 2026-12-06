@@ -7,8 +7,8 @@ const PLATFORM = process.env.VITE_PLATFORM || 'avto';
 const OUT_DIR = `dist-${PLATFORM}`;
 
 // Compute base path based on environment and platform
-const isGitHubActions = process.env.GITHUB_ACTIONS === 'true';
-const REPO_NAME = 'MojAvtoSI';
+const isGitHubActions = process.env.GITHUB_PAGES_BUILD === 'true';
+const REPO_NAME = (process.env.GITHUB_REPOSITORY || 'MojAvtoSI').split('/').pop();
 const BASE_URL = isGitHubActions
   ? (PLATFORM === 'navtika' ? `/${REPO_NAME}/navtika/` : `/${REPO_NAME}/`)
   : '/';
@@ -54,6 +54,7 @@ export default defineConfig({
   build: {
     outDir: OUT_DIR,
     emptyOutDir: true,
+    sourcemap: false,
   },
   server: {
     port: 3000,

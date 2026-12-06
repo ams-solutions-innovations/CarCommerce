@@ -19,16 +19,87 @@ function editListingUrl(id) {
 // Required fields for vehicle itemType (same gate as createListing)
 const VEHICLE_REQUIRED = ['priceEur', 'make', 'model', 'fuel'];
 
+function downloadSampleJson() {
+    const sample = {
+        format: REQUIRED_FORMAT,
+        generatedAt: new Date().toISOString(),
+        listings: [
+            {
+                make: 'Volkswagen',
+                model: 'Passat',
+                variant: '2.0 TDI Business DSG',
+                year: 2022,
+                mileageKm: 64500,
+                fuel: 'Dizel',
+                transmission: 'Avtomatski',
+                powerKw: 110,
+                engineCc: 1968,
+                bodyType: 'Karavan',
+                color: 'Srebrna',
+                condition: 'Rabljeno',
+                priceEur: 24900,
+                priceInclVat: true,
+                description: 'Odlično ohranjeno službeno vozilo, 1. lastnik, potrjena servisna knjiga.',
+                equipment: ['Avtomatska klimatska naprava', 'Tempomat (aktivni / ACC)', 'LED žarometi']
+            },
+            {
+                make: 'Škoda',
+                model: 'Octavia',
+                variant: '1.5 TSI Style',
+                year: 2023,
+                mileageKm: 28900,
+                fuel: 'Bencin',
+                transmission: 'Ročni',
+                powerKw: 110,
+                engineCc: 1498,
+                bodyType: 'Kombilimuzina',
+                color: 'Modra',
+                condition: 'Rabljeno',
+                priceEur: 22400,
+                priceInclVat: true,
+                description: 'Slovensko poreklo, tovarniška garancija.'
+            }
+        ]
+    };
+    const blob = new Blob([JSON.stringify(sample, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'vzorec-uvoza.mojavto.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export async function initBulkImportPage() {
     const main = mountB2BShell({ activeRoute: '/b2b/bulk-import', title: t('bi_title', 'Skupinski uvoz oglasov') });
     if (!main) return;
 
     if (!isVerifiedBusiness()) {
         main.innerHTML = `
-            <div class="b2b-empty">
-                <p>${t('bi_not_verified', 'Ta funkcija je na voljo samo verificiranim poslovnim uporabnikom.')}</p>
-                <a href="/b2b" class="btn b2b-btn-primary">${t('bi_back_dashboard', 'Nazaj na pregled')}</a>
+            <div class="bi-wrap">
+                <div class="b2b-card" style="max-width:680px;margin:0 auto;display:grid;gap:1rem;">
+                    <div style="display:flex;align-items:flex-start;gap:0.85rem;">
+                        <div class="b2b-kpi-icon" style="--kpi-color:#d97706;flex-shrink:0;"><i data-lucide="shield-alert"></i></div>
+                        <div>
+                            <h2 style="margin:0 0 0.35rem;font-size:1.15rem;">${t('bi_not_verified_title', 'Skupinski uvoz je na voljo verificiranim partnerjem')}</h2>
+                            <p style="margin:0;color:var(--b2b-muted);font-size:0.9rem;line-height:1.5;">
+                                ${t('bi_not_verified', 'Za samodejni uvoz večjega števila vozil iz DMS sistema ali datoteke .mojavto.json mora biti vaše podjetje verificirano. Med čakanjem na potrditev si lahko prenesete vzorčno shemo ali posamezne oglase oddate ročno.')}
+                            </p>
+                        </div>
+                    </div>
+                    <div style="background:var(--b2b-bg);border:1px solid var(--b2b-border);border-radius:0.65rem;padding:0.9rem 1rem;font-size:0.84rem;color:var(--b2b-muted);">
+                        <strong style="color:var(--b2b-ink);display:block;margin-bottom:0.35rem;">Kako deluje uvoz (${REQUIRED_FORMAT})?</strong>
+                        1. Pripravite ali pretvorite zalogo v format <code>.mojavto.json</code> &rarr; 2. Preglejte veljavnost vrstic v predogledu &rarr; 3. Z enim klikom ustvarite oglase in jim dodajte fotografije.
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:0.6rem;align-items:center;">
+                        <a href="/b2b/profil" class="btn b2b-btn-primary"><i data-lucide="building-2"></i> Dopolni profil podjetja</a>
+                        <button type="button" id="biDownloadSample" class="btn b2b-btn-secondary"><i data-lucide="download"></i> Prenesi vzorčni .mojavto.json</button>
+                        <a href="/novi-oglas" class="btn b2b-btn-secondary"><i data-lucide="plus"></i> Objavi posamezen oglas</a>
+                    </div>
+                </div>
             </div>`;
+        if (window.lucide) window.lucide.createIcons();
+        document.getElementById('biDownloadSample')?.addEventListener('click', downloadSampleJson);
         return;
     }
 
@@ -49,12 +120,16 @@ function renderUploadStep(main) {
                         <input type="file" id="biFileInput" accept=".json" hidden>
                     </label>
                     <p class="bi-format-note">${t('bi_format_note', 'Sprejemamo samo datoteke v formatu mojavto-bulk-v1 (Carcommerce AI Converter).')}</p>
+                    <button type="button" id="biDownloadSample" class="btn b2b-btn-secondary btn-sm" style="margin-top:0.5rem;">
+                        <i data-lucide="download"></i> Prenesi vzorčni .mojavto.json
+                    </button>
                 </div>
                 <div id="biError" class="bi-error" hidden></div>
             </div>
         </div>`;
 
     if (window.lucide) window.lucide.createIcons();
+    document.getElementById('biDownloadSample')?.addEventListener('click', downloadSampleJson);
 
     const fileInput = document.getElementById('biFileInput');
     const dropZone = document.getElementById('biDropZone');

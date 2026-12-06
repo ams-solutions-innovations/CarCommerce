@@ -1,5 +1,10 @@
 import { test,expect } from '@playwright/test';
 test.describe.configure({timeout:30000});
+async function selectCustom(page, id, value) {
+ const wrapper = page.locator(`.custom-select-container:has(+ #${id})`);
+ await wrapper.locator('.custom-select-trigger').click();
+ await wrapper.locator(`.custom-select-option[data-value="${value}"]`).click();
+}
 const uid='11111111-1111-4111-8111-111111111111';
 const baseUser={id:uid,aud:'authenticated',role:'authenticated',email:'profile@example.com',email_confirmed_at:'2026-01-01',user_metadata:{display_name:'Testni uporabnik',region:'Osrednjeslovenska'},app_metadata:{provider:'email'},created_at:'2026-01-01T00:00:00Z'};
 const rows=Array.from({length:5},(_,i)=>({id:`vehicle-${i}`,owner_id:uid,brand:i===4?'Tesla':'Toyota',model:i===4?'Model Y':'RAV4',price:23000+i*1000,title:i===4?'Tesla Model Y':`Toyota RAV4 ${i}`,platform:'avto',status:i===4?'sold':'active',item_type:'vehicle',year:2019,created_at:'2026-10-13T08:00:00Z',data:{category:'avto',mileageKm:110000+i*1000,powerKw:131,fuel:'Hybrid',transmission:'Avtomatski',contact:{name:'Prodajalec',phone:'+386 41 123 456',showPhone:i!==1},seller:'Prodajalec',location:{city:'Ljubljana'},images:{exterior:['/brand/autohub/19b2696b50d78da5a5d7dfa453e67ce0.webp']}}}));
@@ -55,7 +60,7 @@ test('estimate uses entered mileage and actual prices and saves only after expli
 });
 
 test('estimate data errors remain visible without inventing a fallback valuation',async({page})=>{
- await fixtures(page,{failFeed:true});await page.goto('/oceni-vrednost');await expect(page.locator('[data-estimate-form]')).toBeVisible();await page.locator('[name="make"]').fill('Toyota');await page.locator('[name="model"]').fill('RAV4');await page.locator('[name="year"]').fill('2019');await page.locator('[name="mileageKm"]').fill('112400');await page.locator('[data-estimate-form] [type="submit"]').click();await expect(page.locator('[data-estimate-error]')).toContainText('Feed ni na voljo');await expect(page.locator('.ah-estimate-price')).toHaveCount(0);
+ await fixtures(page,{failFeed:true});await page.goto('/oceni-vrednost');await expect(page.locator('[data-estimate-form]')).toBeVisible();await selectCustom(page,'eval-make','Toyota');await selectCustom(page,'eval-model','RAV4');await selectCustom(page,'eval-year','2019');await page.locator('[name="mileageKm"]').fill('112400');await page.locator('[data-estimate-form] [type="submit"]').click();await expect(page.locator('[data-estimate-error]')).toContainText('Feed ni na voljo');await expect(page.locator('.ah-estimate-price')).toHaveCount(0);
 });
 
 test('map filters, detail panel and remembered area preserve the map route',async({page})=>{

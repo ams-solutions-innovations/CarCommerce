@@ -31,7 +31,7 @@ export async function initB2bDashboardPage() {
                     <a href="/b2b/profil" class="b2b-quick-btn"><i data-lucide="edit"></i> Uredi javni profil</a>
                     ${roles.includes('dealer') ? `<a href="/b2b/zaloga" class="b2b-quick-btn"><i data-lucide="warehouse"></i> Upravljaj zalogo</a>` : ''}
                     ${roles.includes('vulcanizer') ? `<a href="/b2b/hotel-gum" class="b2b-quick-btn"><i data-lucide="circle-dot"></i> Hotel za gume</a>` : ''}
-                    ${roles.includes('mechanic') ? `<a href="/b2b/servis-vnos" class="b2b-quick-btn"><i data-lucide="clipboard-list"></i> VIN servis vnos</a>` : ''}
+                    ${roles.includes('mechanic') ? `<a href="/b2b/servis-vnos" class="b2b-quick-btn"><i data-lucide="clipboard-list"></i> VIN vnos servisa</a>` : ''}
                 </div>
             </section>
 

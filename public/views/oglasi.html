@@ -612,17 +612,6 @@
             <!-- Listings are dynamically generated via JS -->
         </div>
 
-        <!-- Pagination -->
-        <div class="pagination-wrap">
-            <div class="pagination">
-                <button class="page-btn page-btn-glass"><i data-lucide="chevron-left"></i></button>
-                <button class="page-btn active">1</button>
-                <button class="page-btn">2</button>
-                <button class="page-btn">3</button>
-                <span class="page-dots">...</span>
-                <button class="page-btn">48</button>
-                <button class="page-btn page-btn-glass"><i data-lucide="chevron-right"></i></button>
-        </div>
     </main>
 </div>
 
@@ -637,6 +626,10 @@
         <button type="button" class="split-pill-item split-pill-sort" id="mobilePillSortBtn" aria-label="Razvrsti">
             <i data-lucide="arrow-up-down"></i>
             <span id="mobilePillSortLabel">Razvrsti</span>
+        </button>
+        <div class="split-pill-divider"></div>
+        <button type="button" class="split-pill-item split-pill-view" id="mobilePillViewBtn" aria-label="Pogled seznama">
+            <i data-lucide="layout-grid"></i>
         </button>
     </div>
 
@@ -688,6 +681,13 @@
                 <div class="msi-text">
                     <span class="msi-label">Kilometrina: najnižja</span>
                     <span class="msi-desc">Manj prevoženih kilometrov</span>
+                </div>
+                <i data-lucide="check" class="msi-check"></i>
+            </button>
+            <button type="button" class="mobile-sort-item" data-value="power-desc">
+                <div class="msi-text">
+                    <span class="msi-label">Moč motorja: najvišja</span>
+                    <span class="msi-desc">Najmočnejša vozila najprej</span>
                 </div>
                 <i data-lucide="check" class="msi-check"></i>
             </button>

@@ -53,14 +53,55 @@ export function matchesAdvancedSearch(car,params){
     const ranges=[['year','yearFrom','yearTo'],['mileageKm','mileageFrom','mileageTo'],['engineHours','engineHoursFrom','engineHoursTo'],['powerKw','powerFrom','powerTo'],['displacement','displacementFrom','displacementTo'],['seats','seatsFrom','seatsTo']];
     for(const [key,from,to] of ranges){if(!params.has(from)&&!params.has(to))continue;const raw=key==='mileageKm'?car.mileageKm??car.mileage:key==='displacement'?car.displacementCc??car.displacement:car[key];if(raw==null||raw===''||numeric(raw)<number(params,from)||numeric(raw)>number(params,to,Infinity))return false;}
     const doorGroups=list(params,'doors');if(doorGroups.length&&!doorGroups.some(value=>value===String(car.doors)||value.split('/').includes(String(car.doorsCount))))return false;
-    const fields={condition:'condition',transmission:'transmission',drivetrain:'drivetrain',engineConfig:'engineConfig',stroke:'stroke',motoDrivetrain:'drivetrain',color:'color',paintwork:'paintwork',interior:'interior',ac:'ac',trailerCoupling:'trailerCoupling',exhaustBrand:'exhaustBrand',exhaustType:'exhaustType'};
+    const fields={condition:'condition',transmission:'transmission',drivetrain:'drivetrain',stroke:'stroke',motoDrivetrain:'drivetrain',color:'color',paintwork:'paintwork',interior:'interior',ac:'ac',trailerCoupling:'trailerCoupling',exhaustBrand:'exhaustBrand',exhaustType:'exhaustType'};
     for(const [key,field] of Object.entries(fields)){const values=list(params,key);if(values.length&&!values.includes(String(car[field]??'')))return false;}
+    const engineConfigs=list(params,'engineConfig');
+    if(engineConfigs.length){
+        const carLayout=((car.engineLayout||'')+' '+(car.engineConfig||'')+' '+(car.subtitle||'')+' '+(car.variant||'')+' '+(car.title||'')).toLowerCase();
+        const matchesCfg=engineConfigs.some(cfg=>{
+            const c=cfg.toLowerCase();
+            if(c==='v-engine'||c==='v-motor')return carLayout.includes('v6')||carLayout.includes('v8')||carLayout.includes('v10')||carLayout.includes('v12')||carLayout.includes('v-');
+            if(c==='inline'||c==='vrstni')return carLayout.includes('r3')||carLayout.includes('r4')||carLayout.includes('r5')||carLayout.includes('r6')||carLayout.includes('i3')||carLayout.includes('i4')||carLayout.includes('i5')||carLayout.includes('i6')||carLayout.includes('vrstni')||carLayout.includes('inline')||carLayout.includes('tdi')||carLayout.includes('tsi');
+            if(c==='boxer'||c==='bokser')return carLayout.includes('boxer')||carLayout.includes('bokser')||carLayout.includes('b4')||carLayout.includes('b6');
+            if(c==='w-engine'||c==='w-motor')return carLayout.includes('w12')||carLayout.includes('w16')||carLayout.includes('w-');
+            if(c==='rotary'||c==='wankel')return carLayout.includes('rotary')||carLayout.includes('wankel');
+            if(c==='electric')return carLayout.includes('elektr')||car.fuel==='Elektrika'||car.fuel==='Electric';
+            if(c.startsWith('v'))return carLayout.includes(c);
+            if(c.startsWith('r'))return carLayout.includes(c)||carLayout.includes('i'+c.slice(1));
+            if(c.startsWith('boxer-'))return carLayout.includes(c)||carLayout.includes('b'+c.slice(6));
+            return carLayout.includes(c);
+        });
+        if(!matchesCfg)return false;
+    }
     const fuels=list(params,'fuel');if(fuels.length&&!fuels.some(value=>fuel(value)===fuel(car.fuel)||value==='Hibrid'&&['Plug-in hibrid','Priključni hibrid','Blagi hibrid'].includes(fuel(car.fuel))))return false;
+    const hybridTypes=list(params,'hybridType');
+    if(hybridTypes.length){
+        const carHType=((car.hybridType||'')+' '+(car.subtitle||'')+' '+(car.variant||'')+' '+(car.title||'')).toLowerCase();
+        const matchesHType=hybridTypes.some(ht=>{
+            const htl=ht.toLowerCase();
+            if(htl.includes('plug-in')||htl.includes('phev'))return carHType.includes('plug-in')||carHType.includes('phev')||carHType.includes('plugin');
+            if(htl.includes('blagi')||htl.includes('mhev'))return carHType.includes('blagi')||carHType.includes('mhev')||carHType.includes('mild');
+            if(htl.includes('klasični')||htl.includes('hev'))return carHType.includes('klasični')||carHType.includes('hev')||(!carHType.includes('plug-in')&&!carHType.includes('phev'));
+            return carHType.includes(htl);
+        });
+        if(!matchesHType)return false;
+    }
+    const hybridEngines=list(params,'hybridEngine');
+    if(hybridEngines.length){
+        const carText=((car.fuel||'')+' '+(car.subtitle||'')+' '+(car.variant||'')+' '+(car.title||'')).toLowerCase();
+        const matchesHEngine=hybridEngines.some(he=>{
+            const hel=he.toLowerCase();
+            if(hel.includes('bencin'))return carText.includes('bencin')||carText.includes('petrol')||carText.includes('tsi')||carText.includes('tfsi')||carText.includes('v8')||carText.includes('v6');
+            if(hel.includes('dizel'))return carText.includes('dizel')||carText.includes('diesel')||carText.includes('tdi');
+            return carText.includes(hel);
+        });
+        if(!matchesHEngine)return false;
+    }
     const damaged=car.isDamaged||car.damaged==='only'||car.condition==='Poškodovano';
     if(params.get('damaged')==='only'&&!damaged||params.get('damaged')==='exclude'&&damaged)return false;
     if(params.get('a2Eligible')==='yes'&&car.a2Eligible!==true)return false;
     const cylinderFilters=array(params,'cylFilters');
-    const matchCylinder=filter=>String(car.cylinders)===String(filter.cylinders)&&(!filter.layout||String(car.engine_code||car.engineCode||'')===filter.layout||filter.layout.endsWith(' (vsi)')&&String(car.engine_code||car.engineCode||'').startsWith(filter.layout.replace(' (vsi)','')));
+    const matchCylinder=filter=>((filter.cylinders==='Wankel'&&(car.engine_type==='Wankel'||car.engineCode==='Wankel'||car.stroke==='Wankel'))||String(car.cylinders)===String(filter.cylinders))&&(!filter.layout||String(car.engine_code||car.engineCode||car.cylinder_layout||'')===filter.layout||(filter.layout.endsWith(' (vsi)')&&String(car.engine_code||car.engineCode||car.cylinder_layout||'').startsWith(filter.layout.replace(' (vsi)','')))||String(car.engine_code||car.engineCode||car.cylinder_layout||'').startsWith(filter.layout));
     if(cylinderFilters.length){const include=cylinderFilters.filter(item=>!item.exclude);if(include.length&&!include.some(matchCylinder)||cylinderFilters.filter(item=>item.exclude).some(matchCylinder))return false;}
     else if(params.get('cylinders')&&!matchCylinder({cylinders:params.get('cylinders'),layout:params.get('cylinderLayout')}))return false;
     const features=equipment(car);

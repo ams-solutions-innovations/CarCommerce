@@ -23,6 +23,7 @@ import {
 } from '../data/bookingData.js';
 import { getBrandLogo, getBrandInitial, isBrandMonochrome } from '../data/brandLogos.js';
 import { getBrandRgb } from '../data/brandColors.js';
+import { splitPopularBrands } from '../data/popularBrands.js';
 import { store } from '../store/store.js';
 import QRCode from 'qrcode';
 import { buildGoogleCalendarUrl } from '../services/googleCalendarService.js';
@@ -365,7 +366,7 @@ function buildStep1() {
 
     const years = Array.from({ length: 26 }, (_, i) => 2025 - i);
 
-    const brandOptionItems = carBrands.map(b => {
+    const renderBrandOptionItem = (b) => {
         const logoUrl = getBrandLogo(b);
         const rgb = getBrandRgb(b);
         const initial = getBrandInitial(b);
@@ -375,7 +376,13 @@ function buildStep1() {
             ? `<div class="custom-select-brand-watermark"><img src="${logoUrl}" class="custom-select-brand-logo ${adaptiveClass}" alt="" loading="lazy" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" /><span class="custom-select-brand-badge" style="display:none;">${initial}</span></div>`
             : `<div class="custom-select-brand-watermark"><span class="custom-select-brand-badge">${initial}</span></div>`;
         return `<div class="custom-dropdown-option brand-option" data-value="${b}" style="--brand-rgb: ${rgb};"><div class="custom-select-brand-item"><span class="custom-select-brand-name">${b}</span>${watermarkHtml}</div></div>`;
-    }).join('');
+    };
+    const { popular: popularBookingBrands, rest: restBookingBrands } = splitPopularBrands(carBrands, 'avto');
+    const groupLbl = (txt) => `<div class="custom-dropdown-group-label" style="padding:6px 12px 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted,#64748b);pointer-events:none;">${txt}</div>`;
+    const brandOptionItems = [
+        ...(popularBookingBrands.length ? [groupLbl(t('ah_popular_brands', 'Priljubljene znamke')), ...popularBookingBrands.map(renderBrandOptionItem)] : []),
+        ...(restBookingBrands.length ? [groupLbl(t('all_brands_az', 'Vse znamke A–Ž')), ...restBookingBrands.map(renderBrandOptionItem)] : []),
+    ].join('');
 
     const yearOptionItems = years.map(y =>
         `<div class="custom-dropdown-option" data-value="${y}">${y}</div>`
@@ -1451,7 +1458,7 @@ function renderTireHandoffBanner(handoff) {
     if (window.lucide) window.lucide.createIcons();
 }
 
-// ── Tire order banner (for confirmed Firestore orders) ────────
+// ── Tire order banner (for confirmed orders) ────────
 function renderTireOrderBanner(tireOrder) {
     const existing = document.getElementById('tireHandoffBanner');
     if (existing) return;
@@ -1553,7 +1560,7 @@ export async function initBookingPage() {
         state.selectedServiceIds = [serviceParam];
     }
 
-    // Load tire order from Firestore if tireOrderId is in URL
+    // Load tire order if tireOrderId is in URL
     if (tireOrderIdParam) {
         try {
             const tireOrder = await getTireOrder(tireOrderIdParam);
@@ -1593,7 +1600,7 @@ export async function initBookingPage() {
         state.notes = `SISTEMSKO SPOROČILO: Naročene pnevmatike (${tireHandoff.quantity}× ${tireHandoff.tireBrand} ${tireHandoff.tireModel}, dimenzije: ${tireHandoff.tireDim}) bodo dostavljene na vaš naslov. Stranka želi montažo.`;
     }
 
-    // Override notes if we have a confirmed tire order from Firestore
+    // Override notes if we have a confirmed tire order
     if (state.tireOrder) {
         const to = state.tireOrder;
         state.bookingType = 'bring_own';

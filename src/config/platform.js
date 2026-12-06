@@ -34,6 +34,8 @@ const PLATFORMS = {
             taxNo: '58144498',
             regNo: '7511744000',
             email: 'info@carcommerce.net',
+            privacyEmail: 'info@carcommerce.net',
+            dsaEmail: 'info@carcommerce.net',
         },
         // B2B role labels (dealer/mechanic/vulcanizer roles defined in core/extensions.js)
         b2bRoleLabels: { dealer: 'Avtohiša', mechanic: 'Servis', vulcanizer: 'Vulkanizer', tuner: 'Tuning center', detailing: 'Avto detajling', carwash: 'Avtopralnica' },
@@ -63,6 +65,8 @@ const PLATFORMS = {
             taxNo: '58144498',
             regNo: '7511744000',
             email: 'info@mojanavtika.si',
+            privacyEmail: 'info@mojanavtika.si',
+            dsaEmail: 'info@mojanavtika.si',
         },
         b2bRoleLabels: { dealer: 'Prodajalec plovil', mechanic: 'Serviser plovil', vulcanizer: 'Marina / privez' },
     },

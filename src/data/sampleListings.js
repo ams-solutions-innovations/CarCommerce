@@ -1629,6 +1629,7 @@ export const sampleCars = [
 // Platform-aware demo/fallback listing set — DEV only.
 import { sampleBoats } from './sampleBoats.js';
 import { PLATFORM as _PLATFORM } from '../config/platform.js';
-export const SAMPLE_LISTINGS = import.meta.env.DEV
+const _useMock = Boolean(import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCK_DATA !== 'false');
+export const SAMPLE_LISTINGS = _useMock
     ? (_PLATFORM.id === 'navtika' ? sampleBoats : sampleCars)
     : [];

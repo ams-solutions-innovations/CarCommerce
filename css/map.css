@@ -6,7 +6,7 @@
 /* ── Page Layout ─────────────────────────────────────────── */
 .map-page {
     display: flex;
-    height: calc(100vh - 80px);
+    height: calc(100dvh - 80px);
     overflow: hidden;
     max-width: 100%;
 }
@@ -1069,7 +1069,7 @@ body.dark-mode .map-overlay-loc {
     /* Map page stacks vertically: filter bar on top, map below */
     .map-page {
         flex-direction: column;
-        height: calc(100vh - 70px);
+        height: calc(100dvh - 70px);
         overflow: hidden;
     }
 

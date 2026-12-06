@@ -10,6 +10,8 @@ import { icon as ahIcon } from '../components/autohub/icons.js';
 import { escHtml } from '../utils/escHtml.js';
 import { createListing, updateListing, getListingById } from '../services/listingService.js';
 import { EQUIPMENT_GROUPS, getEquipmentForCategory } from '../data/equipment.js';
+import { tireBrandOptionsHtml } from '../data/tireBrands.js';
+import { appendBrandOptions } from '../data/popularBrands.js';
 import { currentUser } from '../lib/currentUser.js';
 import { initCustomSelects, createCustomSelect } from '../utils/customSelect.js';
 import { getCurrentUserDoc, loginWithGoogle, loginWithEmail, registerWithEmail } from '../auth/auth.js';
@@ -112,25 +114,27 @@ const isVehicleItem = s => (s.itemType || 'vehicle') === 'vehicle';
 const isPartItem = s => s.itemType === 'part';
 const isTireItem = s => s.itemType === 'tire';
 const isOpremaItem = s => s.itemType === 'oprema';
+const UNPOWERED_TRAILER_SUBS = new Set(['cl_sub_prikolice', 'cl_sub_pocitniska', 'cl_sub_mobilna', 'cl_sub_sotorska']);
+const isUnpoweredTrailer = s => UNPOWERED_TRAILER_SUBS.has(s.bodyType) || UNPOWERED_TRAILER_SUBS.has(s.subcategory);
 
 const STEPS = [
     { id: 'typeSelect', title: 'cl_step_category', number: PLATFORM.id==='avto' },  // 0: vehicle vs parts/tires
     { id: 'entry', title: null, condition: s => PLATFORM.id!=='avto' && isVehicleItem(s) && !currentUser() },  // 1: entry mode (logged-out vehicles only)
-    { id: 'category', title: 'cl_step_category', number: true, condition:s=>PLATFORM.id!=='avto'||!isVehicleItem(s) },
+    { id: 'category', title: PLATFORM.id==='avto' ? 'cl_step_parts_type' : 'cl_step_category', number: true, condition:s=>PLATFORM.id!=='avto'||!isVehicleItem(s) },
     { id: 'basic', title: 'cl_step_basic', number: true, condition: isVehicleItem },
-    { id: 'technical', title: 'cl_step_technical', number: true, condition: s => isVehicleItem(s) && (!isNavtika() || !vesselCfg().basicEngine) },
+    { id: 'technical', title: 'cl_step_technical', number: true, condition: s => isVehicleItem(s) && !isUnpoweredTrailer(s) && (!isNavtika() || !vesselCfg().basicEngine) },
     { id: 'equipment', title: 'cl_step_features', number: true, condition: s => isVehicleItem(s) && (!isNavtika() || vesselCfg().equipmentStep !== false) },
     { id: 'partDetails', title: 'cl_step_part_details', number: true, condition: isPartItem },
     { id: 'tireDetails', title: 'cl_step_tire_details', number: true, condition: isTireItem },
     { id: 'opremaDetails', title: 'cl_step_oprema_details', number: true, condition: isOpremaItem },
-    { id: 'media', title: 'cl_step_photos', number: true },
-    { id: 'description', title: 'cl_step_description', number: true },
+    { id: 'media', title: PLATFORM.id==='avto' ? 'cl_step_media_desc' : 'cl_step_photos', number: true },
+    { id: 'description', title: 'cl_step_description', number: true, condition: () => PLATFORM.id !== 'avto' },
     // Auction setup — only for dražba. Package, starting price, seller contract.
     { id: 'auctionSetup', title: 'cl_step_auction', number: true, condition: s => s.entryType === 'auction' },
-    { id: 'price', title: 'cl_step_price', number: true, condition: s => s.entryType !== 'auction' },
-    { id: 'location', title: 'cl_step_location', number: true },
-    // Promotion (visibility) tiers don't apply to auctions — package is chosen above.
-    { id: 'promotion', title: 'cl_step_visibility', number: true, condition: s => s.entryType !== 'auction' },
+    { id: 'price', title: PLATFORM.id==='avto' ? 'cl_step_price_contact' : 'cl_step_price', number: true, condition: s => s.entryType !== 'auction' },
+    { id: 'location', title: 'cl_step_location', number: true, condition: s => PLATFORM.id !== 'avto' || s.entryType === 'auction' },
+    // Promotion (visibility) tiers don't apply to auctions — and on avto they live inline on Review.
+    { id: 'promotion', title: 'cl_step_visibility', number: true, condition: s => PLATFORM.id !== 'avto' && s.entryType !== 'auction' },
     { id: 'review', title: 'cl_step_review', number: true },
     { id: 'auth', title: 'cl_step_signin', condition: () => !currentUser() },
 ];
@@ -188,6 +192,7 @@ let state = {
     coverIndex: 0,
     description: '',
     priceEur: '', salePriceEur: null, priceNegotiable: false, priceInclVat: false, leaseAvailable: false, callForPrice: false, priceIsFinal: false,
+    warrantyIncluded: false, tradeInAccepted: false,
     // Sale vs rental (rental = charter on MojaNavtika). Drives rentalPricing.
     listingType: 'sale',
     rentalPricing: { perDay: '', perWeek: '', deposit: '', minDays: '' },
@@ -403,7 +408,7 @@ function applyBodyTypeAutoFill(make, model) {
     if (el) el.value = canonical;
 }
 
-// ── Hydrate state from an existing Firestore listing (edit mode) ──────────────
+// ── Hydrate state from an existing listing (edit mode) ──────────────
 function hydrateStateFromListing(l) {
     // Reset to defaults first so stale state from a previous session doesn't bleed in
     Object.assign(state, {
@@ -499,6 +504,8 @@ function hydrateStateFromListing(l) {
         leaseAvailable: l.leaseAvailable || false,
         callForPrice: l.callForPrice || false,
         priceIsFinal: l.priceIsFinal || false,
+        warrantyIncluded: l.warrantyIncluded || false,
+        tradeInAccepted: l.tradeInAccepted || false,
         listingType: l.listingType || 'sale',
         isRental: l.isRental || false,
         rentalPricing: l.rentalPricing || { perDay: '', perWeek: '', deposit: '', minDays: '' },
@@ -523,10 +530,12 @@ export async function initCreateListingPage() {
         if(signal.aborted)return;
         let ownerProfile=null;if(currentUser()){try{ownerProfile=await getCurrentUserDoc();state.sellerType=ownerProfile?.sellerType||'private';}catch{}}if(signal.aborted)return;
         const editId=new URLSearchParams(location.search).get('edit');
-        if(editId){try{const {getOwnedListingById}=await import('../services/listingService.js');const listing=await getOwnedListingById(editId);if(signal.aborted)return;editListingId=editId;hydrateStateFromListing(listing);state.currentStep=getActiveSteps().findIndex(step=>step.id==='basic');}catch(error){if(!signal.aborted)setHtml(`<div class="cl-card"><h1>${t('sw_edit_error','Oglasa ni mogoče urediti')}</h1><p role="alert">${escHtml(error.message)}</p><a class="cl-btn cl-btn--primary" href="/dashboard">${t('sw_dashboard','Moji oglasi')}</a></div>`);return;}}
-        else{try{const saved=await readSellerDraft();if(saved){Object.assign(state,saved);const savedStep=saved._stepId==='auth'&&currentUser()?'review':saved._stepId;const index=getActiveSteps().findIndex(step=>step.id===savedStep);state.currentStep=index>=0?index:0;}}catch{state._photoLostNotice=true;}}
+        let hadSavedDraft=false;
+        if(editId){try{const {getOwnedListingById}=await import('../services/listingService.js');const listing=await getOwnedListingById(editId);if(signal.aborted)return;editListingId=editId;hydrateStateFromListing(listing);state.currentStep=getActiveSteps().findIndex(step=>step.id==='basic');}catch(error){if(!signal.aborted)setHtml(`<div class="cl-card"><h1>${t('sw_edit_error','Oglasa ni mogoče urediti')}</h1><p role="alert">${escHtml(error.message)}</p><a class="cl-btn cl-btn--primary" href="${state.sellerType==='business'?'/dashboard?tab=listings':'/dashboard'}">${t('sw_dashboard','Moji oglasi')}</a></div>`);return;}}
+        else{try{const saved=await readSellerDraft();if(saved){hadSavedDraft=true;Object.assign(state,saved);const rawStep=saved._stepId==='auth'&&currentUser()?'review':saved._stepId;const savedStep=resolveStepId(rawStep);const index=getActiveSteps().findIndex(step=>step.id===savedStep);state.currentStep=index>=0?index:0;}}catch{state._photoLostNotice=true;}}
         if(ownerProfile?.sellerType)state.sellerType=ownerProfile.sellerType;
         if(signal.aborted)return;
+        if(!editId&&currentUser()&&state.sellerType==='business'){try{const {getMyBusiness}=await import('../services/b2bService.js');const biz=await getMyBusiness();if(signal.aborted)return;const prefillName=biz?.name||ownerProfile?.display_name||'';const prefillPhone=biz?.contact?.phone||ownerProfile?.phone||'';state.contact={...state.contact,name:state.contact?.name||prefillName,phone:state.contact?.phone||prefillPhone,showPhone:hadSavedDraft?Boolean(state.contact?.showPhone):Boolean(prefillPhone||state.contact?.showPhone)};state.location={...state.location,country:state.location?.country||'SI',region:state.location?.region||ownerProfile?.region||''};}catch{}}
         if(!editId&&currentUser()&&state.sellerType!=='business'){try{const mine=await getUserListings(currentUser().id);if(signal.aborted)return;enforceListingQuota({used:mine.filter(listing=>listing.status==='active').length});}catch{}}
         const removeGuard=registerNavigationGuard(()=>{if(!editListingId||!wizardDirty||currentUser()?.id!==wizardOwner)return true;return new Promise(resolve=>{let decided=false;const modal=openAutoHubDialog({title:t('vp_unsaved','Imate neshranjene spremembe'),body:`<p>${t('vp_unsaved_copy','Če nadaljujete, se vnos izgubi.')}</p><button class="ah-orange-button" type="button" data-discard>${t('vp_discard','Zavrži spremembe')}</button>`,signal});modal.dialog.addEventListener('close',()=>{if(!decided)resolve(false);},{once:true});modal.dialog.querySelector('[data-discard]').onclick=()=>{decided=true;wizardDirty=false;modal.close();resolve(true);};});});signal.addEventListener('abort',removeGuard,{once:true});window.addEventListener('beforeunload',event=>{if(editListingId&&wizardDirty){event.preventDefault();event.returnValue='';}},{signal});
         const capture=()=>{const ids={fMake:'make',fModel:'model',fVariant:'variant',fYear:'year',fBodyType:'bodyType',fMileage:'mileageKm',fEngineHours:'engineHours',fColor:'color',fColorType:'colorType',fCondition:'condition',fFuelBasic:'fuel',fFuel:'fuel',fTransmission:'transmission',fPower:'powerKw',fPrice:'priceEur',fDesc:'description',fVin:'vin',fEngineCC:'engineCc',fEngineCCBasic:'engineCc',fConsCombined:'fuelL100kmCombined',fConsCity:'fuelL100kmCity',fConsHighway:'fuelL100kmHighway',fDrive:'driveType',fEuro:'emissionClass',fTow:'towingKg'};for(const [id,key] of Object.entries(ids)){const input=document.getElementById(id);if(input){if(key==='mileageKm'&&odometerUnitForState(state)==='hours')state.engineHours=parseFormattedNumber(input.value);else state[key]=['mileageKm','engineHours','priceEur'].includes(key)?parseFormattedNumber(input.value):input.value;}}for(const [id,key] of [['fCountry','country'],['fRegion','region']]){const input=document.getElementById(id);if(input)state.location={...state.location,[key]:input.value};}for(const [id,key] of [['fContactName','name'],['fPhone','phone']]){const input=document.getElementById(id);if(input)state.contact={...state.contact,[key]:input.value};}saveDraft(state);};
@@ -685,7 +694,12 @@ function renderCurrentStep() {
     if(PLATFORM.id==='avto'){enhanceSellerStep(state);saveDraft(state);}
 
     scrollToTopOnMobile();
+    if (typeof window !== 'undefined' && window.scrollY > 120) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
     if (window.lucide) window.lucide.createIcons();
+    const tireBrandSel = document.getElementById('fTireBrand');
+    if (tireBrandSel) createCustomSelect(tireBrandSel);
 }
 
 function goNext() {
@@ -707,10 +721,19 @@ function goPrev() {
     }
 }
 
+function resolveStepId(id) {
+    if (PLATFORM.id !== 'avto') return id;
+    if (id === 'description') return 'media';
+    if (id === 'location' && state.entryType !== 'auction') return 'price';
+    if (id === 'promotion' && state.entryType !== 'auction') return 'review';
+    return id;
+}
+
 function jumpToStep(id) {
     _reviewEditSection = null;
+    const targetId = resolveStepId(id);
     const active = getActiveSteps();
-    const idx = active.findIndex(s => s.id === id);
+    const idx = active.findIndex(s => s.id === targetId);
     if (idx >= 0) {
         state.currentStep = idx;
         renderCurrentStep();
@@ -992,8 +1015,7 @@ const CATEGORIES_AVTO = [
             { name: 'cl_sub_kabriolet', value: 'Kabriolet', icon: 'sun' },
             { name: 'cl_sub_coupe', value: 'Coupe', icon: 'zap' },
             { name: 'cl_sub_enoprostorec', value: 'Enoprostorec', icon: 'users' },
-            { name: 'cl_sub_pickup', value: 'Pick-up', icon: 'truck' },
-            { name: 'cl_sub_oldtimer', value: 'Oldtimer', icon: 'history' }
+            { name: 'cl_sub_pickup', value: 'Pick-up', icon: 'truck' }
         ]
     },
     {
@@ -1145,6 +1167,8 @@ function renderCategoryStep() {
             </div>
         `);
         if (window.lucide) window.lucide.createIcons();
+    const tireBrandSel = document.getElementById('fTireBrand');
+    if (tireBrandSel) createCustomSelect(tireBrandSel);
         renderDeliConfig(document.getElementById('subRow'));
         document.getElementById('btnCatBack').addEventListener('click', goPrev);
         document.getElementById('btnCatNext').addEventListener('click', () => {
@@ -1180,6 +1204,8 @@ function renderCategoryStep() {
     `);
 
     if (window.lucide) window.lucide.createIcons();
+    const tireBrandSel = document.getElementById('fTireBrand');
+    if (tireBrandSel) createCustomSelect(tireBrandSel);
     renderSubcategories();
 
     document.querySelectorAll('.cl-category-card').forEach(card => {
@@ -1360,6 +1386,8 @@ function renderPartDetailsStep() {
     `);
 
     if (window.lucide) window.lucide.createIcons();
+    const tireBrandSel = document.getElementById('fTireBrand');
+    if (tireBrandSel) createCustomSelect(tireBrandSel);
 
     const groupSel = document.getElementById('fPartGroup');
     const typeSel = document.getElementById('fPartType');
@@ -1437,7 +1465,7 @@ function renderOpremaDetailsStep() {
             <div class="cl-row">
                 <div class="cl-field">
                     <label class="cl-label">${t('gd_part_brand', 'Znamka / proizvajalec')}</label>
-                    <select class="cl-select" id="fEqBrand">
+                    <select class="cl-select" id="fEqBrand" data-type="brand">
                         <option value="">${t('all_brands', 'Vse znamke')}</option>
                     </select>
                 </div>
@@ -1468,6 +1496,8 @@ function renderOpremaDetailsStep() {
     `);
 
     if (window.lucide) window.lucide.createIcons();
+    const tireBrandSel = document.getElementById('fTireBrand');
+    if (tireBrandSel) createCustomSelect(tireBrandSel);
 
     const groupSel = document.getElementById('fEqGroup');
     const typeSel = document.getElementById('fEqType');
@@ -1491,13 +1521,12 @@ function renderOpremaDetailsStep() {
         .then(brands => {
             const sel = document.getElementById('fEqBrand');
             if (!sel) return;
-            brands.forEach(b => {
-                const o = document.createElement('option');
-                o.value = b; o.textContent = b;
-                if (b === state.brand) o.selected = true;
-                sel.appendChild(o);
+            appendBrandOptions(sel, brands, 'oprema', {
+                selected: state.brand || '',
+                popularLabel: t('ah_popular_brands', 'Priljubljene znamke')
             });
             sel.value = state.brand || '';
+            createCustomSelect(sel);
         })
         .catch(() => {});
 
@@ -1558,8 +1587,10 @@ function renderTireDetailsStep() {
                     </select>
                 </div>
                 <div class="cl-field">
-                    <label class="cl-label">${t('gd_part_brand', 'Znamka')}</label>
-                    <input class="cl-input" id="fTireBrand" type="text" value="${escHtml(state.brand || '')}" placeholder="npr. Michelin" />
+                    <label class="cl-label" for="fTireBrand">${t('gd_part_brand', 'Znamka')}</label>
+                    <select class="cl-select" id="fTireBrand" data-type="brand">
+                        ${tireBrandOptionsHtml(state.brand || '', t('select_brand', 'Izberite znamko'), t('ah_popular_brands', 'Priljubljene znamke'))}
+                    </select>
                 </div>
             </div>
 
@@ -1598,6 +1629,8 @@ function renderTireDetailsStep() {
     `);
 
     if (window.lucide) window.lucide.createIcons();
+    const tireBrandSel = document.getElementById('fTireBrand');
+    if (tireBrandSel) createCustomSelect(tireBrandSel);
 
     const wSel = document.getElementById('fTireWidth');
     const aSel = document.getElementById('fTireAspect');
@@ -1707,33 +1740,6 @@ function renderBasicStep() {
                 </div>
             </div>
 
-            <div class="cl-row cl-autofill-row" id="fuelCcRow">
-                <div class="cl-field" id="fFuelBasicWrap">
-                    <label class="cl-label">${t('cl_label_fuel', 'Gorivo')} <span class="req">*</span></label>
-                    <select class="cl-select" id="fFuelBasic">
-                        <option value="">${t('cl_select', 'Izberite')}</option>
-                        ${[
-                            ['Petrol', t('cl_fuel_petrol', 'Bencin')],
-                            ['Dizel', t('cl_fuel_diesel', 'Dizel')],
-                            ['Hibrid', t('cl_fuel_hybrid', 'Hibrid')],
-                            ['Elektrika', t('cl_fuel_electric', 'Elektrika')],
-                            ['LPG', t('cl_fuel_lpg', 'LPG')],
-                            ['CNG', t('cl_fuel_cng', 'CNG')],
-                            ['Vodik', t('cl_fuel_hydrogen', 'Vodik')]
-                        ].map(([v, l]) => `<option value="${v}" ${state.fuel === v ? 'selected' : ''}>${l}</option>`).join('')}
-                    </select>
-                </div>
-                <div class="cl-field" id="fEngineCCBasicWrap">
-                    <label class="cl-label">${t('cl_label_displacement', 'Prostornina motorja')}</label>
-                    <div class="cl-input-wrap">
-                        <input class="cl-input" id="fEngineCCBasic" type="number" min="0" max="15000"
-                            value="${state.engineCc || ''}"
-                            placeholder="${t('cl_placeholder_displacement', 'npr. 1998')}" />
-                        <span class="cl-input-unit">cc</span>
-                    </div>
-                </div>
-            </div>
-
             ${categorySubs.length > 0 ? `
             <div class="cl-row">
                 <div class="cl-field">
@@ -1746,7 +1752,7 @@ function renderBasicStep() {
             </div>` : ''}
 
             <div class="cl-row">
-                <div class="cl-field">
+                <div class="cl-field" id="fMileageWrap" style="${isUnpoweredTrailer(state) ? 'display:none;' : ''}">
                     ${odometerUnitForState(state) === 'hours' ? `
                     <label class="cl-label">${t('cl_label_engine_hours', 'Obratovalne ure')} <span class="req">*</span></label>
                     <div class="cl-mileage-wrap">
@@ -1801,7 +1807,7 @@ function renderBasicStep() {
                 </div>
             </div>
 
-            <div class="cl-row">
+            <div class="cl-row" id="fDoorsSeatsRow" style="${(state.category === 'moto' || state.category === 'mehanizacija' || isUnpoweredTrailer(state)) ? 'display:none;' : ''}">
                 <div class="cl-field">
                     <label class="cl-label">${t('cl_label_doors')}</label>
                     <select class="cl-select" id="fDoors">
@@ -1860,6 +1866,8 @@ function renderBasicStep() {
     `);
 
     if (window.lucide) window.lucide.createIcons();
+    const tireBrandSel = document.getElementById('fTireBrand');
+    if (tireBrandSel) createCustomSelect(tireBrandSel);
 
     const makeSel = document.getElementById('fMake');
     const modelSel = document.getElementById('fModel');
@@ -1917,14 +1925,11 @@ function renderBasicStep() {
         if (imp.mileage) document.getElementById('fMileage')?.classList.add('imported-field');
     }
 
-    // Populate Brands
+    // Populate Brands (most popular first)
     if (brandModelData) {
-        Object.keys(brandModelData).sort().forEach(b => {
-            const opt = document.createElement('option');
-            opt.value = b;
-            opt.textContent = b;
-            if (state.make === b) opt.selected = true;
-            makeSel.appendChild(opt);
+        appendBrandOptions(makeSel, Object.keys(brandModelData), state.category || 'avto', {
+            selected: state.make || '',
+            popularLabel: t('ah_popular_brands', 'Priljubljene znamke')
         });
     }
 
@@ -2028,32 +2033,24 @@ function renderBasicStep() {
     variantSel.addEventListener('change', () => {
         state.variant = variantSel.value;
         applyTrimAutoFill(variantSel.value, makeSel.value, modelSel.value);
-        // Show the fuel/cc row with a highlight after variant selection
-        const fuelCcRow = document.getElementById('fuelCcRow');
-        if (fuelCcRow && variantSel.value) {
-            fuelCcRow.classList.add('cl-autofill-row--highlighted');
-            setTimeout(() => fuelCcRow.classList.remove('cl-autofill-row--highlighted'), 2000);
-        }
-    });
-
-    // Track manual edits to fFuelBasic and fEngineCCBasic
-    document.getElementById('fFuelBasic')?.addEventListener('change', (e) => {
-        state.fuel = e.target.value;
-        if (!state._manualFields) state._manualFields = new Set();
-        state._manualFields.add('fuel');
-    });
-    document.getElementById('fEngineCCBasic')?.addEventListener('input', (e) => {
-        state.engineCc = e.target.value;
-        if (!state._manualFields) state._manualFields = new Set();
-        state._manualFields.add('engineCc');
     });
 
     updateModels(); // Initialize visibility
+
+    const syncTrailerFields = () => {
+        const trailer = isUnpoweredTrailer(state);
+        const mileageWrap = document.getElementById('fMileageWrap');
+        const doorsRow = document.getElementById('fDoorsSeatsRow');
+        if (mileageWrap) mileageWrap.style.display = trailer ? 'none' : '';
+        if (doorsRow) doorsRow.style.display = (state.category === 'moto' || state.category === 'mehanizacija' || trailer) ? 'none' : '';
+    };
 
     document.getElementById('fBodyType')?.addEventListener('change', (e) => {
         state.bodyType = e.target.value;
         state.subcategory = e.target.value;
         state._bodyTypeManual = true;
+        syncTrailerFields();
+        updateProgress();
     });
 
     // Custom select initialization
@@ -2072,6 +2069,7 @@ function renderBasicStep() {
     document.getElementById('btnBasicNext').addEventListener('click', () => {
         const make = makeSel.value;
         const isHours = odometerUnitForState(state) === 'hours';
+        const isTrailer = isUnpoweredTrailer({ bodyType: document.getElementById('fBodyType')?.value || state.bodyType, subcategory: state.subcategory });
         const mileageRaw = document.getElementById('fMileage').value;
         const mileage = parseFormattedNumber(mileageRaw);
         const year = document.getElementById('fYear').value;
@@ -2080,20 +2078,23 @@ function renderBasicStep() {
 
         const bodyType = document.getElementById('fBodyType')?.value || '';
 
-        if (!make) return wizardAlert(t('cl_err_make'));
-        if(PLATFORM.id==='avto'&&!modelSel.value)return wizardAlert(t('cl_err_model','Izberite model vozila.'));
-        if (mileageRaw === '') return wizardAlert(t('cl_err_mileage'));
-        if (!year) return wizardAlert(t('cl_err_year'));
-        if (!firstRegMonth || !firstRegYear) return wizardAlert(t('cl_err_first_reg'));
-        if (categorySubs.length > 0 && !bodyType) return wizardAlert(t('cl_err_body_type', 'Izberite karoserijo vozila.'));
+        if (categorySubs.length > 0 && !bodyType) { markInvalid('fBodyType'); return wizardAlert(t('cl_err_body_type', 'Izberite karoserijo vozila.')); }
+        if (!make) { markInvalid('fMake'); return wizardAlert(t('cl_err_make')); }
+        if(PLATFORM.id==='avto'&&!modelSel.value){ markInvalid('fModel'); return wizardAlert(t('cl_err_model','Izberite model vozila.')); }
+        if (!year) { markInvalid('fYear'); return wizardAlert(t('cl_err_year')); }
+        if (!isTrailer && mileageRaw === '') { markInvalid('fMileage'); return wizardAlert(t('cl_err_mileage')); }
+        if (!firstRegMonth || !firstRegYear) { if (!firstRegMonth) markInvalid('fFirstRegMonth'); if (!firstRegYear) markInvalid('fFirstRegYear'); return wizardAlert(t('cl_err_first_reg')); }
 
         state.make = make;
         state.model = modelSel.value;
         state.variant = variantSel.value;
         state.linija = (linijaSel && linijaSel.value) || '';
         state.year = Number(year);
-        // Machinery stores usage as operating hours; road vehicles as km.
-        if (isHours) {
+        // Machinery stores usage as operating hours; road vehicles as km; trailers have no odometer.
+        if (isTrailer) {
+            state.mileageKm = '';
+            state.engineHours = '';
+        } else if (isHours) {
             state.engineHours = mileage;
             state.mileageKm = '';
         } else {
@@ -2103,16 +2104,14 @@ function renderBasicStep() {
         state.color = document.getElementById('fColor').value;
         state.colorType = document.getElementById('fColorType').value;
         state.condition = document.getElementById('fCondition').value;
-        state.doorsCount = document.getElementById('fDoors').value;
-        state.seatsCount = document.getElementById('fSeats').value;
+        const hideDoorsSeats = state.category === 'moto' || state.category === 'mehanizacija' || isTrailer;
+        state.doorsCount = hideDoorsSeats ? '' : document.getElementById('fDoors').value;
+        state.seatsCount = hideDoorsSeats ? '' : document.getElementById('fSeats').value;
         state.firstRegistration = `${firstRegYear}-${firstRegMonth}`;
         state.previousOwnersCount = document.getElementById('fPrevOwners').value;
+        const vinEl = document.getElementById('fVin');
+        if (vinEl) state.vin = vinEl.value.trim().toUpperCase();
         if (bodyType) { state.bodyType = bodyType; state.subcategory = bodyType; }
-        // Persist inline fuel & cc from basic step
-        const fuelBasic = document.getElementById('fFuelBasic')?.value;
-        const ccBasic = document.getElementById('fEngineCCBasic')?.value;
-        if (fuelBasic) state.fuel = fuelBasic;
-        if (ccBasic) state.engineCc = ccBasic;
         goNext();
     });
 }
@@ -2367,6 +2366,8 @@ function renderNavtikaBasicStep() {
     `);
 
     if (window.lucide) window.lucide.createIcons();
+    const tireBrandSel = document.getElementById('fTireBrand');
+    if (tireBrandSel) createCustomSelect(tireBrandSel);
     initCustomSelects();
 
     // Populate brands from plovila JSON
@@ -2407,12 +2408,10 @@ function renderNavtikaBasicStep() {
             const modelSel = document.getElementById('fModel');
             if (!makeSel) return;
 
-            // Append known brands
-            Object.keys(data).sort().forEach(b => {
-                const opt = document.createElement('option');
-                opt.value = b; opt.textContent = b;
-                if (state.make === b) opt.selected = true;
-                makeSel.appendChild(opt);
+            // Append known brands (most popular first)
+            appendBrandOptions(makeSel, Object.keys(data), 'plovila', {
+                selected: state.make || '',
+                popularLabel: t('ah_popular_brands', 'Priljubljene znamke')
             });
             // "Not in list" option
             const notListedOpt = document.createElement('option');
@@ -2667,7 +2666,7 @@ function renderTechnicalStep() {
             <h2 class="cl-step-title">${t('cl_tech_title')}</h2>
             <p class="cl-step-sub">${t('cl_tech_sub')}</p>
 
-            <div class="cl-row">
+            <div class="cl-tech-grid">
                 <div class="cl-field">
                     <label class="cl-label">${t('cl_label_fuel')} <span class="req">*</span></label>
                     <select class="cl-select" id="fFuel">
@@ -2682,9 +2681,6 @@ function renderTechnicalStep() {
                         ${transmissions.map(([v, l]) => `<option value="${v}" ${state.transmission === v ? 'selected' : ''}>${l}</option>`).join('')}
                     </select>
                 </div>
-            </div>
-
-            <div class="cl-row">
                 <div class="cl-field">
                     <label class="cl-label">${t('cl_label_drive')}</label>
                     <select class="cl-select" id="fDrive">
@@ -2692,14 +2688,24 @@ function renderTechnicalStep() {
                         ${drives.map(([v, l]) => `<option value="${v}" ${state.driveType === v ? 'selected' : ''}>${l}</option>`).join('')}
                     </select>
                 </div>
-                <div class="cl-field">
+                <div class="cl-field" id="engineCcField">
                     <label class="cl-label">${t('cl_label_displacement')} <span class="req">*</span></label>
                     <input class="cl-input" id="fEngineCC" type="number" min="0" value="${state.engineCc || ''}" placeholder="${t('cl_placeholder_displacement')}" />
                 </div>
-            </div>
-
-            <div class="cl-row">
                 <div class="cl-field">
+                    <div class="cl-label-with-toggle">
+                        <label class="cl-label">${t('cl_label_power')} <span class="req">*</span></label>
+                        <div class="cl-unit-toggle" id="powerUnitToggle">
+                            <button type="button" class="cl-unit-btn active" data-unit="hp">KM</button>
+                            <button type="button" class="cl-unit-btn" data-unit="kw">kW</button>
+                        </div>
+                    </div>
+                    <div class="cl-input-wrap">
+                        <input class="cl-input" id="fPower" type="number" min="0" value="${state.powerKw ? Math.round(state.powerKw * 1.35962) : ''}" placeholder="${t('cl_placeholder_power')}" />
+                        <span class="cl-input-unit" id="powerUnitLabel">KM</span>
+                    </div>
+                </div>
+                <div class="cl-field" id="engineConfigField">
                     <label class="cl-label">${t('cl_label_engine_config', 'Konfiguracija motorja')}</label>
                     <select class="cl-select" id="fEngineConfig">
                         <option value="">—</option>
@@ -2716,40 +2722,11 @@ function renderTechnicalStep() {
                         ].map(([v, l]) => `<option value="${v}" ${state.engineConfig === v ? 'selected' : ''}>${l}</option>`).join('')}
                     </select>
                 </div>
-                <div class="cl-field"></div>
-            </div>
-
-            <div class="cl-row">
-                <div class="cl-field">
-                    <div class="cl-label-with-toggle">
-                        <label class="cl-label">${t('cl_label_power')} <span class="req">*</span></label>
-                        <div class="cl-unit-toggle" id="powerUnitToggle">
-                            <button type="button" class="cl-unit-btn active" data-unit="hp">KM</button>
-                            <button type="button" class="cl-unit-btn" data-unit="kw">kW</button>
-                        </div>
-                    </div>
-                    <div class="cl-input-wrap">
-                        <input class="cl-input" id="fPower" type="number" min="0" value="${state.powerKw ? Math.round(state.powerKw * 1.35962) : ''}" placeholder="${t('cl_placeholder_power')}" />
-                        <span class="cl-input-unit" id="powerUnitLabel">KM</span>
-                    </div>
-                </div>
-                <div class="cl-field">
+                <div class="cl-field" id="co2Field">
                     <label class="cl-label">${t('cl_label_co2')}</label>
                     <input class="cl-input" id="fCo2" type="number" min="0" value="${state.co2 || ''}" placeholder="${t('cl_placeholder_co2')}" />
                 </div>
-            </div>
-
-            ${state.category === 'moto' ? `
-            <div class="cl-a2-row">
-                <span class="cl-a2-label">Primerno za A2 izpit</span>
-                <div class="cl-unit-toggle" id="a2EligibleToggle">
-                    <button type="button" class="cl-unit-btn ${!state.a2Eligible ? 'active' : ''}" data-val="false">Ne</button>
-                    <button type="button" class="cl-unit-btn ${state.a2Eligible ? 'active' : ''}" data-val="true">Da</button>
-                </div>
-            </div>` : ''}
-
-            <div class="cl-row">
-                <div class="cl-field">
+                <div class="cl-field" id="euroField">
                     <label class="cl-label">${t('cl_label_emission')}</label>
                     <select class="cl-select" id="fEuro">
                         <option value="">—</option>
@@ -2762,22 +2739,31 @@ function renderTechnicalStep() {
                 </div>
             </div>
 
+            ${state.category === 'moto' ? `
+            <div class="cl-a2-row">
+                <span class="cl-a2-label">Primerno za A2 izpit</span>
+                <div class="cl-unit-toggle" id="a2EligibleToggle">
+                    <button type="button" class="cl-unit-btn ${!state.a2Eligible ? 'active' : ''}" data-val="false">Ne</button>
+                    <button type="button" class="cl-unit-btn ${state.a2Eligible ? 'active' : ''}" data-val="true">Da</button>
+                </div>
+            </div>` : ''}
+
             <!-- Consumption fields (only for non-electric) -->
             <div class="cl-conditional" id="consumptionFields">
                 <hr style="border:none;border-top:1px solid rgba(0,0,0,0.07);margin:1rem 0;" />
-                <p class="cl-label" style="font-weight:600;margin-bottom:0.75rem;">${t('cl_label_consumption')} (l/100km)</p>
+                <p class="cl-label" style="font-weight:600;margin-bottom:0.75rem;">${t('cl_label_consumption')} (l/100km) <span style="font-size:0.78rem;color:#94a3b8;font-weight:400;">(${t('optional', 'neobvezno')})</span></p>
                 <div class="cl-row">
                     <div class="cl-field">
-                        <label class="cl-label">${t('cl_label_combined')} <span class="req">*</span></label>
-                        <input class="cl-input" id="fConsCombined" type="number" step="0.1" min="0" value="${state.fuelL100kmCombined || ''}" placeholder="${t('cl_placeholder_cons')}" />
+                        <label class="cl-label">${t('cl_label_combined')}</label>
+                        <input class="cl-input" id="fConsCombined" type="number" step="0.1" min="0" value="${state.fuelL100kmCombined || ''}" placeholder="npr. 5.8" />
                     </div>
                     <div class="cl-field">
                         <label class="cl-label">${t('cl_label_city')}</label>
-                        <input class="cl-input" id="fConsCity" type="number" step="0.1" min="0" value="${state.fuelL100kmCity || ''}" placeholder="${t('cl_placeholder_cons')}" />
+                        <input class="cl-input" id="fConsCity" type="number" step="0.1" min="0" value="${state.fuelL100kmCity || ''}" placeholder="npr. 7.2" />
                     </div>
                     <div class="cl-field">
                         <label class="cl-label">${t('cl_label_highway')}</label>
-                        <input class="cl-input" id="fConsHighway" type="number" step="0.1" min="0" value="${state.fuelL100kmHighway || ''}" placeholder="${t('cl_placeholder_cons')}" />
+                        <input class="cl-input" id="fConsHighway" type="number" step="0.1" min="0" value="${state.fuelL100kmHighway || ''}" placeholder="npr. 4.9" />
                     </div>
                 </div>
             </div>
@@ -2808,13 +2794,14 @@ function renderTechnicalStep() {
 
             <div class="cl-conditional" id="chargeFields">
                 <hr style="border:none;border-top:1px solid rgba(0,0,0,0.07);margin:1rem 0;" />
-                <p class="cl-label" style="font-weight:600;margin-bottom:0.75rem;">Polnjenje in priključki <span class="req">*</span></p>
+                <p class="cl-label" style="font-weight:600;margin-bottom:0.25rem;">Polnjenje in priključki <span class="req">*</span></p>
+                <p class="cl-hint" style="margin:0 0 0.75rem;">Vnesite vsaj AC ali DC moč polnjenja in izberite vsaj en priključek.</p>
                 <div class="cl-row">
-                    <div class="cl-field"><label class="cl-label">AC moč polnjenja (kW)</label><input class="cl-input" id="fChargeAcKw" type="number" min="0" step="0.1" value="${state.chargeAcKw || ''}" placeholder="npr. 11" /></div>
-                    <div class="cl-field"><label class="cl-label">DC moč polnjenja (kW)</label><input class="cl-input" id="fChargeDcKw" type="number" min="0" step="1" value="${state.chargeDcKw || ''}" placeholder="npr. 170" /></div>
+                    <div class="cl-field"><label class="cl-label">AC moč polnjenja (kW) <span class="req">*</span></label><input class="cl-input" id="fChargeAcKw" type="number" min="0" step="0.1" value="${state.chargeAcKw || ''}" placeholder="npr. 11" /></div>
+                    <div class="cl-field"><label class="cl-label">DC moč polnjenja (kW) <span class="req">*</span></label><input class="cl-input" id="fChargeDcKw" type="number" min="0" step="1" value="${state.chargeDcKw || ''}" placeholder="npr. 170" /></div>
                     <div class="cl-field"><label class="cl-label">Čas polnjenja 10–80 % (min)</label><input class="cl-input" id="fChargeTime" type="number" min="0" step="1" value="${state.chargeTimeMinutes || ''}" placeholder="npr. 28" /></div>
                 </div>
-                <div class="cl-field"><label class="cl-label">Sprejeti priključki <span class="req">*</span></label><div class="cl-checkbox-grid">${['Type 2','CCS2','CHAdeMO','Tesla (NACS)'].map(connector => `<label class="cl-checkbox"><input type="checkbox" name="fConnector" value="${connector}" ${(state.connectors || []).includes(connector) ? 'checked' : ''} /> <span>${connector}</span></label>`).join('')}</div></div>
+                <div class="cl-field"><label class="cl-label">Sprejeti priključki <span class="req">*</span></label><div class="cl-checkbox-grid" style="display:flex;flex-wrap:wrap;gap:0.75rem 1.25rem;margin-top:0.25rem;">${['Type 2','CCS2','CHAdeMO','Tesla (NACS)'].map(connector => `<label class="cl-checkbox" style="display:inline-flex;align-items:center;gap:0.4rem;cursor:pointer;"><input type="checkbox" name="fConnector" value="${connector}" ${(state.connectors || []).includes(connector) ? 'checked' : ''} /> <span>${connector}</span></label>`).join('')}</div></div>
             </div>
 
             <!-- Hybrid sub -->
@@ -2857,6 +2844,8 @@ function renderTechnicalStep() {
     `);
 
     if (window.lucide) window.lucide.createIcons();
+    const tireBrandSel = document.getElementById('fTireBrand');
+    if (tireBrandSel) createCustomSelect(tireBrandSel);
 
     // Highlight imported fields in technical step
     if (state._imported) {
@@ -2870,16 +2859,32 @@ function renderTechnicalStep() {
     const hybridTypeSel = document.getElementById('fHybridType');
     const updateConditionals = () => {
         const val = fuelSel.value;
+        const isEV = val === 'Elektrika';
         const isPhev = val === 'Hibrid' && hybridTypeSel?.value === 'PlugIn';
-        const isElectrified = val === 'Elektrika' || isPhev;
-        document.getElementById('elFields')?.classList.toggle('visible', val === 'Elektrika');
+        const isElectrified = isEV || isPhev;
+        document.getElementById('elFields')?.classList.toggle('visible', isEV);
         document.getElementById('hybridFields')?.classList.toggle('visible', val === 'Hibrid');
-        document.getElementById('consumptionFields')?.classList.toggle('visible', val !== '' && val !== 'Elektrika');
+        document.getElementById('consumptionFields')?.classList.toggle('visible', val !== '' && !isEV);
         document.getElementById('chargeFields')?.classList.toggle('visible', isElectrified);
         const transmissionField = document.getElementById('transmissionField');
         const transmission = document.getElementById('fTransmission');
         if (transmissionField) transmissionField.style.display = isElectrified ? 'none' : '';
         if (transmission) { transmission.disabled = isElectrified; if (isElectrified) transmission.value = ''; }
+        // Hide internal-combustion-only fields when Electric is selected
+        [
+            ['engineCcField', 'fEngineCC'],
+            ['engineConfigField', 'fEngineConfig'],
+            ['co2Field', 'fCo2'],
+            ['euroField', 'fEuro'],
+        ].forEach(([wrapId, inputId]) => {
+            const wrap = document.getElementById(wrapId);
+            const input = document.getElementById(inputId);
+            if (wrap) wrap.style.display = isEV ? 'none' : '';
+            if (input) {
+                input.disabled = isEV;
+                if (isEV) input.value = '';
+            }
+        });
         const phev1 = document.getElementById('phevExtraFields');
         const phev2 = document.getElementById('phevExtraFields2');
         if (phev1) phev1.style.display = isPhev ? '' : 'none';
@@ -3036,30 +3041,29 @@ function renderTechnicalStep() {
         const engineCc = document.getElementById('fEngineCC').value;
         const powerVal = parseFloat(powerInput.value);
 
-        if (!fuelSel.value) return wizardAlert(t('cl_err_fuel'));
-        const isPhevSelection = fuelSel.value === 'Hibrid' && hybridTypeSel?.value === 'PlugIn';
-        const isElectrified = fuelSel.value === 'Elektrika' || isPhevSelection;
-        if (!isElectrified && !document.getElementById('fTransmission').value) return wizardAlert(t('cl_err_trans'));
-        if(fuelSel.value!=='Elektrika'&&!engineCc)return wizardAlert(t('cl_err_displacement'));
-        if (isNaN(powerVal)) return wizardAlert(t('cl_err_power'));
+        if (!fuelSel.value) { markInvalid('fFuel'); return wizardAlert(t('cl_err_fuel')); }
         const isEV = fuelSel.value === 'Elektrika';
-        if (!isEV && !document.getElementById('fConsCombined')?.value) return wizardAlert(t('cl_err_consumption', 'Prosimo vnesite porabo goriva (kombinirana).'));
+        const isPhevSelection = fuelSel.value === 'Hibrid' && hybridTypeSel?.value === 'PlugIn';
+        const isElectrified = isEV || isPhevSelection;
+        if (!isElectrified && !document.getElementById('fTransmission').value) { markInvalid('fTransmission'); return wizardAlert(t('cl_err_trans')); }
+        if (!isEV && !engineCc) { markInvalid('fEngineCC'); return wizardAlert(t('cl_err_displacement')); }
+        if (isNaN(powerVal) || powerVal <= 0) { markInvalid('fPower'); return wizardAlert(t('cl_err_power')); }
         const selectedConnectors = [...document.querySelectorAll('input[name="fConnector"]:checked')].map(input => input.value);
         if (isElectrified && !selectedConnectors.length) return wizardAlert('Izberite vsaj en priključek za polnjenje.');
-        if (isElectrified && !document.getElementById('fChargeAcKw')?.value && !document.getElementById('fChargeDcKw')?.value) return wizardAlert('Vnesite AC ali DC moč polnjenja.');
+        if (isElectrified && !document.getElementById('fChargeAcKw')?.value && !document.getElementById('fChargeDcKw')?.value) { markInvalid('fChargeAcKw'); markInvalid('fChargeDcKw'); return wizardAlert('Vnesite AC ali DC moč polnjenja.'); }
 
         state.fuel = fuelSel.value;
         state.transmission = isElectrified ? '' : document.getElementById('fTransmission').value;
         state.driveType = document.getElementById('fDrive').value;
-        state.engineCc = engineCc;
-        state.engineConfig = document.getElementById('fEngineConfig')?.value || '';
+        state.engineCc = isEV ? '' : engineCc;
+        state.engineConfig = isEV ? '' : (document.getElementById('fEngineConfig')?.value || '');
         state.powerKw = currentPowerUnit === 'kw' ? powerVal : Math.round(powerVal / 1.35962);
-        state.co2 = document.getElementById('fCo2').value;
-        state.emissionClass = document.getElementById('fEuro').value;
+        state.co2 = isEV ? '' : document.getElementById('fCo2').value;
+        state.emissionClass = isEV ? '' : document.getElementById('fEuro').value;
         state.towingKg = document.getElementById('fTow').value;
-        state.fuelL100kmCombined = document.getElementById('fConsCombined')?.value || '';
-        state.fuelL100kmCity = document.getElementById('fConsCity')?.value || '';
-        state.fuelL100kmHighway = document.getElementById('fConsHighway')?.value || '';
+        state.fuelL100kmCombined = isEV ? '' : (document.getElementById('fConsCombined')?.value || '');
+        state.fuelL100kmCity = isEV ? '' : (document.getElementById('fConsCity')?.value || '');
+        state.fuelL100kmHighway = isEV ? '' : (document.getElementById('fConsHighway')?.value || '');
         state.hybridType = document.getElementById('fHybridType')?.value || null;
         const isPhev = state.fuel === 'Hibrid' && state.hybridType === 'PlugIn';
         state.chargeAcKw = isElectrified ? document.getElementById('fChargeAcKw')?.value || '' : '';
@@ -3208,6 +3212,8 @@ function renderNavtikaTechnicalStep() {
     `);
 
     if (window.lucide) window.lucide.createIcons();
+    const tireBrandSel = document.getElementById('fTireBrand');
+    if (tireBrandSel) createCustomSelect(tireBrandSel);
     initCustomSelects();
 
     // Populate the engine-brand dropdown from the outboard-motor brand list.
@@ -3217,11 +3223,9 @@ function renderNavtikaTechnicalStep() {
             .then(data => {
                 const sel = document.getElementById('fEngineBrand');
                 if (!sel) return;
-                Object.keys(data).sort((a, b) => a.localeCompare(b, 'en')).forEach(b => {
-                    const opt = document.createElement('option');
-                    opt.value = b; opt.textContent = b;
-                    if (state.engineBrand === b) opt.selected = true;
-                    sel.appendChild(opt);
+                appendBrandOptions(sel, Object.keys(data), 'izvenkrmni', {
+                    selected: state.engineBrand || '',
+                    popularLabel: t('ah_popular_brands', 'Priljubljene znamke')
                 });
                 createCustomSelect(sel);
             })
@@ -3328,6 +3332,11 @@ function renderEquipmentStep() {
         <div class="cl-card">
             <h2 class="cl-step-title">${t('cl_eq_title')}</h2>
             <p class="cl-step-sub">${t('cl_eq_sub')}</p>
+            <div class="cl-field" style="margin-bottom:1.25rem;">
+                <input class="cl-input" id="clEqSearch" type="search"
+                    placeholder="${t('cl_eq_search_placeholder', 'Išči opremo (npr. radar, panoramska streha, CarPlay, gretje sedežev ...)')}"
+                    autocomplete="off" />
+            </div>
             ${groupHtml}
             ${exhaustSubHtml}
             <div class="cl-nav">
@@ -3338,6 +3347,29 @@ function renderEquipmentStep() {
     `);
 
     if (window.lucide) window.lucide.createIcons();
+    const tireBrandSel = document.getElementById('fTireBrand');
+    if (tireBrandSel) createCustomSelect(tireBrandSel);
+
+    const eqSearch = document.getElementById('clEqSearch');
+    if (eqSearch) {
+        eqSearch.addEventListener('input', () => {
+            const q = eqSearch.value.trim().toLowerCase();
+            document.querySelectorAll('.cl-equipment-group').forEach(group => {
+                let visibleCount = 0;
+                group.querySelectorAll('.cl-chip').forEach(chip => {
+                    const match = !q || chip.textContent.toLowerCase().includes(q);
+                    chip.style.display = match ? '' : 'none';
+                    if (match) visibleCount++;
+                });
+                group.style.display = visibleCount > 0 || !q ? '' : 'none';
+            });
+        });
+    }
+
+    const MUTUALLY_EXCLUSIVE_EQ = {
+        NonSmoking: ['Kadilski'],
+        Kadilski: ['NonSmoking'],
+    };
 
     document.querySelectorAll('.cl-chip[data-val]').forEach(chip => {
         chip.addEventListener('click', () => {
@@ -3352,6 +3384,13 @@ function renderEquipmentStep() {
                     state.exhaustBrand = '';
                 }
             } else {
+                const conflicts = MUTUALLY_EXCLUSIVE_EQ[val] || [];
+                if (conflicts.length) {
+                    state.equipment = state.equipment.filter(v => !conflicts.includes(v));
+                    conflicts.forEach(c => {
+                        document.querySelector(`.cl-chip[data-val="${c}"]`)?.classList.remove('active');
+                    });
+                }
                 state.equipment = [...state.equipment, val];
                 chip.classList.add('active');
                 if (val === 'SportExhaust') {
@@ -3650,16 +3689,16 @@ function renderDescriptionStep() {
 let _sellerContractGetter = null;
 
 function renderAuctionSetupStep() {
-    // ── Duration (7 dni brezplačno · 10 dni 4,99 €) ──
+    // ── Duration (7 dni vključeno v osnovno objavo 49,99 € · 10 dni +4,99 €) ──
     const durations = [
-        { ...AUCTION_DURATIONS.d7,  label: t('cl_auction_dur_7',  'Standardna (7 dni)'),   desc: t('cl_auction_dur_7_desc', 'Brezplačna objava dražbe.'), icon: '🔨' },
-        { ...AUCTION_DURATIONS.d10, label: t('cl_auction_dur_10', 'Razširjena (10 dni)'),  desc: t('cl_auction_dur_10_desc', 'Daljša vidljivost za večjo prodajno priložnost.'), icon: '⚡' },
+        { ...AUCTION_DURATIONS.d7,  label: t('cl_auction_dur_7',  'Standardna (7 dni)'),   desc: t('cl_auction_dur_7_desc', 'Vključeno v osnovno ceno objave dražbe (49,99 €).'), icon: '🔨' },
+        { ...AUCTION_DURATIONS.d10, label: t('cl_auction_dur_10', 'Razširjena (10 dni)'),  desc: t('cl_auction_dur_10_desc', 'Daljša vidljivost za večjo prodajno priložnost (+4,99 €).'), icon: '⚡' },
     ];
     const durCards = durations.map(p => `
         <div class="cl-promo-card ${state.durationDays === p.days ? 'selected' : ''}" data-days="${p.days}">
             <span class="cl-promo-icon">${p.icon}</span>
             <p class="cl-promo-name">${p.label}</p>
-            <p class="cl-promo-price">${p.price === 0 ? t('cl_auction_free', 'Brezplačno') : p.price.toLocaleString('sl-SI', { minimumFractionDigits: 2 }) + ' €'}</p>
+            <p class="cl-promo-price">${p.price === 0 ? '49,99 €' : '+ ' + p.price.toLocaleString('sl-SI', { minimumFractionDigits: 2 }) + ' €'}</p>
             <p class="cl-promo-desc">${p.desc}</p>
         </div>`).join('');
 
@@ -3729,10 +3768,10 @@ function renderAuctionSetupStep() {
             </div>
 
             <details class="cl-auction-soon">
-                <summary>${t('cl_auction_soon_title', '🔜 Kmalu na voljo')}</summary>
+                <summary>${t('cl_auction_soon_title', 'Kmalu na voljo')}</summary>
                 <ul class="cl-soon-list">
-                    <li><span class="cl-soon-badge">Coming soon</span> ${t('cl_soon_verify', 'Verifikacija identitete uporabnikov (osebni dokument, telefon, e-pošta).')}</li>
-                    <li><span class="cl-soon-badge">Coming soon</span> ${t('cl_soon_curated', 'Ročna kurirana objava — ekipa AutoHub pregleda in napiše oglas.')}</li>
+                    <li><span class="cl-soon-badge">Kmalu</span> ${t('cl_soon_verify', 'Verifikacija identitete uporabnikov (osebni dokument, telefon, e-pošta).')}</li>
+                    <li><span class="cl-soon-badge">Kmalu</span> ${t('cl_soon_curated', 'Ročna kurirana objava — ekipa Carcommerce.si pregleda in napiše oglas.')}</li>
                 </ul>
             </details>
 
@@ -3814,8 +3853,16 @@ function renderAuctionSetupStep() {
             ? (parseFormattedNumber(reserveInput.value) || '') : '';
 
         if (!state.startPriceEur || Number(state.startPriceEur) <= 0) {
+            markInvalid('fStartPrice');
             wizardAlert(t('cl_auction_err_start_price', 'Vnesite veljavno začetno ceno.'));
             return;
+        }
+        if (state.auctionType === 'silent' && document.getElementById('fHasReserve').checked) {
+            if (!state.reservePriceEur || Number(state.reservePriceEur) <= Number(state.startPriceEur)) {
+                markInvalid('fReserve');
+                wizardAlert(t('cl_auction_err_reserve_price', 'Minimalna (rezervna) cena mora biti višja od začetne cene.'));
+                return;
+            }
         }
         // A signature is mandatory only when the sale is binding (binding/cash).
         const signatureRequired = state.bindingContract || state.cashAllowed;
@@ -3839,11 +3886,33 @@ function renderPriceStep() {
     const showRental = PLATFORM.hasGlobalRentalToggle;
     const isRental = state.listingType === 'rental';
     const rp = state.rentalPricing || {};
+    const mergeLocation = PLATFORM.id === 'avto';
+    const isBusiness = state.sellerType === 'business';
+    const savedCountry = state.location?.country || '';
+    const savedRegion = state.location?.region || '';
+    const countryOptions = mergeLocation ? COUNTRIES.map(c =>
+        `<option value="${c.code}" ${savedCountry === c.code ? 'selected' : ''}>${c.label}</option>`
+    ).join('') : '';
+    const regionOptions = (mergeLocation && savedCountry)
+        ? getRegions(savedCountry).map(r =>
+            `<option value="${r}" ${savedRegion === r ? 'selected' : ''}>${r}</option>`
+          ).join('')
+        : '';
+    const BH_DAYS = [
+        { key: 'mon', label: t('cl_day_mon') },
+        { key: 'tue', label: t('cl_day_tue') },
+        { key: 'wed', label: t('cl_day_wed') },
+        { key: 'thu', label: t('cl_day_thu') },
+        { key: 'fri', label: t('cl_day_fri') },
+        { key: 'sat', label: t('cl_day_sat') },
+        { key: 'sun', label: t('cl_day_sun') },
+    ];
+    const bh = state.businessHours || {};
 
     setHtml(`
         <div class="cl-card">
-            <h2 class="cl-step-title">${t('cl_price_title')}</h2>
-            <p class="cl-step-sub">${t('cl_price_sub')}</p>
+            <h2 class="cl-step-title">${mergeLocation ? t('cl_step_price_contact', 'Cena in kontakt') : t('cl_price_title')}</h2>
+            <p class="cl-step-sub">${mergeLocation ? 'Določite ceno, lokacijo in kontaktne podatke za kupce.' : t('cl_price_sub')}</p>
 
             ${showRental ? `
             <div class="cl-field">
@@ -3879,6 +3948,7 @@ function renderPriceStep() {
                         value="${formatNumberWithCommas(state.priceEur)}" placeholder="0" autocomplete="off" />
                     <span class="cl-price-currency">€</span>
                 </div>
+                <div id="fVatNetHint" class="cl-hint" style="margin-top:0.35rem;font-weight:600;color:#2563eb;display:none;"></div>
             </div>
 
             <div class="cl-field" id="salePriceWrap" style="${callForPrice ? 'display:none;' : ''}">
@@ -3896,12 +3966,12 @@ function renderPriceStep() {
                 </div>
             </div>
 
-            <div class="cl-checkboxes">
-                <label class="cl-checkbox-label">
-                    <input type="checkbox" id="fNeg" ${state.priceNegotiable ? 'checked' : ''} />
+            <div class="cl-checkboxes" id="priceFlagsWrap">
+                <label class="cl-checkbox-label" id="fNegWrap" style="${callForPrice ? 'display:none;' : ''}">
+                    <input type="checkbox" id="fNeg" ${state.priceNegotiable && !state.priceIsFinal ? 'checked' : ''} />
                     ${t('cl_label_negotiable')}
                 </label>
-                <label class="cl-checkbox-label">
+                <label class="cl-checkbox-label" id="fFinalPriceWrap" style="${callForPrice ? 'display:none;' : ''}">
                     <input type="checkbox" id="fFinalPrice" ${state.priceIsFinal ? 'checked' : ''} />
                     ${t('cl_label_final_price')}
                 </label>
@@ -3909,11 +3979,19 @@ function renderPriceStep() {
                     <input type="checkbox" id="fVat" ${state.priceInclVat ? 'checked' : ''} />
                     ${t('cl_label_vat')}
                 </label>
-                ${state.sellerType !== 'business' ? `
+                ${state.sellerType === 'business' ? `
+                <label class="cl-checkbox-label">
+                    <input type="checkbox" id="fWarranty" ${state.warrantyIncluded ? 'checked' : ''} />
+                    ${t('cl_label_warranty', 'Vključena garancija / jamstvo')}
+                </label>
+                <label class="cl-checkbox-label">
+                    <input type="checkbox" id="fTradeIn" ${state.tradeInAccepted ? 'checked' : ''} />
+                    ${t('cl_label_trade_in', 'Možnost menjave (staro za novo)')}
+                </label>` : `
                 <label class="cl-checkbox-label">
                     <input type="checkbox" id="fLease" ${state.leaseAvailable ? 'checked' : ''} />
                     ${t('cl_label_lease')}
-                </label>` : ''}
+                </label>`}
             </div>
 
             ${state.sellerType === 'business' ? `
@@ -3936,6 +4014,73 @@ function renderPriceStep() {
                 </div>
             </div>` : ''}
 
+            ${mergeLocation ? `
+            <hr style="border:none;border-top:1px solid rgba(0,0,0,0.08);margin:1.5rem 0 1.25rem;" />
+            <h3 style="font-size:1.05rem;font-weight:700;margin:0 0 0.75rem;">${t('cl_loc_title', 'Lokacija in kontakt')}</h3>
+
+            <div class="cl-row">
+                <div class="cl-field">
+                    <label class="cl-label">${t('cl_label_country')} <span class="req">*</span></label>
+                    <select class="cl-select" id="fCountry">
+                        <option value="">${t('cl_sel_country')}</option>
+                        ${countryOptions}
+                    </select>
+                </div>
+                <div class="cl-field">
+                    <label class="cl-label">${t('cl_label_region')} <span class="req">*</span></label>
+                    <select class="cl-select" id="fRegion" ${savedCountry ? '' : 'disabled'}>
+                        <option value="">${t('cl_sel_region')}</option>
+                        ${regionOptions}
+                    </select>
+                </div>
+            </div>
+
+            <div class="cl-field">
+                <label class="cl-label">${t('cl_label_contact_name')} <span class="req">*</span></label>
+                <input class="cl-input" id="fContactName" type="text" value="${escHtml(state.contact?.name || '')}" />
+            </div>
+
+            <div class="cl-row">
+                <div class="cl-field">
+                    <label class="cl-label">${t('cl_label_phone')} <span class="req" id="fPhoneReq" style="${state.contact?.showPhone ? '' : 'display:none;'}">*</span></label>
+                    <input class="cl-input" id="fPhone" type="tel" value="${escHtml(state.contact?.phone || '')}" placeholder="+386 ..." />
+                </div>
+                <div class="cl-field" style="justify-content:flex-end;">
+                    <label class="cl-checkbox-label" style="margin-top:1.6rem;">
+                        <input type="checkbox" id="fShowPhone" ${state.contact?.showPhone ? 'checked' : ''} />
+                        ${t('cl_label_show_phone')}
+                    </label>
+                </div>
+            </div>
+
+            ${!isBusiness ? `
+            <div class="cl-field" style="margin-top:0.5rem;">
+                <label class="cl-label">${t('cl_label_seller_note')} <span style="font-size:0.78rem;color:#94a3b8;">(${t('optional') || 'optional'})</span></label>
+                <textarea class="cl-input" id="fSellerNote" rows="3" placeholder="${t('cl_placeholder_seller_note')}"
+                    style="resize:vertical;">${escHtml(state.sellerNote || '')}</textarea>
+                <span class="cl-hint">${t('cl_hint_seller_note')}</span>
+            </div>` : `
+            <div class="cl-field" style="margin-top:0.5rem;">
+                <label class="cl-label">${t('cl_label_business_hours')} <span style="font-size:0.78rem;color:#94a3b8;">(${t('optional') || 'optional'})</span></label>
+                <div class="cl-bh-grid" style="display:grid;gap:0.5rem;margin-top:0.5rem;">
+                    ${BH_DAYS.map(d => `
+                    <div class="cl-bh-row" style="display:grid;grid-template-columns:7rem 1fr 0.4rem 1fr auto;align-items:center;gap:0.5rem;">
+                        <label class="cl-checkbox-label" style="margin:0;">
+                            <input type="checkbox" class="bh-check" data-day="${d.key}" ${bh[d.key] ? 'checked' : ''} />
+                            ${d.label}
+                        </label>
+                        <input class="cl-input" type="time" id="bh_${d.key}_from" value="${escHtml(bh[d.key]?.from || '08:00')}"
+                            ${bh[d.key] ? '' : 'disabled'} style="padding:0.4rem;" />
+                        <span style="text-align:center;color:#94a3b8;">–</span>
+                        <input class="cl-input" type="time" id="bh_${d.key}_to" value="${escHtml(bh[d.key]?.to || '17:00')}"
+                            ${bh[d.key] ? '' : 'disabled'} style="padding:0.4rem;" />
+                        <span class="cl-bh-closed" id="bh_${d.key}_label"
+                            style="font-size:0.75rem;color:#94a3b8;width:4rem;">${bh[d.key] ? '' : t('cl_label_closed')}</span>
+                    </div>`).join('')}
+                </div>
+            </div>`}
+            ` : ''}
+
             <div class="cl-nav">
                 <button class="cl-btn cl-btn--ghost" id="btnPriceBack">${t('cl_back')}</button>
                 <button class="cl-btn cl-btn--primary" id="btnPriceNext">${t('cl_continue')}</button>
@@ -3943,9 +4088,61 @@ function renderPriceStep() {
         </div>
     `);
 
+    if (mergeLocation) {
+        initCustomSelects();
+        const fCountry = document.getElementById('fCountry');
+        const fRegion = document.getElementById('fRegion');
+        fCountry?.addEventListener('change', () => {
+            const code = fCountry.value;
+            fRegion.innerHTML = `<option value="">${t('cl_sel_region')}</option>`;
+            if (code) {
+                getRegions(code).forEach(r => {
+                    const o = document.createElement('option');
+                    o.value = r; o.textContent = r;
+                    fRegion.appendChild(o);
+                });
+                fRegion.disabled = false;
+            } else {
+                fRegion.disabled = true;
+            }
+        });
+        document.getElementById('fShowPhone')?.addEventListener('change', (e) => {
+            const req = document.getElementById('fPhoneReq');
+            if (req) req.style.display = e.target.checked ? '' : 'none';
+        });
+        if (isBusiness) {
+            document.querySelectorAll('.bh-check').forEach(cb => {
+                cb.addEventListener('change', () => {
+                    const day = cb.dataset.day;
+                    const enabled = cb.checked;
+                    document.getElementById(`bh_${day}_from`).disabled = !enabled;
+                    document.getElementById(`bh_${day}_to`).disabled = !enabled;
+                    document.getElementById(`bh_${day}_label`).textContent = enabled ? '' : t('cl_label_closed');
+                });
+            });
+        }
+    }
+
     document.getElementById('fCallForPrice').addEventListener('change', e => {
-        document.getElementById('priceFieldWrap').style.display = e.target.checked ? 'none' : '';
-        document.getElementById('salePriceWrap').style.display = e.target.checked ? 'none' : '';
+        const hide = e.target.checked;
+        document.getElementById('priceFieldWrap').style.display = hide ? 'none' : '';
+        document.getElementById('salePriceWrap').style.display = hide ? 'none' : '';
+        const negWrap = document.getElementById('fNegWrap');
+        const finalWrap = document.getElementById('fFinalPriceWrap');
+        if (negWrap) negWrap.style.display = hide ? 'none' : '';
+        if (finalWrap) finalWrap.style.display = hide ? 'none' : '';
+        if (hide) {
+            document.getElementById('fNeg').checked = false;
+            document.getElementById('fFinalPrice').checked = false;
+        }
+    });
+
+    // Mutually exclusive: "Cena po dogovoru" vs "Cena je fiksna"
+    document.getElementById('fNeg').addEventListener('change', e => {
+        if (e.target.checked) document.getElementById('fFinalPrice').checked = false;
+    });
+    document.getElementById('fFinalPrice').addEventListener('change', e => {
+        if (e.target.checked) document.getElementById('fNeg').checked = false;
     });
 
     document.getElementById('fHasSalePrice').addEventListener('change', e => {
@@ -3978,6 +4175,23 @@ function renderPriceStep() {
     if (salePriceInput) {
         setupNumericFormatter(salePriceInput,{appendUnit:PLATFORM.id!=='avto'});
     }
+
+    const vatCheckbox = document.getElementById('fVat');
+    const vatNetHint = document.getElementById('fVatNetHint');
+    const updateVatNetHint = () => {
+        if (!vatNetHint || !priceInput || !vatCheckbox) return;
+        const gross = parseFormattedNumber(priceInput.value);
+        if (vatCheckbox.checked && gross > 0) {
+            const net = Math.round(gross / 1.22);
+            vatNetHint.textContent = `Neto cena brez 22 % DDV: ${net.toLocaleString('sl-SI')} € (DDV: ${(gross - net).toLocaleString('sl-SI')} €)`;
+            vatNetHint.style.display = 'block';
+        } else {
+            vatNetHint.style.display = 'none';
+        }
+    };
+    priceInput?.addEventListener('input', updateVatNetHint);
+    vatCheckbox?.addEventListener('change', updateVatNetHint);
+    updateVatNetHint();
 
     // Toggle leasing conditions textarea visibility for business sellers
     const offersLeasingEl = document.getElementById('fOffersLeasing');
@@ -4012,18 +4226,21 @@ function renderPriceStep() {
         if (hasSalePrice && !isCallForPrice) {
             const saleRaw = document.getElementById('fSalePrice').value;
             const salePrice = parseFormattedNumber(saleRaw);
-            if (salePrice > 0 && salePrice < state.priceEur) {
-                state.salePriceEur = salePrice;
-            } else {
-                state.salePriceEur = null;
-                if (salePrice >= state.priceEur) wizardAlert('Znižana cena mora biti nižja od originalne cene.');
+            if (!salePrice || salePrice <= 0) {
+                markInvalid('fSalePrice');
+                return wizardAlert('Vnesite veljavno znižano ceno.');
             }
+            if (salePrice >= state.priceEur) {
+                markInvalid('fSalePrice');
+                return wizardAlert('Znižana cena mora biti nižja od originalne cene.');
+            }
+            state.salePriceEur = salePrice;
         } else {
             state.salePriceEur = null;
         }
 
-        state.priceNegotiable = document.getElementById('fNeg').checked;
-        state.priceIsFinal = document.getElementById('fFinalPrice').checked;
+        state.priceNegotiable = !isCallForPrice && document.getElementById('fNeg').checked;
+        state.priceIsFinal = !isCallForPrice && document.getElementById('fFinalPrice').checked;
         state.priceInclVat = document.getElementById('fVat').checked;
 
         // Capture rental pricing when in rental mode
@@ -4043,9 +4260,43 @@ function renderPriceStep() {
             state.leasingConditions = offersLeasing
                 ? (document.getElementById('fLeasingConditions')?.value.trim() || '')
                 : '';
+            state.warrantyIncluded = document.getElementById('fWarranty')?.checked || false;
+            state.tradeInAccepted = document.getElementById('fTradeIn')?.checked || false;
         } else {
             state.leaseAvailable = document.getElementById('fLease')?.checked || false;
             state.leasingConditions = '';
+            state.warrantyIncluded = false;
+            state.tradeInAccepted = false;
+        }
+
+        if (mergeLocation) {
+            const country = document.getElementById('fCountry').value;
+            const region = document.getElementById('fRegion').value;
+            const name = document.getElementById('fContactName').value.trim();
+            const phone = document.getElementById('fPhone').value.trim();
+            const showPhone = document.getElementById('fShowPhone').checked;
+            if (!country) { markInvalid('fCountry'); return wizardAlert(t('cl_err_country')); }
+            if (!region) { markInvalid('fRegion'); return wizardAlert(t('cl_err_region')); }
+            if (!name) { markInvalid('fContactName'); return wizardAlert(t('cl_err_contact_name')); }
+            if (showPhone && !phone) { markInvalid('fPhone'); return wizardAlert(t('cl_err_phone_required', 'Če želite prikazati telefon kupcem, vnesite telefonsko številko.')); }
+
+            state.location = { country, region };
+            state.contact = { name, phone, showPhone, email: currentUser()?.email || '' };
+            if (!isBusiness) {
+                state.sellerNote = document.getElementById('fSellerNote')?.value.trim() || '';
+            } else {
+                const hours = {};
+                BH_DAYS.forEach(d => {
+                    const cb = document.querySelector(`.bh-check[data-day="${d.key}"]`);
+                    if (cb?.checked) {
+                        hours[d.key] = {
+                            from: document.getElementById(`bh_${d.key}_from`).value || '08:00',
+                            to: document.getElementById(`bh_${d.key}_to`).value || '17:00',
+                        };
+                    }
+                });
+                state.businessHours = hours;
+            }
         }
 
         goNext();
@@ -4110,7 +4361,7 @@ function renderLocationStep() {
 
             <div class="cl-row">
                 <div class="cl-field">
-                    <label class="cl-label">${t('cl_label_phone')}</label>
+                    <label class="cl-label">${t('cl_label_phone')} <span class="req" id="fPhoneReq" style="${state.contact?.showPhone ? '' : 'display:none;'}">*</span></label>
                     <input class="cl-input" id="fPhone" type="tel" value="${escHtml(state.contact?.phone || '')}" placeholder="+386 ..." />
                 </div>
                 <div class="cl-field" style="justify-content:flex-end;">
@@ -4162,6 +4413,8 @@ function renderLocationStep() {
     document.getElementById('btnLocBack').addEventListener('click', goPrev);
     initCustomSelects();
     if (window.lucide) window.lucide.createIcons();
+    const tireBrandSel = document.getElementById('fTireBrand');
+    if (tireBrandSel) createCustomSelect(tireBrandSel);
 
     // Country → region cascade
     const fCountry = document.getElementById('fCountry');
@@ -4194,19 +4447,27 @@ function renderLocationStep() {
         });
     }
 
+    document.getElementById('fShowPhone')?.addEventListener('change', (e) => {
+        const req = document.getElementById('fPhoneReq');
+        if (req) req.style.display = e.target.checked ? '' : 'none';
+    });
+
     document.getElementById('btnLocNext').addEventListener('click', () => {
         const country = document.getElementById('fCountry').value;
         const region = document.getElementById('fRegion').value;
         const name = document.getElementById('fContactName').value.trim();
-        if (!country) return wizardAlert(t('cl_err_country'));
-        if (!region) return wizardAlert(t('cl_err_region'));
-        if (!name) return wizardAlert(t('cl_err_contact_name'));
+        const phone = document.getElementById('fPhone').value.trim();
+        const showPhone = document.getElementById('fShowPhone').checked;
+        if (!country) { markInvalid('fCountry'); return wizardAlert(t('cl_err_country')); }
+        if (!region) { markInvalid('fRegion'); return wizardAlert(t('cl_err_region')); }
+        if (!name) { markInvalid('fContactName'); return wizardAlert(t('cl_err_contact_name')); }
+        if (showPhone && !phone) { markInvalid('fPhone'); return wizardAlert(t('cl_err_phone_required', 'Če želite prikazati telefon kupcem, vnesite telefonsko številko.')); }
 
         state.location = { country, region };
         state.contact = {
             name,
-            phone: document.getElementById('fPhone').value.trim(),
-            showPhone: document.getElementById('fShowPhone').checked,
+            phone,
+            showPhone,
             email: currentUser()?.email || '',
         };
 
@@ -4603,7 +4864,7 @@ function renderReviewStep() {
             </p>
 
             ${isVehicleItem(state) ? section(t('cl_section_category'), 'category', [
-        [t('cl_section_category'), state.category],
+        [t('cl_section_category'), (() => { const c = CATEGORIES.find(x => x.id === state.category); return c ? t(c.label) : state.category; })()],
         [t('cl_label_subcategory'), state.subcategory],
     ]) : section(t('cl_section_category'), 'category', [
         [t('cl_what_are_you_listing', 'Kaj objavljate?'), state.itemType === 'tire' ? t('cl_sub_guma', 'Pnevmatika') : state.itemType === 'oprema' ? t('cl_sub_oprema', 'Moto oprema') : t('cl_sub_del', 'Nadomestni del')],
@@ -4627,31 +4888,37 @@ function renderReviewStep() {
         [t('cl_label_mileage_review'), state.mileageKm ? fmt(state.mileageKm) + ' km' : ''],
         [t('cl_label_condition'), state.condition],
         [t('cl_label_color'), state.color],
+        ['VIN', state.vin],
     ]) : ''}
 
-            ${isVehicleItem(state) ? section(t('cl_section_technical'), 'technical', isNavtika() ? [
+            ${isVehicleItem(state) && !isUnpoweredTrailer(state) ? section(t('cl_section_technical'), 'technical', isNavtika() ? [
         ['Gorivo / pogon', state.fuel],
         ['Pogonski sistem', state.driveSystem],
         ['Znamka motorja', state.engineBrand],
-        ['Moč motorja', state.powerKw ? `${Math.round(state.powerKw * 1.34102)} KM (${state.powerKw} kW)` : ''],
+        ['Moč motorja', state.powerKw ? `${Math.round(state.powerKw * 1.35962)} KM (${state.powerKw} kW)` : ''],
         ['Prostornina', state.engineCc ? state.engineCc + ' cc' : ''],
         ['Število motorjev', state.engineCount],
         ['Kapaciteta rezervoarja', state.fuelTankL ? state.fuelTankL + ' L' : ''],
         ['Maks. hitrost', state.maxSpeedKn ? state.maxSpeedKn + ' vozličev' : ''],
     ] : [
-        [t('cl_label_fuel'), state.fuel],
+        [t('cl_label_fuel'), state.fuel === 'Petrol' ? t('cl_fuel_petrol', 'Bencin') : state.fuel],
         ...(!(['Elektrika'].includes(state.fuel) || (state.fuel === 'Hibrid' && state.hybridType === 'PlugIn')) ? [[t('cl_label_transmission'), state.transmission]] : []),
-        [t('cl_label_power_review'), state.powerKw ? (getCurrentLang() === 'sl' ? state.powerKw + ' kW (' + Math.round(state.powerKw * 1.34102) + ' KM)' : Math.round(state.powerKw * 1.34102) + ' HP') : ''],
-        [t('cl_label_displacement_review'), state.engineCc ? state.engineCc + ' cc' : ''],
-        [t('cl_label_cons_combined'), state.fuelL100kmCombined ? state.fuelL100kmCombined + ' L/100km' : ''],
-        [t('cl_label_cons_city'), state.fuelL100kmCity ? state.fuelL100kmCity + ' L/100km' : ''],
-        [t('cl_label_cons_highway'), state.fuelL100kmHighway ? state.fuelL100kmHighway + ' L/100km' : ''],
+        [t('cl_label_power_review'), state.powerKw ? (getCurrentLang() === 'sl' ? state.powerKw + ' kW (' + Math.round(state.powerKw * 1.35962) + ' KM)' : Math.round(state.powerKw * 1.35962) + ' HP') : ''],
+        ...(state.fuel !== 'Elektrika' ? [
+            [t('cl_label_displacement_review'), state.engineCc ? state.engineCc + ' cc' : ''],
+            [t('cl_label_cons_combined'), state.fuelL100kmCombined ? state.fuelL100kmCombined + ' L/100km' : ''],
+            [t('cl_label_cons_city'), state.fuelL100kmCity ? state.fuelL100kmCity + ' L/100km' : ''],
+            [t('cl_label_cons_highway'), state.fuelL100kmHighway ? state.fuelL100kmHighway + ' L/100km' : ''],
+            [t('cl_label_emissions'), state.emissionClass],
+        ] : [
+            [t('cl_label_battery', 'Kapaciteta baterije'), state.batteryKwh ? state.batteryKwh + ' kWh' : ''],
+            ['Poraba elektrike', state.consumptionKwh100 ? state.consumptionKwh100 + ' kWh/100 km' : ''],
+        ]),
         [t('cl_label_range_review'), state.rangeKm ? state.rangeKm + ' km' : ''],
         ['AC moč polnjenja', state.chargeAcKw ? `do ${state.chargeAcKw} kW` : ''],
         ['DC moč polnjenja', state.chargeDcKw ? `do ${state.chargeDcKw} kW` : ''],
         ['Čas polnjenja', state.chargeTimeMinutes ? `10–80 % v ${state.chargeTimeMinutes} min` : ''],
         ['Priključki za polnjenje', (state.connectors || []).join(', ')],
-        [t('cl_label_emissions'), state.emissionClass],
     ]) : ''}
 
             ${isVehicleItem(state) ? reviewEquipmentSection() : ''}
@@ -4683,28 +4950,60 @@ function renderReviewStep() {
         [t('cl_condition', 'Stanje'), state.condition],
     ]) : ''}
 
+            ${state.description ? section(t('cl_step_description', 'Opis'), 'description', [
+        [t('cl_step_description', 'Opis'), state.description.length > 260 ? state.description.slice(0, 260) + '…' : state.description],
+    ]) : ''}
+
             ${state.entryType === 'auction' ? section(t('cl_auction_title', 'Dražba'), 'auctionSetup', [
         [t('cl_auction_start_price', 'Začetna cena'), state.startPriceEur ? fmt(state.startPriceEur) + ' €' : ''],
-        [t('cl_auction_duration', 'Trajanje'), (() => { const days = Number(state.durationDays) === 10 ? 10 : 7; const fee = calcListingFee({ durationDays: days, bindingContract: state.bindingContract }); return `${days} dni${fee > 0 ? ' — ' + fee.toLocaleString('sl-SI', { minimumFractionDigits: 2 }) + ' €' : ' — Brezplačno'}`; })()],
+        [t('cl_auction_duration', 'Trajanje'), (() => { const days = Number(state.durationDays) === 10 ? 10 : 7; const fee = calcListingFee({ durationDays: days, bindingContract: state.bindingContract }); return `${days} dni — ${fee.toLocaleString('sl-SI', { minimumFractionDigits: 2 })} €`; })()],
         [t('cl_auction_type_label', 'Vrsta dražbe'), state.auctionType === 'silent' ? '🔒 Tiha' : (state.auctionType === 'prebid' ? '⏱ Pred-dražba' : '👁 Živa')],
-        [t('cl_auction_binding_toggle', 'Obvezna prodaja'), state.bindingContract ? '✓ Da (49,99 €)' : '—'],
-        [t('cl_auction_cash_toggle', 'Gotovinsko plačilo'), state.cashAllowed ? '✓ Da' : '—'],
         ...(state.auctionType === 'silent' ? [[t('cl_auction_reserve_toggle', 'Minimalna cena'), state.reservePriceEur ? fmt(state.reservePriceEur) + ' €' : '—']] : []),
-        [t('cl_auction_seller_contract_title', 'Pogodba'), state.sellerContract ? (state.sellerContract.type === 'sign' ? '✓ Podpisano' : '✓ PDF potrjen') : (state.bindingContract ? '' : 'informativno')],
+        [t('cl_auction_seller_contract_title', 'Zaveza k prodaji'), state.sellerContract ? (state.sellerContract.type === 'sign' ? '✓ Podpisano' : '✓ PDF potrjen') : '—'],
     ]) : section(t('cl_section_price'), 'price', [
         [t('cl_section_price'), state.callForPrice ? t('cl_label_call_for_price') : (state.priceEur ? (getCurrentLang() === 'sl' ? fmt(state.priceEur) + ' €' : '$' + fmt(state.priceEur)) : '')],
-        [t('cl_label_negotiable'), state.priceNegotiable ? t('cl_val_yes') : t('cl_val_no')],
+        ...(!state.callForPrice && state.salePriceEur ? [['Znižana cena (popust)', fmt(state.salePriceEur) + ' €']] : []),
+        ...(!state.callForPrice && state.priceInclVat && Number(state.priceEur) > 0 ? [['DDV izkazan (neto)', `${Math.round(Number(state.priceEur) / 1.22).toLocaleString('sl-SI')} € + 22 % DDV`]] : []),
+        ...(!state.callForPrice && state.priceNegotiable ? [[t('cl_label_negotiable'), t('cl_val_yes')]] : []),
+        ...(!state.callForPrice && state.priceIsFinal ? [[t('cl_label_final_price', 'Cena je fiksna'), t('cl_val_yes')]] : []),
+        ...(state.leaseAvailable ? [['Financiranje / Leasing', state.leasingConditions ? state.leasingConditions.slice(0, 120) : t('cl_val_yes', 'Da')]] : []),
+        ...(state.warrantyIncluded ? [['Garancija / Jamstvo', t('cl_val_yes', 'Da')]] : []),
+        ...(state.tradeInAccepted ? [['Menjava (staro za novo)', t('cl_val_yes', 'Da')]] : []),
     ])}
 
             ${section(t('cl_section_location'), 'location', [
         [t('cl_label_country'), COUNTRIES.find(c => c.code === state.location?.country)?.label || state.location?.country],
         [t('cl_label_region'), state.location?.region],
         [t('cl_label_contact'), state.contact?.name],
+        [t('cl_label_phone', 'Telefon'), state.contact?.phone ? `${state.contact.phone}${state.contact.showPhone ? '' : ' (skrito)'}` : ''],
+        [t('cl_label_seller_note', 'Opomba za kupce'), state.sellerNote],
     ])}
 
-            ${state.entryType === 'auction' ? '' : section(t('cl_section_promotion'), 'promotion', [
+            ${state.entryType === 'auction' ? '' : (PLATFORM.id === 'avto' ? `
+            <div class="cl-review-section">
+                <div class="cl-review-section-header">
+                    <span class="cl-review-section-title">${t('cl_section_promotion', 'Vidnost oglasa')}</span>
+                </div>
+                <div class="cl-promo-grid" style="margin-top:0.5rem;">
+                    <div class="cl-promo-card ${state.promotionTier === 'free' ? 'selected' : ''}" data-rev-tier="free" style="padding:0.85rem;">
+                        <p class="cl-promo-name">${t('cl_tier_free', 'Brezplačno')}</p>
+                        <p class="cl-promo-price">0 €</p>
+                        <p class="cl-promo-desc">${t('cl_promo_free_desc', 'Standardna objava na portalu.')}</p>
+                    </div>
+                    <div class="cl-promo-card cl-promo-card--disabled" style="padding:0.85rem;opacity:0.55;pointer-events:none;">
+                        <p class="cl-promo-name">${t('cl_tier_featured', 'Izpostavljeno')}</p>
+                        <p class="cl-promo-price" style="font-size:0.82rem;">Kmalu</p>
+                        <p class="cl-promo-desc">${t('cl_promo_featured_desc', 'Prikaz na vrhu rezultatov iskanja.')}</p>
+                    </div>
+                    <div class="cl-promo-card cl-promo-card--disabled" style="padding:0.85rem;opacity:0.55;pointer-events:none;">
+                        <p class="cl-promo-name">${t('cl_tier_sponsored', 'Sponzorirano')}</p>
+                        <p class="cl-promo-price" style="font-size:0.82rem;">Kmalu</p>
+                        <p class="cl-promo-desc">${t('cl_promo_sponsored_desc', 'Izpostavitev na vstopni strani.')}</p>
+                    </div>
+                </div>
+            </div>` : section(t('cl_section_promotion'), 'promotion', [
         [t('cl_label_tier'), tierLabels[state.promotionTier] || state.promotionTier],
-    ])}
+    ]))}
 
             <div class="cl-nav">
                 <button class="cl-btn cl-btn--ghost" id="btnRevBack">${t('cl_btn_back')}</button>
@@ -4714,6 +5013,8 @@ function renderReviewStep() {
     `);
 
     if (window.lucide) window.lucide.createIcons();
+    const tireBrandSel = document.getElementById('fTireBrand');
+    if (tireBrandSel) createCustomSelect(tireBrandSel);
 
     document.querySelectorAll('[data-jump]').forEach(btn => {
         btn.addEventListener('click', () => jumpToStep(btn.dataset.jump));
@@ -4811,7 +5112,8 @@ function updateReviewEqCount() {
 // ── Step 12: Auth ─────────────────────────────────────────────────────────────
 function renderAuthStep() {
     if(PLATFORM.id==='avto'){
-        setHtml(`<div class="cl-card"><h1 class="cl-step-title">${t('sw_signin_publish','Prijavite se za objavo')}</h1><p class="cl-step-sub">${t('sw_signin_copy','Osnutek in fotografije se ohranijo v tem brskalniku. Po prijavi ponovno preglejte oglas in potrdite objavo.')}</p><button class="cl-btn cl-btn--primary" id="ahSellerSignin">${t('login_title','Prijava')}</button></div>`);
+        setHtml(`<div class="cl-card"><h1 class="cl-step-title">${t('sw_signin_publish','Prijavite se za objavo')}</h1><p class="cl-step-sub">${t('sw_signin_copy','Osnutek in fotografije se ohranijo v tem brskalniku. Po prijavi ponovno preglejte oglas in potrdite objavo.')}</p><div class="cl-nav"><button class="cl-btn cl-btn--ghost" type="button" id="ahSellerAuthBack">${t('sw_back_review','Nazaj na pregled')}</button><button class="cl-btn cl-btn--primary" type="button" id="ahSellerSignin">${t('login_title','Prijava')}</button></div></div>`);
+        document.getElementById('ahSellerAuthBack').onclick=goPrev;
         document.getElementById('ahSellerSignin').onclick=async()=>{await saveDraft(state);navigateTo('/prijava?next=%2Fnovi-oglas');};return;
     }
     setHtml(`
@@ -4917,6 +5219,8 @@ async function submitListing(user) {
         </div>`;
 
     if (window.lucide) window.lucide.createIcons();
+    const tireBrandSel = document.getElementById('fTireBrand');
+    if (tireBrandSel) createCustomSelect(tireBrandSel);
 
     try {
         const userDoc = await getCurrentUserDoc();
@@ -4995,7 +5299,7 @@ async function submitListing(user) {
                 images: { exterior: exteriorUrls, interior: interiorUrls },
                 coverIndex: state.coverIndex,
                 title: isVehicleItem(state)?`${state.make || ''} ${state.model || ''} ${state.variant || ''}`.trim():`${state.brand||''} ${state.tireSize||state.partTypeLabel||state.partType||state.equipmentTypeLabel||state.equipmentType||''}`.trim(),
-                partGroup:state.partGroup,partType:state.partType,partTypeLabel:state.partTypeLabel,oemNumber:state.oemNumber,brand:state.brand,vehicleCategory:state.vehicleCategory,vehicleApplication:state.vehicleApplication,tireSize:state.tireSize,tireWidth:state.tireWidth,tireAspect:state.tireAspect,tireRim:state.tireRim,tireSeason:state.tireSeason,treadDepthMm:state.treadDepthMm,dotYear:state.dotYear,tireCount:state.tireCount,equipmentGroup:state.equipmentGroup,equipmentType:state.equipmentType,equipmentTypeLabel:state.equipmentTypeLabel,equipmentSize:state.equipmentSize,customEquipment:state.customEquipment,engineConfig:state.engineConfig,fuelL100kmCity:state.fuelL100kmCity,fuelL100kmHighway:state.fuelL100kmHighway,batteryHealth:state.batteryHealth,consumptionKwh100:state.consumptionKwh100,towingKg:state.towingKg,a2Eligible:state.a2Eligible,leaseAvailable:state.leaseAvailable,leasingConditions:state.leasingConditions,
+                partGroup:state.partGroup,partType:state.partType,partTypeLabel:state.partTypeLabel,oemNumber:state.oemNumber,brand:state.brand,vehicleCategory:state.vehicleCategory,vehicleApplication:state.vehicleApplication,tireSize:state.tireSize,tireWidth:state.tireWidth,tireAspect:state.tireAspect,tireRim:state.tireRim,tireSeason:state.tireSeason,treadDepthMm:state.treadDepthMm,dotYear:state.dotYear,tireCount:state.tireCount,equipmentGroup:state.equipmentGroup,equipmentType:state.equipmentType,equipmentTypeLabel:state.equipmentTypeLabel,equipmentSize:state.equipmentSize,customEquipment:state.customEquipment,engineConfig:state.engineConfig,fuelL100kmCity:state.fuelL100kmCity,fuelL100kmHighway:state.fuelL100kmHighway,batteryHealth:state.batteryHealth,consumptionKwh100:state.consumptionKwh100,towingKg:state.towingKg,a2Eligible:state.a2Eligible,leaseAvailable:state.leaseAvailable,leasingConditions:state.leasingConditions,warrantyIncluded:state.warrantyIncluded,tradeInAccepted:state.tradeInAccepted,
             });
 
             listingId = editListingId;
@@ -5026,7 +5330,7 @@ async function submitListing(user) {
             </div>`;
 
         document.getElementById('clProgress').style.display = 'none';
-        if(PLATFORM.id==='avto'){const link=`/${state.entryType==='auction'?'drazba':'oglas'}?id=${encodeURIComponent(listingId)}`;container.innerHTML=`<div class="cl-card ah-seller-success"><span class="ah-seller-success-icon">${ahIcon('check')}</span><h1>${t(wasEditing?'sw_updated':'cl_success_title',wasEditing?'Oglas je posodobljen':'Oglas je objavljen')}</h1><p>${escHtml(`${state.make} ${state.model}`.trim())}</p><div class="ah-actions"><a class="cl-btn cl-btn--primary" href="${link}">${t('cl_btn_view_listing')}</a><a class="cl-btn cl-btn--ghost" href="/dashboard">${t('sw_dashboard','Moji oglasi')}</a></div></div>`;if(!wasEditing)await clearDraft();}
+        if(PLATFORM.id==='avto'){const link=`/${state.entryType==='auction'?'drazba':'oglas'}?id=${encodeURIComponent(listingId)}`;const dashHref=state.sellerType==='business'?'/dashboard?tab=listings':'/dashboard';container.innerHTML=`<div class="cl-card ah-seller-success"><span class="ah-seller-success-icon">${ahIcon('check')}</span><h1>${t(wasEditing?'sw_updated':'cl_success_title',wasEditing?'Oglas je posodobljen':'Oglas je objavljen')}</h1><p>${escHtml(`${state.make} ${state.model}`.trim())}</p><div class="ah-actions"><a class="cl-btn cl-btn--primary" href="${link}">${t('cl_btn_view_listing')}</a><a class="cl-btn cl-btn--ghost" href="${dashHref}">${t('sw_dashboard','Moji oglasi')}</a>${state.sellerType==='business'?`<a class="cl-btn cl-btn--ghost" href="/b2b">B2B portal</a>`:''}</div></div>`;if(!wasEditing)await clearDraft();}
     } catch (err) {
         console.error('[CreateListing] submit error:', err);
         if(PLATFORM.id==='avto'){if(submitSignal?.aborted)return;container.innerHTML=`<div class="cl-card"><h1>${t('cl_error_title')}</h1><p role="alert">${escHtml(err.message)}</p>${err.listingId?`<p>${t('sw_auction_partial','Oglas je shranjen, dražba pa še ni ustvarjena. Ponovni poskus uporabi isti oglas.')}</p>`:''}<button class="cl-btn cl-btn--primary" id="ahSellerRetry">${t('sw_back_review','Nazaj na pregled')}</button></div>`;document.getElementById('ahSellerRetry').onclick=renderCurrentStep;return;}
@@ -5047,4 +5351,4 @@ function setHtml(html) {
 }
 
 
-function wizardAlert(message){if(PLATFORM.id!=='avto'){window.alert(message);return;}const host=document.querySelector('#clStepContainer .cl-card');if(!host)return;let area=host.querySelector('[data-wizard-error]');if(!area){area=document.createElement('p');area.dataset.wizardError='';area.setAttribute('role','alert');area.tabIndex=-1;host.querySelector('.cl-nav')?.before(area);if(!area.isConnected)host.append(area);}area.textContent=String(message);area.focus();}
+function wizardAlert(message){if(PLATFORM.id!=='avto'){window.alert(message);return;}const host=document.querySelector('#clStepContainer .cl-card');if(!host)return;let area=host.querySelector('[data-wizard-error]');if(!area){area=document.createElement('p');area.dataset.wizardError='';area.setAttribute('role','alert');area.tabIndex=-1;host.querySelector('.cl-nav')?.before(area);if(!area.isConnected)host.append(area);}area.hidden=false;area.textContent=String(message);area.scrollIntoView({behavior:'smooth',block:'center'});area.focus();const clear=()=>{if(area)area.hidden=true;};host.addEventListener('input',clear,{once:true});host.addEventListener('change',clear,{once:true});}

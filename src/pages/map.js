@@ -12,6 +12,7 @@ import {
     getTypeLabels
 } from '../services/businessService.js';
 import { allBrands, serviceLabels } from '../data/businesses.js';
+import { appendBrandOptions } from '../data/popularBrands.js';
 import { getBrandLogo, getBrandInitial, isBrandMonochrome } from '../data/brandLogos.js';
 import { getBrandRgb } from '../data/brandColors.js';
 import { t } from '../core/i18n.js';
@@ -288,10 +289,8 @@ function setupFilters() {
 
     if (brandSelect) {
         selectedBrands = [];
-        allBrands.forEach(b => {
-            const o = document.createElement('option');
-            o.value = b; o.textContent = b;
-            brandSelect.appendChild(o);
+        appendBrandOptions(brandSelect, allBrands, PLATFORM.id === 'navtika' ? 'plovila' : 'avto', {
+            popularLabel: t('ah_popular_brands', 'Priljubljene znamke')
         });
 
         import('../utils/customSelect.js').then(m => {

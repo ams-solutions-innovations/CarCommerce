@@ -1,7 +1,7 @@
 ﻿// ═══════════════════════════════════════════════════════════════════════════════
 // Gume in deli — parts & tires search — Carcommerce
 // Two data sources merged into one result grid:
-//   1. Peer listings (rabljeni/novi deli & gume) posted by users — Firestore listings
+//   1. Peer listings (rabljeni/novi deli & gume) posted by users — listings
 //   2. Catalog products (price comparison "od X€") — partsCatalog / mock catalog
 // A source toggle lets the user show Vse / Rabljeni oglasi / Cenik trgovin.
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -13,6 +13,8 @@ import { getCatalogProducts, getLowestPrice } from '../services/catalogService.j
 import { VEHICLE_CATEGORIES, getPartGroups, getPartTypes } from '../data/partTypes.js';
 import { getEquipmentGroups, getEquipmentTypes, getEquipmentTypeLabel, EQUIPMENT_SIZES } from '../data/equipmentTypes.js';
 import { initCustomSelects } from '../utils/customSelect.js';
+import { tireBrandOptionsHtml } from '../data/tireBrands.js';
+import { brandOptionsHtml } from '../data/popularBrands.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
 import { PLATFORM } from '../config/platform.js';
 
@@ -152,8 +154,9 @@ function renderCarcommerceLanding(root) {
         const brands = brandList();
         const brandFieldHtml = `<div class="pill-select-wrapper">
                    <select id="gdLandBrand" class="pill-input" data-type="brand">
-                       <option value="">${t('all_brands', 'Vse znamke')}</option>
-                       ${brands.map(b => `<option value="${escAttr(b)}" ${state.filters.brand === b ? 'selected' : ''}>${escHtml(b)}</option>`).join('')}
+                       ${state.itemType === 'tire'
+                           ? tireBrandOptionsHtml(state.filters.brand || '', t('all_brands', 'Vse znamke'), t('ah_popular_brands', 'Priljubljene znamke'))
+                           : brandOptionsHtml(brands, state.itemType, { selected: state.filters.brand || '', emptyLabel: t('all_brands', 'Vse znamke'), popularLabel: t('ah_popular_brands', 'Priljubljene znamke') })}
                    </select>
                </div>`;
 
@@ -350,8 +353,10 @@ function renderNavtikaLanding(root) {
             .map(y => `<option value="${y}">${y}</option>`).join('');
 
     const brandOpts = () =>
-        `<option value="">Vse znamke</option>` +
-        Object.keys(navBrands).sort().map(b => `<option value="${b}">${b}</option>`).join('');
+        brandOptionsHtml(Object.keys(navBrands), 'plovila', {
+            emptyLabel: t('all_brands', 'Vse znamke'),
+            popularLabel: t('ah_popular_brands', 'Priljubljene znamke')
+        });
 
     const modelOpts = (brand) => {
         if (!brand || !navBrands[brand]) return `<option value="">Vsi modeli</option>`;
@@ -477,7 +482,10 @@ function renderNavtikaLanding(root) {
     fetch('/json/brands_models_plovila.json').then(r => r.json()).then(d => {
         navBrands = d || {};
         const brandSel = document.getElementById('navBrand');
-        if (brandSel) brandSel.innerHTML = brandOpts();
+        if (brandSel) {
+            brandSel.innerHTML = brandOpts();
+            brandSel._syncCustomSelect?.();
+        }
     }).catch(() => {});
 
     document.getElementById('navBrand')?.addEventListener('change', e => {
@@ -844,8 +852,7 @@ function tireFiltersHtml() {
         <div class="gd-filter-group">
             <label class="gd-flabel">${t('gd_part_brand', 'Znamka')}</label>
             <select class="glass-select" id="fBrand" data-type="brand">
-                <option value="">${t('all_brands', 'Vse znamke')}</option>
-                ${tireBrands.map(b => `<option value="${escAttr(b)}" ${f.brand === b ? 'selected' : ''}>${escHtml(b)}</option>`).join('')}
+                ${tireBrandOptionsHtml(f.brand || '', t('all_brands', 'Vse znamke'), t('ah_popular_brands', 'Priljubljene znamke'))}
             </select>
         </div>
 
@@ -892,8 +899,7 @@ function partFiltersHtml() {
         <div class="gd-filter-group">
             <label class="gd-flabel" for="fPartBrand">${t('gd_part_brand', 'Znamka / proizvajalec')}</label>
             <select class="glass-select" id="fPartBrand" data-type="brand">
-                <option value="">${t('all_brands', 'Vse znamke')}</option>
-                ${partBrands.map(b => `<option value="${escAttr(b)}" ${f.brand === b ? 'selected' : ''}>${escHtml(b)}</option>`).join('')}
+                ${brandOptionsHtml(partBrands, 'part', { selected: f.brand || '', emptyLabel: t('all_brands', 'Vse znamke'), popularLabel: t('ah_popular_brands', 'Priljubljene znamke') })}
             </select>
         </div>
 
@@ -940,8 +946,7 @@ function equipmentFiltersHtml() {
         <div class="gd-filter-group">
             <label class="gd-flabel" for="fEqBrand">${t('gd_part_brand', 'Znamka / proizvajalec')}</label>
             <select class="glass-select" id="fEqBrand" data-type="brand">
-                <option value="">${t('all_brands', 'Vse znamke')}</option>
-                ${equipmentBrands.map(b => `<option value="${escAttr(b)}" ${f.brand === b ? 'selected' : ''}>${escHtml(b)}</option>`).join('')}
+                ${brandOptionsHtml(equipmentBrands, 'oprema', { selected: f.brand || '', emptyLabel: t('all_brands', 'Vse znamke'), popularLabel: t('ah_popular_brands', 'Priljubljene znamke') })}
             </select>
         </div>
 

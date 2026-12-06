@@ -18,8 +18,9 @@ test.describe('Mobile Filter Dropdown Behavior', () => {
         const container = page.locator('.custom-select-container:has(+ #home-make)').first();
         const trigger = container.locator('.custom-select-trigger');
         await trigger.click();
-        const menu = container.locator('.custom-select-menu');
+        const menu = page.locator('.custom-select-menu.open');
         await expect(menu).toBeVisible();
+        await menu.locator('.custom-select-search').fill('Cadillac');
         const cadillacOption = menu.locator('.custom-select-option').filter({ hasText: 'Cadillac' }).first();
         await cadillacOption.click();
         await expect(trigger).toContainText('Cadillac');

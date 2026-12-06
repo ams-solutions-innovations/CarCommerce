@@ -328,41 +328,43 @@ export async function initCollectionsPage() {
                             <span class="sr-only">${text('search', 'Iskanje')}</span>
                             <input type="search" data-folder-search value="${escHtml(query)}" placeholder="${text('ah_search_notes', 'Išči po mapah in opombah …')}">
                         </label>
-                        <button class="ah-folder-nav ${selected === 'all' ? 'is-active' : ''}" data-folder="all">
-                            ${icon('heart')}<span>${text('ah_all_saved', 'Vsi shranjeni')}</span><b>${savedIds().length}</b>
-                        </button>
-                        
-                        <h3>${text('ah_my_folders', 'Moje mape')}</h3>
-                        ${sortedFolders.map(item => `
-                            <button class="ah-folder-nav ${selected === item.id ? 'is-active' : ''}" data-folder="${item.id}" style="--folder-color:${getDominantFolderColor(item)}">
-                                ${icon('folder')}<span>${escHtml(item.name)}</span><b>${item.listingIds.length}</b>
+                        <div class="ah-folder-nav-list">
+                            <button class="ah-folder-nav ${selected === 'all' ? 'is-active' : ''}" data-folder="all">
+                                ${icon('heart')}<span>${text('ah_all_saved', 'Vsi shranjeni')}</span><b>${savedIds().length}</b>
                             </button>
-                        `).join('')}
-                        <button class="ah-folder-nav" data-new-folder>${icon('plus')}<span>${text('ah_new_folder', 'Nova mapa')}</span></button>
 
-                        <h3>${text('ah_smart_folders', 'Pametne mape')}</h3>
-                        <button class="ah-folder-nav ${selected === 'drops' ? 'is-active' : ''}" data-folder="drops">
-                            ${icon('trend')}<span>${text('ah_price_drops', 'Padci cen')}</span><b>${allDropped.length}</b>
-                        </button>
-                        <button class="ah-folder-nav ${selected === 'notes' ? 'is-active' : ''}" data-folder="notes">
-                            ${icon('edit')}<span>${text('ah_with_notes', 'Z opombami')}</span><b>${Object.keys(context.data.notes).length}</b>
-                        </button>
-                        <button class="ah-folder-nav ${selected === 'archive' ? 'is-active' : ''}" data-folder="archive">
-                            ${icon('archive')}<span>${text('ah_archive', 'Arhiv')}</span><b>${allArchived.length}</b>
-                        </button>
+                            <h3>${text('ah_my_folders', 'Moje mape')}</h3>
+                            ${sortedFolders.map(item => `
+                                <button class="ah-folder-nav ${selected === item.id ? 'is-active' : ''}" data-folder="${item.id}" style="--folder-color:${getDominantFolderColor(item)}">
+                                    ${icon('folder')}<span>${escHtml(item.name)}</span><b>${item.listingIds.length}</b>
+                                </button>
+                            `).join('')}
+                            <button class="ah-folder-nav ah-folder-nav-create" data-new-folder>${icon('plus')}<span>${text('ah_new_folder', 'Nova mapa')}</span></button>
 
-                        <h3>${text('ah_boards', 'Oglasne deske')}</h3>
-                        <a class="ah-folder-nav" href="/oglasne-deske">${icon('board')}<span>${text('ah_boards', 'Oglasne deske')}</span><b>${context.data.boards.length}</b></a>
+                            <h3>${text('ah_smart_folders', 'Pametne mape')}</h3>
+                            <button class="ah-folder-nav ${selected === 'drops' ? 'is-active' : ''}" data-folder="drops">
+                                ${icon('trend')}<span>${text('ah_price_drops', 'Padci cen')}</span><b>${allDropped.length}</b>
+                            </button>
+                            <button class="ah-folder-nav ${selected === 'notes' ? 'is-active' : ''}" data-folder="notes">
+                                ${icon('edit')}<span>${text('ah_with_notes', 'Z opombami')}</span><b>${Object.keys(context.data.notes).length}</b>
+                            </button>
+                            <button class="ah-folder-nav ${selected === 'archive' ? 'is-active' : ''}" data-folder="archive">
+                                ${icon('archive')}<span>${text('ah_archive', 'Arhiv')}</span><b>${allArchived.length}</b>
+                            </button>
+
+                            <h3>${text('ah_boards', 'Oglasne deske')}</h3>
+                            <a class="ah-folder-nav" href="/oglasne-deske">${icon('board')}<span>${text('ah_boards', 'Oglasne deske')}</span><b>${context.data.boards.length}</b></a>
+                        </div>
                     </aside>
 
                     <div class="ah-folder-main">
-                        <div class="ah-folder-grid-bar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px">
+                        <div class="ah-folder-grid-bar">
                             <div>
-                                <span style="font-size:16px;font-weight:800;color:var(--ah-ink)">${text('ah_all_folders', 'Vse mape')}</span>
-                                <p style="margin:2px 0 0;font-size:12px;color:var(--ah-muted)">${text('ah_brand_color_hint', 'Barva mape se samodejno prevzame po prevladujoči znamki.')}</p>
+                                <span class="ah-folder-grid-title">${text('ah_all_folders', 'Vse mape')}</span>
+                                <p class="ah-folder-grid-hint">${text('ah_brand_color_hint', 'Barva mape se samodejno prevzame po prevladujoči znamki.')}</p>
                             </div>
                             <div class="ah-sort-control">
-                                <label for="ah-folder-sort-select">${icon('down')}</label>
+                                <label for="ah-folder-sort-select" class="sr-only">${text('ah_sort_by', 'Razvrsti')}</label>
                                 <select id="ah-folder-sort-select" class="ah-sort-select" data-folder-sort>
                                     <option value="recent" ${folderSort === 'recent' ? 'selected' : ''}>${text('ah_sort_recent', 'Nazadnje spremenjeno')}</option>
                                     <option value="name" ${folderSort === 'name' ? 'selected' : ''}>${text('ah_sort_name', 'Po imenu')}</option>
@@ -411,12 +413,12 @@ export async function initCollectionsPage() {
                         </div>
 
                         <div class="ah-collection-toolbar">
-                            <div class="ah-segment">
+                            <div class="ah-segment ah-collection-filters">
                                 <button data-filter="all" aria-pressed="${filter === 'all'}">${text('ah_all', 'Vsi')} <span class="ah-filter-count">${countAll}</span></button>
                                 <button data-filter="drops" aria-pressed="${filter === 'drops'}">${icon('trend')}${text('ah_price_drops', 'Padec cene')} <span class="ah-filter-count">${countDrops}</span></button>
                                 <button data-filter="notes" aria-pressed="${filter === 'notes'}">${icon('edit')}${text('ah_with_notes', 'Z opombo')} <span class="ah-filter-count">${countNotes}</span></button>
                             </div>
-                            <div class="ah-segment">
+                            <div class="ah-segment ah-collection-views">
                                 <button data-layout="grid" aria-pressed="${layout === 'grid'}">${icon('grid')}${text('ah_grid', 'Mreža')}</button>
                                 <button data-layout="list" aria-pressed="${layout === 'list'}">${icon('list')}${text('ah_list', 'Seznam')}</button>
                                 <button data-layout="compare" aria-pressed="${layout === 'compare'}">${icon('compare')}${text('ah_compare', 'Primerjava')}</button>

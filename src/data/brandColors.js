@@ -1,3 +1,5 @@
+import { TIRE_BRAND_SPECS } from './tireBrands.js';
+
 // Brand signature RGB colors for automotive, motorcycle, and commercial vehicle brands
 // Each entry maps a brand name to its iconic primary RGB tuple string, e.g. "234, 179, 8" for Renault yellow.
 
@@ -350,10 +352,18 @@ function cleanKey(str) {
     .replace(/[^a-z0-9]/g, '');
 }
 
+for (const spec of TIRE_BRAND_SPECS) {
+  BRAND_COLORS_RGB[spec.name] = spec.rgb;
+}
+
 for (const [brand, rgb] of Object.entries(BRAND_COLORS_RGB)) {
   normalizedColors.set(brand.toLowerCase(), rgb);
   normalizedColors.set(cleanKey(brand), rgb);
 }
+
+normalizedColors.set('nokiantyres', '0, 122, 61');
+normalizedColors.set('toyotires', '2, 132, 199');
+normalizedColors.set('bfg', '30, 64, 175');
 
 // Default fallback color: sophisticated slate silver
 const DEFAULT_BRAND_RGB = "100, 116, 139";

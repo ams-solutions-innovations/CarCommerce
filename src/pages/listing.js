@@ -1,3 +1,4 @@
+import { isTabletDown } from '../utils/viewport.js';
 // ═══════════════════════════════════════════════════════════════════════════════
 // Listing Detail Page — Carcommerce
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -12,8 +13,8 @@ import { getVehicleRating } from '../utils/valuationScore.js';
 import { renderRatingBlockDetail } from '../utils/priceRatingUi.js';
 import { getEquipmentLabel, EQUIPMENT_GROUPS } from '../data/equipment.js';
 import { currentUser } from '../lib/currentUser.js';
-import { supabase } from '../lib/supabase.js';
 import { showAuthGate } from '../utils/authGate.js';
+import { showReportModal } from '../utils/reportModal.js';
 import { addToFavourites, removeFromFavourites, isFavourite } from '../services/garageService.js';
 import { key as lsKey } from '../config/storageKeys.js';
 import React from 'react';
@@ -44,7 +45,7 @@ export async function initListingPage() {
             getListings().catch(() => []),
         ]);
         if (!listing) { if (page) renderError(page, { mapped: mapError({ status: 404 }) }); return; }
-        recordListingView(id);      // log this view (local timeline + Firestore daily) before rendering stats
+        recordListingView(id);      // log this view (local timeline + dnevno statistiko) before rendering stats
         if (PLATFORM.id === 'avto') recordRecentVehicle(listing);
         renderListing(listing, allListings);
         injectRating(listing, allListings);
@@ -184,7 +185,7 @@ function popBtn(btn) {
 
 // ── Favourite button ──────────────────────────────────────────────────────────
 // localStorage is the UI source-of-truth so the heart colour never snaps back
-// due to Firebase latency / permission errors. Firebase is synced in the background.
+// due to Supabase latency / permission errors. Supabase is synced in the background.
 const FAV_STORE_KEY = lsKey('liked');
 
 function getLikedSet() {
@@ -202,8 +203,8 @@ async function initFavBtn(l) {
     // Immediately reflect local liked state — no async wait needed.
     if (getLikedSet().has(l.id)) btn.classList.add('active');
 
-    // Async: sync with Firebase liked state once auth resolves.
-    const syncWithFirebase = async (user) => {
+    // Async: sync with Supabase liked state once auth resolves.
+    const syncFavourites = async (user) => {
         if (!user) return;
         try {
             const liked = await isFavourite(user.id, l.id);
@@ -214,12 +215,12 @@ async function initFavBtn(l) {
         } catch { /* non-critical */ }
     };
 
-    syncWithFirebase(currentUser());
+    syncFavourites(currentUser());
 
     btn.addEventListener('click', async () => {
         let user = currentUser();
 
-        // Auth gate for logged-out users — revert only on cancel, not on Firebase errors.
+        // Auth gate for logged-out users — revert only on cancel, not on Supabase errors.
         if (!user) {
             try {
                 user = await showAuthGate({
@@ -241,7 +242,7 @@ async function initFavBtn(l) {
         setLikedSet(localSet);
         popBtn(btn);
 
-        // Background Firebase sync — never revert the visual state on failure.
+        // Background Supabase sync — never revert the visual state on failure.
         btn.disabled = true;
         try {
             if (wasActive) {
@@ -250,7 +251,7 @@ async function initFavBtn(l) {
                 await addToFavourites(user.id, { id: l.id, title: l.make + ' ' + l.model, price: l.priceEur || l.price, images: l.images });
             }
         } catch (err) {
-            console.warn('[lpFavBtn] Firebase sync failed (local state kept):', err);
+            console.warn('[lpFavBtn] Supabase sync failed (local state kept):', err);
         } finally {
             btn.disabled = false;
         }
@@ -628,7 +629,7 @@ function renderListing(l, preloadedAll = []) {
     // Init icons
     // Relocate layout elements on stacked/mobile widths:
     const syncResponsiveLayout = () => {
-        const isMobile = window.innerWidth <= 900;
+        const isMobile = isTabletDown();
         const titleCard = page.querySelector('.lp-title-card');
         const priceBlock = page.querySelector('.lp-header-price');
         const actionRow = page.querySelector('.lp-action-row.lp-sidebar-actions');
@@ -1502,81 +1503,6 @@ function renderSellerCardHtml(l) {
 
             </div>
         </div>`;
-}
-
-
-// ── Report listing modal ──────────────────────────────────────────────────────
-const REPORT_REASONS = [
-    { value: 'spam', label: 'Spam ali prevara' },
-    { value: 'napacna_cena', label: 'Napačna cena ali podatki' },
-    { value: 'ze_prodano', label: 'Vozilo je že prodano' },
-    { value: 'neprimerno', label: 'Neprimerna vsebina' },
-    { value: 'ostalo', label: 'Drugo' },
-];
-
-function showReportModal(listingId) {
-    const existing = document.getElementById('reportModalOverlay');
-    if (existing) existing.remove();
-
-    const overlay = document.createElement('div');
-    overlay.id = 'reportModalOverlay';
-    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.55);backdrop-filter:blur(6px);z-index:9000;display:flex;align-items:center;justify-content:center;padding:1.5rem;';
-
-    overlay.innerHTML = `
-        <div style="background:#fff;border-radius:1.5rem;padding:2rem;max-width:360px;width:100%;box-shadow:0 24px 64px rgba(0,0,0,0.18);">
-            <h3 style="margin:0 0 0.25rem;font-size:1.05rem;font-weight:800;color:#0f172a;">Prijavi oglas</h3>
-            <p style="margin:0 0 1.25rem;font-size:0.82rem;color:#64748b;">Izberite razlog za prijavo:</p>
-            <div style="display:flex;flex-direction:column;gap:0.5rem;margin-bottom:1.25rem;">
-                ${REPORT_REASONS.map(r => `
-                <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;font-size:0.88rem;color:#334155;padding:0.5rem 0.75rem;border-radius:0.75rem;border:1.5px solid #e2e8f0;transition:border-color 0.15s;">
-                    <input type="radio" name="reportReason" value="${r.value}" style="accent-color:#f97316;">
-                    ${r.label}
-                </label>`).join('')}
-            </div>
-            <div id="reportFeedback" style="min-height:1.2rem;font-size:0.82rem;color:#dc2626;margin-bottom:0.75rem;"></div>
-            <div style="display:flex;gap:0.5rem;">
-                <button id="reportSubmitBtn" style="flex:1;padding:0.7rem;background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;border:none;border-radius:0.9rem;font-weight:700;font-size:0.9rem;cursor:pointer;font-family:inherit;">Pošlji</button>
-                <button id="reportCancelBtn" style="padding:0.7rem 1rem;background:#f1f5f9;color:#475569;border:none;border-radius:0.9rem;font-weight:600;font-size:0.9rem;cursor:pointer;font-family:inherit;">Prekliči</button>
-            </div>
-        </div>`;
-
-    document.body.appendChild(overlay);
-
-    const close = () => overlay.remove();
-    overlay.querySelector('#reportCancelBtn').addEventListener('click', close);
-    overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
-
-    overlay.querySelector('#reportSubmitBtn').addEventListener('click', async () => {
-        const selected = overlay.querySelector('input[name="reportReason"]:checked');
-        const feedback = overlay.querySelector('#reportFeedback');
-        if (!selected) {
-            feedback.textContent = 'Prosimo, izberite razlog.';
-            return;
-        }
-        const btn = overlay.querySelector('#reportSubmitBtn');
-        btn.disabled = true;
-        btn.textContent = 'Pošiljam...';
-        try {
-            await supabase.from('reports').insert({
-                listing_id: listingId,
-                reporter_id: currentUser()?.id || null,
-                reason: selected.value,
-                status: 'pending',
-            });
-            overlay.querySelector('div').innerHTML = `
-                <div style="text-align:center;padding:1rem 0;">
-                    <div style="font-size:2rem;margin-bottom:0.5rem;">✅</div>
-                    <p style="font-weight:700;color:#0f172a;margin:0 0 0.25rem;">Hvala za prijavo!</p>
-                    <p style="font-size:0.82rem;color:#64748b;margin:0 0 1.25rem;">Preverili jo bomo čim prej.</p>
-                    <button id="reportDoneBtn" style="padding:0.6rem 1.5rem;background:#f1f5f9;color:#475569;border:none;border-radius:0.9rem;font-weight:600;cursor:pointer;font-family:inherit;">Zapri</button>
-                </div>`;
-            overlay.querySelector('#reportDoneBtn').addEventListener('click', close);
-        } catch {
-            feedback.textContent = 'Napaka pri pošiljanju. Poskusite znova.';
-            btn.disabled = false;
-            btn.textContent = 'Pošlji';
-        }
-    });
 }
 
 // ── Similar listings ──────────────────────────────────────────────────────────

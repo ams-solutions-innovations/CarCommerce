@@ -295,12 +295,33 @@ export async function clearCarTaxonomy(adminUid, adminName) {
 export async function getReports(status = null) {
     let q = supabase.from('reports').select('*').order('created_at', { ascending: false }).limit(100);
     if (status) q = q.eq('status', status);
-    const { data } = await q;
-    return data || [];
+    const { data, error } = await q;
+    if (error) throw error;
+    return (data || []).map(r => ({
+        ...r,
+        listingId: r.target_id || r.listing_id || null,
+        targetType: r.target_type || 'listing',
+        reporterId: r.reporter_id || null,
+        createdAt: r.created_at || null,
+    }));
 }
 
-export async function resolveReport(reportId, action, adminNote = '') {
-    await supabase.from('reports').update({ status: action === 'dismiss' ? 'dismissed' : 'resolved', resolved_at: new Date().toISOString(), admin_note: adminNote }).eq('id', reportId);
+export async function resolveReport(reportId, action) {
+    if (action === 'remove') {
+        const { data: rep } = await supabase
+            .from('reports')
+            .select('target_type, target_id')
+            .eq('id', reportId)
+            .maybeSingle();
+        if (rep?.target_type === 'listing' && rep?.target_id) {
+            await supabase.from('listings').update({ status: 'removed' }).eq('id', rep.target_id);
+        }
+    }
+    const { error } = await supabase
+        .from('reports')
+        .update({ status: action === 'dismiss' ? 'dismissed' : 'resolved' })
+        .eq('id', reportId);
+    if (error) throw error;
 }
 
 // ── Site settings ─────────────────────────────────────────────────────────────

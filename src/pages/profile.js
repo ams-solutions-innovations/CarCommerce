@@ -4,9 +4,11 @@ import { PLATFORM } from '../config/platform.js';
 import { getVehicles, addVehicle, updateVehicle, deleteVehicle, getFavourites, removeFromFavourites } from '../services/garageService.js';
 import { navigateTo } from '../router.js';
 import { getBrands, getModels } from '../services/adminService.js';
+import { appendBrandOptions } from '../data/popularBrands.js';
 import { t } from '../core/i18n.js';
 import { key as lsKey } from '../config/storageKeys.js';
 import { scrollIntoViewOnMobile } from '../utils/viewport.js';
+import { downloadMyGdprExport } from '../services/privacyExportService.js';
 
 export async function initProfilePage() {
     if(PLATFORM.id==='avto')return import('./profile.autohub.js').then(module=>module.initAutoHubProfilePage());
@@ -195,6 +197,26 @@ export async function initProfilePage() {
         </p>
       </div>
 
+      <!-- Zasebnost in GDPR izvoz -->
+      <div class="profile-card" style="margin-top:2rem;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:0.85rem;">
+          <div>
+            <h2>🛡️ ${t('vp_privacy', 'Zasebnost in podatki')}</h2>
+            <p style="margin:0.25rem 0 0;color:#64748b;font-size:0.85rem;">
+              ${t('vp_privacy_self_service', 'Kadar koli lahko prenesete izvoz svojih osebnih podatkov (JSON) ali prilagodite nastavitve piškotkov.')}
+            </p>
+          </div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <button type="button" id="btnGdprExport" style="padding:8px 16px;font-size:0.84rem;font-weight:700;border:none;border-radius:9999px;background:#0f172a;color:#fff;cursor:pointer;font-family:inherit;">${t('vp_export_data', 'Prenesi moje podatke (JSON)')}</button>
+            <button type="button" data-open-cookie-settings style="padding:8px 16px;font-size:0.84rem;font-weight:600;border:1.5px solid #cbd5e1;border-radius:9999px;background:#f8fafc;color:#0f172a;cursor:pointer;font-family:inherit;">${t('footer_cookie_settings', 'Nastavitve piškotkov')}</button>
+          </div>
+        </div>
+        <p style="margin:0;font-size:0.82rem;color:#64748b;">
+          <a href="/zasebnost" style="color:#2563eb;">${t('footer_privacy', 'Varstvo osebnih podatkov')}</a> ·
+          <a href="/piskotki" style="color:#2563eb;">${t('footer_cookies', 'Politika piškotkov')}</a>
+        </p>
+      </div>
+
       <!-- Back link -->
       <div style="text-align:center;margin-top:2rem;margin-bottom:1rem;">
         <a href="#/dashboard" class="profile-back-link" style="display:inline-block;font-size:0.9rem;font-weight:700;color:#fff;text-decoration:none;padding:11px 32px;background:#2563eb;border-radius:9999px;transition:background 0.2s;" onmouseover="this.style.background='#1d4ed8'" onmouseout="this.style.background='#2563eb'">${t('profile_back_to_dashboard_link')}</a>
@@ -209,12 +231,13 @@ export async function initProfilePage() {
 
     try {
         brandsCache = await getBrands('avto');
-        brandsCache.forEach(b => {
-            const opt = document.createElement('option');
-            opt.value = b.name;
-            opt.textContent = b.name;
-            opt.dataset.brandId = b.id;
-            makeSelect.appendChild(opt);
+        const byName = new Map(brandsCache.map(b => [b.name, b]));
+        appendBrandOptions(makeSelect, brandsCache.map(b => b.name), 'avto', {
+            popularLabel: t('ah_popular_brands', 'Priljubljene znamke'),
+            onOption: (opt, name) => {
+                const match = byName.get(name);
+                if (match) opt.dataset.brandId = match.id;
+            }
         });
     } catch (err) {
         console.error('[Profile] Failed to load brands:', err);
@@ -262,6 +285,21 @@ export async function initProfilePage() {
     document.getElementById('vf-cancel').addEventListener('click', () => {
         formWrap.style.display = 'none';
         editingId = null;
+    });
+
+    const gdprExportBtn = document.getElementById('btnGdprExport');
+    gdprExportBtn?.addEventListener('click', async () => {
+        gdprExportBtn.disabled = true;
+        const orig = gdprExportBtn.textContent;
+        gdprExportBtn.textContent = t('vp_exporting_data', 'Pripravljam izvoz...');
+        try {
+            await downloadMyGdprExport(user);
+        } catch (err) {
+            console.error('[Profile] GDPR export error:', err);
+        } finally {
+            gdprExportBtn.disabled = false;
+            gdprExportBtn.textContent = orig;
+        }
     });
 
     // ── Form submit ──────────────────────────────────────────────────────────

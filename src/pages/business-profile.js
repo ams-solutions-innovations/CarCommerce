@@ -22,12 +22,24 @@ function getTypeColor(type) {
 
 // ── Build Hero ────────────────────────────────────────────────
 function buildHero(biz) {
-    document.getElementById('bizCoverImg').src = biz.coverImage;
-    document.getElementById('bizCoverImg').alt = biz.name + ' cover';
-    document.getElementById('bizLogoImg').src = biz.logo;
-    document.getElementById('bizLogoImg').alt = biz.name;
+    const coverImg = document.getElementById('bizCoverImg');
+    if (coverImg) {
+        if (biz.coverImage) {
+            coverImg.src = biz.coverImage;
+            coverImg.alt = '';
+            coverImg.onerror = () => { coverImg.style.display = 'none'; };
+        } else {
+            coverImg.style.display = 'none';
+        }
+    }
+    const logoImg = document.getElementById('bizLogoImg');
+    if (logoImg) {
+        logoImg.src = biz.logo || '';
+        logoImg.alt = biz.name || '';
+        logoImg.onerror = () => { logoImg.style.display = 'none'; };
+    }
     document.getElementById('bizName').textContent = biz.name;
-    document.getElementById('bizStars').textContent = getStars(biz.rating);
+    document.getElementById('bizStars').textContent = '★'.repeat(Math.round(biz.rating || 5)) + '☆'.repeat(Math.max(0, 5 - Math.round(biz.rating || 5)));
     document.getElementById('bizRatingNum').textContent = biz.rating.toFixed(1);
     document.getElementById('bizRatingCount').textContent = `(${biz.reviewCount} ocen)`;
 

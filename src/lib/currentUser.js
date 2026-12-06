@@ -1,5 +1,5 @@
 // Synchronous current-user accessor backed by the Supabase session cache.
-// Mirrors the Firebase `auth.currentUser` pattern so call sites need minimal edits.
+// Provides the current user to synchronous UI code.
 import { supabase } from './supabase.js';
 
 let _user = null;

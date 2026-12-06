@@ -1,87 +1,16 @@
 /* Shared responsive design, loaded after the individual AutoHub screens.
    Phone <600px, tablet 600–1023px, desktop >=1024px. */
+/* Layout tokens: --ah-header-h = height of the nav pill, --ah-header-offset = full sticky header block. */
+:root { --ah-header-h: 68px; --ah-header-offset: calc(var(--ah-header-h) + 32px); }
+@media (max-width: 1023px) { :root { --ah-header-h: 60px; --ah-header-offset: calc(var(--ah-header-h) + 24px + env(safe-area-inset-top)); } }
+@media (max-width: 599px) { :root { --ah-header-h: 56px; --ah-header-offset: calc(var(--ah-header-h) + 16px + env(safe-area-inset-top)); } }
+
 @media (max-width: 1023px) {
   .platform-avto .ah-mobile-menu,
   .platform-avto .ah-popover {
-    max-height: calc(100dvh - 112px - env(safe-area-inset-top));
+    max-height: calc(100dvh - var(--ah-header-offset) - 16px);
     overflow-y: auto;
     overscroll-behavior: contain;
-  }
-
-  .platform-avto .ah-mobile-modes-bar {
-    pointer-events: auto !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 6px !important;
-    margin-top: 8px !important;
-    padding: 4px !important;
-    border-radius: 9999px !important;
-    background: rgba(255, 255, 255, 0.88) !important;
-    backdrop-filter: blur(20px) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.95) !important;
-    box-shadow: 0 1px 2px rgba(12, 27, 48, 0.05), 0 10px 24px -8px rgba(12, 27, 48, 0.16) !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-  }
-  body.dark-mode .platform-avto .ah-mobile-modes-bar,
-  .platform-avto.dark-mode .ah-mobile-modes-bar {
-    background: rgba(19, 35, 58, 0.92) !important;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45) !important;
-  }
-  .platform-avto .ah-mobile-mode-pill {
-    flex: 1 1 0 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 6px !important;
-    height: 38px !important;
-    padding: 0 10px !important;
-    border-radius: 9999px !important;
-    font-size: 13.5px !important;
-    font-weight: 650 !important;
-    color: #475569 !important;
-    text-decoration: none !important;
-    border: 1px solid transparent !important;
-    background: transparent !important;
-    transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
-    white-space: nowrap !important;
-  }
-  .platform-avto .ah-mobile-mode-pill .ah-icon {
-    width: 16px !important;
-    height: 16px !important;
-    flex-shrink: 0 !important;
-    stroke-width: 2 !important;
-  }
-  body.dark-mode .platform-avto .ah-mobile-mode-pill,
-  .platform-avto.dark-mode .ah-mobile-mode-pill {
-    color: #94a3b8 !important;
-  }
-  .platform-avto .ah-mobile-mode-pill:hover {
-    color: #1e293b !important;
-  }
-  body.dark-mode .platform-avto .ah-mobile-mode-pill:hover {
-    color: #f1f5f9 !important;
-  }
-  .platform-avto .ah-mobile-mode-pill.is-active {
-    background: #2563eb !important;
-    color: #ffffff !important;
-    font-weight: 700 !important;
-    box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35) !important;
-  }
-  body.dark-mode .platform-avto .ah-mobile-mode-pill.is-active,
-  .platform-avto.dark-mode .ah-mobile-mode-pill.is-active {
-    background: #3863e9 !important;
-    color: #ffffff !important;
-    box-shadow: 0 2px 12px rgba(56, 99, 233, 0.5) !important;
-  }
-}
-
-@media (min-width: 1024px) {
-  .ah-mobile-modes-bar {
-    display: none !important;
   }
 }
 
@@ -93,9 +22,9 @@
 
 @media (max-width: 599px) {
   .platform-avto .ah-category-picker,
-  .platform-avto .ah-category-sheet { display: none !important; }
+  .platform-avto .ah-category-sheet:not([open]) { display: none !important; }
   .platform-avto .ah-category-sheet { opacity: 0; transform: translateY(100%); transition: opacity .24s ease,transform .32s cubic-bezier(.2,.8,.2,1),display .32s allow-discrete,overlay .32s allow-discrete; }
-  .platform-avto .ah-category-sheet[open] { display: block; position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: min(75dvh,520px); margin: 0; padding: 8px 20px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; border: 0; border-radius: 24px 24px 0 0; background: var(--ah-surface); color: var(--ah-ink); box-shadow: 0 -16px 48px rgba(13,31,57,.2); opacity: 1; transform: translateY(0); }
+  .platform-avto .ah-category-sheet[open] { display: block !important; position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: min(75dvh,520px); margin: 0; padding: 8px 20px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; border: 0; border-radius: 24px 24px 0 0; background: var(--ah-surface); color: var(--ah-ink); box-shadow: 0 -16px 48px rgba(13,31,57,.2); opacity: 1; transform: translateY(0); }
   @starting-style { .platform-avto .ah-category-sheet[open] { opacity: 0; transform: translateY(100%); } }
   .platform-avto .ah-category-sheet::backdrop { background: rgba(9,22,42,.48); backdrop-filter: blur(3px); opacity: 0; transition: opacity .24s ease,display .32s allow-discrete,overlay .32s allow-discrete; }
   .platform-avto .ah-category-sheet[open]::backdrop { opacity: 1; }
@@ -119,6 +48,7 @@
   }
   .platform-avto .ah-header-wrap {
     position: relative;
+    z-index: 910;
     width: 100%;
     padding: max(10px, env(safe-area-inset-top)) 16px 6px !important;
     background: transparent !important;
@@ -133,7 +63,7 @@
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
-    height: 56px !important;
+    height: var(--ah-header-h) !important;
     padding: 6px 12px 6px 18px !important;
     border-radius: 9999px !important;
     backdrop-filter: blur(20px) saturate(180%) !important;
@@ -175,10 +105,10 @@
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    width: 40px !important;
-    height: 40px !important;
-    min-width: 40px !important;
-    max-width: 40px !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
     border-radius: 9999px !important;
     background: rgba(0, 0, 0, 0.04) !important;
     border: 1px solid rgba(0, 0, 0, 0.08) !important;
@@ -205,10 +135,10 @@
   /* Account / Profile button in navbar */
   .platform-avto .ah-nav .ah-account {
     display: inline-flex !important;
-    width: 40px !important;
-    height: 40px !important;
-    min-width: 40px !important;
-    max-width: 40px !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
     padding: 0 !important;
     border-radius: 9999px !important;
     align-items: center !important;
@@ -262,6 +192,7 @@
   }
 
   .platform-avto .ah-nav .ah-burger { width: 44px; height: 44px; }
+  .platform-avto .ah-mobile-menu { pointer-events: auto; }
   .platform-avto .ah-account-menu {
     position: absolute !important;
     top: calc(100% + 10px) !important;
@@ -314,17 +245,6 @@
   .platform-avto .ah-segment button { white-space: normal; }
 
   .platform-avto .ah-search-top .results-header { gap: 12px; }
-  .platform-avto #carListingsContainer.grid-layout { grid-template-columns: minmax(0,1fr); gap: 16px; }
-  .platform-avto #carListingsContainer.grid-layout .ah-listing-card { padding: 8px; border-radius: 24px; }
-  .platform-avto #carListingsContainer.grid-layout .ah-card-content { padding: 16px 8px 8px; gap: 12px; }
-  .platform-avto #carListingsContainer.grid-layout .ah-card-heading h2 { font-size: 18px; }
-  .platform-avto #carListingsContainer.grid-layout .ah-card-price strong { font-size: 25px; }
-  .platform-avto #carListingsContainer.grid-layout .ah-spec { font-size: 12px; padding: 6px 9px; }
-  .platform-avto #carListingsContainer.grid-layout .ah-card-seller { flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; }
-  .platform-avto #carListingsContainer.grid-layout .ah-card-seller span { justify-content: center; text-align: center; }
-  .platform-avto #carListingsContainer.grid-layout .ah-card-quick-actions button { font-size: 13px; }
-  .platform-avto #carListingsContainer.list-layout .ah-listing-card { flex-direction: column; }
-  .platform-avto #carListingsContainer.list-layout .ah-card-photo { width: 100%; }
   .platform-avto .ah-card-photo :is(.card-gallery-arrow,.listing-fav-btn) { width: 44px; height: 44px; }
   .platform-avto .ah-search-layout { padding-bottom: 100px; }
   .platform-avto .oglasi-sidebar { height: 88dvh !important; max-height: 88dvh !important; }
@@ -332,19 +252,6 @@
   .platform-avto .mobile-sort-sheet { max-height: 88dvh !important; overflow-y: auto; overscroll-behavior-y: contain; }
   .platform-avto :is(.mobile-sheet-close,.view-toggle-btn) { min-width: 44px; min-height: 44px; }
   .platform-avto :is(.mobile-sort-item,.mobile-filter-footer-apply,.mobile-filter-footer-reset) { min-height: 48px; }
-
-  .platform-avto .ah-advanced-search #vehicleTypeTabs {
-    display: none;
-  }
-  .platform-avto .ah-advanced-search .ah-advanced-category-picker { display: flex; margin: 0 0 16px; }
-  .platform-avto .ah-advanced-category-sheet[open] { display: block; }
-  .platform-avto .ah-advanced-search .remember-toggle { min-height: 44px; min-width: 44px; justify-content: center; }
-  .platform-avto .ah-advanced-search .sticky-mobile-bar {
-    padding-bottom: max(12px,env(safe-area-inset-bottom));
-    background: var(--ah-surface);
-  }
-  .platform-avto .ah-advanced-search .btn-sticky { min-height: 48px; font-size: 15px; }
-  .platform-avto .ah-advanced-search { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
   .platform-avto .ah-parts-modes { flex-wrap: wrap; }
   .platform-avto .ah-parts-modes button { min-height: 44px; font-size: 12px; }
   .platform-avto .ah-directory .ah-workspace-heading > .ah-actions { width: 100%; }
@@ -357,7 +264,7 @@
   .platform-avto .ah-seller-list-toolbar .ah-segment button { flex: 1; padding-inline: 10px; }
   .platform-avto .ah-listing-detail .lp-breadcrumb { flex-wrap: wrap; }
   .platform-avto .ah-listing-detail .ah-summary-contact a { min-height: 48px; white-space: normal; text-align: center; }
-  .platform-avto .ah-listing-detail .ah-detail-tabs { border-radius: 18px; }
+  .platform-avto .ah-listing-detail .ah-detail-tabs { border-radius: 9999px; }
   .platform-avto .ah-listing-detail .lp-gallery-main { touch-action: pan-y pinch-zoom; }
 
   .platform-avto .ah-dialog {
@@ -403,7 +310,7 @@
   .platform-avto :is(.mobile-sort-sheet,.oglasi-sidebar,.mobile-split-pill,.sticky-mobile-bar) { transition: none !important; animation: none !important; }
 }
 
-.platform-avto :is(.ah-bottom-nav,.ah-mobile-compare,.ah-footer-toggle,.ah-listing-sticky-title,.ah-focus-exit) { display: none; }
+.platform-avto :is(.ah-bottom-nav,.ah-mobile-compare,.ah-footer-toggle,.ah-focus-exit) { display: none; }
 .platform-avto .ah-filter-sections { display: none; }
 .platform-avto .ah-photo-brand-name { display: none; }
 .platform-avto .ah-contact-questions { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
@@ -427,9 +334,7 @@
   .platform-avto .ah-search-bottom > .ah-field { display: none; }
   .platform-avto .ah-search-bottom { display: block; margin-top: 16px; }
   .platform-avto .ah-search-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-  .platform-avto .ah-search-actions .ah-cta { background: #2563eb; border-color: #2563eb; color: #fff; }
-  .platform-avto .ah-search-actions .ah-cta { box-shadow: none; }
-  .platform-avto .ah-advanced-search .btn-sticky { background: #2563eb; color: #fff; box-shadow: none; }
+  .platform-avto .ah-search-actions .ah-cta { background: linear-gradient(180deg, #fb923c, #f97316); border: 0; color: #0b1f3f; box-shadow: none; }
   .platform-avto .ah-search-top .mobile-split-pill,
   .platform-avto .mobile-split-pill {
     display: flex; position: static; transform: none; width: 100%; max-width: none;
@@ -462,17 +367,357 @@
   .platform-avto .ah-booking-step { display: block; }
   .platform-avto .ah-account-layout { display: block; }
   .platform-avto .ah-account-story { display: none; }
-  .platform-avto .ah-account-panel .ah-orange-button { background: #2563eb; box-shadow: none; color: #fff; }
+  .platform-avto .ah-account-panel .ah-orange-button { background: linear-gradient(180deg, #fb923c, #f97316); box-shadow: 0 12px 24px -10px rgba(249, 115, 22, .55); color: #0b1f3f; }
 }
 
 @media (max-width: 599px) {
-  body.platform-avto { --ah-bottom-height: calc(68px + env(safe-area-inset-bottom)); padding-bottom: var(--ah-bottom-height); }
-  .platform-avto .ah-bottom-nav { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); height: var(--ah-bottom-height); padding: 6px max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left)); background: var(--ah-surface); border-top: 1px solid var(--ah-line); z-index: 890; }
-  .platform-avto .ah-bottom-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; color: var(--ah-muted); text-decoration: none; font-size: 10px; font-weight: 650; line-height: 1.2; }
+  body.platform-avto { --ah-bottom-height: calc(84px + env(safe-area-inset-bottom)); padding-bottom: var(--ah-bottom-height); }
+  .platform-avto .ah-bottom-nav {
+    position: fixed;
+    pointer-events: auto;
+    left: 12px;
+    right: 12px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    height: 64px;
+    padding: 4px 8px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: 0 12px 32px -8px rgba(9, 22, 42, 0.22), 0 2px 8px rgba(9, 22, 42, 0.08);
+    z-index: 890;
+  }
+  body.dark-mode .platform-avto .ah-bottom-nav,
+  .platform-avto.dark-mode .ah-bottom-nav {
+    background: rgba(15, 29, 50, 0.76);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.55);
+  }
+  .platform-avto .ah-bottom-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; color: var(--ah-muted); text-decoration: none; font-size: 11px; font-weight: 650; line-height: 1.2; min-height: 48px; }
   .platform-avto .ah-bottom-nav .ah-icon { width: 22px; height: 22px; }
   .platform-avto .ah-bottom-nav a[aria-current=page] { color: #2563eb; }
-  .platform-avto .ah-bottom-nav [data-bottom-tab=publish] > svg { box-sizing: content-box; padding: 8px; border-radius: 14px; background: #2563eb; color: white; margin-top: -12px; }
-  .platform-avto .ah-mobile-menu { position: fixed; inset: calc(52px + env(safe-area-inset-top)) 0 var(--ah-bottom-height); max-height: none; margin: 0; border: 0; border-radius: 0; padding: 16px; box-shadow: none; }
+  .platform-avto .ah-bottom-nav [data-bottom-tab=publish] { gap: 2px; }
+  .platform-avto .ah-bottom-nav [data-bottom-tab=publish] > svg {
+    box-sizing: content-box;
+    width: 22px;
+    height: 22px;
+    padding: 8px;
+    border-radius: 50%;
+    background: #2563eb;
+    color: white;
+    margin-top: -2px;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.42);
+  }
+  @keyframes ah-sheet-up {
+    from { opacity: 0; transform: translateY(100%); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes ah-backdrop-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .platform-avto .ah-mobile-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 940;
+    background: rgba(9, 22, 42, 0.5);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    pointer-events: auto;
+    animation: ah-backdrop-in .2s ease both;
+  }
+  .platform-avto .ah-mobile-menu {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: min(90dvh, calc(100dvh - max(12px, env(safe-area-inset-top)))) !important;
+    margin: 0 !important;
+    padding: 0 16px calc(28px + env(safe-area-inset-bottom)) !important;
+    border: 0 !important;
+    border-top: 1px solid var(--ah-line) !important;
+    border-radius: 28px 28px 0 0 !important;
+    background: #f2f6fc !important;
+    box-shadow: 0 -20px 56px rgba(9, 22, 42, .32) !important;
+    overflow-y: auto !important;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    pointer-events: auto !important;
+    z-index: 950 !important;
+    animation: ah-sheet-up .24s cubic-bezier(.16, 1, .3, 1) both !important;
+  }
+  .platform-avto .ah-mobile-menu::-webkit-scrollbar {
+    display: none;
+  }
+  body.dark-mode .platform-avto .ah-mobile-menu,
+  .platform-avto.dark-mode .ah-mobile-menu {
+    background: #0d1a2e !important;
+    border-top-color: rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 -20px 56px rgba(0, 0, 0, .65) !important;
+  }
+  .platform-avto .ah-mobile-menu::before {
+    content: none !important;
+    display: none !important;
+  }
+  .platform-avto .ah-mobile-sheet-head {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    margin: 0 -16px 8px;
+    padding: 10px 16px 10px;
+    background: rgba(242, 246, 252, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(12, 27, 48, 0.06);
+  }
+  body.dark-mode .platform-avto .ah-mobile-sheet-head,
+  .platform-avto.dark-mode .ah-mobile-sheet-head {
+    background: rgba(13, 26, 46, 0.92);
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+  }
+  .platform-avto .ah-mobile-sheet-handle {
+    width: 38px;
+    height: 4px;
+    margin: 0 auto 10px;
+    border-radius: 9999px;
+    background: #cbd5e1;
+  }
+  body.dark-mode .platform-avto .ah-mobile-sheet-handle,
+  .platform-avto.dark-mode .ah-mobile-sheet-handle {
+    background: #334155;
+  }
+  .platform-avto .ah-mobile-sheet-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .platform-avto .ah-mobile-sheet-bar strong {
+    font: 800 18px/1.2 Manrope, Inter, sans-serif;
+    color: var(--ah-ink);
+  }
+  .platform-avto .ah-mobile-close {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 50% !important;
+  }
+  .platform-avto .ah-mobile-account-box {
+    margin-bottom: 16px;
+  }
+  .platform-avto .ah-mobile-user-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 18px;
+    background: var(--ah-surface);
+    border: 1px solid var(--ah-line);
+    color: var(--ah-ink);
+    text-decoration: none;
+    box-shadow: 0 2px 8px -2px rgba(12, 27, 48, 0.05);
+  }
+  .platform-avto .ah-mobile-user-card .ah-avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 15px;
+  }
+  .platform-avto .ah-mobile-user-meta {
+    flex: 1;
+    min-width: 0;
+  }
+  .platform-avto .ah-mobile-user-meta strong {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ah-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .platform-avto .ah-mobile-user-meta small {
+    display: block;
+    margin-top: 2px;
+    font-size: 12.5px;
+    color: var(--ah-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .platform-avto .ah-mobile-guest-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .platform-avto .ah-mobile-auth-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 0 14px;
+    border-radius: 14px;
+    border: 1px solid var(--ah-line);
+    background: var(--ah-surface);
+    color: var(--ah-ink);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .platform-avto .ah-mobile-auth-btn.is-primary {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #fff;
+    box-shadow: 0 8px 18px -6px rgba(37, 99, 235, 0.45);
+  }
+  .platform-avto .ah-mobile-section {
+    margin-bottom: 16px;
+  }
+  .platform-avto .ah-mobile-section-title {
+    display: block;
+    margin: 0 0 8px 6px;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ah-muted);
+  }
+  .platform-avto .ah-mobile-tile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .platform-avto .ah-mobile-tile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: var(--ah-surface);
+    border: 1px solid var(--ah-line);
+    color: var(--ah-ink);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 1px 3px rgba(12, 27, 48, 0.04);
+  }
+  .platform-avto .ah-mobile-tile .ah-icon {
+    width: 20px;
+    height: 20px;
+    color: #2563eb;
+    flex-shrink: 0;
+  }
+  .platform-avto .ah-mobile-tile[aria-current=page] {
+    border-color: #60a5fa;
+    background: rgba(37, 99, 235, 0.08);
+    color: var(--ah-link);
+  }
+  .platform-avto .ah-mobile-group {
+    border-radius: 18px;
+    background: var(--ah-surface);
+    border: 1px solid var(--ah-line);
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(12, 27, 48, 0.04);
+  }
+  .platform-avto .ah-mobile-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 50px;
+    padding: 10px 14px;
+    border: 0;
+    border-bottom: 1px solid var(--ah-line);
+    background: transparent;
+    color: var(--ah-ink);
+    font-size: 14.5px;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .platform-avto .ah-mobile-group > .ah-mobile-row:last-child {
+    border-bottom: 0;
+  }
+  .platform-avto .ah-mobile-row > .ah-icon:first-child {
+    width: 19px;
+    height: 19px;
+    color: #2563eb;
+    flex-shrink: 0;
+  }
+  .platform-avto .ah-mobile-row-label {
+    flex: 1;
+    min-width: 0;
+  }
+  .platform-avto .ah-mobile-chevron {
+    color: var(--ah-muted);
+    opacity: 0.65;
+    flex-shrink: 0;
+  }
+  .platform-avto .ah-mobile-row[aria-current=page] {
+    background: rgba(37, 99, 235, 0.07);
+    color: var(--ah-link);
+  }
+  .platform-avto .ah-mobile-lang-row {
+    cursor: default;
+  }
+  .platform-avto .ah-mobile-lang-pills {
+    display: inline-flex;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 9999px;
+    background: var(--ah-soft);
+  }
+  .platform-avto .ah-mobile-lang-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--ah-muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .platform-avto .ah-mobile-lang-btn.is-active {
+    background: var(--ah-surface);
+    color: var(--ah-ink);
+    box-shadow: 0 1px 3px rgba(12, 27, 48, 0.12);
+  }
+  .platform-avto .ah-mobile-logout-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 4px;
+    padding: 10px 16px;
+    border-radius: 16px;
+    border: 1px solid rgba(220, 38, 38, 0.25);
+    background: rgba(220, 38, 38, 0.07);
+    color: #dc2626;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  body.dark-mode .platform-avto .ah-mobile-logout-btn,
+  .platform-avto.dark-mode .ah-mobile-logout-btn {
+    border-color: rgba(248, 113, 113, 0.3);
+    background: rgba(248, 113, 113, 0.12);
+    color: #f87171;
+  }
   body.platform-avto:has(#ahMobileMenu:not([hidden])) { overflow: hidden; }
   .platform-avto .ah-home { padding-top: 12px; }
   .platform-avto .ah-hero { background: transparent; border-radius: 20px; }
@@ -495,17 +740,28 @@
     width: 100% !important;
     margin-bottom: 14px !important;
   }
-  .platform-avto .ah-search-mode-desktop,
   .platform-avto .ah-category-tabs,
   .platform-avto .ah-category-picker,
   .platform-avto .ah-category-sheet {
     display: none !important;
   }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) {
+  /* Faza 2.3: the mode is a segmented switch (#homeSearchMode); the select stays in the DOM for state sync only. */
+  .platform-avto .ah-mobile-search-mode-wrap { display: none !important; }
+  .platform-avto .ah-mobile-category-wrap {
     display: flex !important;
-    flex: 1 1 50% !important;
+    flex: 1 1 100% !important;
     min-width: 0 !important;
   }
+  .platform-avto .ah-search-tabs { flex-wrap: wrap !important; }
+  .platform-avto .ah-search-tabs .ah-search-mode-desktop {
+    order: -1; display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+    flex: 1 1 100%; width: 100%; padding: 4px; border-radius: 9999px;
+  }
+  .platform-avto .ah-search-tabs .ah-search-mode-desktop button {
+    min-height: 44px; padding: 0 6px; justify-content: center; gap: 6px;
+    font-size: 13px; font-weight: 700; border-radius: 9999px; white-space: nowrap;
+  }
+  .platform-avto .ah-search-tabs .ah-search-mode-desktop button :is(svg,.ah-icon) { width: 16px; height: 16px; flex: none; }
   .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-container {
     width: 100% !important;
     position: relative !important;
@@ -627,17 +883,6 @@
   .platform-avto .ah-quick-searches { display: none; }
   .platform-avto #carListingsContainer:is(.grid-layout,.list-layout) { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; }
   .platform-avto .ah-search-layout { padding-bottom: 24px; }
-  .platform-avto .ah-listing-detail .lp-gallery-main { height: 290px; border-radius: 0; }
-  .platform-avto .ah-listing-detail .lp-gallery { margin-inline: -16px; border-radius: 0; }
-  .platform-avto .ah-listing-detail .ah-summary-contact { position: fixed; bottom: var(--ah-bottom-height); left: 0; right: 0; display: flex; gap: 8px; padding: 10px 16px; background: var(--ah-surface); border-top: 1px solid var(--ah-line); z-index: 800; }
-  .platform-avto .ah-listing-detail .ah-summary-contact > a { flex: 1; min-width: 0; font-size: 12px; padding: 10px; }
-  .platform-avto.ah-listing-detail-page #footer { padding-bottom: 80px; }
-  .platform-avto .ah-listing-sticky-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: 52px; z-index: 30; padding: 10px 16px; margin: 0 -16px 12px; background: var(--ah-surface); border-bottom: 1px solid var(--ah-line); }
-  .platform-avto .ah-listing-sticky-title strong { font-size: 14px; }
-  .platform-avto .ah-listing-sticky-title span { color: #2563eb; font-weight: 800; white-space: nowrap; }
-  .platform-avto .ah-listing-detail .lp-key-specs-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .platform-avto .ah-advanced-search .sticky-mobile-bar { bottom: var(--ah-bottom-height); }
-  .platform-avto .ah-advanced-search { padding-bottom: 100px; }
   .platform-avto #footer .footer-grid { display: block; }
   .platform-avto #footer .footer-col { padding: 0; border-bottom: 1px solid var(--ah-line); }
   .platform-avto #footer .footer-col-title { display: none; }
@@ -646,12 +891,13 @@
   .platform-avto #footer .ah-footer-toggle[aria-expanded=true]::after { content: '−'; }
   .platform-avto #footer .ah-footer-toggle[aria-expanded=false] ~ :is(ul,address) { display: none; }
   .platform-avto #footer .footer-copyright { font-size: 11px; line-height: 1.6; }
-  .platform-avto.ah-focus-flow .ah-bottom-nav { display: none; }
+  .platform-avto.ah-focus-flow .ah-bottom-nav,
+  .platform-avto.ah-detail-route .ah-bottom-nav { display: none; }
+  body.platform-avto.ah-detail-route { padding-bottom: 0; }
   .platform-avto.ah-focus-flow .ah-focus-exit { display: inline-flex; width: 44px; height: 44px; }
   .platform-avto.ah-focus-flow .ah-nav :is(.ah-burger,.ah-mobile-compare) { display: none; }
   body.platform-avto.ah-focus-flow { padding-bottom: 0; }
   .platform-avto.ah-focus-flow #footer { display: none; }
-  .platform-avto .cl-nav { position: sticky; bottom: var(--ah-keyboard-offset,0px); z-index: 40; background: var(--ah-surface); border-top: 1px solid var(--ah-line); padding: 12px 0 max(12px,env(safe-area-inset-bottom)); }
   .platform-avto .ah-seller-steps > span { flex: 1; font-size: 0; }
   .platform-avto .ah-seller-steps { overflow: visible; }
   .platform-avto .ah-profile-listing-grid { grid-template-columns: minmax(0,1fr); }
@@ -666,10 +912,9 @@
   .platform-avto .ah-compare-car h2 { font-size: 14px; }
   .platform-avto .ah-compare-car .ah-pill { font-size: 11px; padding: 8px; white-space: normal; }
   .platform-avto .ah-compare-table-scroll { border-radius: 16px; }
-  .platform-avto .ah-profile-tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
-  .platform-avto .ah-profile-tabs button { padding-inline: 4px; font-size: 11px; white-space: normal; }
-  .platform-avto .ah-profile-tabs button:nth-child(n+4) { grid-column: span 1; }
-  .platform-avto .map-page { position: relative; height: calc(100dvh - 52px - var(--ah-bottom-height)); }
+  .platform-avto .ah-profile-tabs { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; gap: 4px; padding-inline: 12px; }
+  .platform-avto .ah-profile-tabs button { padding: 14px 12px; font-size: 12.5px; white-space: nowrap; flex-shrink: 0; }
+  .platform-avto .map-page { position: relative; height: calc(100dvh - var(--ah-header-offset) - var(--ah-bottom-height)); }
   .platform-avto .map-right-panel { position: absolute; inset: 0; }
   .platform-avto .map-left-panel { position: relative; margin: 0; width: 100%; height: 100%; background: transparent; pointer-events: none; z-index: 500; }
   .platform-avto .map-left-panel > * { pointer-events: auto; }
@@ -681,10 +926,11 @@
 
 @media (min-width: 600px) and (max-width: 1023px) {
   .platform-avto .ah-header-wrap { padding: 12px 16px; }
-  .platform-avto .ah-nav { gap: 6px; height: 60px; padding: 8px 12px; }
+  .platform-avto .ah-nav { gap: 6px; height: var(--ah-header-h); padding: 8px 12px; }
   .platform-avto .ah-nav-links { display: flex; gap: 0; }
-  .platform-avto .ah-nav-link { font-size: 12px; gap: 4px; padding-inline: 7px; }
-  .platform-avto .ah-nav-link > svg { display: none; }
+  .platform-avto .ah-nav-link { font-size: 12.5px; gap: 6px; padding-inline: 10px; }
+  .platform-avto .ah-nav-link > svg:not(.ah-small) { width: 15px; height: 15px; flex-shrink: 0; }
+  .platform-avto .ah-nav-link > svg.ah-small { width: 12px; height: 12px; }
   .platform-avto .ah-nav .ah-logo,
   .platform-avto .ah-nav .ah-logo img { width: 80px; }
   .platform-avto .ah-nav :is(.ah-language,.ah-account-name,.ah-burger) { display: none; }
@@ -703,10 +949,7 @@
   .platform-avto #carListingsContainer:is(.grid-layout,.list-layout) .ah-card-content { display: flex; padding: 16px 8px 8px; }
   .platform-avto #carListingsContainer .ah-card-price strong { font-size: 25px; white-space: nowrap; }
   .platform-avto #carListingsContainer .ah-card-seller { flex-direction: column; align-items: flex-start; gap: 4px; }
-  .platform-avto .ah-listing-detail .lp-layout { display: grid; grid-template-columns: minmax(0,1fr) 260px; gap: 20px; }
-  .platform-avto .ah-listing-detail .lp-sidebar { position: sticky; top: 88px; }
   .platform-avto .ah-listing-detail .ah-summary-contact { flex-direction: column; }
-  .platform-avto .ah-listing-detail .lp-gallery-main { height: 340px; }
   .platform-avto .oglasi-sidebar { position: fixed !important; inset: 0 auto 0 0 !important; width: min(560px,85vw) !important; height: 100dvh !important; max-height: 100dvh !important; z-index: 10010 !important; transform: translateX(-105%) !important; visibility: hidden; border-radius: 0 24px 24px 0 !important; }
   .platform-avto .oglasi-sidebar.sheet-open { transform: translateX(0) !important; visibility: visible; display: flex !important; }
   .platform-avto .mobile-filter-footer { display: flex; }
@@ -723,10 +966,6 @@
   .platform-avto .ah-compare-table :is(th,td) { padding: 12px 10px; }
   .platform-avto .ah-compare-car h2 { font-size: 14px; }
   .platform-avto .ah-compare-car .ah-pill { font-size: 11px; padding-inline: 8px; white-space: normal; }
-  .platform-avto .ah-advanced-search #advancedSearchForm { display: grid; grid-template-columns: 170px minmax(0,1fr); gap: 0 20px; align-items: start; }
-  .platform-avto .ah-advanced-search #advancedSearchForm > :not(.ah-filter-sections) { grid-column: 2; }
-  .platform-avto .ah-advanced-search #advancedSearchForm > .ah-filter-sections { grid-column: 1; grid-row: 1 / span 12; flex-direction: column; overflow: auto; max-height: calc(100dvh - 120px); top: 90px; padding: 0; }
-  .platform-avto .ah-advanced-search .ah-filter-sections button { text-align: left; white-space: normal; }
 }
 
 /* Mobile home follows the compact search-first layout from the redesign reference. */
@@ -736,140 +975,6 @@
   .platform-avto .ah-hero-copy h1 { max-width: 370px; font-size: clamp(32px, 8.2vw, 36px); line-height: 1.12; letter-spacing: -.035em; font-weight: 800; }
   .platform-avto .ah-home-search { padding-inline: 16px; }
   .platform-avto .ah-search-card { padding: 22px 20px 16px; border: 1px solid #cbd5e1; border-radius: 28px; box-shadow: 0 16px 36px rgba(15,23,42,.08); }
-  .platform-avto .ah-search-tabs {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 10px !important;
-    flex-wrap: nowrap !important;
-    width: 100% !important;
-    margin-bottom: 14px !important;
-  }
-  .platform-avto .ah-search-mode-desktop,
-  .platform-avto .ah-category-tabs,
-  .platform-avto .ah-category-picker,
-  .platform-avto .ah-category-sheet {
-    display: none !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) {
-    display: flex !important;
-    flex: 1 1 50% !important;
-    min-width: 0 !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-container {
-    width: 100% !important;
-    position: relative !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger {
-    min-height: 46px !important;
-    height: 46px !important;
-    padding: 0 12px !important;
-    border: 1px solid var(--ah-line) !important;
-    border-radius: 999px !important;
-    background: var(--ah-soft) !important;
-    color: var(--ah-ink) !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    cursor: pointer !important;
-    box-shadow: none !important;
-    box-sizing: border-box !important;
-    width: 100% !important;
-    transition: background .18s, border-color .18s, color .18s !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger:hover,
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger:focus-visible,
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.active {
-    background: var(--ah-surface) !important;
-    border-color: #a9c0e3 !important;
-  }
-  body.dark-mode .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger,
-  .platform-avto.dark-mode :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger {
-    background: var(--ah-soft) !important;
-    color: #ffffff !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    box-shadow: none !important;
-  }
-  body.dark-mode .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger:hover,
-  .platform-avto.dark-mode :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger:hover,
-  body.dark-mode .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger:focus-visible,
-  .platform-avto.dark-mode :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger:focus-visible,
-  body.dark-mode .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.active,
-  .platform-avto.dark-mode :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.active {
-    background: #233b5c !important;
-    border-color: rgba(255, 255, 255, 0.25) !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-value {
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 5px !important;
-    min-width: 0 !important;
-    flex: 1 1 auto !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-icon {
-    width: 16px !important;
-    height: 16px !important;
-    flex-shrink: 0 !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-icon svg,
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-icon .ah-icon {
-    color: var(--ah-blue) !important;
-  }
-  body.dark-mode .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-icon svg,
-  .platform-avto.dark-mode :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-icon svg,
-  body.dark-mode .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-icon .ah-icon,
-  .platform-avto.dark-mode :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-icon .ah-icon {
-    color: #60a5fa !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-text {
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .select-icon {
-    display: inline-block !important;
-    position: relative !important;
-    right: auto !important;
-    width: 14px !important;
-    height: 14px !important;
-    color: var(--ah-muted) !important;
-    stroke-width: 2.2px !important;
-    flex-shrink: 0 !important;
-    margin-left: 2px !important;
-  }
-  body.dark-mode .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .select-icon,
-  .platform-avto.dark-mode :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .select-icon {
-    color: #94a3b8 !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.is-icon-only {
-    padding: 0 16px !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.is-icon-only .custom-select-value {
-    justify-content: center !important;
-    gap: 0 !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.is-icon-only .custom-select-trigger-icon {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 24px !important;
-    height: 24px !important;
-  }
-  .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.is-icon-only .custom-select-trigger-icon svg {
-    width: 22px !important;
-    height: 22px !important;
-    color: var(--ah-blue) !important;
-    stroke-width: 2px !important;
-  }
-  body.dark-mode .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.is-icon-only .custom-select-trigger-icon svg,
-  .platform-avto.dark-mode :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.is-icon-only .custom-select-trigger-icon svg {
-    color: #60a5fa !important;
-  }
   .platform-avto .ah-home .ah-search-grid { gap: 16px 12px; margin-top: 20px; }
   .platform-avto .ah-search-grid .ah-field > label { display: block; margin: 0 0 7px 5px; color: #334155; font-size: 14px; line-height: 1.2; font-weight: 700; text-transform: none; letter-spacing: 0; }
   .platform-avto .ah-search-grid .pill-input { min-height: 64px; height: 64px; padding: 0 18px; border: 2px solid #e2e2e2; border-radius: 999px; background-color: #fff; color: #111827; font-size: 18px; text-align: left; }
@@ -920,14 +1025,37 @@
   }
   .platform-avto .ah-search-bottom { margin-top: 0; }
   .platform-avto .ah-search-bottom > .ah-field { display: none; }
-  .platform-avto .ah-search-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
-  .platform-avto .ah-search-actions .ah-cta { grid-column: 1 / -1; order: 0; min-height: 48px; height: 48px; padding: 0 20px; border-radius: 999px; background: #3863e9; box-shadow: 0 4px 14px rgba(56,99,233,.22); font-size: 15px; font-weight: 700; gap: 8px; }
+  .platform-avto .ah-search-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .platform-avto .ah-search-actions .ah-cta { grid-column: 1 / -1; order: 0; min-height: 48px; height: 48px; padding: 0 20px; border-radius: 999px; background: linear-gradient(180deg, #fb923c, #f97316); color: #0b1f3f; box-shadow: none; font-size: 15px; font-weight: 800; gap: 8px; }
   .platform-avto .ah-search-actions .ah-cta :is(.ah-icon, svg) { width: 18px; height: 18px; flex-shrink: 0; }
-  .platform-avto .ah-search-actions .ah-cta:hover { background: #2563eb; box-shadow: 0 6px 18px rgba(56,99,233,.3); }
+  .platform-avto .ah-search-actions .ah-cta:hover { filter: brightness(1.04); box-shadow: none; }
   .platform-avto .ah-search-actions .ah-cta:active { transform: translateY(1px); }
-  .platform-avto .ah-search-actions .ah-pill { min-height: 44px; padding: 8px 10px; border: 0; background: transparent; color: #3863e9; font-size: 14px; font-weight: 700; }
-  .platform-avto .ah-search-actions #homeAdvancedSearchLink { order: 1; justify-content: flex-start; }
-  .platform-avto .ah-search-actions > button[type=reset] { order: 2; justify-content: flex-end; color: #64748b; }
+  .platform-avto .ah-search-actions .ah-pill {
+    min-height: 44px;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--ah-line);
+    border-radius: 9999px;
+    background: var(--ah-soft);
+    color: var(--ah-ink);
+    box-shadow: none;
+    font-size: 13.5px;
+    font-weight: 700;
+    justify-content: center;
+  }
+  .platform-avto .ah-search-actions #homeAdvancedSearchLink { order: 1; justify-content: center; }
+  .platform-avto .ah-search-actions > button[type=reset] { order: 2; justify-content: center; color: var(--ah-muted); }
+  body.dark-mode .platform-avto .ah-search-actions .ah-pill,
+  .platform-avto.dark-mode .ah-search-actions .ah-pill {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #f1f5f9;
+    box-shadow: none;
+  }
+  body.dark-mode .platform-avto .ah-search-actions > button[type=reset],
+  .platform-avto.dark-mode .ah-search-actions > button[type=reset] {
+    color: #cbd5e1;
+  }
   .platform-avto .ah-vehicle-section, .platform-avto .ah-home-features { display: none; }
   .platform-avto .ah-mobile-valuation { display: flex; align-items: center; gap: 12px; min-height: 96px; margin: 22px 16px 18px; padding: 14px 18px; border: 1px solid #e2e8f0; border-radius: 25px; background: #fff; color: #111827; text-decoration: none; box-shadow: 0 8px 20px rgba(15,23,42,.04); }
   .platform-avto .ah-mobile-valuation > svg:first-child { box-sizing: content-box; width: 24px; height: 24px; padding: 13px; border-radius: 18px; background: #e2ecff; color: #274fc5; }
@@ -958,113 +1086,8 @@
     min-width: 280px;
     scroll-snap-align: none !important;
   }
-  .platform-avto .ah-bottom-nav [data-bottom-tab=publish] > svg { width: 32px; height: 32px; padding: 10px; border-radius: 50%; margin-top: -18px; box-shadow: 0 8px 18px rgba(56,99,233,.3); }
+  .platform-avto .ah-bottom-nav [data-bottom-tab=publish] > svg { width: 22px; height: 22px; padding: 8px; border-radius: 50%; margin-top: -2px; box-shadow: 0 6px 16px rgba(37,99,235,.42); }
 
-  /* Center listing card information on mobile */
-  .platform-avto .ah-listing-card .ah-card-content {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    text-align: center !important;
-    padding: 18px 16px 20px !important;
-    gap: 12px !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-heading {
-    position: relative !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
-    width: 100% !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-heading > div {
-    text-align: center !important;
-    width: 100% !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-heading h2 {
-    text-align: center !important;
-    font-size: 20px !important;
-    line-height: 1.25 !important;
-    margin: 0 !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-subtitle {
-    text-align: center !important;
-    font-size: 14px !important;
-    margin: 4px 0 0 !important;
-    color: var(--ah-muted, #94a3b8) !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-brand {
-    position: absolute !important;
-    top: 0 !important;
-    right: 0 !important;
-    width: 34px !important;
-    height: 34px !important;
-    padding: 5px !important;
-    box-sizing: border-box !important;
-    border-radius: 10px !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-price {
-    display: flex !important;
-    justify-content: center !important;
-    align-items: baseline !important;
-    gap: 8px !important;
-    text-align: center !important;
-    width: 100% !important;
-    margin: 0 !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-price strong {
-    font-size: 24px !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-rating {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    text-align: center !important;
-    width: 100% !important;
-    gap: 6px !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-rating span {
-    text-align: center !important;
-  }
-  .platform-avto .ah-listing-card .ah-rating-track {
-    width: 100% !important;
-    max-width: 260px !important;
-    margin: 0 auto !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-specs {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    justify-content: center !important;
-    align-items: center !important;
-    gap: 6px 8px !important;
-    width: 100% !important;
-    margin: 4px 0 !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-seller {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
-    width: 100% !important;
-    gap: 4px !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-seller span {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
-    gap: 6px !important;
-  }
-  .platform-avto .ah-listing-card .ah-card-quick-actions {
-    display: flex !important;
-    justify-content: center !important;
-    align-items: center !important;
-    width: 100% !important;
-    gap: 12px !important;
-    margin-top: 6px !important;
-  }
 
   /* Recommended section mobile header with bottom sheet trigger */
   .platform-avto .ah-home-listings {
@@ -1283,505 +1306,8 @@
     opacity: 1;
   }
 
-  /* ── Mobile Custom Select Bottom Sheet Modal ── */
-  .custom-select-backdrop {
-    display: block !important;
-    position: fixed !important;
-    inset: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    height: 100dvh !important;
-    background: rgba(9, 18, 32, 0.72) !important;
-    backdrop-filter: blur(8px) !important;
-    -webkit-backdrop-filter: blur(8px) !important;
-    z-index: 99998 !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-    transition: opacity 0.24s cubic-bezier(0.16, 1, 0.3, 1) !important;
-  }
-  .custom-select-backdrop.active {
-    opacity: 1 !important;
-    pointer-events: auto !important;
-  }
-
-  body.custom-select-sheet-open {
-    overflow: hidden !important;
-    touch-action: none !important;
-  }
-
-  /* Custom Select Menu in Sheet Mode */
-  .platform-avto .custom-select-sheet,
-  .custom-select-sheet,
-  .platform-avto .custom-select-container.custom-select-sheet-mode .custom-select-menu,
-  .custom-select-container.custom-select-sheet-mode .custom-select-menu {
-    position: fixed !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    top: auto !important;
-    width: 100% !important;
-    max-width: 100vw !important;
-    height: auto !important;
-    max-height: 84vh !important;
-    max-height: 84dvh !important;
-    min-height: 380px !important;
-    margin: 0 !important;
-    border-radius: 28px 28px 0 0 !important;
-    border: none !important;
-    border-top: 1px solid var(--ah-line, rgba(0, 0, 0, 0.08)) !important;
-    background: var(--ah-surface, #ffffff) !important;
-    box-shadow: 0 -16px 48px rgba(13, 31, 57, 0.28) !important;
-    z-index: 99999 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    padding: 0 0 calc(18px + env(safe-area-inset-bottom)) 0 !important;
-    transform: translateY(100%) !important;
-    transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-    visibility: visible !important;
-    animation: none !important;
-    overflow: hidden !important;
-    will-change: transform, opacity !important;
-  }
-
-  body.dark-mode .platform-avto .custom-select-sheet,
-  .platform-avto.dark-mode .custom-select-sheet,
-  body.dark-mode .custom-select-sheet,
-  body.dark-mode .platform-avto .custom-select-container.custom-select-sheet-mode .custom-select-menu,
-  .platform-avto.dark-mode .custom-select-container.custom-select-sheet-mode .custom-select-menu,
-  body.dark-mode .custom-select-container.custom-select-sheet-mode .custom-select-menu {
-    background: #101c2e !important;
-    border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
-    box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.75) !important;
-  }
-
-  .platform-avto .custom-select-sheet.open,
-  .custom-select-sheet.open,
-  .platform-avto .custom-select-container.custom-select-sheet-mode.open .custom-select-menu,
-  .platform-avto .custom-select-container.custom-select-sheet-mode .custom-select-menu.open,
-  .custom-select-container.custom-select-sheet-mode.open .custom-select-menu,
-  .custom-select-container.custom-select-sheet-mode .custom-select-menu.open {
-    transform: translateY(0) !important;
-    opacity: 1 !important;
-    pointer-events: auto !important;
-    visibility: visible !important;
-  }
-
-  .platform-avto .custom-select-sheet.closing,
-  .custom-select-sheet.closing,
-  .platform-avto .custom-select-container.custom-select-sheet-mode .custom-select-menu.closing,
-  .custom-select-container.custom-select-sheet-mode .custom-select-menu.closing {
-    transform: translateY(100%) !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-    visibility: visible !important;
-    transition: transform 0.26s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease !important;
-  }
-
-  /* Handle bar */
-  .custom-select-sheet-handle {
-    display: block !important;
-    width: 44px !important;
-    height: 5px !important;
-    margin: 12px auto 6px !important;
-    border-radius: 99px !important;
-    background: #cbd5e1 !important;
-    flex-shrink: 0 !important;
-  }
-  body.dark-mode .custom-select-sheet-handle,
-  .dark-mode .custom-select-sheet-handle {
-    background: rgba(255, 255, 255, 0.22) !important;
-  }
-
-  /* Sheet Header */
-  .custom-select-sheet-header {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    padding: 6px 20px 10px !important;
-    border-bottom: 1px solid var(--ah-line, rgba(0, 0, 0, 0.06)) !important;
-    flex-shrink: 0 !important;
-  }
-  body.dark-mode .custom-select-sheet-header,
-  .dark-mode .custom-select-sheet-header {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-  }
-
-  .custom-select-sheet-title {
-    font-size: 18px !important;
-    font-weight: 800 !important;
-    color: var(--ah-ink, #0f172a) !important;
-    letter-spacing: -0.01em !important;
-  }
-  body.dark-mode .custom-select-sheet-title,
-  .dark-mode .custom-select-sheet-title {
-    color: #ffffff !important;
-  }
-
-  .custom-select-sheet-close {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 36px !important;
-    height: 36px !important;
-    border-radius: 50% !important;
-    border: none !important;
-    background: #f1f5f9 !important;
-    color: #64748b !important;
-    cursor: pointer !important;
-    transition: all 0.15s ease !important;
-    padding: 0 !important;
-    flex-shrink: 0 !important;
-  }
-  .custom-select-sheet-close:active {
-    background: #e2e8f0 !important;
-    color: #0f172a !important;
-    transform: scale(0.94);
-  }
-  body.dark-mode .custom-select-sheet-close,
-  .dark-mode .custom-select-sheet-close {
-    background: rgba(255, 255, 255, 0.08) !important;
-    color: #94a3b8 !important;
-  }
-  body.dark-mode .custom-select-sheet-close:active,
-  .dark-mode .custom-select-sheet-close:active {
-    background: rgba(255, 255, 255, 0.16) !important;
-    color: #ffffff !important;
-  }
-
-  /* Search Wrapper */
-  .platform-avto .custom-select-sheet .custom-select-search-wrapper,
-  .custom-select-sheet .custom-select-search-wrapper,
-  .platform-avto .custom-select-container.custom-select-sheet-mode .custom-select-search-wrapper,
-  .custom-select-container.custom-select-sheet-mode .custom-select-search-wrapper {
-    position: relative !important;
-    display: flex !important;
-    align-items: center !important;
-    padding: 12px 18px !important;
-    border-bottom: 1px solid var(--ah-line, rgba(0, 0, 0, 0.06)) !important;
-    flex-shrink: 0 !important;
-    box-sizing: border-box !important;
-  }
-  body.dark-mode .custom-select-sheet .custom-select-search-wrapper,
-  .dark-mode .custom-select-sheet .custom-select-search-wrapper,
-  body.dark-mode .custom-select-container.custom-select-sheet-mode .custom-select-search-wrapper,
-  .dark-mode .custom-select-container.custom-select-sheet-mode .custom-select-search-wrapper {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-  }
-
-  .custom-select-search-icon {
-    position: absolute !important;
-    left: 32px !important;
-    top: 50% !important;
-    transform: translateY(-50%) !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    color: #64748b !important;
-    pointer-events: none !important;
-    z-index: 2 !important;
-  }
-  body.dark-mode .custom-select-search-icon,
-  .dark-mode .custom-select-search-icon {
-    color: #94a3b8 !important;
-  }
-
-  .platform-avto .custom-select-sheet .custom-select-search,
-  .custom-select-sheet .custom-select-search,
-  .platform-avto .custom-select-container.custom-select-sheet-mode .custom-select-search,
-  .custom-select-container.custom-select-sheet-mode .custom-select-search {
-    width: 100% !important;
-    height: 48px !important;
-    border-radius: 14px !important;
-    padding: 0 44px 0 50px !important;
-    font-size: 16px !important;
-    font-weight: 550 !important;
-    background: #f8fafc !important;
-    border: 1.5px solid #e2e8f0 !important;
-    color: #0f172a !important;
-    outline: none !important;
-    transition: all 0.18s ease !important;
-    box-sizing: border-box !important;
-  }
-  .platform-avto .custom-select-sheet .custom-select-search:focus,
-  .custom-select-sheet .custom-select-search:focus,
-  .platform-avto .custom-select-container.custom-select-sheet-mode .custom-select-search:focus,
-  .custom-select-container.custom-select-sheet-mode .custom-select-search:focus {
-    border-color: #3863e9 !important;
-    background: #ffffff !important;
-    box-shadow: 0 0 0 3px rgba(56, 99, 233, 0.15) !important;
-  }
-  body.dark-mode .platform-avto .custom-select-sheet .custom-select-search,
-  .platform-avto.dark-mode .custom-select-sheet .custom-select-search,
-  body.dark-mode .custom-select-sheet .custom-select-search,
-  .dark-mode .custom-select-sheet .custom-select-search,
-  body.dark-mode .custom-select-container.custom-select-sheet-mode .custom-select-search,
-  .dark-mode .custom-select-container.custom-select-sheet-mode .custom-select-search {
-    background: rgba(255, 255, 255, 0.06) !important;
-    border: 1.5px solid rgba(255, 255, 255, 0.12) !important;
-    color: #ffffff !important;
-    padding: 0 44px 0 50px !important;
-  }
-  body.dark-mode .custom-select-sheet .custom-select-search::placeholder {
-    color: rgba(255, 255, 255, 0.45) !important;
-  }
-  body.dark-mode .custom-select-sheet .custom-select-search:focus,
-  .dark-mode .custom-select-sheet .custom-select-search:focus,
-  body.dark-mode .custom-select-container.custom-select-sheet-mode .custom-select-search:focus,
-  .dark-mode .custom-select-container.custom-select-sheet-mode .custom-select-search:focus {
-    border-color: #3863e9 !important;
-    background: rgba(255, 255, 255, 0.09) !important;
-    box-shadow: 0 0 0 3px rgba(56, 99, 233, 0.25) !important;
-  }
-
-  .custom-select-search-clear {
-    display: none !important;
-  }
-  .custom-select-search-clear.active {
-    position: absolute !important;
-    right: 30px !important;
-    top: 50% !important;
-    transform: translateY(-50%) !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 24px !important;
-    height: 24px !important;
-    border-radius: 50% !important;
-    background: #e2e8f0 !important;
-    color: #64748b !important;
-    border: none !important;
-    cursor: pointer !important;
-    z-index: 2 !important;
-    padding: 0 !important;
-  }
-  body.dark-mode .custom-select-search-clear.active,
-  .dark-mode .custom-select-search-clear.active {
-    background: rgba(255, 255, 255, 0.15) !important;
-    color: #cbd5e1 !important;
-  }
-
-  /* Options list */
-  .platform-avto .custom-select-sheet .custom-select-options,
-  .custom-select-sheet .custom-select-options,
-  .platform-avto .custom-select-container.custom-select-sheet-mode .custom-select-options,
-  .custom-select-container.custom-select-sheet-mode .custom-select-options {
-    flex: 1 1 auto !important;
-    overflow-y: auto !important;
-    max-height: calc(84vh - 150px) !important;
-    max-height: calc(84dvh - 150px) !important;
-    padding: 10px 14px 20px !important;
-    -webkit-overflow-scrolling: touch !important;
-    overscroll-behavior: contain !important;
-  }
-
-  .platform-avto .custom-select-sheet .custom-select-option,
-  .custom-select-sheet .custom-select-option,
-  .platform-avto .custom-select-container.custom-select-sheet-mode .custom-select-option,
-  .custom-select-container.custom-select-sheet-mode .custom-select-option {
-    min-height: 52px !important;
-    padding: 12px 16px !important;
-    border-radius: 14px !important;
-    margin-bottom: 4px !important;
-    font-size: 15.5px !important;
-    font-weight: 550 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    color: var(--ah-ink, #1e293b) !important;
-    transition: background 0.12s ease !important;
-    cursor: pointer !important;
-    box-sizing: border-box !important;
-    position: relative !important;
-  }
-  body.dark-mode .custom-select-sheet .custom-select-option,
-  .dark-mode .custom-select-sheet .custom-select-option,
-  body.dark-mode .custom-select-container.custom-select-sheet-mode .custom-select-option,
-  .dark-mode .custom-select-container.custom-select-sheet-mode .custom-select-option {
-    color: #e2e8f0 !important;
-  }
-
-  .platform-avto .custom-select-sheet .custom-select-option.hidden,
-  .custom-select-sheet .custom-select-option.hidden,
-  .custom-select-option.hidden {
-    display: none !important;
-  }
-
-  .platform-avto .custom-select-sheet .custom-select-option:active,
-  .custom-select-sheet .custom-select-option:active,
-  .platform-avto .custom-select-container.custom-select-sheet-mode .custom-select-option:active,
-  .custom-select-container.custom-select-sheet-mode .custom-select-option:active {
-    background: rgba(56, 99, 233, 0.12) !important;
-  }
-
-  .platform-avto .custom-select-sheet .custom-select-option.selected,
-  .custom-select-sheet .custom-select-option.selected,
-  .platform-avto .custom-select-container.custom-select-sheet-mode .custom-select-option.selected,
-  .custom-select-container.custom-select-sheet-mode .custom-select-option.selected {
-    background: rgba(56, 99, 233, 0.12) !important;
-    color: #2563eb !important;
-    font-weight: 700 !important;
-  }
-  body.dark-mode .custom-select-sheet .custom-select-option.selected,
-  .dark-mode .custom-select-sheet .custom-select-option.selected,
-  body.dark-mode .custom-select-container.custom-select-sheet-mode .custom-select-option.selected,
-  .dark-mode .custom-select-container.custom-select-sheet-mode .custom-select-option.selected {
-    background: rgba(56, 99, 233, 0.2) !important;
-    color: #3863e9 !important;
-  }
-
-  /* Checkmark */
-  .custom-select-check {
-    display: none !important;
-    align-items: center !important;
-    justify-content: center !important;
-    color: #3863e9 !important;
-    flex-shrink: 0 !important;
-    margin-left: 12px !important;
-    z-index: 3 !important;
-  }
-  .custom-select-option.selected .custom-select-check {
-    display: inline-flex !important;
-  }
-
-  /* Watermark logo positioning inside sheet options (never in trigger) */
-  .platform-avto .custom-select-sheet .custom-select-option .custom-select-brand-watermark,
-  .custom-select-sheet .custom-select-option .custom-select-brand-watermark,
-  .platform-avto .custom-select-container.custom-select-sheet-mode .custom-select-menu .custom-select-brand-watermark,
-  .custom-select-container.custom-select-sheet-mode .custom-select-menu .custom-select-brand-watermark {
-    position: absolute !important;
-    right: 44px !important;
-    left: auto !important;
-    top: 0 !important;
-    bottom: 0 !important;
-    width: 60px !important;
-    height: 100% !important;
-    opacity: 0.65 !important;
-    margin: 0 !important;
-    transform: none !important;
-  }
-  .platform-avto .custom-select-sheet .custom-select-option .custom-select-brand-logo,
-  .custom-select-sheet .custom-select-option .custom-select-brand-logo,
-  .platform-avto .custom-select-container.custom-select-sheet-mode .custom-select-menu .custom-select-brand-logo,
-  .custom-select-container.custom-select-sheet-mode .custom-select-menu .custom-select-brand-logo {
-    max-height: 26px !important;
-    max-width: 52px !important;
-  }
-
-  /* Trigger watermark styling: keep strictly inside the pill with proper spacing */
-  .platform-avto .custom-select-trigger .custom-select-brand-watermark,
-  .custom-select-trigger .custom-select-brand-watermark,
-  .custom-select-container.custom-select-sheet-mode .custom-select-trigger .custom-select-brand-watermark {
-    position: static !important;
-    right: auto !important;
-    left: auto !important;
-    top: auto !important;
-    bottom: auto !important;
-    transform: none !important;
-    width: 32px !important;
-    height: 22px !important;
-    max-width: 36px !important;
-    opacity: 1 !important;
-    order: -1 !important;
-    margin: 0 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    flex-shrink: 0 !important;
-  }
-  .platform-avto .custom-select-trigger .custom-select-brand-logo,
-  .custom-select-trigger .custom-select-brand-logo,
-  .custom-select-container.custom-select-sheet-mode .custom-select-trigger .custom-select-brand-logo {
-    max-width: 32px !important;
-    max-height: 20px !important;
-    width: auto !important;
-    height: auto !important;
-    object-fit: contain !important;
-    display: block !important;
-    margin: 0 !important;
-  }
-  .platform-avto .custom-select-trigger .custom-select-brand-item,
-  .custom-select-trigger .custom-select-brand-item {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    max-width: 100% !important;
-    overflow: hidden !important;
-  }
-
-  .platform-avto .custom-select-sheet .custom-select-option.popular-label,
-  .custom-select-sheet .custom-select-option.popular-label,
-  .platform-avto .custom-select-container.custom-select-sheet-mode .custom-select-option.popular-label,
-  .custom-select-container.custom-select-sheet-mode .custom-select-option.popular-label {
-    min-height: 32px !important;
-    padding: 10px 16px 4px !important;
-    font-size: 11px !important;
-    font-weight: 750 !important;
-    letter-spacing: 0.08em !important;
-    text-transform: uppercase !important;
-    color: #64748b !important;
-  }
-
 }
 
-/* Desktop defaults for bottom sheet elements */
-@media (min-width: 768px) {
-  .custom-select-backdrop,
-  .custom-select-sheet-handle,
-  .custom-select-sheet-header {
-    display: none !important;
-  }
-  .custom-select-search-wrapper {
-    position: relative;
-    display: flex;
-    align-items: center;
-  }
-  .custom-select-search-icon {
-    position: absolute;
-    left: 24px;
-    display: inline-flex;
-    align-items: center;
-    color: #94a3b8;
-    pointer-events: none;
-    z-index: 2;
-  }
-  .custom-select-search {
-    padding-left: 36px !important;
-    padding-right: 36px !important;
-  }
-  .custom-select-search-clear {
-    position: absolute;
-    right: 20px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    border: none;
-    background: rgba(0, 0, 0, 0.08);
-    color: #64748b;
-    cursor: pointer;
-    padding: 0;
-    z-index: 2;
-  }
-  body.dark-mode .custom-select-search-clear {
-    background: rgba(255, 255, 255, 0.12);
-    color: #cbd5e1;
-  }
-  .custom-select-check {
-    display: none;
-    align-items: center;
-    justify-content: center;
-    color: #3863e9;
-    flex-shrink: 0;
-    margin-left: auto;
-  }
-  .custom-select-option.selected .custom-select-check {
-    display: inline-flex;
-  }
-}
 
 
 /* ───────────────────────────────────────────────────────────────────────────
@@ -1795,12 +1321,12 @@
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
-   Compact mobile listing card (search results + home recommendations).
-   Horizontal "row" layout inspired by classic classifieds apps: thumbnail on
-   the left, title / price / fair-price meter on the right, then a dense
-   bullet-separated spec line, seller row and labelled actions full width.
-   `.ah-card-content` becomes `display: contents` so its children can be
-   placed directly on the card grid without changing the shared markup.
+   Phone listing card (search results, home recommendations, saved, profile).
+   Default = compact row: 40% thumbnail left; title (2 lines), price, two fact
+   lines and location right. The whole card is the tap target (see
+   oglasi.js bindCardEvents); only the heart stays, overlaid on the photo.
+   `.grid-layout` (view toggle "mreža") = one column, big 16/10 photo on top.
+   `.ah-card-content` is `display: contents` so children sit on the card grid.
    ─────────────────────────────────────────────────────────────────────────── */
 @media (max-width: 599px) {
   .platform-avto :is(#carListingsContainer, #ahHomeListings):is(.grid-layout, .list-layout, .ah-home-card-grid) {
@@ -1809,63 +1335,79 @@
     gap: 12px !important;
   }
 
-  .platform-avto .ah-listing-card.listing-card[data-car-id] {
+  .platform-avto .ah-listing-card.listing-card[data-car-id],
+  .platform-avto #carListingsContainer.list-layout .ah-listing-card.listing-card[data-car-id] {
+    position: relative;
     display: grid !important;
-    grid-template-columns: minmax(0, 43%) minmax(0, 1fr);
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+    grid-template-rows: auto;
     column-gap: 12px;
     row-gap: 0;
-    align-items: start;
+    align-items: stretch;
     padding: 10px !important;
     border-radius: 20px !important;
   }
 
-  /* Thumbnail */
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-photo {
+  /* Thumbnail + horizontal swipe gallery */
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-photo,
+  .platform-avto #carListingsContainer.list-layout .ah-listing-card[data-car-id] .ah-card-photo {
     grid-column: 1;
-    grid-row: 1 / span 4;
-    align-self: start;
+    grid-row: 1;
+    align-self: stretch;
     width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    aspect-ratio: 4 / 3 !important;
+    height: 100% !important;
+    min-height: 124px !important;
+    aspect-ratio: auto !important;
     border-radius: 14px !important;
+    overflow: hidden;
   }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-photo :is(.card-gallery-arrow, .card-gallery-dots) { display: none !important; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-photo-badge {
-    top: 6px; left: 6px; min-height: 20px; padding: 2px 7px; font-size: 10px;
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-photo .card-gallery-scroll {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    touch-action: pan-x pan-y;
   }
-  .platform-avto .ah-listing-card[data-car-id] .ah-photo-count {
-    right: 6px; bottom: 6px; min-height: 20px; padding: 2px 6px; gap: 3px; font-size: 10px;
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-photo .card-gallery-scroll::-webkit-scrollbar { display: none; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-photo .card-gallery-scroll img {
+    width: 100%;
+    min-width: 100%;
+    height: 100%;
+    flex: 0 0 100%;
+    object-fit: cover;
+    scroll-snap-align: start;
   }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-photo :is(.card-gallery-arrow, .card-gallery-dots, .ah-photo-brand) { display: none !important; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-photo-badge { top: 6px; left: 6px; min-height: 20px; padding: 2px 7px; font-size: 10px; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-photo-count { right: 6px; bottom: 6px; min-height: 20px; padding: 2px 6px; gap: 3px; font-size: 10px; }
   .platform-avto .ah-listing-card[data-car-id] .ah-photo-count .ah-icon { width: 11px; height: 11px; }
-  /* Brand: small logo-only chip on the thumbnail (the title already names it). */
-  .platform-avto .ah-listing-card[data-car-id] .ah-photo-brand {
-    display: flex !important;
-    left: 6px; bottom: 6px;
-    width: 28px !important; height: 28px !important; max-width: none !important;
-    padding: 4px !important; gap: 0 !important;
-    border-radius: 9px !important;
-    box-shadow: 0 3px 8px rgba(8,22,45,.25);
-  }
-  .platform-avto .ah-listing-card[data-car-id] .ah-photo-brand img { width: 100% !important; height: 100% !important; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-photo-brand-name,
   .platform-avto .ah-listing-card[data-car-id] .ah-card-brand { display: none !important; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-photo-brand-name { display: none !important; }
 
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-content {
-    display: contents !important;
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-content,
+  .platform-avto #carListingsContainer.list-layout .ah-listing-card[data-car-id] .ah-card-content {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+    padding: 2px 2px 0 0 !important;
+    min-width: 0;
   }
 
-  /* Right column: title, price, fair-price meter */
+  /* Title / subtitle / price */
   .platform-avto .ah-listing-card[data-car-id] .ah-card-heading {
-    grid-column: 2; grid-row: 1;
     display: block !important;
     position: static !important;
-    width: auto !important;
+    width: 100% !important;
     min-width: 0;
     text-align: left !important;
   }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-heading > div { width: auto !important; text-align: left !important; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-heading > div { width: 100% !important; text-align: left !important; }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-heading h2 {
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -1873,156 +1415,1716 @@
     overflow: hidden;
     margin: 0 !important;
     font-size: 15px !important;
+    font-weight: 800 !important;
     line-height: 1.25 !important;
     text-align: left !important;
   }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-subtitle {
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-subtitle:not(:empty) {
+    display: block !important;
     margin: 2px 0 0 !important;
-    font-size: 12px !important;
-    line-height: 1.3;
-    text-align: left !important;
+    font-size: 11.5px !important;
+    color: var(--ah-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-subtitle:empty { display: none; }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-price {
-    grid-column: 2; grid-row: 2;
     justify-content: flex-start !important;
     align-items: baseline !important;
     flex-wrap: wrap !important;
     gap: 0 8px !important;
-    width: auto !important;
-    margin: 6px 0 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
     text-align: left !important;
   }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-price strong { font-size: 19px !important; line-height: 1.2; white-space: nowrap; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-price strong { font-size: 18px !important; line-height: 1.2; white-space: nowrap; }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-price del { font-size: 12px; color: #ea580c; white-space: nowrap; }
   .platform-avto.dark-mode .ah-listing-card[data-car-id] .ah-card-price del { color: #fb923c; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-rating {
-    grid-column: 2; grid-row: 3;
+
+  /* Fair-price meter matching home card style */
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-rating:not([hidden]) {
     display: flex !important;
     flex-direction: column !important;
     align-items: flex-start !important;
-    gap: 5px !important;
-    width: 100% !important;
-    margin-top: 7px;
-    font-size: 11px;
+    gap: 4px !important;
+    width: 100%;
+    margin: 0 !important;
+    font-size: 11px !important;
     text-align: left !important;
   }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-rating[hidden] { display: none !important; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-rating span { text-align: left !important; line-height: 1.2; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-rating-track {
-    width: 100% !important; max-width: 128px !important; height: 4px; margin: 0 !important;
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-rating .ah-rating-track {
+    width: 100%;
+    max-width: 180px;
+    height: 4px;
+    margin-inline: 0;
   }
-  .platform-avto .ah-listing-card[data-car-id] .ah-rating-track i {
-    top: -3px; width: 10px; height: 10px; margin-left: -5px; border-width: 2px;
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-rating .ah-rating-track i {
+    top: -3.5px;
+    width: 11px;
+    height: 11px;
+    border-width: 2.5px;
   }
 
-  /* Full-width rows */
-  .platform-avto .ah-listing-card[data-car-id] .drazba-badges { grid-column: 1 / -1; margin-top: 10px; }
-  /* Specs as compact pills with icons, left-aligned and wrapping. */
+  /* Facts: each spec (km, year, fuel, power) in its own separate pill */
+  .platform-avto .ah-listing-card[data-car-id] .drazba-badges { margin-top: 2px; }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-specs {
-    grid-column: 1 / -1;
     display: flex !important;
     flex-wrap: wrap !important;
     justify-content: flex-start !important;
-    align-items: center !important;
-    gap: 6px !important;
-    width: auto !important;
-    margin: 10px 0 0 !important;
+    gap: 4px 5px !important;
+    width: 100% !important;
+    margin: 2px 0 0 !important;
     text-align: left !important;
   }
   .platform-avto .ah-listing-card[data-car-id] .ah-spec {
     display: inline-flex !important;
     align-items: center;
-    gap: 5px;
-    padding: 4px 9px !important;
-    border-radius: 9999px;
-    font-size: 12px !important;
+    gap: 4px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 3px 8px !important;
+    background: var(--ah-soft) !important;
+    border: 1px solid rgba(12, 27, 48, .06) !important;
+    border-radius: 9999px !important;
+    font-size: 11px !important;
     font-weight: 600;
     line-height: 1.3;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--ah-ink) !important;
   }
+  .platform-avto.dark-mode .ah-listing-card[data-car-id] .ah-spec {
+    border-color: rgba(255, 255, 255, .08) !important;
+    color: #cbd5e1 !important;
+  }
+  .platform-avto .ah-listing-card[data-car-id] .ah-spec .ah-icon { width: 11px; height: 11px; flex-shrink: 0; opacity: .8; }
   .platform-avto .ah-listing-card[data-car-id] .ah-spec[hidden] { display: none !important; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-spec .ah-icon { width: 13px; height: 13px; flex-shrink: 0; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-specs > .ah-spec:nth-child(n+5) { display: none !important; }
 
-  /* Alternative (revert option): plain text line separated by bullets.
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-specs {
-    grid-column: 1 / -1; display: block !important; width: auto !important; margin: 10px 2px 0 !important;
-    color: var(--ah-ink); font-size: 13px; line-height: 1.55; text-align: left !important;
-  }
-  .platform-avto .ah-listing-card[data-car-id] .ah-spec {
-    display: inline-block !important; padding: 0 !important; border-radius: 0; background: none !important;
-    color: var(--ah-ink) !important; font-size: 13px !important; font-weight: 600; white-space: nowrap;
-  }
-  .platform-avto .ah-listing-card[data-car-id] .ah-spec[hidden] { display: none !important; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-spec :is(.ah-icon, svg) { display: none; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-spec:not([hidden]) ~ .ah-spec:not([hidden])::before {
-    content: "•"; margin: 0 6px; color: var(--ah-muted); font-weight: 400;
-  }
-  */
-
+  /* Seller + Location footer matching home card */
   .platform-avto .ah-listing-card[data-car-id] .ah-card-seller {
-    grid-column: 1 / -1;
+    margin-top: auto !important;
     display: flex !important;
     flex-direction: row !important;
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap !important;
     align-items: center !important;
     justify-content: flex-start !important;
-    gap: 14px !important;
-    width: auto !important;
-    margin: 10px 2px 0;
-    padding-top: 10px !important;
-    font-size: 12px !important;
+    gap: 4px 10px !important;
+    width: 100% !important;
+    min-width: 0;
+    padding: 6px 0 0 !important;
+    border-top: 1px solid var(--ah-line) !important;
+    font-size: 11px !important;
+    color: var(--ah-muted);
     text-align: left !important;
   }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-seller span {
-    justify-content: flex-start !important;
-    gap: 5px !important;
-    width: auto !important;
-    text-align: left !important;
-  }
-  .platform-avto .ah-listing-card[data-car-id] .ah-seller-name { flex: 1 1 auto; color: var(--ah-ink); font-weight: 600; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-seller-location { flex: 0 1 auto; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-seller span { display: inline-flex; align-items: center; justify-content: flex-start !important; gap: 4px !important; min-width: 0; width: auto !important; text-align: left !important; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-seller .ah-icon { width: 12px; height: 12px; flex-shrink: 0; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-seller-name,
+  .platform-avto .ah-listing-card[data-car-id] .ah-seller-location { display: inline-flex !important; flex: 0 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
-  /* Labelled actions: contact first & highlighted, then save + compare. */
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions {
-    grid-column: 1 / -1;
-    display: grid !important;
-    grid-template-columns: 1.25fr 1fr 1fr;
-    gap: 8px !important;
-    width: auto !important;
-    margin-top: 10px !important;
-  }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions button {
-    width: auto !important;
+  /* Only the heart remains, overlaid top-right on the photo (44px tap target). */
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions { display: contents !important; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions :is(.listing-compare-btn, .ah-contact-button, .contact-btn) { display: none !important; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .listing-fav-btn {
+    position: absolute;
+    top: 12px;
+    left: calc(10px + (100% - 20px) * .38 - 44px);
+    z-index: 3;
+    isolation: isolate;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 44px !important;
     height: 44px !important;
     min-height: 44px !important;
-    flex: none !important;
-    gap: 6px;
-    padding: 0 8px !important;
-    border-radius: 14px !important;
-    font-size: 13px !important;
-    font-weight: 700;
-    white-space: nowrap;
-  }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions button .ah-icon { width: 17px; height: 17px; flex-shrink: 0; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .ah-qa-label { display: inline !important; overflow: hidden; text-overflow: ellipsis; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .ah-contact-button {
-    order: -1;
-    border-color: #2563eb !important;
-    background: #2563eb !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    box-shadow: none !important;
     color: #fff !important;
   }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .ah-contact-button:is(:hover, :active) {
-    border-color: #1d4ed8 !important;
-    background: #1d4ed8 !important;
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .listing-fav-btn::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    background: rgba(9, 22, 42, .45);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: -1;
+  }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .listing-fav-btn .ah-icon { width: 18px; height: 18px; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .listing-fav-btn.active { color: #ef4444 !important; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .listing-fav-btn.active .ah-icon { fill: currentColor; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions .ah-qa-label { display: none !important; }
+
+  /* "Mreža" view: one column, large 16/10 swipeable photo on top, centered details below. */
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card.listing-card[data-car-id] {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 10px 10px 14px !important;
+    border-radius: 22px !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-photo {
+    grid-column: auto;
+    grid-row: auto;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 16 / 10 !important;
+    border-radius: 16px !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-content {
+    grid-column: auto;
+    grid-row: auto;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 10px !important;
+    padding: 12px 6px 4px !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-photo .card-gallery-dots {
+    display: flex !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-photo-brand {
+    display: flex !important;
+    width: 38px !important;
+    height: 38px !important;
+    max-width: none !important;
+    padding: 6px !important;
+    border-radius: 50% !important;
+    gap: 0 !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-photo-brand img {
+    width: 100% !important;
+    height: 100% !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-photo-brand-name {
+    display: none !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] :is(.ah-card-heading, .ah-card-price, .ah-card-specs, .ah-card-seller) {
+    margin-inline: 0 !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-heading {
+    margin-top: 0 !important;
+    text-align: center !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-heading > div {
+    width: 100% !important;
+    text-align: center !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-heading h2 {
+    font-size: 17px !important;
+    text-align: center !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-subtitle:not(:empty) {
+    display: block !important;
+    margin: 2px 0 0 !important;
+    font-size: 12.5px !important;
+    text-align: center !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-price {
+    justify-content: center !important;
+    text-align: center !important;
+    margin-top: 0 !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-price strong { font-size: 22px !important; }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-rating:not([hidden]) {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 5px !important;
+    width: 100%;
+    margin: 0 !important;
+    font-size: 12px !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-rating .ah-rating-track {
+    width: 100%;
+    max-width: 240px;
+    height: 5px;
+    margin-inline: auto;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-specs {
+    display: flex !important;
+    flex-wrap: wrap;
+    justify-content: center !important;
+    gap: 6px 8px !important;
+    margin-top: 0 !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-specs .ah-spec {
+    background: var(--ah-soft) !important;
+    padding: 4px 10px !important;
+    border-radius: 9999px !important;
+    font-size: 12px !important;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-seller {
+    justify-content: center !important;
+    text-align: center !important;
+    flex-wrap: wrap !important;
+    padding-top: 10px !important;
+    margin-top: 2px !important;
+    margin-bottom: 0;
+  }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-seller-name { display: inline-flex !important; }
+  .platform-avto #carListingsContainer.grid-layout .ah-listing-card[data-car-id] .ah-card-quick-actions .listing-fav-btn { top: 16px; left: auto; right: 16px; }
+
+  /* Saved items: compare checkbox moves to the top-right corner (44px tap area); heart is redundant here. */
+  .platform-avto .ah-saved-car .ah-listing-card[data-car-id] .ah-card-heading { padding-right: 36px; }
+  .platform-avto .ah-saved-car .ah-card-compare-check {
+    top: 6px; right: 6px; left: auto; width: 44px; height: 44px;
+    border: 0; background: transparent; border-radius: 0; isolation: isolate;
+  }
+  .platform-avto .ah-saved-car .ah-card-compare-check::before {
+    content: ''; position: absolute; inset: 9px; z-index: -1;
+    border: 2px solid #b3c3da; border-radius: 8px; background: rgba(255, 255, 255, .92);
+  }
+  body.dark-mode .platform-avto .ah-saved-car .ah-card-compare-check::before,
+  .platform-avto.dark-mode .ah-saved-car .ah-card-compare-check::before {
+    background: rgba(15, 29, 50, .86);
+    border-color: rgba(148, 163, 184, .55);
+  }
+  .platform-avto .ah-saved-car .ah-card-compare-check.is-selected::before { background: #2563eb !important; border-color: #2563eb !important; }
+
+  /* ── Moje mape (/mape) mobile layout ──────────────────────────────────── */
+  .platform-avto .ah-workspace { padding-top: 12px !important; padding-bottom: 36px !important; }
+  .platform-avto .ah-workspace .ah-breadcrumb { margin-bottom: 10px; }
+  .platform-avto .ah-workspace-heading { gap: 14px !important; margin-bottom: 16px !important; }
+  .platform-avto .ah-workspace-heading h1 { font-size: 28px !important; margin: 0 0 4px !important; }
+  .platform-avto .ah-workspace-heading p { margin: 4px 0 !important; font-size: 13px !important; line-height: 1.45; }
+  .platform-avto .ah-workspace-heading .ah-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+  .platform-avto .ah-workspace-heading .ah-actions :is(.ah-pill, .ah-blue-button) {
+    width: 100% !important;
+    min-height: 44px !important;
+    padding: 0 12px !important;
+    font-size: 13.5px !important;
+    justify-content: center !important;
+  }
+
+  /* Compact horizontal swipeable summary banners instead of 3 stacked full-width cards */
+  .platform-avto .ah-workspace-banners {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    gap: 10px !important;
+    margin: 12px -16px 18px !important;
+    padding: 2px 16px 6px !important;
+  }
+  .platform-avto .ah-workspace-banners::-webkit-scrollbar { display: none; }
+  .platform-avto .ah-banner-card {
+    flex: 0 0 248px !important;
+    padding: 14px !important;
+    border-radius: 18px !important;
+    gap: 12px !important;
+    scroll-snap-align: start;
+  }
+  .platform-avto .ah-banner-icon { width: 36px !important; height: 36px !important; }
+  .platform-avto .ah-banner-icon .ah-icon { width: 17px; height: 17px; }
+  .platform-avto .ah-banner-card h2 { font-size: 14px !important; margin: 0 0 3px !important; }
+  .platform-avto .ah-banner-card p { font-size: 12px !important; margin: 0 0 8px !important; line-height: 1.35; }
+
+  /* Compact folder search + horizontal quick-nav chips instead of a tall stacked sidebar */
+  .platform-avto .ah-folders-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .platform-avto .ah-folder-sidebar,
+  .platform-avto .ah-folder-main {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  .platform-avto .ah-folder-sidebar {
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+  .platform-avto .ah-folder-sidebar .ah-form-field { margin-bottom: 10px !important; }
+  .platform-avto .ah-folder-sidebar input[type="search"] {
+    height: 44px !important;
+    padding: 0 16px !important;
+    border-radius: 9999px !important;
+    font-size: 15px !important;
+  }
+  .platform-avto .ah-folder-nav-list {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    gap: 8px !important;
+    margin: 0 -16px;
+    padding: 2px 16px 4px;
+  }
+  .platform-avto .ah-folder-nav-list::-webkit-scrollbar { display: none; }
+  .platform-avto .ah-folder-nav-list h3,
+  .platform-avto .ah-folder-nav-list .ah-folder-nav-create { display: none !important; }
+  .platform-avto .ah-folder-nav-list .ah-folder-nav {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-height: 38px !important;
+    padding: 0 12px !important;
+    gap: 7px !important;
+    border-radius: 9999px !important;
+    border: 1px solid var(--ah-line) !important;
+    background: var(--ah-surface) !important;
+    color: var(--ah-ink) !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+  }
+  .platform-avto .ah-folder-nav-list .ah-folder-nav .ah-icon { width: 15px; height: 15px; }
+  .platform-avto .ah-folder-nav-list .ah-folder-nav b { margin-left: 2px !important; border-radius: 9999px !important; padding: 1px 6px !important; font-size: 11px !important; }
+  .platform-avto .ah-folder-nav-list .ah-folder-nav.is-active {
+    background: #2563eb !important;
+    border-color: #2563eb !important;
+    color: #ffffff !important;
+  }
+  .platform-avto .ah-folder-nav-list .ah-folder-nav.is-active .ah-icon { color: #ffffff !important; }
+  .platform-avto .ah-folder-nav-list .ah-folder-nav.is-active b { background: rgba(255, 255, 255, .22) !important; color: #ffffff !important; }
+
+  /* Folder grid header & tiles + full-width "+ Nova mapa" bar */
+  .platform-avto .ah-folder-grid-bar { gap: 10px !important; margin-bottom: 12px !important; }
+  .platform-avto .ah-folder-grid-bar .ah-sort-control { width: 100%; }
+  .platform-avto .ah-folder-grid-bar .ah-sort-select,
+  .platform-avto .ah-collection-toolbar .ah-sort-select {
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 0 32px 0 14px !important;
+    line-height: 40px !important;
+    font-size: 13.5px !important;
+  }
+  .platform-avto .ah-folder-grid-bar .ah-sort-select { width: 100%; }
+  .platform-avto .ah-folder-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    margin-bottom: 24px !important;
+  }
+  .platform-avto .ah-folder-tile { border-radius: 18px !important; }
+  .platform-avto .ah-folder-collage { height: 92px !important; }
+  .platform-avto .ah-folder-tile-body { padding: 10px 12px 12px !important; }
+  .platform-avto .ah-folder-tile h3 { font-size: 13px !important; }
+  .platform-avto .ah-folder-tile p { font-size: 11px !important; margin: 5px 0 !important; line-height: 1.35 !important; }
+  .platform-avto .ah-folder-tile small { font-size: 10.5px !important; }
+  .platform-avto .ah-folder-add {
+    grid-column: 1 / -1 !important;
+    min-height: 54px !important;
+    flex-direction: row !important;
+    padding: 12px 16px !important;
+    gap: 8px !important;
+    border-radius: 16px !important;
+  }
+  .platform-avto .ah-folder-add span { display: none; }
+
+  /* Saved section heading & sleek single-row toolbars (no fat 2-row wrapped ovals!) */
+  .platform-avto .ah-folder-main .ah-section-heading {
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    margin-bottom: 12px !important;
+  }
+  .platform-avto .ah-folder-main .ah-section-heading h2 { font-size: 22px !important; }
+  .platform-avto .ah-folder-main .ah-section-heading p { margin: 2px 0 0 !important; font-size: 12.5px !important; }
+  .platform-avto .ah-collection-toolbar {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    margin: 12px 0 18px !important;
+  }
+  .platform-avto .ah-collection-toolbar .ah-collection-filters {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+    width: 100% !important;
+    padding: 4px !important;
+    gap: 4px !important;
+    border-radius: 9999px !important;
+  }
+  .platform-avto .ah-collection-toolbar .ah-collection-filters::-webkit-scrollbar { display: none; }
+  .platform-avto .ah-collection-toolbar .ah-collection-filters button {
+    flex: 1 0 auto !important;
+    min-height: 38px !important;
+    height: 38px !important;
+    padding: 0 12px !important;
+    font-size: 12.5px !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+  }
+  .platform-avto .ah-collection-toolbar .ah-collection-filters button .ah-icon { width: 15px; height: 15px; }
+  .platform-avto .ah-collection-toolbar .ah-collection-views {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    padding: 4px !important;
+    gap: 4px !important;
+    border-radius: 9999px !important;
+  }
+  .platform-avto .ah-collection-toolbar .ah-collection-views button {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 38px !important;
+    height: 38px !important;
+    padding: 0 8px !important;
+    font-size: 12.5px !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+  }
+  .platform-avto .ah-collection-toolbar .ah-collection-views button .ah-icon { width: 15px; height: 15px; }
+  .platform-avto .ah-collection-toolbar .ah-sort-control {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+  .platform-avto .ah-collection-toolbar .ah-sort-control label {
+    font-size: 13px !important;
+    color: var(--ah-muted) !important;
+    white-space: nowrap;
+  }
+  .platform-avto .ah-collection-toolbar .ah-sort-select {
+    flex: 1 !important;
+    min-width: 0 !important;
+    height: 42px !important;
+    padding: 0 14px !important;
+    font-size: 13.5px !important;
+  }
+  .platform-avto .ah-compare-floating-bar {
+    bottom: calc(82px + env(safe-area-inset-bottom)) !important;
+    padding: 12px 14px !important;
+    border-radius: 20px !important;
+    gap: 10px !important;
+  }
+
+  /* ── Gume in deli (/gume-in-deli) mobile layout ─────────────────────────── */
+  .platform-avto :is(.ah-parts-page, .ah-catalog-page) {
+    padding-top: 12px !important;
+    padding-bottom: 36px !important;
+  }
+  .platform-avto .ah-parts-hero {
+    padding: 18px 16px 20px !important;
+    border-radius: 24px !important;
+  }
+  .platform-avto .ah-parts-hero-copy > .ah-tag {
+    font-size: 11.5px !important;
+    padding: 5px 10px !important;
+    gap: 6px !important;
+  }
+  .platform-avto .ah-parts-hero h1 {
+    font-size: 28px !important;
+    line-height: 1.12 !important;
+    margin: 14px 0 10px !important;
+  }
+  .platform-avto .ah-parts-hero-copy > p {
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+    margin: 0 !important;
+  }
+  /* Single-row 3-column mode bar ("Po vozilu" | "Po dimenziji" | "Po registrski") */
+  .platform-avto .ah-parts-modes {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    padding: 4px !important;
+    gap: 3px !important;
+    margin: 16px 0 14px !important;
+    border-radius: 9999px !important;
+  }
+  .platform-avto .ah-parts-modes button {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 38px !important;
+    height: 38px !important;
+    padding: 0 6px !important;
+    gap: 4px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .platform-avto .ah-parts-modes button .ah-icon { width: 14px !important; height: 14px !important; flex-shrink: 0; }
+  .platform-avto .ah-garage-caption { margin: 14px 0 8px !important; font-size: 11px !important; }
+  .platform-avto .ah-garage-choices { gap: 8px !important; }
+  .platform-avto .ah-garage-choice { width: 100%; padding: 10px 12px !important; border-radius: 14px !important; }
+  .platform-avto .ah-garage-add {
+    width: 100% !important;
+    min-height: 44px !important;
+    justify-content: center !important;
+    border-radius: 14px !important;
+    font-size: 13px !important;
+    padding: 10px 14px !important;
+  }
+  /* Full-width season bar + balanced 3-col tire dimensions */
+  .platform-avto .ah-hero-dimensions {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 14px !important;
+    margin: 16px 0 18px !important;
+  }
+  .platform-avto .ah-hero-dimensions .ah-season-segment {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    padding: 4px !important;
+    gap: 4px !important;
+    border-radius: 9999px !important;
+  }
+  .platform-avto .ah-hero-dimensions .ah-season-segment button {
+    width: 100% !important;
+    min-height: 38px !important;
+    height: 38px !important;
+    justify-content: center !important;
+    padding: 0 8px !important;
+    font-size: 12.5px !important;
+  }
+  .platform-avto .ah-hero-dimensions > div:last-child {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+  .platform-avto .ah-hero-dimensions .ah-form-field {
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 6px !important;
+  }
+  .platform-avto .ah-hero-dimensions .ah-form-field span {
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: .04em;
+    padding-left: 4px;
+  }
+  .platform-avto .ah-hero-dimensions select {
+    width: 100% !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 26px 0 12px !important;
+    line-height: 42px !important;
+    border-radius: 14px !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+  }
+  .platform-avto .ah-parts-hero [data-find-products] {
+    width: 100% !important;
+    min-height: 48px !important;
+    height: 48px !important;
+    font-size: 15px !important;
+    padding: 0 20px !important;
+  }
+  .platform-avto .ah-parts-hero-copy .ah-dimension-hint {
+    font-size: 11.5px !important;
+    line-height: 1.45 !important;
+    margin: 12px 0 0 !important;
+  }
+  /* Service strip: equal 2-col CTA buttons */
+  .platform-avto .ah-parts-service-strip {
+    padding: 16px !important;
+    border-radius: 20px !important;
+    gap: 14px !important;
+    margin: 16px 0 24px !important;
+  }
+  .platform-avto .ah-parts-service-strip .ah-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  .platform-avto .ah-parts-service-strip .ah-actions :is(.ah-blue-button, .ah-pill) {
+    width: 100% !important;
+    min-height: 42px !important;
+    padding: 0 10px !important;
+    font-size: 12.5px !important;
+    justify-content: center !important;
+  }
+  /* Categories: readable 2-column horizontal cards instead of crushed 4-column squares */
+  .platform-avto .ah-parts-categories {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    margin: 12px 0 24px !important;
+  }
+  .platform-avto .ah-parts-categories button {
+    display: grid !important;
+    grid-template-columns: 36px minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
+    column-gap: 10px !important;
+    row-gap: 2px !important;
+    align-items: center !important;
+    padding: 11px 12px !important;
+    border-radius: 16px !important;
+  }
+  .platform-avto .ah-parts-categories button > span {
+    grid-row: 1 / 3 !important;
+    width: 36px !important;
+    height: 36px !important;
+    margin: 0 !important;
+    border-radius: 11px !important;
+  }
+  .platform-avto .ah-parts-categories strong {
+    font-size: 12.5px !important;
+    line-height: 1.2 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .platform-avto .ah-parts-categories small {
+    font-size: 11px !important;
+    margin: 0 !important;
+  }
+  /* Filters & Results section */
+  .platform-avto .ah-parts-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+  }
+  .platform-avto .ah-parts-filters {
+    padding: 12px !important;
+    border-radius: 18px !important;
+  }
+  .platform-avto .ah-mobile-parts-filter {
+    min-height: 44px !important;
+    justify-content: center !important;
+    border-radius: 14px !important;
+  }
+  .platform-avto .ah-parts-results-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin: 14px 0 16px !important;
+  }
+  .platform-avto .ah-parts-results-tools :is(input, select) {
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 0 14px !important;
+    font-size: 13.5px !important;
+  }
+  .platform-avto .ah-parts-results .ah-section-heading .ah-segment {
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    padding: 3px !important;
+  }
+  .platform-avto .ah-parts-results .ah-section-heading .ah-segment button {
+    min-height: 34px !important;
+    height: 34px !important;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+  }
+
+  /* Seller "Moji oglasi": two primary actions + "⋯" opening a bottom sheet with the rest. */
+  .platform-avto .ah-seller-listing-actions .ah-act-secondary { display: none; }
+  .platform-avto .ah-seller-listing-actions .ah-seller-more { display: inline-flex; align-items: center; justify-content: center; margin-left: auto; min-width: 44px; min-height: 44px; font-size: 20px; line-height: 1; }
+  .platform-avto .ah-seller-listing-actions .ah-pill { min-height: 44px; }
+  .platform-avto .ah-seller-more-sheet .ah-category-choice.ah-danger { color: #d64649; }
+
+  /* ── Listing detail (phone) ─────────────────────────────────────────────── */
+  .platform-avto .ah-listing-detail .lp-container { padding-top: 0; }
+  .platform-avto .ah-listing-detail .lp-breadcrumb { display: none; }
+  .platform-avto .ah-listing-detail .lp-layout { padding-bottom: 24px; gap: 16px; }
+
+  /* Full-bleed 4/3 hero with floating back / share and a photo counter. */
+  .platform-avto .ah-listing-detail .lp-gallery { margin-inline: -16px; border-radius: 0; }
+  .platform-avto .ah-listing-detail .lp-gallery-main { height: auto; aspect-ratio: 4 / 3; border-radius: 0; box-shadow: none; touch-action: pan-y pinch-zoom; }
+  .platform-avto .ah-listing-detail .lp-gallery-nav { display: none; }
+  .platform-avto .ah-listing-detail #gallThumbs { display: none; }
+  .platform-avto .ah-listing-detail .lp-condition-badge { left: 64px; top: 17px; height: 28px; padding: 0 12px; font-size: 12px; }
+  .platform-avto .ah-listing-detail .lp-float-btn {
+    position: absolute; top: 10px; z-index: 6;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+    background: rgba(255, 255, 255, .92); color: #0b1f3f; cursor: pointer;
+    box-shadow: 0 4px 14px rgba(9, 22, 42, .25);
+  }
+  .platform-avto .ah-listing-detail .lp-float-back { left: 12px; }
+  .platform-avto .ah-listing-detail .lp-float-share { right: 12px; }
+  .platform-avto .ah-listing-detail .lp-float-btn .i { width: 20px; height: 20px; }
+  .platform-avto .ah-listing-detail .lp-view-toggle { left: 12px; bottom: 12px; }
+  .platform-avto .ah-listing-detail .lp-view-toggle button { min-height: 36px; padding-inline: 12px; font-size: 13px; }
+  .platform-avto .ah-listing-detail .lp-gallery-ctrls { right: 12px; bottom: 12px; }
+  .platform-avto .ah-listing-detail .lp-gallery-fullscreen { width: 44px; height: 44px; }
+
+  /* backdrop-filter would make .lp-header-price the containing block of the fixed bar below. */
+  .platform-avto .ah-listing-detail .lp-header-price { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+  /* Contact bar (in-flow inside summary card, not floating): Shrani + Pokliči / Pošlji sporočilo. */
+  .platform-avto .ah-listing-detail .ah-summary-contact {
+    position: static;
+    display: flex; flex-direction: row; align-items: stretch; gap: 10px;
+    padding: 16px 0 0;
+    background: transparent; border-top: 1px solid var(--ah-line);
+    box-shadow: none;
+  }
+  .platform-avto .ah-listing-detail .ah-summary-contact > :is(a, button) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-width: 0; min-height: 48px; height: 48px; margin: 0; padding: 0 16px;
+    font-size: 15px; font-weight: 700; white-space: nowrap; text-align: center; box-sizing: border-box;
+  }
+  .platform-avto .ah-listing-detail .ah-summary-contact .ah-bar-save { display: inline-flex; flex: 0 0 auto; }
+  .platform-avto .ah-listing-detail .ah-summary-contact .ah-bar-save.active { color: #e11d48; border-color: rgba(225, 29, 72, .35); background: #fff1f2; }
+  .platform-avto .ah-listing-detail .ah-summary-contact :is(.ah-bar-call, .ah-msg-link) { flex: 1 1 auto; }
+  .platform-avto .ah-listing-detail .ah-summary-contact .ah-call-num,
+  .platform-avto .ah-listing-detail .ah-summary-contact .ah-book-btn { display: none; }
+  .platform-avto .ah-listing-detail .ah-summary-contact.has-phone .ah-msg-link { display: none; }
+  .platform-avto .ah-listing-detail .lp-seller-cta { display: flex; flex-direction: column; gap: 8px; }
+  .platform-avto .ah-listing-detail .lp-seller-cta > button { min-height: 48px; justify-content: center; }
+
+  /* Ensure .btn-blue keeps its solid blue styling even when combined with .ah-pill (light & dark mode). */
+  .platform-avto .ah-listing-detail .btn-blue.ah-pill,
+  .platform-avto.dark-mode .ah-listing-detail .btn-blue.ah-pill,
+  body.platform-avto.dark-mode .ah-listing-detail .btn-blue.ah-pill {
+    background: #2563eb;
+    border: 0;
+    color: #fff !important;
+  }
+  .platform-avto .ah-listing-detail .btn-blue.ah-pill:hover,
+  .platform-avto.dark-mode .ah-listing-detail .btn-blue.ah-pill:hover,
+  body.platform-avto.dark-mode .ah-listing-detail .btn-blue.ah-pill:hover {
+    background: #1d4ed8;
+  }
+
+  /* Order: hero → title/price → key facts → seller → description → rest. */
+  .platform-avto .ah-listing-detail .lp-main { display: flex; flex-direction: column; min-width: 0; }
+  .platform-avto .ah-listing-detail .lp-main > .lp-gallery { order: 0; }
+  .platform-avto .ah-listing-detail .lp-main > .ah-listing-summary { order: 1; }
+  .platform-avto .ah-listing-detail .lp-main > .ah-detail-tabs { order: 2; }
+  .platform-avto .ah-listing-detail .lp-main > #podatki { order: 3; }
+  .platform-avto .ah-listing-detail .lp-main > #prodajalec { order: 4; }
+  .platform-avto .ah-listing-detail .lp-main > #opis { order: 5; }
+  .platform-avto .ah-listing-detail .lp-main > #ocena-cene { order: 6; }
+  .platform-avto .ah-listing-detail .lp-main > #oprema { order: 7; }
+  .platform-avto .ah-listing-detail .lp-main > #stroski { order: 8; }
+  .platform-avto .ah-listing-detail .lp-main > #service-history-container { order: 9; }
+  .platform-avto .ah-listing-detail .lp-main > .lp-similar { order: 10; }
+
+  /* Key facts + all specifications shown directly in a 2-column icon grid. */
+  .platform-avto .ah-listing-detail .lp-key-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .platform-avto .ah-listing-detail .lp-key-grid .fact { padding: 12px; gap: 10px; min-width: 0; }
+  .platform-avto .ah-listing-detail .lp-key-grid .fact .ic { width: 38px; height: 38px; border-radius: 12px; }
+  .platform-avto .ah-listing-detail .lp-key-grid .fact > div { min-width: 0; }
+  .platform-avto .ah-listing-detail .lp-key-grid .fact .k { font-size: 11.5px; line-height: 1.25; }
+  .platform-avto .ah-listing-detail .lp-key-grid .fact .v { font-size: 14.5px; line-height: 1.25; word-break: break-word; }
+  .platform-avto .ah-listing-detail .lp-all-specs-direct {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--ah-line);
+  }
+  body.platform-avto.dark-mode .ah-listing-detail .lp-key-grid .fact .k,
+  .platform-avto.dark-mode .ah-listing-detail .lp-key-grid .fact .k {
+    color: #9cb0ce;
+  }
+  body.platform-avto.dark-mode .ah-listing-detail .lp-key-grid .fact .v,
+  .platform-avto.dark-mode .ah-listing-detail .lp-key-grid .fact .v {
+    color: #f8fafc;
+  }
+  body.platform-avto.dark-mode .ah-listing-detail .lp-key-grid .fact .ic,
+  .platform-avto.dark-mode .ah-listing-detail .lp-key-grid .fact .ic {
+    background: rgba(249, 115, 22, 0.18);
+    color: #fb923c;
+  }
+
+  /* Tabs: one scrollable pill-shaped row, static in flow (not floating), 44px targets. */
+  .platform-avto .ah-listing-detail .ah-detail-tabs {
+    display: flex; flex-wrap: nowrap; gap: 4px; padding: 4px;
+    overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+    position: static;
+    border-radius: 9999px;
+  }
+  .platform-avto .ah-listing-detail .ah-detail-tabs::-webkit-scrollbar { display: none; }
+  .platform-avto .ah-listing-detail .ah-detail-tabs .tab { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding-inline: 16px; scroll-snap-align: start; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Advanced search (/iskanje) — mobile layer. `.ah-advanced-search` is added to
+   .search-container by src/pages/advanced-search.js. The previous dead layer
+   (old adv-acc-* markup, category picker sheet) was removed in Faza 2.1.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Touch-friendly dual sliders: crisp 22px visual handle, 44px hit area, pointer events. */
+@media (max-width: 1023px) {
+  .platform-avto .ah-advanced-search .sl { height: 40px; margin: 2px 12px; touch-action: pan-y; cursor: pointer; }
+  .platform-avto .ah-advanced-search .sl-t,
+  .platform-avto .ah-advanced-search .sl-f { top: 18px; }
+  .platform-avto .ah-advanced-search .handle { top: 9px; width: 22px; height: 22px; margin-left: -11px; touch-action: none; }
+  .platform-avto .ah-advanced-search .handle::after { content: ""; position: absolute; inset: -11px; border-radius: 50%; }
+  .platform-avto .ah-advanced-search .handle.dragging { transform: scale(1.15); box-shadow: 0 3px 10px rgba(37,99,235,.45); }
+  .platform-avto .ah-advanced-search .tk { margin: 0 8px; font-size: 11px; }
+  .platform-avto .ah-advanced-search .handle:focus { outline: none; }
+  .platform-avto .ah-advanced-search .handle:focus-visible { box-shadow: 0 0 0 4px rgba(37,99,235,.3); }
+}
+
+@media (min-width: 1024px) {
+  .platform-avto .ah-filter-sections { display: none !important; }
+}
+
+@media (max-width: 1023px) {
+  .platform-avto .ah-advanced-search .ah-filter-sections {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding: 0 2px 14px;
+    margin: 0;
+    background: transparent;
+    position: static;
+  }
+  .platform-avto .ah-advanced-search .ah-filter-sections::-webkit-scrollbar { display: none; }
+  .platform-avto .ah-advanced-search .ah-filter-sections button {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 0 14px;
+    border-radius: 9999px;
+    border: 1px solid var(--ah-line);
+    background: var(--ah-surface);
+    color: var(--ah-ink);
+    font-size: 12.5px;
+    font-weight: 650;
+    box-shadow: 0 1px 2px rgba(12, 27, 48, 0.04);
   }
 }
 
+/* Sticky "Prikaži rezultate · N" floating pill CTA — zero gap, zero harsh top border. */
+@media (max-width: 767px) {
+  .platform-avto .ah-advanced-search .sticky-mobile-bar {
+    display: flex;
+    position: fixed;
+    transform: none;
+    left: 16px;
+    right: 16px;
+    width: auto;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    padding: 0;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    pointer-events: none;
+    z-index: 888;
+  }
+  .platform-avto .ah-advanced-search .sticky-mobile-bar .btn-sticky {
+    pointer-events: auto;
+    width: 100%;
+    min-height: 50px;
+    height: 50px;
+    border-radius: 9999px;
+    font-size: 15.5px;
+    font-weight: 800;
+    padding: 0 24px;
+    box-shadow: 0 12px 28px -6px rgba(249, 115, 22, 0.55), 0 4px 14px rgba(9, 22, 42, 0.25);
+  }
+  .platform-avto.ah-keyboard-open .ah-advanced-search .sticky-mobile-bar { display: none; }
+  /* the in-form submit duplicates the sticky CTA */
+  .platform-avto .ah-advanced-search .actions .btn-cta { display: none; }
+  .platform-avto .ah-advanced-search .actions { justify-content: stretch; padding-bottom: 88px; margin-top: 16px; }
+  .platform-avto .ah-advanced-search .actions .pill { flex: 1; height: 48px; padding: 0 20px; justify-content: center; }
+}
+
+@media (max-width: 599px) {
+  /* Dock floating CTA cleanly right above .ah-bottom-nav with a seamless bottom gradient scrim */
+  .platform-avto .ah-advanced-search .sticky-mobile-bar {
+    left: 12px;
+    right: 12px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  .platform-avto .ah-advanced-search .sticky-mobile-bar::before {
+    content: "";
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(144px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--ah-bg) 56%, rgba(232, 241, 251, 0) 100%);
+    pointer-events: none;
+    z-index: -1;
+  }
+  body.dark-mode .platform-avto .ah-advanced-search .sticky-mobile-bar::before,
+  .platform-avto.dark-mode .ah-advanced-search .sticky-mobile-bar::before {
+    background: linear-gradient(to top, var(--ah-bg) 56%, rgba(11, 22, 40, 0) 100%);
+  }
+
+  .platform-avto .ah-advanced-search {
+    padding: 10px 12px calc(120px + env(safe-area-inset-bottom)) !important;
+  }
+  .platform-avto .ah-advanced-heading h1 { font-size: 26px !important; margin: 6px 0 12px !important; }
+  .platform-avto .ah-advanced-search .hint {
+    display: block;
+    margin: 0 0 14px !important;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: var(--ah-surface);
+    border: 1px solid var(--ah-line);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .platform-avto .ah-advanced-search .hint .rem { vertical-align: middle; padding: 0 3px; }
+  .platform-avto .ah-advanced-search .hint .rem .tl { font-size: 10.5px; }
+  .platform-avto .ah-advanced-search .hint .rem .ts { width: 32px; height: 18px; }
+  .platform-avto .ah-advanced-search .hint .rem .ts::after { width: 12px; height: 12px; top: 3px; left: 3px; }
+  .platform-avto .ah-advanced-search .hint .rem.on .ts::after { left: 17px; }
+
+  /* Category picker on mobile matches main page (#homeCategorySelect bottom-sheet pill) */
+  .platform-avto .ah-advanced-search .ah-adv-mobile-category {
+    display: flex !important;
+    width: 100% !important;
+    margin: 0 0 12px !important;
+  }
+  .platform-avto .ah-advanced-search .ah-adv-mobile-category .custom-select-trigger {
+    min-height: 48px !important;
+    height: 48px !important;
+    padding: 0 16px !important;
+    background: var(--ah-surface) !important;
+    border: 1px solid var(--ah-line) !important;
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 2px 8px -2px rgba(12, 27, 48, 0.06) !important;
+  }
+  body.dark-mode .platform-avto .ah-advanced-search .ah-adv-mobile-category .custom-select-trigger,
+  .platform-avto.dark-mode .ah-advanced-search .ah-adv-mobile-category .custom-select-trigger {
+    background: rgba(19, 35, 58, 0.92) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+  }
+  .platform-avto .ah-advanced-search #vehicleTypeTabs {
+    display: none !important;
+  }
+
+  /* Accordion cards, headers & breathable vertical rhythm */
+  .platform-avto .ah-advanced-search .acc { border-radius: 24px; margin-bottom: 14px; }
+  .platform-avto .ah-advanced-search .acc-h { min-height: 60px; gap: 8px; padding: 10px 12px 10px 14px; }
+  .platform-avto .ah-advanced-search .acc-t { gap: 10px; }
+  .platform-avto .ah-advanced-search .acc-t .fi { width: 36px; height: 36px; border-radius: 11px; }
+  .platform-avto .ah-advanced-search .acc-t h2 { font-size: 16px; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .platform-avto .ah-advanced-search .acc-t .sm { display: none; }
+  .platform-avto .ah-advanced-search .acc-h .rem { min-width: 44px; min-height: 44px; justify-content: center; }
+  .platform-avto .ah-advanced-search .acc-h .rem .tl { display: none; }
+  .platform-avto .ah-advanced-search .acc-b,
+  .platform-avto .ah-advanced-search .acc-b.adv-acc-body {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 18px 16px 22px !important;
+    gap: 22px !important;
+    min-width: 0;
+  }
+  .platform-avto .ah-advanced-search .acc-b.adv-acc-body > .dv { margin: 2px 0 !important; }
+  .platform-avto .ah-advanced-search .fg { gap: 12px !important; }
+  .platform-avto .ah-advanced-search .fg > .chips + .fl { margin-top: 12px !important; }
+  .platform-avto .ah-advanced-search .g2,
+  .platform-avto .ah-advanced-search .g3 { gap: 20px !important; }
+  .platform-avto .ah-advanced-search .fld.sm { padding: 0 12px !important; gap: 6px !important; height: 44px !important; }
+  .platform-avto .ah-advanced-search .fld.sm input::placeholder { font-size: 13px !important; }
+
+  /* Znamka / Model / Različica + side-by-side Dodaj & Izloči */
+  .platform-avto .ah-advanced-search .ah-vehicle-selector {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .platform-avto .ah-advanced-search .ah-vehicle-selector > div:first-child {
+    grid-column: 1 / -1 !important;
+  }
+  .platform-avto .ah-advanced-search .ah-vehicle-selector :is(#addVehicleBtn, #excludeVehicleBtn) {
+    width: 100% !important;
+    height: 44px !important;
+    padding: 0 12px !important;
+    font-size: 13.5px !important;
+  }
+
+  /* Multi-option segmented groups (.seg-wrap) render as clean pill chips instead of uneven 2-row gray blocks */
+  .platform-avto .ah-advanced-search .seg.seg-wrap {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    width: 100% !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+  }
+  .platform-avto .ah-advanced-search .seg.seg-wrap > :is(button, .seg-btn) {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+  }
+  .platform-avto .ah-advanced-search .seg.seg-wrap > button,
+  .platform-avto .ah-advanced-search .seg.seg-wrap > .seg-btn > button {
+    width: auto !important;
+    min-height: 38px !important;
+    height: 38px !important;
+    padding: 0 14px !important;
+    border-radius: 9999px !important;
+    border: 1px solid var(--ah-line) !important;
+    background: var(--ah-surface) !important;
+    color: var(--ah-ink) !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+  body.dark-mode .platform-avto .ah-advanced-search .seg.seg-wrap > button,
+  body.dark-mode .platform-avto .ah-advanced-search .seg.seg-wrap > .seg-btn > button,
+  .platform-avto.dark-mode .ah-advanced-search .seg.seg-wrap > button,
+  .platform-avto.dark-mode .ah-advanced-search .seg.seg-wrap > .seg-btn > button {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    color: #e2e8f0 !important;
+  }
+  .platform-avto .ah-advanced-search .seg.seg-wrap > button:is(.on, .active),
+  .platform-avto .ah-advanced-search .seg.seg-wrap > .seg-btn > button:is(.on, .active) {
+    background: #e6eefc !important;
+    border-color: #9db9ee !important;
+    color: #1d4ed8 !important;
+    font-weight: 700 !important;
+  }
+  body.dark-mode .platform-avto .ah-advanced-search .seg.seg-wrap > button:is(.on, .active),
+  body.dark-mode .platform-avto .ah-advanced-search .seg.seg-wrap > .seg-btn > button:is(.on, .active),
+  .platform-avto.dark-mode .ah-advanced-search .seg.seg-wrap > button:is(.on, .active),
+  .platform-avto.dark-mode .ah-advanced-search .seg.seg-wrap > .seg-btn > button:is(.on, .active) {
+    background: rgba(59, 130, 246, 0.28) !important;
+    border-color: #3b82f6 !important;
+    color: #ffffff !important;
+  }
+
+  /* Compact 2-3 item inline segmented switches (kW/KM, A2, Takt) */
+  .platform-avto .ah-advanced-search .seg:not(.seg-wrap) {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    width: auto;
+    max-width: 100%;
+    border-radius: 9999px;
+  }
+  .platform-avto .ah-advanced-search .fl {
+    align-items: center !important;
+    flex-wrap: wrap;
+    gap: 6px 8px !important;
+  }
+
+  /* Subtle separation between stacked range sliders in .g2 & .g3 */
+  .platform-avto .ah-advanced-search :is(.g2, .g3) > .fg + .fg {
+    padding-top: 18px;
+    border-top: 1px solid rgba(12, 27, 48, 0.06);
+  }
+  body.dark-mode .platform-avto .ah-advanced-search :is(.g2, .g3) > .fg + .fg,
+  .platform-avto.dark-mode .ah-advanced-search :is(.g2, .g3) > .fg + .fg {
+    border-top-color: rgba(255, 255, 255, 0.08);
+  }
+  .platform-avto .ah-advanced-search #acc-warranty .g3 > .fg + .fg {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  /* Framed 3-column body-type tiles matching Home .ah-vehicle-tile */
+  .platform-avto .ah-advanced-search .vgrid,
+  .platform-avto .ah-advanced-search #motoMainGrid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .platform-avto .ah-advanced-search #motoMainGrid > .body-type-card {
+    max-width: none !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+  .platform-avto .ah-advanced-search .vgrid .vt,
+  .platform-avto .ah-advanced-search .vt.body-type-card {
+    padding: 5px 5px 9px !important;
+    gap: 6px !important;
+    border-radius: 16px !important;
+  }
+  .platform-avto .ah-advanced-search .vgrid .vi,
+  .platform-avto .ah-advanced-search .vt .vi {
+    height: 50px !important;
+    border-radius: 12px !important;
+  }
+  .platform-avto .ah-advanced-search .vgrid .vi img,
+  .platform-avto .ah-advanced-search .vt .vi img {
+    width: 74px !important;
+    height: 42px !important;
+  }
+  .platform-avto .ah-advanced-search .vgrid .vn,
+  .platform-avto .ah-advanced-search .vt .vn {
+    font-size: 11.5px !important;
+    min-height: 0 !important;
+  }
+
+  /* Compact color swatches grid on mobile */
+  .platform-avto .ah-advanced-search .swt { width: 58px; gap: 6px; }
+  .platform-avto .ah-advanced-search .sw2 { width: 40px; height: 40px; }
+  .platform-avto .ah-advanced-search .actions { padding-bottom: 32px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Results page (/oglasi) toolbar — Faza 2.2
+   [Filtri (N)] [Razvrsti] [▤] is sticky under the header; active filters are
+   real buttons in one horizontally scrolling row.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.platform-avto .active-filter-chip {
+  font-family: inherit;
+  cursor: pointer;
+  background: rgba(37, 99, 235, 0.08);
+  border: 1px solid rgba(37, 99, 235, 0.22);
+  color: #1d4ed8;
+}
+.platform-avto .active-filter-chip i.close {
+  background: rgba(37, 99, 235, 0.14);
+  color: #1d4ed8;
+}
+.platform-avto .active-filter-chip.active-filter-chip--excluded {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.25);
+  color: #b91c1c;
+}
+.platform-avto .active-filter-chip.active-filter-chip--excluded i.close {
+  background: rgba(239, 68, 68, 0.16);
+  color: #b91c1c;
+}
+body.platform-avto.dark-mode .active-filter-chip,
+.platform-avto.dark-mode .active-filter-chip {
+  background: rgba(37, 99, 235, 0.22) !important;
+  border-color: rgba(96, 165, 250, 0.42) !important;
+  color: #eff6ff !important;
+}
+body.platform-avto.dark-mode .active-filter-chip i.close,
+.platform-avto.dark-mode .active-filter-chip i.close {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
+}
+body.platform-avto.dark-mode .active-filter-chip i.close:hover,
+.platform-avto.dark-mode .active-filter-chip i.close:hover {
+  background: rgba(255, 255, 255, 0.28) !important;
+}
+body.platform-avto.dark-mode .active-filter-chip.active-filter-chip--excluded,
+.platform-avto.dark-mode .active-filter-chip.active-filter-chip--excluded {
+  background: rgba(239, 68, 68, 0.2) !important;
+  border-color: rgba(248, 113, 113, 0.42) !important;
+  color: #fecaca !important;
+}
+body.platform-avto.dark-mode .active-filter-chip.active-filter-chip--excluded i.close,
+.platform-avto.dark-mode .active-filter-chip.active-filter-chip--excluded i.close {
+  background: rgba(248, 113, 113, 0.26) !important;
+  color: #fecaca !important;
+}
+.platform-avto .active-filter-clear-all {
+  font-family: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+  background: transparent; border: 1px solid var(--ah-line); color: var(--ah-muted, #5a6b83);
+  border-radius: 99px; padding: 0.35rem 0.85rem;
+}
+body.platform-avto.dark-mode .active-filter-clear-all,
+.platform-avto.dark-mode .active-filter-clear-all {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #cbd5e1 !important;
+}
+@media (max-width: 1023px) {
+  /* the section wrapper is dissolved so the toolbar can stick for the whole results list */
+  .platform-avto .ah-search-top { display: contents; }
+  .platform-avto .ah-search-top > * { margin-inline: 12px; }
+  .platform-avto .ah-search-top .mobile-split-pill {
+    position: static; width: auto;
+    margin: 8px 12px; box-shadow: 0 6px 18px -10px rgba(12,27,48,.35);
+  }
+  .platform-avto .mobile-split-pill .split-pill-view { flex: 0 0 52px; }
+  .platform-avto .ah-search-top .active-filters-topbar {
+    flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    margin: 0 12px 12px; padding-bottom: 2px; scroll-snap-type: x proximity;
+  }
+  .platform-avto .ah-search-top .active-filters-topbar::-webkit-scrollbar { display: none; }
+  .platform-avto .ah-search-top .active-filters-topbar > * { flex: 0 0 auto; scroll-snap-align: start; white-space: nowrap; }
+  .platform-avto .active-filter-chip { min-height: 36px; padding: 0 0.5rem 0 0.85rem; }
+  .platform-avto .active-filter-chip i.close { width: 22px; height: 22px; }
+  .platform-avto .active-filter-clear-all { min-height: 36px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Workspace & Boards (/oglasne-deske) — Faza 3.1
+   Fixes horizontal overflow at <=390px, keeps Kanban columns swipeable &
+   all touch targets >=44px, and adapts dialogs to mobile bottom sheets.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 1023px) {
+  .platform-avto .ah-workspace-page { min-width: 0; max-width: 100%; }
+  .platform-avto .ah-breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+  .platform-avto .ah-workspace-page .ah-breadcrumbs a { display: inline-flex; align-items: center; min-height: 40px; padding: 4px 2px; }
+  .platform-avto .ah-text-button {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 48px; min-height: 44px; padding: 6px 10px;
+  }
+
+  .platform-avto .ah-board-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .platform-avto .ah-board-layout > *,
+  .platform-avto .ah-kanban-area,
+  .platform-avto .ah-kanban,
+  .platform-avto .ah-kanban-column,
+  .platform-avto .ah-kanban-cards,
+  .platform-avto .ah-board-car,
+  .platform-avto .ah-board-detail,
+  .platform-avto .ah-board-rejected-bar,
+  .platform-avto .ah-rejected-list,
+  .platform-avto .ah-rejected-item { min-width: 0; max-width: 100%; box-sizing: border-box; }
+
+  .platform-avto .ah-board-detail { scroll-margin-top: calc(var(--ah-header-offset, 76px) + 12px); }
+
+  /* Touch targets >=44px & >=16px inputs/selects */
+  .platform-avto .ah-kanban-heading .ah-icon-button { width: 44px; height: 44px; flex-shrink: 0; }
+  .platform-avto .ah-board-criteria [data-edit-criteria] {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 44px; min-height: 44px; padding: 8px 12px;
+  }
+  .platform-avto .ah-board-add { min-height: 44px; }
+  .platform-avto .ah-rejected-info { min-height: 44px; }
+  .platform-avto .ah-kanban-cards select,
+  .platform-avto .ah-rejected-item select,
+  .platform-avto .ah-board-detail :is(input, select, textarea) {
+    max-width: 100%; min-height: 44px; font-size: 16px;
+  }
+  .platform-avto .ah-board-banner .ah-actions :is(a, button),
+  .platform-avto .ah-board-detail :is([data-vote], [data-save-note], [data-remove-card], .ah-blue-button) {
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1023px) {
+  .platform-avto .ah-board-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .platform-avto .ah-kanban { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .platform-avto .ah-kanban-column { padding: 12px; }
+  .platform-avto .ah-board-car { padding: 10px; }
+  .platform-avto .ah-board-car-media { aspect-ratio: 16 / 10; }
+}
+
+@media (max-width: 599px) {
+  .platform-avto .ah-board-banner { padding: 16px; border-radius: 20px; gap: 12px; }
+  .platform-avto .ah-board-banner .ah-actions { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+  .platform-avto .ah-board-banner .ah-actions :is(a, button) { flex: 1 1 auto; justify-content: center; }
+  .platform-avto .ah-board-banner [data-add-card] { flex: 1 1 100%; }
+
+  .platform-avto .ah-board-criteria { padding: 12px 14px; border-radius: 16px; gap: 8px; }
+
+  /* Compact horizontal stat strip so Kanban starts higher on phones */
+  .platform-avto .ah-workspace-stats {
+    display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 10px;
+    padding-bottom: 2px; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
+  }
+  .platform-avto .ah-workspace-stats::-webkit-scrollbar { display: none; }
+  .platform-avto .ah-workspace-stats .ah-stat-card {
+    flex: 0 0 auto; min-width: 168px; max-width: 220px; padding: 12px 14px;
+    border-radius: 18px; scroll-snap-align: start;
+  }
+
+  /* Horizontal swipeable Kanban columns carousel (keeps all 3 columns interactive) */
+  .platform-avto .ah-kanban {
+    display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 12px;
+    padding-bottom: 4px; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+  }
+  .platform-avto .ah-kanban::-webkit-scrollbar { display: none; }
+  .platform-avto .ah-kanban-column {
+    flex: 0 0 84%; max-width: 84%; scroll-snap-align: start;
+    padding: 12px; border-radius: 20px;
+  }
+  .platform-avto .ah-board-car { padding: 10px; border-radius: 16px; }
+  .platform-avto .ah-board-car-media { aspect-ratio: 16 / 9; max-height: 150px; border-radius: 12px; }
+
+  /* Rejected bar stacks nicely instead of squishing inside a pill */
+  .platform-avto .ah-board-rejected-bar { padding: 12px; border-radius: 20px; }
+  .platform-avto .ah-rejected-item {
+    display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+    border-radius: 16px; padding: 10px 12px;
+  }
+  .platform-avto .ah-rejected-info { width: 100%; justify-content: flex-start; text-align: left; }
+  .platform-avto .ah-rejected-item select { width: 100%; }
+
+  /* Selected card detail panel */
+  .platform-avto .ah-board-detail { padding: 16px; border-radius: 22px; }
+  .platform-avto .ah-board-detail-media { aspect-ratio: 16 / 9; max-height: 185px; border-radius: 16px; }
+  .platform-avto .ah-board-votes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .platform-avto .ah-board-votes button { justify-content: center; }
+  .platform-avto .ah-board-detail [data-save-note] { width: 100%; justify-content: center; }
+
+  /* AutoHub modal dialogs become mobile bottom sheets */
+  .platform-avto .ah-dialog[open] {
+    width: 100%; max-width: none; max-height: 88dvh;
+    margin: auto 0 0; border-radius: 24px 24px 0 0;
+    padding: 20px 16px max(20px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+  .platform-avto .ah-dialog-heading .ah-icon-button { width: 44px; height: 44px; }
+  .platform-avto .ah-dialog :is(input, select, textarea) { font-size: 16px; min-height: 44px; max-width: 100%; }
+  .platform-avto .ah-dialog-actions { display: flex; gap: 10px; }
+  .platform-avto .ah-dialog-actions > * { flex: 1; min-height: 44px; justify-content: center; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Create Listing Wizard (/novi-oglas) — Faza 3.2
+   Touch targets >=44px across all 10 steps, 16px form controls on tablet &
+   phone, clean bottom-docked nav bar on phones (hidden when keyboard open),
+   and stacked business hours / rental grids.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 1023px) {
+  .platform-avto .cl-page,
+  .platform-avto .cl-container,
+  .platform-avto .cl-card { min-width: 0; max-width: 100%; box-sizing: border-box; }
+
+  .platform-avto .cl-card :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea) {
+    font-size: 16px;
+    min-height: 44px;
+    max-width: 100%;
+  }
+
+  .platform-avto .ah-seller-brands { display: flex; flex-wrap: wrap; gap: 8px; }
+  .platform-avto .ah-seller-brands .ah-pill,
+  .platform-avto .cl-chip,
+  .platform-avto .cl-seller-btn,
+  .platform-avto .unit-btn,
+  .platform-avto .cl-mode-pill,
+  .platform-avto .cl-btn,
+  .platform-avto .cl-btn-inline,
+  .platform-avto .cl-media-tab,
+  .platform-avto .cl-unit-btn,
+  .platform-avto .cl-review-edit-btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .platform-avto .cl-unit-btn { min-width: 44px; padding: 6px 12px; font-size: 13px; }
+  .platform-avto .cl-review-edit-btn { min-width: 64px; padding: 6px 12px; border-radius: 10px; }
+  .platform-avto .cl-chip { padding: 8px 14px; text-align: left; }
+
+  /* Photo grid: 44x44 touch controls for cover, remove, and left/right reorder */
+  .platform-avto .ah-seller-photo-tile { position: relative; min-height: 156px; }
+  .platform-avto .ah-seller-photo-tile .ah-photo-remove {
+    width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+    top: 6px; right: 6px; font-size: 16px;
+  }
+  .platform-avto .ah-seller-photo-tile .ah-photo-cover {
+    min-width: 44px; min-height: 44px; height: 44px;
+    top: 6px; left: 6px; padding: 0 10px;
+    max-width: calc(100% - 58px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .platform-avto .ah-seller-photo-move { bottom: 6px; left: 6px; gap: 8px; }
+  .platform-avto .ah-seller-photo-tile [data-photo-move] {
+    width: 44px; height: 44px; min-width: 44px; min-height: 44px; font-size: 16px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+
+  /* Auction contract / signature pad */
+  .platform-avto .ac-contract,
+  .platform-avto .ac-sig-pad { max-width: 100%; overflow: hidden; }
+  .platform-avto .ac-contract canvas { max-width: 100%; touch-action: none; }
+}
+
+@media (max-width: 599px) {
+  .platform-avto.ah-focus-flow .cl-page { padding: 12px 12px 104px; min-height: 0; }
+  .platform-avto .cl-card { padding: 20px 16px; border-radius: 22px; }
+  .platform-avto .cl-row { flex-direction: column; gap: 12px; }
+  .platform-avto .cl-row > .cl-field { width: 100%; min-width: 0; }
+
+  /* Edge-to-edge fixed bottom wizard bar (replaces hidden bottom-nav, never slices mid-card) */
+  .platform-avto .cl-nav {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 880;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin: 0;
+    padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+    background: var(--ah-surface, #ffffff);
+    border-top: 1px solid var(--ah-line, #e2e8f0);
+    box-shadow: 0 -10px 26px -12px rgba(15, 23, 42, .2);
+  }
+  body.dark-mode .platform-avto .cl-nav,
+  .platform-avto.dark-mode .cl-nav {
+    background: #101b33;
+    border-top-color: rgba(255, 255, 255, .14);
+    box-shadow: 0 -10px 26px -12px rgba(0, 0, 0, .55);
+  }
+  .platform-avto .cl-nav > .cl-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 46px;
+    justify-content: center;
+  }
+  .platform-avto.ah-keyboard-open .cl-nav {
+    position: static;
+    margin: 18px 0 0;
+    padding: 12px 0 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .platform-avto .ah-seller-bodies {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .platform-avto .cl-promo-grid,
+  .platform-avto .cl-entry-cards,
+  .platform-avto .cl-redit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .platform-avto .ah-seller-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+  /* Business hours row overrides inline grid on narrow screens */
+  .platform-avto .cl-bh-row {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
+    gap: 8px !important;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--ah-line, #e2e8f0);
+  }
+  .platform-avto .cl-bh-row > .cl-checkbox-label { grid-column: 1 / -1; min-height: 36px; }
+  .platform-avto .cl-bh-row > .cl-bh-closed { grid-column: 1 / -1; width: auto !important; }
+  .platform-avto .cl-bh-row > input[type=time] { width: 100%; min-width: 0; }
+}
+
+@media (max-width: 399px) {
+  .platform-avto .cl-grid-2 { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Seller Dashboard (/dashboard) — Faza 3.3
+   Fixes invisible .ah-seller-more-sheet on phones, white-on-blue CTA contrast,
+   floating Cancel button in bookings, tablet metrics overflow, 44px touch
+   targets & 16px inputs across all tabs, plus responsive inbox & stats table.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.platform-avto :is(a, button).ah-blue-button { color: #ffffff; }
+
+@media (max-width: 1023px) {
+  .platform-avto .ah-seller-dashboard,
+  .platform-avto .ah-seller-section,
+  .platform-avto .ah-seller-card,
+  .platform-avto .ah-seller-listing,
+  .platform-avto .ah-seller-booking,
+  .platform-avto .ah-seller-inbox { min-width: 0; max-width: 100%; box-sizing: border-box; }
+
+  .platform-avto .ah-seller-dashboard :is(input:not([type=checkbox]):not([type=radio]), select, textarea) {
+    font-size: 16px;
+    min-height: 44px;
+    max-width: 100%;
+  }
+  .platform-avto .ah-seller-dashboard :is(a.ah-pill, button.ah-pill, .ah-seller-tab, .ah-blue-button, .ah-orange-button, .ah-seller-more) {
+    min-height: 44px;
+  }
+  .platform-avto .ah-seller-more { min-width: 44px; width: 44px; height: 44px; }
+
+  .platform-avto .ah-seller-listing h3 a,
+  .platform-avto .ah-seller-listing-title a {
+    display: inline-flex; align-items: center; min-height: 40px; padding-block: 4px; line-height: 1.3;
+  }
+
+  /* Prevent .ah-seller-metrics labels like "Povpraševanja" from overflowing on tablet */
+  .platform-avto .ah-seller-metrics > * { min-width: 0; overflow: hidden; padding: 10px 8px; }
+  .platform-avto .ah-seller-metrics span {
+    display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  /* Fix Prekliči button hanging outside .ah-seller-booking card */
+  .platform-avto .ah-seller-booking { display: flow-root; }
+  .platform-avto .ah-seller-booking > .ah-danger {
+    float: none !important; display: inline-flex; min-height: 44px; margin: 12px 0 0;
+  }
+
+  /* Horizontal scroll tab bar */
+  .platform-avto .ah-seller-dashboard-tabs {
+    scroll-padding-inline: 16px;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .platform-avto .ah-seller-dashboard-tabs::-webkit-scrollbar { display: none; }
+
+  /* Inbox stacks cleanly on tablet & phone */
+  .platform-avto .ah-seller-inbox { grid-template-columns: minmax(0, 1fr); }
+  .platform-avto .ah-seller-thread { min-height: 52px; }
+  .platform-avto .ah-seller-stats-table-wrap,
+  .platform-avto .ah-seller-stats-card { max-width: 100%; overflow-x: auto; }
+}
+
+@media (max-width: 599px) {
+  .platform-avto .ah-seller-list-toolbar select { width: 100%; }
+  .platform-avto .ah-seller-booking > .ah-danger { width: 100%; justify-content: center; }
+
+  /* Listings "⋯" bottom action sheet buttons */
+  .platform-avto .ah-seller-more-sheet .ah-seller-more-actions,
+  .platform-avto .ah-seller-more-sheet form,
+  .platform-avto .ah-seller-more-sheet > div:last-child {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .platform-avto .ah-seller-more-sheet :is(a, button):not(.ah-icon-button) {
+    width: 100%; min-height: 48px; justify-content: flex-start; padding-inline: 16px;
+  }
+  .platform-avto .ah-seller-more-sheet .ah-icon-button { width: 44px; height: 44px; }
+}
+
 @media (max-width: 359px) {
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions { grid-template-columns: 1fr 44px 44px; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions :is(.listing-fav-btn, .listing-compare-btn) .ah-qa-label { display: none !important; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-quick-actions :is(.listing-fav-btn, .listing-compare-btn) { padding: 0 !important; }
+  .platform-avto .ah-seller-quick-links { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Mobile Filters Bottom Sheet & Drawer (/oglasi)
+   Removes duplicate "Filtri" header, nested card borders, mismatched accordion
+   backgrounds, and triple padding inside .oglasi-sidebar.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 1023px) {
+  body.platform-avto .ah-search-layout .oglasi-sidebar,
+  .platform-avto .ah-search-layout .oglasi-sidebar {
+    background: var(--ah-surface) !important;
+    border-color: var(--ah-line) !important;
+    padding: 0 !important;
+  }
+
+  body.platform-avto .ah-search-layout .oglasi-sidebar .mobile-sheet-header {
+    padding: 10px 16px 12px !important;
+    min-height: 52px;
+    border-bottom: 1px solid var(--ah-line) !important;
+    background: var(--ah-surface) !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar .mobile-sheet-title {
+    color: var(--ah-ink) !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar .mobile-sheet-close {
+    right: 14px !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    background: var(--ah-soft) !important;
+    border: 1px solid var(--ah-line) !important;
+    color: var(--ah-muted) !important;
+  }
+
+  /* Hide duplicate inner "Filtri / Skrči vse" bar */
+  body.platform-avto .ah-search-layout .oglasi-sidebar :is(.sidebar-filters-header, .ah-sidebar-header) {
+    display: none !important;
+  }
+
+  /* Strip nested rounded card styling so sections sit flush in the sheet */
+  body.platform-avto .ah-search-layout .oglasi-sidebar .oglasi-sidebar-card,
+  body.platform-avto .ah-search-layout .oglasi-sidebar #filtersCard,
+  body.platform-avto.dark-mode .ah-search-layout .oglasi-sidebar .oglasi-sidebar-card,
+  .platform-avto.dark-mode .ah-search-layout .oglasi-sidebar .oglasi-sidebar-card {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar .filters-card-inner {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar #sidebarFiltersForm {
+    gap: 0 !important;
+  }
+
+  /* Edge-to-edge sticky quick-jump pills */
+  body.platform-avto .ah-search-layout .oglasi-sidebar .ah-filter-sections {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding: 10px 16px;
+    margin: 0;
+    background: var(--ah-surface);
+    border-bottom: 1px solid var(--ah-line);
+    position: sticky;
+    top: 0;
+    z-index: 4;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar .ah-filter-sections::-webkit-scrollbar {
+    display: none;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar .ah-filter-sections button {
+    min-height: 38px;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* Flatten accordion boxes and remove double/triple horizontal padding */
+  body.platform-avto .ah-search-layout .oglasi-sidebar #sidebarFiltersForm .adv-accordion,
+  body.platform-avto.dark-mode .ah-search-layout .oglasi-sidebar #sidebarFiltersForm .adv-accordion,
+  .platform-avto.dark-mode .ah-search-layout .oglasi-sidebar #sidebarFiltersForm .adv-accordion {
+    margin: 0 !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--ah-line) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    scroll-margin-top: 64px;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar #sidebarFiltersForm .adv-accordion:last-of-type {
+    border-bottom: 0 !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar #sidebarFiltersForm .adv-acc-trigger {
+    padding: 15px 16px !important;
+    background: transparent !important;
+    justify-content: space-between !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar #sidebarFiltersForm .adv-acc-body {
+    padding: 0 !important;
+    border-top: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar #sidebarFiltersForm .adv-acc-body-inner {
+    padding: 2px 16px 18px !important;
+    gap: 12px !important;
+    border-top: 0 !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar #sidebarFiltersForm :is(.pill-input, .custom-select-trigger) {
+    border-radius: 9999px !important;
+  }
+
+  /* Unified bottom action footer */
+  body.platform-avto .ah-search-layout .oglasi-sidebar .mobile-filter-footer {
+    background: var(--ah-surface) !important;
+    border-top: 1px solid var(--ah-line) !important;
+    padding: 12px 16px max(14px, env(safe-area-inset-bottom, 14px)) !important;
+    gap: 10px !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar .mobile-filter-footer-reset {
+    background: var(--ah-soft) !important;
+    border: 1px solid var(--ah-line) !important;
+    color: var(--ah-ink) !important;
+    height: 46px !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar .mobile-filter-footer-apply {
+    height: 46px !important;
+    box-shadow: none !important;
+  }
+}
+
+@media (max-width: 599px) {
+  body.platform-avto .ah-search-layout .oglasi-sidebar,
+  .platform-avto .ah-search-layout .oglasi-sidebar {
+    z-index: 10010 !important;
+    border-radius: 24px 24px 0 0 !important;
+    border: 1px solid var(--ah-line) !important;
+    border-bottom: 0 !important;
+    height: 88dvh !important;
+    max-height: 88dvh !important;
+  }
+  body.platform-avto .ah-search-layout .oglasi-sidebar .mobile-sheet-handle {
+    width: 40px;
+    height: 4px;
+    margin: 10px auto 2px;
+    background: rgba(12, 27, 48, 0.2) !important;
+  }
+  body.platform-avto.dark-mode .ah-search-layout .oglasi-sidebar .mobile-sheet-handle,
+  .platform-avto.dark-mode .ah-search-layout .oglasi-sidebar .mobile-sheet-handle {
+    background: rgba(255, 255, 255, 0.24) !important;
+  }
 }

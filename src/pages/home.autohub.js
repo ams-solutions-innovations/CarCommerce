@@ -1,3 +1,4 @@
+import { isTabletDown } from '../utils/viewport.js';
 import { t, getCurrentLang } from '../core/i18n.js';
 import { escHtml } from '../utils/escHtml.js';
 import { createCustomSelect } from '../utils/customSelect.js';
@@ -12,6 +13,7 @@ import { renderCarCard, bindCardEvents } from './oglasi.js';
 import { navigateTo } from '../router.js';
 import { key as lsKey } from '../config/storageKeys.js';
 import { icon, brandAsset, AUTOHUB_HERO } from '../components/autohub/icons.js';
+import { attachTabGlider, animatePanelSwitch } from '../utils/tabGlider.js';
 
 let dispose;
 const money = value => new Intl.NumberFormat('sl-SI').format(value);
@@ -44,7 +46,7 @@ export async function initAutoHubHomePage() {
     const features = [['/drazbe','gavel','ah_auctions_title','Dražbe','ah_auctions_copy','Licitirajte v živo in spremljajte preostali čas.','ah_auctions_link','Oglej si dražbe'],['/avtohise','building','nav_dealers','Avtohiše','ah_dealers_copy','Saloni, servisi in vulkanizerji na zemljevidu z ocenami.','ah_dealers_link','Odpri zemljevid'],['/gume-in-deli','disc','header_tires_parts','Gume in deli','ah_parts_copy','Pnevmatike, deli in oprema za vaše vozilo.','ah_parts_link','Poišči po vozilu'],['/primerjava','scale','ah_compare_title','Primerjava','ah_compare_copy','Primerjajte oglase, opremo in realni mesečni strošek.','ah_compare_link','Odpri primerjavo']];
     host.innerHTML = `<section class="ah-home-hero ah-container">
         <div class="ah-hero"><div class="ah-hero-background" id="homeHeroBackground" style="background-image:url('${brandAsset(AUTOHUB_HERO)}')" aria-hidden="true"></div><div class="ah-hero-shade"></div>
-            <div class="ah-hero-copy"><span class="ah-hero-trust">${icon('verified')}${text('ah_price_promise','Ocena poštene cene pri vsakem oglasu')}</span><h1>${getCurrentLang() === 'en' ? 'Let your next <span>car</span> find you.' : 'Naj te najde tvoj naslednji <span>avto</span>'}</h1><p>${text('ah_hero_description','Primerjajte cene, realni mesečni strošek lastništva in zgodovino vozila na enem mestu.')}</p></div>
+            <div class="ah-hero-copy"><span class="ah-hero-trust">${icon('verified')}${text('ah_price_promise','Ocena poštene cene pri vsakem oglasu')}</span><h1>${getCurrentLang() === 'en' ? 'Let your next <span id="ahHeroRotatingWord">car</span> find you.' : 'Naj te najde tvoj naslednji <span id="ahHeroRotatingWord">avto</span>'}</h1><p>${text('ah_hero_description','Primerjajte cene, realni mesečni strošek lastništva in zgodovino vozila na enem mestu.')}</p></div>
             <a class="ah-hero-sponsored" id="ahHeroSponsored" hidden></a>
         </div>
     </section>
@@ -58,7 +60,7 @@ export async function initAutoHubHomePage() {
                 </select>
             </div>
             <div class="ah-mobile-category-wrap">
-                <select id="homeCategorySelect" class="pill-input" aria-label="${text('ah_vehicle_type','Vrsta vozila')}" data-no-search="true" data-icon-only="true" data-sheet-title="${text('ah_vehicle_type','Vrsta vozila')}">
+                <select id="homeCategorySelect" class="pill-input" aria-label="${text('ah_vehicle_type','Vrsta vozila')}" data-no-search="true" data-sheet-title="${text('ah_vehicle_type','Vrsta vozila')}">
                     ${categories.map(([cat,glyph,key,fallback],i)=>`<option value="${cat}" data-icon="${glyph}" ${i ? '' : 'selected'}>${text(key,fallback)}</option>`).join('')}
                 </select>
             </div>
@@ -119,6 +121,32 @@ export async function initAutoHubHomePage() {
     </section>
     <section class="ah-container ah-home-features"><h2>${text('ah_more_than_listings','Več kot samo oglasi')}</h2><div class="ah-feature-layout"><div class="ah-valuation"><span class="ah-valuation-label">${icon('calculator')}${text('ah_valuation','Vrednotenje vozila')}</span><h3>${text('ah_valuation_title','Koliko je vaš avto zares vreden?')}</h3><p>${text('ah_valuation_copy','Ocena temelji na primerljivih oglasih in redkosti opreme, brez ugibanja.')}</p><div class="ah-histogram" aria-hidden="true">${[12,18,26,36,50,66,84,102,118,126,120,104,86,68,52,38,28,20,14,10].map((height,i)=>`<i style="height:${height}px" class="${i >= 8 && i <= 10 ? 'is-highlight' : ''}"></i>`).join('')}</div><a href="/oceni-vrednost" class="ah-cta">${text('ah_evaluate_link','Ocenite vrednost vozila')}${icon('arrow')}</a></div><div class="ah-feature-grid">${features.map(([href,glyph,key,title,copyKey,copy,linkKey,link])=>`<a href="${href}" class="ah-feature-card"><span class="ah-feature-icon">${icon(glyph)}</span><h3>${text(key,title)}</h3><p>${text(copyKey,copy)}</p><span class="ah-feature-link">${text(linkKey,link)}${icon('arrow')}</span></a>`).join('')}</div></div></section>`;
     host.setAttribute('aria-busy','false');
+
+    const rotatingWordEl = host.querySelector('#ahHeroRotatingWord');
+    if (rotatingWordEl) {
+        const words = getCurrentLang() === 'en'
+            ? ['car', 'motorcycle', 'tractor', 'truck', 'van', 'camper']
+            : ['avto', 'motor', 'traktor', 'tovornjak', 'kombi', 'avtodom'];
+        let wordIndex = 0;
+        let swapTimeout = null;
+        const rotateInterval = setInterval(() => {
+            if (controller.signal.aborted || !rotatingWordEl.isConnected) return;
+            rotatingWordEl.classList.add('is-leaving');
+            swapTimeout = setTimeout(() => {
+                if (controller.signal.aborted || !rotatingWordEl.isConnected) return;
+                wordIndex = (wordIndex + 1) % words.length;
+                rotatingWordEl.textContent = words[wordIndex];
+                rotatingWordEl.classList.remove('is-leaving');
+                rotatingWordEl.classList.add('is-entering');
+                void rotatingWordEl.offsetWidth;
+                rotatingWordEl.classList.remove('is-entering');
+            }, 180);
+        }, 2400);
+        controller.signal.addEventListener('abort', () => {
+            clearInterval(rotateInterval);
+            if (swapTimeout) clearTimeout(swapTimeout);
+        });
+    }
 
     let category = 'avto';
     let searchMode = 'oglasi';
@@ -367,7 +395,7 @@ export async function initAutoHubHomePage() {
         const categoryMatch = category === 'motor' ? ['motor','moto'].includes(listing.category) : listing.category === category;
         const price = Number(listing.salePriceEur || listing.priceEur || listing.priceRaw || listing.price);
         const maxPrice = parseFormattedNumber(select('home-price-to').value);
-        const compact = window.innerWidth < 1024;
+        const compact = isTabletDown();
         const maxKm = compact ? 0 : Number(select('home-mileage-to').value);
         const minYear = Number(year.value);
         const location = listing.location;
@@ -376,19 +404,25 @@ export async function initAutoHubHomePage() {
             && (!minYear || parseInt(listing.year,10) >= minYear)
             && (compact || !country.value || location?.country === country.value) && (compact || !region.value || location?.region === region.value);
     };
+    const catGlider = attachTabGlider(host.querySelector('.ah-category-tabs'), { activeSelector: '.active', variant: 'surface-pill', signal: controller.signal });
+    const modeGlider = attachTabGlider(select('homeSearchMode'), { activeSelector: '.active', variant: 'surface-pill', signal: controller.signal });
+    const recGlider = attachTabGlider(host.querySelector('.ah-recommend-desktop'), { activeSelector: '.active', variant: 'surface-pill', signal: controller.signal });
+
     function updateCount() {
-        const brandCount = make.value ? getBrandCount(make.value) : null;
-        if (brandCount) {
-            select('offer-count-text').textContent = searchMode === 'drazbe' 
-                ? `Prikaži ${brandCount} dražb` 
-                : (searchMode === 'najem' 
-                    ? `Prikaži ${brandCount} ponudb` 
-                    : `Prikaži ${brandCount} oglasov`);
+        const count = listings.length ? listings.filter(matches).length : null;
+        if (count !== null) {
+            const fmt = money(count);
+            select('offer-count-text').textContent = getCurrentLang() === 'en'
+                ? (searchMode === 'drazbe' ? `Show auctions · ${fmt}` : searchMode === 'najem' ? `Show rentals · ${fmt}` : `Show listings · ${fmt}`)
+                : searchMode === 'drazbe'
+                ? `Prikaži ${fmt} dražb`
+                : (searchMode === 'najem'
+                    ? `Prikaži ${fmt} ponudb`
+                    : `Prikaži ${fmt} oglasov`);
         } else {
             select('offer-count-text').textContent = searchMode === 'drazbe' ? t('ah_show_auctions','Prikaži dražbe') : (searchMode === 'najem' ? t('ah_show_rentals','Prikaži najem') : t('ah_show_listings','Prikaži oglase'));
         }
-        const count = listings.filter(matches).length;
-        select('homeSearchForm').dataset.loadedMatches = String(count);
+        select('homeSearchForm').dataset.loadedMatches = String(count ?? 0);
     }
     const categorySelect = select('homeCategorySelect');
     function setCategory(newCategory) {
@@ -399,6 +433,7 @@ export async function initAutoHubHomePage() {
             other.classList.toggle('active', active);
             other.setAttribute('aria-pressed', String(active));
         });
+        catGlider.sync({ scroll: true });
         if (categorySelect && categorySelect.value !== category) {
             categorySelect.value = category;
             categorySelect.dispatchEvent(new Event('change', { bubbles: true }));
@@ -406,6 +441,7 @@ export async function initAutoHubHomePage() {
         select('homeAdvancedSearchLink').href = `${searchMode === 'drazbe' ? '/iskanje-drazbe' : (searchMode === 'najem' ? '/iskanje-najem' : '/iskanje')}?cat=${category === 'motor' ? 'moto' : category}`;
         loadBrands();
         renderCards();
+        animatePanelSwitch(select('ahHomeListings'));
         updateCount();
     }
     host.querySelectorAll('[data-category]').forEach(button => button.addEventListener('click', () => {
@@ -429,6 +465,7 @@ export async function initAutoHubHomePage() {
             btn.classList.toggle('active', active);
             btn.setAttribute('aria-pressed', String(active));
         });
+        modeGlider.sync({ scroll: true });
         if (modeSelect && modeSelect.value !== searchMode) {
             modeSelect.value = searchMode;
             modeSelect.dispatchEvent(new Event('change', { bubbles: true }));
@@ -476,6 +513,7 @@ export async function initAutoHubHomePage() {
     const form = select('homeSearchForm');
     form.addEventListener('input',updateCount,options);
     form.addEventListener('change',updateCount,options);
+    document.addEventListener('langChanged',updateCount,options);
     form.addEventListener('reset',event=>{
         event.preventDefault();
         [make,model,year,select('home-mileage-to'),country,region].forEach(el=>{ el.value=''; el.dispatchEvent(new Event('change')); });
@@ -497,9 +535,9 @@ export async function initAutoHubHomePage() {
             values.priceDay = parseFormattedNumber(select('home-price-to').value);
         } else {
             values.priceTo = parseFormattedNumber(select('home-price-to').value);
-            if (window.innerWidth >= 1024) Object.assign(values,{mileageTo:select('home-mileage-to').value});
+            if (!isTabletDown()) Object.assign(values,{mileageTo:select('home-mileage-to').value});
         }
-        if (window.innerWidth >= 1024) Object.assign(values,{country:country.value,region:region.value});
+        if (!isTabletDown()) Object.assign(values,{country:country.value,region:region.value});
         Object.entries(values).forEach(([key,value])=>{ if (value) params.set(key,value); });
         return params;
     }
@@ -539,6 +577,7 @@ export async function initAutoHubHomePage() {
             other.classList.toggle('active', active);
             other.setAttribute('aria-pressed', String(active));
         });
+        recGlider.sync({ scroll: true });
         host.querySelectorAll('[data-recommend-choice]').forEach(other => {
             const active = other.dataset.recommendChoice === mode;
             other.classList.toggle('active', active);
@@ -548,6 +587,7 @@ export async function initAutoHubHomePage() {
             }
         });
         renderCards();
+        animatePanelSwitch(select('ahHomeListings'));
     }
 
     host.querySelectorAll('[data-recommend-mode]').forEach(button => button.addEventListener('click', () => {

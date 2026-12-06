@@ -1,8 +1,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 // Catalog service — Carcommerce
-// Public read access to the price-comparison catalog (`partsCatalog`).
-// Currently merges Firestore products with MOCK sample data so the UI works before
-// the webscraping backend exists. See docs/WEBSCRAPING_HANDOFF.md.
+// Public read access to the Supabase price-comparison catalog (`parts_catalog`).
+// Development builds also include sample data.
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { supabase } from '../lib/supabase.js';
@@ -31,7 +30,8 @@ export async function getCatalogProducts({ itemType, vehicleCategory, strict=fal
         if(error)throw error;
         products = (data || []).map(normalizeCatalogProduct);
     } catch (err) {
-        if(strict)throw err;
+        const missingDevTable = import.meta.env.DEV && (err?.code === 'PGRST205' || err?.code === '42P01');
+        if (strict && !missingDevTable) throw err;
         console.warn('Could not fetch parts_catalog from Supabase, using sample catalog only.', err);
     }
 

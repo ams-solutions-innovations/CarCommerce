@@ -94,7 +94,7 @@ test('directory filters and map selection preserve valid profile and booking lin
     await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:'scratch/autohub-qa/stage2-directory-desktop.png',fullPage:true});
     const count=await page.locator('.ah-business-card').count();await page.locator('[data-type="service"]').click();expect(await page.locator('.ah-business-card').count()).toBeLessThan(count);
     await page.locator('[data-directory-filter="booking"]').check();await expect(page.locator('.ah-business-card-actions a[href^="/booking?businessId="]').first()).toBeVisible();
-    await page.locator('[data-reset]').first().click();await page.locator('[name="brand"]').selectOption('BMW');await page.locator('.ah-directory-search button[type="submit"]').click();
+    await page.locator('[data-reset]').first().click();await page.locator('.custom-select-container:has(+ #ah-dir-brand) .custom-select-trigger').click();await page.locator('.custom-select-container:has(+ #ah-dir-brand) .custom-select-option[data-value="BMW"]').click();await page.locator('.ah-directory-search button[type="submit"]').click();
     for(const card of await page.locator('.ah-business-card').all())await expect(card.locator('.ah-authorized-brands')).toContainText('BMW');
     await page.locator('[data-select-business]').first().click();await expect(page.locator('.ah-business-card.is-selected')).toHaveCount(1);
     await page.locator('[data-directory-mode="list"]').click();await expect(page.locator('.ah-directory-map-panel')).toBeHidden();

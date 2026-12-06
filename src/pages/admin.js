@@ -56,7 +56,7 @@ export async function initAdminPage() {
     if (!document.getElementById('adm-hide-sitenav')) {
         const s = document.createElement('style');
         s.id = 'adm-hide-sitenav';
-        s.textContent = '.sticky-nav { display: none !important; }';
+        s.textContent = '.sticky-nav, #header, .ah-bottom-nav { display: none !important; } body.platform-avto { padding-bottom: 0 !important; }';
         document.head.appendChild(s);
     }
 
@@ -2055,7 +2055,7 @@ async function renderVozilaUvoz() {
           <h3>${isNavtika ? 'Vnos plovil — Excel uvoz' : 'Vnos vozil — Excel uvoz'}</h3>
           <div style="display:flex;gap:.5rem;flex-wrap:wrap;width:100%">
             ${tplButtons}
-            ${isNavtika ? '' : '<button class="adm-btn adm-btn-sm adm-btn-red" id="voz-clear-avto-btn" style="margin-left:auto">🗑 Pobriši avto taksonomijo (Firestore)</button>'}
+            ${isNavtika ? '' : '<button class="adm-btn adm-btn-sm adm-btn-red" id="voz-clear-avto-btn" style="margin-left:auto">🗑 Pobriši avto taksonomijo</button>'}
           </div>
         </div>
         <div style="padding:1.25rem">
@@ -2088,16 +2088,16 @@ async function renderVozilaUvoz() {
     document.getElementById('voz-tpl-plovila')?.addEventListener('click', () => downloadVozilaTemplate('plovila'));
     document.getElementById('voz-tpl-izvenkrmni')?.addEventListener('click', () => downloadVozilaTemplate('izvenkrmni'));
     document.getElementById('voz-clear-avto-btn')?.addEventListener('click', async () => {
-        if (!confirm('Ali ste prepričani, da želite pobrisati CELOTNO avtomobilsko taksonomijo iz Firestore (znamke, modeli in zapisi)? Te akcije ni mogoče razveljaviti.')) return;
+        if (!confirm('Ali ste prepričani, da želite pobrisati CELOTNO avtomobilsko taksonomijo (znamke, modeli in zapisi)? Te akcije ni mogoče razveljaviti.')) return;
         const btn = document.getElementById('voz-clear-avto-btn');
         btn.disabled = true; btn.textContent = '⏳ Brišem…';
         try {
             await clearCarTaxonomy(_adminUser.uid, _adminUser.displayName);
-            showToast('Avtomobilska taksonomija je bila uspešno pobrisana iz Firestore.', 'success');
+            showToast('Avtomobilska taksonomija je bila uspešno pobrisana.', 'success');
         } catch (e) {
             showToast('Napaka pri brisanju: ' + e.message, 'error');
         }
-        btn.disabled = false; btn.textContent = '🗑 Pobriši avto taksonomijo (Firestore)';
+        btn.disabled = false; btn.textContent = '🗑 Pobriši avto taksonomijo';
     });
 
     let parsedRows = [];
@@ -2918,10 +2918,9 @@ async function renderPayments() {
         <div style="padding:2rem;text-align:center;color:#6b7280">
           <div style="font-size:3rem;margin-bottom:1rem">💳</div>
           <h4>Stripe / PayPal integracija</h4>
-          <p>Za produkcijsko okolje povežite Stripe webhooks z <code>/api/stripe/webhook</code> endpointom.<br>
-          Transakcije se shranjujejo v kolekcijo <code>payments</code> v Firestore.</p>
+          <p>Strežnik sprejema Stripe obvestila na <code>/webhooks/stripe</code>. Prikaz transakcij še ni povezan.</p>
           <div class="adm-alert adm-alert-warn" style="text-align:left;margin-top:1.5rem">
-            ⚠️ Stripe API ključi morajo biti nastavljeni v Firebase Cloud Functions (environment variables), ne v frontend kodi.
+            Stripe ključi se nastavijo v strežniškem okolju.
           </div>
         </div>
       </div>
@@ -2963,15 +2962,15 @@ async function renderMedia() {
         <div class="adm-card-header"><h3>Upravljanje medijev</h3></div>
         <div style="padding:2rem;text-align:center;color:#6b7280">
           <div style="font-size:3rem;margin-bottom:1rem">🖼️</div>
-          <p>Slike oglasov se hranijo v Firebase Storage pod <code>/listings/{userId}/</code></p>
+          <p>Slike oglasov se nalagajo v shrambo Cloudflare R2 prek strežniškega API-ja.</p>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-top:1.5rem;text-align:left">
             <div class="adm-info-card">
               <div class="adm-info-card-title">Struktura</div>
-              <code style="font-size:.8rem">/listings/{uid}/{timestamp}_{rand}_{filename}</code>
+              <code style="font-size:.8rem">/listings/{uid}/{id}.{končnica}</code>
             </div>
             <div class="adm-info-card">
               <div class="adm-info-card-title">Optimizacija</div>
-              <p style="font-size:.85rem">Priporočena implementacija: Firebase Extensions → Resize Images (sharp)</p>
+              <p style="font-size:.85rem">Optimizacija slik še ni povezana.</p>
             </div>
             <div class="adm-info-card">
               <div class="adm-info-card-title">Max velikost</div>

@@ -1,4 +1,5 @@
 import { BRAND_LOGOS } from './brandLogosMap.js';
+import { TIRE_BRAND_SPECS } from './tireBrands.js';
 
 // Pre-build normalized index for fast, resilient lookups
 const normalizedIndex = new Map();
@@ -85,7 +86,12 @@ const ALIASES = {
   'pleasureway': 'pleasure-way',
   'granddesign': 'grand-design',
   'forestriver': 'forest-river',
-  'moskvic': 'moskvich'
+  'moskvic': 'moskvich',
+  'nokiantyres': 'nokian',
+  'toyotires': 'toyo',
+  'bfg': 'bfgoodrich',
+  'debica': 'debica',
+  'generaltire': 'general-tire'
 };
 
 for (const [brand, filename] of Object.entries(BRAND_LOGOS)) {
@@ -106,15 +112,21 @@ for (const [alias, targetKey] of Object.entries(ALIASES)) {
  * @param {string} brandName - e.g. "Audi", "Škoda", "BMW Motorrad", "Yamaha"
  * @returns {string|null}
  */
-export function getBrandLogo(brandName) {
+export function getBrandLogo(brandName, category) {
   if (!brandName || typeof brandName !== 'string') return null;
   const trimmed = brandName.trim();
   if (!trimmed) return null;
 
-  // Direct check
-  let file = BRAND_LOGOS[trimmed];
-  if (!file) file = normalizedIndex.get(trimmed.toLowerCase());
-  if (!file) file = normalizedIndex.get(cleanKey(trimmed));
+  const cleaned = cleanKey(trimmed);
+  let file = null;
+  if (category === 'tire' && cleaned === 'apollo') {
+    file = 'tire-apollo.svg';
+  } else {
+    // Direct check
+    file = BRAND_LOGOS[trimmed];
+    if (!file) file = normalizedIndex.get(trimmed.toLowerCase());
+    if (!file) file = normalizedIndex.get(cleaned);
+  }
 
   if (!file) return null;
 
@@ -311,18 +323,21 @@ const MONOCHROME_ADAPTIVE = new Set([
   'yamaha',
   'zarformenti',
   'zero',
-  'zodiac'
+  'zodiac',
+  ...TIRE_BRAND_SPECS.filter(b => b.mono).map(b => cleanKey(b.name)),
 ]);
 
 /**
  * Returns true if the brand has a monochrome or flat modern logo that should adapt
  * to light/dark mode (dark in light mode, white in dark mode).
  * @param {string} brandName
+ * @param {string} [category]
  * @returns {boolean}
  */
-export function isBrandMonochrome(brandName) {
+export function isBrandMonochrome(brandName, category) {
   if (!brandName || typeof brandName !== 'string') return false;
   const key = cleanKey(brandName);
+  if (category === 'tire' && key === 'apollo') return false;
   const alias = ALIASES[key] || key;
   return MONOCHROME_ADAPTIVE.has(alias) || MONOCHROME_ADAPTIVE.has(key) || MONOCHROME_ADAPTIVE.has(brandName.trim().toLowerCase());
 }

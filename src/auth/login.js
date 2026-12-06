@@ -40,12 +40,12 @@ export function initLoginPage() {
             navigateTo('/dashboard');
         } catch (err) {
             const msgs = {
-                'auth/user-not-found': t('login_err_user_not_found', 'Uporabnik s tem e-mailom ne obstaja.'),
-                'auth/wrong-password': t('login_err_wrong_password', 'Napačno geslo.'),
+                'auth/user-not-found': t('login_err_invalid', 'Napačen e-mail ali geslo.'),
+                'auth/wrong-password': t('login_err_invalid', 'Napačen e-mail ali geslo.'),
                 'auth/invalid-credential': t('login_err_invalid', 'Napačen e-mail ali geslo.'),
                 'auth/too-many-requests': t('login_err_too_many', 'Preveč poskusov. Počakajte in poskusite znova.'),
             };
-            errorEl.textContent = msgs[err.code] || err.message;
+            errorEl.textContent = msgs[err.code] || t('login_err_invalid', 'Napačen e-mail ali geslo.');
             submitBtn.disabled = false;
             submitBtn.textContent = t('login_title', 'Prijava');
         }

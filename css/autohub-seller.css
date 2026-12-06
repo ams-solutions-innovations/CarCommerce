@@ -26,6 +26,8 @@
 .platform-avto #fDesc{min-height:200px}
 .platform-avto .cl-input:focus,.platform-avto .cl-select:focus,.platform-avto .cl-textarea:focus{border-color:#2563eb!important;box-shadow:0 0 0 3px #2563eb15!important}
 .platform-avto .cl-row{gap:22px;margin-bottom:23px}
+.cl-tech-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-bottom:23px;align-items:end}
+@media(max-width:700px){.cl-tech-grid{grid-template-columns:1fr;gap:14px}}
 .platform-avto .cl-hint{color:#768ba5;font-size:11px;line-height:1.6}
 .platform-avto .cl-nav{border-top:1px solid #e7edf5;margin-top:30px;padding-top:24px;display:flex;justify-content:space-between;gap:12px}
 .platform-avto .cl-btn{border-radius:26px;font-size:13px;font-weight:700;min-height:48px;padding:12px 24px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #dae6f7;cursor:pointer;text-decoration:none;transition:transform 160ms,box-shadow 160ms,background 160ms}
@@ -128,10 +130,15 @@
 .platform-avto .ah-seller-dashboard-identity>span{width:68px;height:68px;border-radius:50%;background:linear-gradient(#3b82f6,#2354dd);display:grid;place-items:center;color:white;font-size:28px;font-weight:700;flex-shrink:0}
 .platform-avto .ah-seller-dashboard-identity>div{flex:1;min-width:0}
 .platform-avto .ah-seller-dashboard-identity p{margin:0;overflow-wrap:anywhere}
-.platform-avto .ah-seller-dashboard-tabs{display:flex;gap:5px;padding:5px;background:#f9fcff;border:1px solid #d1e2f6;border-radius:29px;width:fit-content;max-width:100%;margin:18px 0 24px;overflow:auto}
-.platform-avto .ah-seller-dashboard-tabs button{display:flex;align-items:center;gap:9px;white-space:nowrap;padding:13px 18px;border:0;background:transparent;border-radius:24px;color:#4d6485;font-size:13px;font-weight:650;cursor:pointer;transition:background 180ms,color 180ms}
-.platform-avto .ah-seller-dashboard-tabs [aria-pressed=true]{color:white;background:#2563eb;box-shadow:0 5px 12px #2563eb28}
-.platform-avto .ah-seller-dashboard-tabs small{display:grid;place-items:center;min-width:22px;height:22px;border-radius:50%;background:#e6efff;color:#2563eb}
+.platform-avto .ah-seller-dashboard-tabs{position:relative;display:flex;gap:5px;padding:5px;background:#f9fcff;border:1px solid #d1e2f6;border-radius:29px;width:fit-content;max-width:100%;margin:18px 0 24px;overflow:auto;scrollbar-width:none}
+.platform-avto .ah-seller-dashboard-tabs::-webkit-scrollbar{display:none}
+.platform-avto .ah-seller-dashboard-tabs .ah-tab-glider{position:absolute;left:0;top:0;width:var(--glider-w,0px);height:var(--glider-h,0px);transform:translate3d(var(--glider-x,0px),var(--glider-y,0px),0);border-radius:24px;background:#2563eb;box-shadow:0 6px 16px rgba(37,99,235,.32);pointer-events:none;z-index:0;transition:transform 280ms cubic-bezier(.22,1,.36,1),width 280ms cubic-bezier(.22,1,.36,1),height 280ms cubic-bezier(.22,1,.36,1),opacity 180ms ease}
+.platform-avto .ah-seller-dashboard-tabs button{position:relative;z-index:1;display:flex;align-items:center;gap:9px;white-space:nowrap;padding:13px 18px;border:0;background:transparent;border-radius:24px;color:#4d6485;font-size:13px;font-weight:650;cursor:pointer;transition:color 220ms ease,background 200ms ease}
+.platform-avto .ah-seller-dashboard-tabs button:hover:not([aria-pressed=true]){color:#1d4ed8;background:rgba(37,99,235,.06)}
+.platform-avto .ah-seller-dashboard-tabs:not([data-has-glider]) [aria-pressed=true]{color:white;background:#2563eb;box-shadow:0 5px 12px #2563eb28}
+.platform-avto .ah-seller-dashboard-tabs[data-has-glider] [aria-pressed=true]{color:white;background:transparent;box-shadow:none}
+.platform-avto .ah-seller-dashboard-tabs small{display:grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#e6efff;color:#2563eb;transition:background 220ms ease,color 220ms ease}
+.platform-avto .ah-seller-dashboard-tabs [aria-pressed=true] small{background:rgba(255,255,255,.22);color:#fff}
 .platform-avto .ah-seller-stat-grid,.platform-avto .ah-seller-quick-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:20px}
 .platform-avto .ah-seller-stat-card{display:flex;flex-direction:column;gap:14px;background:#fff;border:1px solid #e7eff8;box-shadow:0 7px 15px #182e4610;border-radius:28px;padding:24px}
 .platform-avto .ah-seller-stat-card>svg{color:#2563eb;width:38px;height:38px;padding:9px;box-sizing:content-box;background:#e7efff;border-radius:13px}
@@ -639,14 +646,29 @@
   color: #8da3be !important;
 }
 
-.platform-avto.dark-mode .ah-seller-dashboard-tabs [aria-pressed=true] {
+.platform-avto.dark-mode .ah-seller-dashboard-tabs button:hover:not([aria-pressed=true]) {
+  color: #edf4ff !important;
+  background: rgba(59, 130, 246, 0.12) !important;
+}
+
+.platform-avto.dark-mode .ah-seller-dashboard-tabs:not([data-has-glider]) [aria-pressed=true] {
   color: #ffffff !important;
   background: #2563eb !important;
+}
+
+.platform-avto.dark-mode .ah-seller-dashboard-tabs[data-has-glider] [aria-pressed=true] {
+  color: #ffffff !important;
+  background: transparent !important;
 }
 
 .platform-avto.dark-mode .ah-seller-dashboard-tabs small {
   background: rgba(37, 99, 235, 0.25) !important;
   color: #93bbff !important;
+}
+
+.platform-avto.dark-mode .ah-seller-dashboard-tabs [aria-pressed=true] small {
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
 }
 
 .platform-avto.dark-mode .ah-seller-stat-card {
@@ -749,3 +771,6 @@
 .platform-avto.dark-mode .ah-seller-chart-area {
   fill: rgba(37, 99, 235, 0.15) !important;
 }
+
+/* Phone-only overflow button for seller listing actions (see autohub-mobile.css) */
+.platform-avto .ah-seller-more { display: none; }

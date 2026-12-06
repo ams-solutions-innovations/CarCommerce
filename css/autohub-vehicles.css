@@ -11,14 +11,23 @@
 .platform-avto .ah-profile-avatar img { width:100%; height:100%; border-radius:50%; object-fit:cover; }
 .platform-avto .ah-profile-meta { display:flex; flex-wrap:wrap; gap:15px; font-size:12px; color:var(--ah-muted); margin-top:8px; }
 .platform-avto .ah-profile-meta>span { display:inline-flex; align-items:center; gap:5px; }.platform-avto .ah-profile-meta .ah-icon { width:15px; height:15px; color:var(--ah-blue); }
-.platform-avto .ah-profile-tabs { display:flex; gap:8px; border-top:1px solid var(--ah-line); padding-inline:25px; overflow:auto; }
-.platform-avto .ah-profile-tabs button { display:flex; align-items:center; gap:8px; white-space:nowrap; border:0; border-bottom:2px solid transparent; padding:18px; color:var(--ah-muted); font-weight:700; background:transparent; cursor:pointer; transition:color .25s,background .25s; }
-.platform-avto .ah-profile-tabs button[aria-pressed=true] { color:var(--ah-blue); border-color:var(--ah-blue); }
+.platform-avto .ah-profile-tabs { position:relative; display:flex; gap:8px; border-top:1px solid var(--ah-line); padding-inline:25px; overflow-x:auto; scrollbar-width:none; }
+.platform-avto .ah-profile-tabs::-webkit-scrollbar { display:none; }
+.platform-avto .ah-profile-tabs .ah-tab-glider { position:absolute; left:0; bottom:0; width:var(--glider-w,0px); height:2.5px; transform:translate3d(var(--glider-x,0px),0,0); border-radius:999px; background:var(--ah-blue); pointer-events:none; transition:transform 260ms cubic-bezier(.22,1,.36,1),width 260ms cubic-bezier(.22,1,.36,1),opacity 180ms ease; }
+.platform-avto .ah-profile-tabs button { position:relative; display:flex; align-items:center; gap:8px; white-space:nowrap; border:0; border-bottom:2px solid transparent; padding:18px; color:var(--ah-muted); font-weight:700; background:transparent; cursor:pointer; transition:color .22s ease,background .22s ease; flex-shrink:0; }
+.platform-avto .ah-profile-tabs button:hover:not([aria-pressed=true]) { color:var(--ah-ink); }
+.platform-avto .ah-profile-tabs:not([data-has-glider]) button[aria-pressed=true] { color:var(--ah-blue); border-color:var(--ah-blue); }
+.platform-avto .ah-profile-tabs[data-has-glider] button[aria-pressed=true] { color:var(--ah-blue); border-color:transparent; }
 .platform-avto .ah-profile-tabs button span { border-radius:999px; background:var(--ah-soft); padding:2px 7px; font-size:11px; }
 .platform-avto .ah-profile-tabs button[aria-pressed=true] span { background:var(--ah-blue); color:white; }
 .platform-avto .ah-profile-status:empty { display:none; }.platform-avto .ah-profile-status { padding:12px 18px; background:#dcfce7; color:#166534; border-radius:16px; }
 .platform-avto .ah-profile-toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:24px; }
+.platform-avto .ah-profile-toolbar .ah-segment { background:var(--ah-surface); border:1px solid var(--ah-line); box-shadow:0 2px 10px rgba(15,23,42,.05); overflow-x:auto; scrollbar-width:none; }
+.platform-avto .ah-profile-toolbar .ah-segment::-webkit-scrollbar { display:none; }
+.platform-avto .ah-profile-toolbar .ah-segment .ah-tab-glider--blue-pill { position:absolute; left:0; top:0; width:var(--glider-w,0px); height:var(--glider-h,0px); transform:translate3d(var(--glider-x,0px),var(--glider-y,0px),0); border-radius:9999px; background:var(--ah-blue); box-shadow:0 4px 12px rgba(37,99,235,.28); pointer-events:none; z-index:0; transition:transform 260ms cubic-bezier(.22,1,.36,1),width 260ms cubic-bezier(.22,1,.36,1),height 260ms cubic-bezier(.22,1,.36,1),opacity 180ms ease; }
+.platform-avto .ah-profile-toolbar .ah-segment[data-has-glider] button[aria-pressed="true"] { color:#fff; background:transparent; box-shadow:none; }
 .platform-avto .ah-profile-listing-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; }
+.platform-avto .ah-profile-listing-grid + .ah-vehicle-empty { margin-top:24px; }
 .platform-avto .ah-profile-listing { min-width:0; border:1px solid var(--ah-line); background:var(--ah-surface); border-radius:26px; overflow:hidden; box-shadow:var(--ah-card-shadow); transition:transform .25s,box-shadow .25s; }
 .platform-avto .ah-profile-listing:is(:hover,:focus-within) { transform:translateY(-3px); box-shadow:0 14px 30px #17325120; }
 .platform-avto .ah-profile-listing.is-selected { outline:2px solid var(--ah-blue); outline-offset:2px; }
@@ -32,7 +41,10 @@
 .platform-avto .ah-vehicle-empty { padding:40px; background:var(--ah-surface); border:1px solid var(--ah-line); border-radius:28px; text-align:center; }
 .platform-avto .ah-vehicle-empty>.ah-icon { width:48px; height:48px; color:var(--ah-blue); margin-bottom:15px; }.platform-avto .ah-vehicle-empty p { font-size:14px; color:var(--ah-muted); line-height:1.6; }
 .platform-avto .ah-profile-selection-bar { position:sticky; bottom:18px; display:flex; align-items:center; justify-content:center; gap:18px; padding:16px; background:var(--ah-surface); border:1px solid var(--ah-line); border-radius:24px; box-shadow:var(--ah-card-shadow); margin-top:22px; z-index:10; }
-.platform-avto .ah-garage-layout { display:grid; grid-template-columns:minmax(0,1.75fr) minmax(320px,1fr); gap:24px; align-items:start; }
+.platform-avto .ah-garage-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(500px,1.2fr); gap:26px; align-items:start; }
+.platform-avto .ah-garage-layout.is-adding-first { grid-template-columns:minmax(0,1.45fr) minmax(300px,.85fr); }
+.platform-avto .ah-garage-layout.is-adding-first > aside { order:-1; }
+.platform-avto .ah-garage-layout.is-empty-collapsed { grid-template-columns:minmax(0,1fr); max-width:860px; margin-inline:auto; }
 .platform-avto .ah-garage-vehicle { padding:24px; border-radius:30px; background:var(--ah-surface); border:1px solid var(--ah-line); box-shadow:var(--ah-card-shadow); margin-bottom:20px; }.platform-avto .ah-garage-vehicle.is-selected { outline:2px solid var(--ah-blue); outline-offset:2px; }
 .platform-avto .ah-garage-vehicle-heading { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }.platform-avto .ah-garage-vehicle-heading>div { flex:1; }.platform-avto .ah-garage-vehicle-heading p { font-size:12px; color:var(--ah-muted); margin:0; }
 .platform-avto .ah-garage-car-icon { width:65px; height:65px; display:grid; place-items:center; border-radius:18px; background:var(--ah-soft); }.platform-avto .ah-garage-car-icon .ah-icon { width:45px; height:45px; }
@@ -41,11 +53,93 @@
 .platform-avto .ah-garage-metrics small { display:block; color:var(--ah-muted); font-size:10px; }.platform-avto .ah-garage-metrics strong { display:block; font-size:17px; margin-top:7px; }.platform-avto .ah-garage-metrics a { display:block; margin-top:6px; color:var(--ah-blue); font-size:10px; }
 .platform-avto .ah-garage-tire-cards { display:grid; grid-template-columns:1fr 1fr; gap:10px; }.platform-avto .ah-garage-tire-cards>a { display:flex; align-items:center; gap:12px; padding:14px; border-radius:18px; border:1px solid var(--ah-line); }.platform-avto .ah-garage-tire-cards>a.is-current { border-color:var(--ah-blue); background:var(--ah-soft); }.platform-avto .ah-garage-tire-cards strong { display:block; font-size:12px; }.platform-avto .ah-garage-tire-cards small { display:block; font-size:11px; color:var(--ah-muted); margin-top:3px; }.platform-avto .ah-garage-tire-cards .ah-icon { color:var(--ah-blue); flex-shrink:0; }
 .platform-avto .ah-garage-reminders { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:20px; }.platform-avto .ah-garage-reminders>.ah-blue-button { margin-left:auto; }
-.platform-avto .ah-garage-editor { padding:26px; border-radius:30px; background:var(--ah-surface); border:1px solid var(--ah-line); box-shadow:var(--ah-card-shadow); }
-.platform-avto .ah-editor-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }.platform-avto .ah-editor-grid .ah-form-field { min-width:0; }.platform-avto .ah-editor-grid input { width:100%; box-sizing:border-box; }
-.platform-avto .ah-garage-tire-fields { padding:15px; border:1px solid var(--ah-line); border-radius:20px; background:var(--ah-soft); margin:24px 0; }.platform-avto .ah-garage-tire-fields legend { font-size:12px; font-weight:700; display:flex; align-items:center; gap:6px; }
+.platform-avto .ah-garage-benefits { padding:26px; border-radius:28px; background:var(--ah-surface); border:1px solid var(--ah-line); box-shadow:var(--ah-card-shadow); display:grid; gap:16px; }
+.platform-avto .ah-garage-benefits h3 { margin:0; font-size:18px; }
+.platform-avto .ah-garage-benefits-list { display:grid; gap:12px; }
+.platform-avto .ah-garage-benefit { display:flex; align-items:flex-start; gap:12px; padding:14px; border-radius:16px; background:var(--ah-soft); border:1px solid var(--ah-line); }
+.platform-avto .ah-garage-benefit .ah-icon { width:20px; height:20px; color:var(--ah-blue); flex-shrink:0; margin-top:2px; }
+.platform-avto .ah-garage-benefit strong { display:block; font-size:13px; margin-bottom:3px; }
+.platform-avto .ah-garage-benefit small { display:block; font-size:12px; color:var(--ah-muted); line-height:1.45; }
+.platform-avto .ah-garage-editor { padding:26px; border-radius:28px; background:var(--ah-surface); border:1px solid var(--ah-line); box-shadow:var(--ah-card-shadow); }
+.platform-avto .ah-garage-editor-head { display:flex; align-items:flex-start; gap:14px; padding-bottom:18px; margin-bottom:20px; border-bottom:1px solid var(--ah-line); }
+.platform-avto .ah-garage-editor-icon { width:42px; height:42px; border-radius:14px; background:#eff6ff; color:var(--ah-blue); display:grid; place-items:center; flex-shrink:0; }
+.platform-avto .ah-garage-editor-icon .ah-icon { width:20px; height:20px; }
+.platform-avto .ah-garage-editor-head > div:nth-child(2) { flex:1; min-width:0; }
+.platform-avto .ah-garage-editor-head h2 { margin:0 0 4px; font-size:20px; line-height:1.25; }
+.platform-avto .ah-garage-editor-head p { margin:0; font-size:12.5px; color:var(--ah-muted); line-height:1.45; }
+.platform-avto .ah-garage-section { background:var(--ah-soft); border:1px solid var(--ah-line); border-radius:20px; padding:18px; margin-bottom:16px; }
+.platform-avto .ah-garage-section-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+.platform-avto .ah-garage-section-title { font:800 13px Manrope,Inter,sans-serif; text-transform:uppercase; letter-spacing:.05em; color:var(--ah-muted); margin:0 0 14px; display:flex; align-items:center; gap:8px; }
+.platform-avto .ah-garage-section-head .ah-garage-section-title { margin-bottom:0; }
+.platform-avto .ah-garage-section-title .ah-icon { width:15px; height:15px; color:var(--ah-blue); }
+.platform-avto .ah-garage-season-inline { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; color:var(--ah-ink); }
+.platform-avto .ah-garage-season-inline select { border-radius:10px !important; min-height:36px !important; min-width:138px; padding:6px 12px !important; font-size:12.5px !important; border:1px solid var(--ah-line); background:var(--ah-surface); color:var(--ah-ink); font-weight:600; cursor:pointer; }
+.platform-avto .ah-garage-tire-tabs { position:relative; display:inline-flex; flex-wrap:wrap; gap:3px; padding:4px; border-radius:999px; background:var(--ah-surface); border:1px solid var(--ah-line); margin-bottom:12px; max-width:100%; }
+.platform-avto .ah-garage-tire-tabs .ah-tab-glider { position:absolute; left:0; top:0; width:var(--glider-w,0px); height:var(--glider-h,0px); transform:translate3d(var(--glider-x,0px),var(--glider-y,0px),0); border-radius:999px; background:var(--ah-blue); box-shadow:0 3px 10px rgba(37,99,235,.26); pointer-events:none; z-index:0; transition:transform 240ms cubic-bezier(.22,1,.36,1),width 240ms cubic-bezier(.22,1,.36,1),height 240ms cubic-bezier(.22,1,.36,1),opacity 160ms ease; }
+.platform-avto .ah-garage-tire-tabs button { position:relative; z-index:1; display:inline-flex; align-items:center; gap:6px; border:0; background:transparent; border-radius:999px; min-height:34px; padding:0 14px; font-size:12.5px; font-weight:700; color:var(--ah-muted); cursor:pointer; white-space:nowrap; transition:color .2s ease; }
+.platform-avto .ah-garage-tire-tabs button .ah-icon { width:14px; height:14px; }
+.platform-avto .ah-garage-tire-tabs:not([data-has-glider]) button[aria-pressed="true"] { background:var(--ah-blue); color:#fff; }
+.platform-avto .ah-garage-tire-tabs[data-has-glider] button[aria-pressed="true"] { color:#fff; }
+.platform-avto .ah-tire-tab-badge { font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:999px; background:var(--ah-soft); color:var(--ah-muted); font-variant-numeric:tabular-nums; }
+.platform-avto .ah-garage-tire-tabs button[aria-pressed="true"] .ah-tire-tab-badge { background:rgba(255,255,255,.22); color:#fff; }
+.platform-avto .ah-tire-tab-badge:empty { display:none; }
+.platform-avto .ah-editor-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.platform-avto .ah-editor-grid--3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.platform-avto .ah-editor-grid + .ah-editor-grid { margin-top:14px; }
+.platform-avto .ah-editor-grid .is-span-full { grid-column:1 / -1; }
+.platform-avto .ah-garage-editor .ah-form-field { min-width:0; display:flex; flex-direction:column; gap:6px; margin-bottom:0 !important; }
+.platform-avto .ah-garage-field-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.platform-avto .ah-garage-counter { font-size:11px; font-weight:600; color:var(--ah-muted); font-variant-numeric:tabular-nums; }
+.platform-avto .ah-garage-counter.is-complete { color:#16a34a; }
+.platform-avto .ah-garage-editor .ah-form-field :is(input:not(.custom-select-search):not([type="checkbox"]),select) { width:100%; box-sizing:border-box; border-radius:12px !important; min-height:42px !important; height:42px; padding:9px 13px !important; font-size:13.5px; border:1px solid var(--ah-line); background:var(--ah-surface); color:var(--ah-ink); transition:border-color .15s,box-shadow .15s; }
+.platform-avto .ah-garage-editor .ah-form-field :is(input:not(.custom-select-search):not([type="checkbox"]),select):focus { outline:none; border-color:var(--ah-blue); box-shadow:0 0 0 3px rgba(37,99,235,.14); }
+.platform-avto .ah-garage-editor .ah-form-field .custom-select-container { width:100%; min-width:0; }
+.platform-avto .ah-garage-editor .ah-form-field .custom-select-trigger { height:42px !important; min-height:42px !important; box-sizing:border-box; border-radius:12px !important; padding:0 34px 0 12px !important; font-size:13px; border:1px solid var(--ah-line) !important; background:var(--ah-surface); color:var(--ah-ink); justify-content:space-between; text-align:left; }
+.platform-avto .ah-garage-editor .ah-form-field .custom-select-trigger.brand-selected { border-radius:12px !important; padding-left:12px !important; padding-right:34px !important; }
+.platform-avto .ah-garage-editor .ah-form-field .custom-select-trigger .custom-select-brand-watermark { width:auto !important; max-width:54px !important; height:18px; }
+.platform-avto .ah-garage-editor .ah-form-field .custom-select-trigger .custom-select-brand-logo { width:auto !important; max-width:52px !important; max-height:18px; }
+.platform-avto .ah-garage-editor .ah-input-mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; text-transform:uppercase; letter-spacing:.04em; }
+.platform-avto .ah-garage-editor .ah-input-mono::placeholder { text-transform:none; letter-spacing:normal; font-family:Inter,sans-serif; }
+.platform-avto .ah-garage-unit-wrap { position:relative; display:flex; align-items:center; }
+.platform-avto .ah-garage-unit-wrap input { padding-right:42px !important; -moz-appearance:textfield; }
+.platform-avto .ah-garage-unit-wrap input::-webkit-outer-spin-button,
+.platform-avto .ah-garage-unit-wrap input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+.platform-avto .ah-garage-unit-wrap span { position:absolute; right:12px; font-size:12px; font-weight:700; color:var(--ah-muted); pointer-events:none; }
+.platform-avto .ah-garage-tires-stack { display:block; }
+.platform-avto .ah-garage-tire-fields { padding:16px; border:1px solid var(--ah-line); border-radius:16px; background:var(--ah-surface); margin:0; }
+.platform-avto .ah-garage-tire-fields[hidden] { display:none !important; }
+.platform-avto .ah-garage-tire-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+.platform-avto .ah-garage-tire-head-title { font-size:13.5px; font-weight:800; display:inline-flex; align-items:center; gap:7px; color:var(--ah-ink); }
+.platform-avto .ah-garage-tire-head-title .ah-icon { width:16px; height:16px; color:var(--ah-blue); }
+.platform-avto .ah-garage-tire-head-actions { display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.platform-avto .ah-tire-dim-chip { display:inline-flex; align-items:center; padding:4px 10px; border-radius:999px; background:var(--ah-soft); border:1px solid var(--ah-line); font-size:11.5px; font-weight:700; color:var(--ah-muted); font-variant-numeric:tabular-nums; }
+.platform-avto .ah-tire-dim-chip.is-set { background:#eff6ff; border-color:#bfdbfe; color:#1d4ed8; }
+.platform-avto .ah-tire-copy-btn { border:1px solid var(--ah-line); background:var(--ah-soft); color:var(--ah-muted); border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:600; cursor:pointer; transition:background .15s,color .15s; }
+.platform-avto .ah-tire-copy-btn:hover { background:#eff6ff; color:var(--ah-blue); border-color:#bfdbfe; }
+.platform-avto .ah-tire-dim-block { margin-bottom:14px; }
+.platform-avto .ah-tire-dim-labels { display:grid; grid-template-columns:1fr 24px 1fr 24px 1fr; gap:0; margin-bottom:6px; font-size:11.5px; font-weight:700; color:var(--ah-ink); text-align:center; }
+.platform-avto .ah-tire-dim-labels span:nth-child(2) { grid-column:3; }
+.platform-avto .ah-tire-dim-labels span:nth-child(3) { grid-column:5; }
+.platform-avto .ah-tire-dim-bar { display:grid; grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr) 24px minmax(0,1fr); align-items:center; border:1px solid var(--ah-line); border-radius:12px; background:var(--ah-surface); height:44px; overflow:hidden; transition:border-color .15s,box-shadow .15s; }
+.platform-avto .ah-tire-dim-bar:focus-within { border-color:var(--ah-blue); box-shadow:0 0 0 3px rgba(37,99,235,.14); }
+.platform-avto .ah-tire-dim-bar input { width:100%; height:100%; border:0 !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; text-align:center; font-size:14px; font-weight:700; color:var(--ah-ink); padding:0 6px !important; min-height:0 !important; -moz-appearance:textfield; }
+.platform-avto .ah-tire-dim-bar input::-webkit-outer-spin-button,
+.platform-avto .ah-tire-dim-bar input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+.platform-avto .ah-tire-dim-bar input:focus { outline:none; background:rgba(37,99,235,.04) !important; }
+.platform-avto .ah-tire-dim-bar > span { display:flex; align-items:center; justify-content:center; height:100%; font-size:13px; font-weight:800; color:var(--ah-muted); background:var(--ah-soft); border-inline:1px solid var(--ah-line); user-select:none; }
+.platform-avto .ah-garage-tire-spec { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,.78fr) minmax(0,.78fr) auto; align-items:end; gap:10px; }
+.platform-avto .ah-garage-tire-spec .ah-form-field { display:flex; flex-direction:column; gap:6px; min-width:0; margin-bottom:0 !important; }
+.platform-avto .ah-garage-xl-field > span { font-size:12px; font-weight:700; color:var(--ah-ink); }
+.platform-avto .ah-garage-xl-check { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:42px !important; min-height:42px !important; box-sizing:border-box; padding:0 14px; border-radius:12px; border:1px solid var(--ah-line); background:var(--ah-surface); color:var(--ah-ink); font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; margin:0; transition:background .15s,border-color .15s,color .15s; }
+.platform-avto .ah-garage-xl-check:has(input:checked) { background:#eff6ff; border-color:var(--ah-blue); color:#1d4ed8; }
+.platform-avto .ah-garage-xl-check:has(input:focus-visible) { border-color:var(--ah-blue); box-shadow:0 0 0 3px rgba(37,99,235,.14); }
+.platform-avto .ah-garage-xl-check input { accent-color:var(--ah-blue); margin:0 !important; padding:0 !important; width:15px !important; height:15px !important; min-height:15px !important; border-radius:4px !important; flex-shrink:0; }
+.platform-avto .ah-garage-xl-check input:focus { outline:none; box-shadow:none; }
+.platform-avto .ah-garage-editor-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding-top:16px; margin-top:8px; border-top:1px solid var(--ah-line); }
+.platform-avto .ah-garage-editor .ah-parts-disclaimer { margin:4px 0 10px; font-size:11.5px; color:var(--ah-muted); }
+.platform-avto .ah-garage-tire-fields legend { font-size:12px; font-weight:700; display:flex; align-items:center; gap:6px; }
 .platform-avto .ah-profile-info { display:flex; flex-wrap:wrap; gap:15px; padding:24px; background:var(--ah-surface); border:1px solid var(--ah-line); border-radius:24px; margin-top:20px; }.platform-avto .ah-profile-info p { color:var(--ah-muted); font-size:13px; line-height:1.6; }.platform-avto .ah-profile-info a { color:var(--ah-blue); }
-.platform-avto .ah-profile-settings-layout { display:grid; grid-template-columns:240px minmax(0,1fr); gap:24px; }.platform-avto .ah-profile-settings-layout>nav { display:flex; flex-direction:column; gap:10px; padding:18px; align-self:start; border-radius:24px; background:var(--ah-surface); }.platform-avto .ah-profile-settings-layout>nav a { padding:12px; border-radius:12px; font-size:13px; font-weight:700; }.platform-avto .ah-profile-settings-layout>nav a:hover { background:var(--ah-soft); color:var(--ah-blue); }
+.platform-avto .ah-profile-settings-layout { display:grid; grid-template-columns:240px minmax(0,1fr); gap:24px; }.platform-avto .ah-profile-settings-layout>nav { display:flex; flex-direction:column; gap:10px; padding:18px; align-self:start; border-radius:24px; background:var(--ah-surface); }.platform-avto .ah-profile-settings-layout>nav :is(a,button) { padding:12px; border-radius:12px; border:0; background:transparent; color:inherit; text-align:left; font:700 13px Inter,sans-serif; cursor:pointer; transition:background .18s,color .18s; }.platform-avto .ah-profile-settings-layout>nav :is(a,button):hover { background:var(--ah-soft); color:var(--ah-blue); }
 .platform-avto .ah-profile-settings-card { padding:28px; margin-bottom:20px; border-radius:28px; background:var(--ah-surface); border:1px solid var(--ah-line); scroll-margin-top:110px; }.platform-avto .ah-profile-settings-card p { color:var(--ah-muted); font-size:13px; line-height:1.7; }.platform-avto .ah-profile-settings-card [type=submit] { margin-top:18px; }
 .platform-avto .ah-compare-table-scroll { overflow:auto; border:1px solid var(--ah-line); border-radius:30px; box-shadow:var(--ah-card-shadow); background:var(--ah-surface); }
 .platform-avto .ah-compare-table { width:100%; min-width:calc(190px + var(--compare-columns)*245px); table-layout:fixed; border-collapse:collapse; font-size:13px; }
@@ -61,6 +155,19 @@
 .platform-avto .ah-compare-field { display:flex; align-items:center; gap:6px; background:var(--ah-soft); margin-bottom:5px; border-radius:12px; padding:7px 12px; }.platform-avto .ah-compare-field label { display:flex; gap:8px; align-items:center; flex:1; font-size:13px; font-weight:600; }.platform-avto .ah-compare-field input { accent-color:var(--ah-blue); width:17px; height:17px; }
 .platform-avto .ah-estimate-form-layout { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:24px; }
 .platform-avto .ah-estimate-form { padding:40px; border-radius:34px; background:var(--ah-surface); box-shadow:var(--ah-card-shadow); }.platform-avto .ah-estimate-form h1 { font-size:38px; margin:18px 0; }.platform-avto .ah-estimate-form h1 span { background:linear-gradient(100deg,#2563eb,#f97316); color:transparent; background-clip:text; }.platform-avto .ah-estimate-intro { border-left:3px solid #d1e1fc; padding-left:20px; margin:18px 0 28px; color:var(--ah-muted); line-height:1.7; font-size:15px; }
+.platform-avto .ah-eval-categories { display:flex; gap:10px; flex-wrap:wrap; margin:0 0 26px; }
+.platform-avto .ah-eval-cat-btn { display:inline-flex; align-items:center; gap:8px; padding:10px 18px; border-radius:9999px; border:1.5px solid var(--ah-line); background:var(--ah-surface); color:var(--ah-ink); font-size:13.5px; font-weight:600; cursor:pointer; transition:all .2s cubic-bezier(.16,1,.3,1); user-select:none; }
+.platform-avto .ah-eval-cat-btn:hover { border-color:#93c5fd; background:var(--ah-soft); transform:translateY(-1px); }
+.platform-avto .ah-eval-cat-btn.is-active { border-color:#2563eb; background:#eff6ff; color:#1d4ed8; box-shadow:0 2px 10px rgba(37,99,235,0.18); font-weight:700; }
+.platform-avto .ah-eval-cat-btn .ah-icon { width:18px; height:18px; color:inherit; }
+.platform-avto .ah-estimate-page .ah-form-field { display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:600; color:var(--ah-ink); }
+.platform-avto .ah-estimate-page .ah-form-field label { font-size:13px; font-weight:600; color:var(--ah-ink); cursor:pointer; }
+.platform-avto .ah-estimate-page .ah-form-field .custom-select-container { width:100%; min-width:0; }
+.platform-avto .ah-estimate-page .ah-form-field .custom-select-trigger { min-height:46px; height:46px; font-size:13.5px; font-weight:500; padding:0 16px; border-radius:9999px; background:var(--ah-surface); border:1px solid var(--ah-line); box-sizing:border-box; }
+.platform-avto .ah-estimate-page .ah-form-field .custom-select-trigger:hover { border-color:var(--ah-blue); }
+.platform-avto .ah-estimate-page .ah-input-suffix-wrap { position:relative; display:flex; align-items:center; width:100%; }
+.platform-avto .ah-estimate-page .ah-input-suffix-wrap input { width:100%; box-sizing:border-box; padding-right:48px !important; }
+.platform-avto .ah-estimate-page .ah-input-suffix-wrap .ah-input-suffix { position:absolute; right:18px; font-size:13px; font-weight:600; color:var(--ah-muted); pointer-events:none; }
 .platform-avto .ah-estimate-garage { display:flex; gap:8px; flex-wrap:wrap; margin:18px 0 25px; }.platform-avto .ah-estimate-garage .ah-pill[aria-pressed=true] { border-color:var(--ah-blue); color:var(--ah-blue); background:var(--ah-soft); }.platform-avto .ah-estimate-garage small { display:block; font-weight:400; font-size:10px; color:var(--ah-muted); margin-top:3px; }
 .platform-avto .ah-estimate-precision { background:var(--ah-soft); border:1px solid var(--ah-line); border-radius:24px; padding:22px; margin:24px 0; }.platform-avto .ah-estimate-precision summary { display:flex; align-items:center; gap:8px; font-weight:700; cursor:pointer; }.platform-avto .ah-estimate-precision .ah-editor-grid { margin-top:22px; }.platform-avto .ah-estimate-precision p { font-size:12px; color:var(--ah-muted); line-height:1.6; }.platform-avto .ah-estimate-form>[type=submit] { display:flex; width:100%; padding:18px; }
 .platform-avto .ah-estimate-explainer { display:flex; flex-direction:column; padding:40px; border-radius:34px; background:linear-gradient(135deg,#0f203a,#1e48a1); color:#fff; }.platform-avto .ah-estimate-explainer .ah-tag { background:#ffffff18; color:white; align-self:flex-start; }.platform-avto .ah-estimate-explainer h2 { font-size:36px; margin-top:28px; letter-spacing:-1px; }.platform-avto .ah-estimate-explainer p { font-size:15px; color:#cadcf4; line-height:1.7; margin-bottom:35px; }.platform-avto .ah-estimate-explainer>div { display:flex; align-items:center; gap:12px; }.platform-avto .ah-estimate-explainer img { width:100%; margin-top:auto; padding-top:50px; filter:drop-shadow(0 20px 15px #0005); }
@@ -77,20 +184,39 @@
 .platform-avto .ah-business-map-page:has(.ah-directory-layout.is-list) { display:block; }.platform-avto .ah-business-map-page:has(.ah-directory-layout.is-list) .ah-directory-map-panel { display:none; }.platform-avto .ah-business-map-page:has(.ah-directory-layout.is-list) .ah-business-list { max-height:none; display:grid; grid-template-columns:1fr 1fr; gap:15px; }
 .platform-avto .ah-map-detail { position:absolute; right:20px; bottom:25px; width:300px; max-height:70%; overflow:auto; padding:22px; background:var(--ah-surface); border-radius:24px; box-shadow:0 15px 40px #17325133; z-index:500; }.platform-avto .ah-map-detail h2 { font-size:18px; }.platform-avto .ah-map-detail p { font-size:12px; color:var(--ah-muted); }.platform-avto .ah-map-detail>.ah-icon-button { float:right; }.platform-avto .ah-map-detail .ah-actions { flex-wrap:wrap; }.platform-avto .ah-map-demo { grid-column:1/-1; color:var(--ah-muted); font-size:11px; margin-top:12px; }
 @media(max-width:1100px) {
- .platform-avto .ah-profile-identity { flex-wrap:wrap; }.platform-avto .ah-profile-identity>.ah-actions { margin-left:0; }.platform-avto .ah-garage-layout { grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr); }.platform-avto .ah-garage-metrics { grid-template-columns:1fr 1fr; }
+ .platform-avto .ah-profile-identity { flex-wrap:wrap; }.platform-avto .ah-profile-identity>.ah-actions { margin-left:0; }.platform-avto .ah-garage-layout,.platform-avto .ah-garage-layout.is-adding-first { grid-template-columns:1fr; }.platform-avto .ah-garage-metrics { grid-template-columns:1fr 1fr; }
  .platform-avto .ah-business-map-page { grid-template-columns:380px minmax(0,1fr); }.platform-avto .ah-estimate-explainer { padding:28px; }.platform-avto .ah-estimate-form { padding:28px; }.platform-avto .ah-estimate-explainer h2 { font-size:30px; }
 }
 @media(max-width:767px) {
  .platform-avto :is(.ah-profile-page,.ah-compare-page,.ah-estimate-page) { padding-top:20px; padding-bottom:45px; }.platform-avto :is(.ah-profile-page,.ah-compare-page,.ah-estimate-page) h1 { font-size:28px; }
  .platform-avto .ah-profile-identity { padding:22px; gap:15px; }.platform-avto .ah-profile-avatar { width:60px; height:60px; font-size:27px; }.platform-avto .ah-profile-identity h1 { font-size:22px; }.platform-avto .ah-profile-tabs { padding:0 6px; }.platform-avto .ah-profile-tabs button { padding:16px 12px; font-size:12px; }.platform-avto .ah-profile-identity>.ah-actions { width:100%; }.platform-avto .ah-profile-identity>.ah-actions a { flex:1; font-size:11px; padding-inline:10px; }
  .platform-avto .ah-profile-toolbar { flex-wrap:wrap; }.platform-avto .ah-profile-listing-grid { grid-template-columns:1fr 1fr; gap:12px; }.platform-avto .ah-profile-listing-body { padding:12px; }.platform-avto .ah-profile-listing-body h3 { font-size:13px; }.platform-avto .ah-profile-listing-body p { font-size:10px; }.platform-avto .ah-profile-listing-body>strong { font-size:17px; }.platform-avto .ah-profile-listing-actions { padding:12px; font-size:10px; }.platform-avto .ah-profile-listing-actions .ah-pill { font-size:10px; padding:8px; }.platform-avto .ah-profile-add-listing { min-height:240px; padding:16px; }.platform-avto .ah-profile-selection-bar { flex-wrap:wrap; font-size:12px; gap:10px; }
- .platform-avto .ah-garage-layout,.platform-avto .ah-profile-settings-layout { grid-template-columns:1fr; }.platform-avto .ah-garage-vehicle { padding:18px; }.platform-avto .ah-garage-vehicle-heading h3 { font-size:16px; }.platform-avto .ah-garage-car-icon { width:48px; height:48px; }.platform-avto .ah-garage-tire-cards { grid-template-columns:1fr; }.platform-avto .ah-garage-editor { padding:22px; }.platform-avto .ah-profile-settings-layout>nav { flex-direction:row; overflow:auto; white-space:nowrap; }.platform-avto .ah-profile-settings-card { padding:22px; }
+ .platform-avto .ah-garage-layout,.platform-avto .ah-profile-settings-layout { grid-template-columns:1fr; }.platform-avto .ah-garage-vehicle { padding:18px; }.platform-avto .ah-garage-vehicle-heading h3 { font-size:16px; }.platform-avto .ah-garage-car-icon { width:48px; height:48px; }.platform-avto .ah-garage-tire-cards { grid-template-columns:1fr; }.platform-avto .ah-garage-editor { padding:18px; }.platform-avto .ah-editor-grid,.platform-avto .ah-editor-grid--3 { grid-template-columns:1fr; }.platform-avto .ah-garage-tire-spec { grid-template-columns:1fr 1fr; }.platform-avto .ah-profile-settings-layout>nav { flex-direction:row; overflow:auto; white-space:nowrap; }.platform-avto .ah-profile-settings-card { padding:22px; }
  .platform-avto .ah-compare-page .ah-workspace-heading { display:block; }.platform-avto .ah-compare-page .ah-workspace-heading .ah-actions { margin-top:20px; flex-wrap:wrap; }.platform-avto .ah-compare-summary { grid-template-columns:1fr; }.platform-avto .ah-compare-empty { padding:22px; }.platform-avto .ah-compare-table-scroll { border-radius:22px; max-width:100%; }.platform-avto .ah-compare-table th:first-child { width:145px; }.platform-avto .ah-compare-table { min-width:calc(145px + var(--compare-columns)*220px); }
  .platform-avto .ah-estimate-form-layout,.platform-avto .ah-estimate-result-grid { grid-template-columns:1fr; }.platform-avto .ah-estimate-form { padding:23px; }.platform-avto .ah-estimate-form h1 { font-size:32px; }.platform-avto .ah-estimate-explainer { padding:28px; }.platform-avto .ah-estimate-explainer img { max-width:300px; align-self:center; }.platform-avto .ah-estimate-result-card { padding:25px; }.platform-avto .ah-estimate-price { font-size:43px; }.platform-avto .ah-estimate-listings { grid-template-columns:1fr 1fr; gap:12px; }.platform-avto .ah-estimate-precision { padding:16px; }
  .platform-avto .ah-business-map-page { display:block; padding-top:20px; }.platform-avto .ah-business-map-page .ah-directory-search { border-radius:25px 25px 0 0; }.platform-avto .ah-business-map-page .ah-directory-layout { display:flex; flex-direction:column-reverse; gap:0; }.platform-avto .ah-business-map-page .ah-directory-map-panel { min-height:420px; height:420px; border-radius:0; }.platform-avto .ah-business-map-page #ah-directory-map { height:420px; min-height:420px; }.platform-avto .ah-business-map-page .ah-business-list { max-height:none; border-radius:0 0 25px 25px; }.platform-avto .ah-business-map-page:has(.ah-directory-layout.is-list) .ah-business-list { display:block; }.platform-avto .ah-map-detail { width:calc(100% - 40px); max-width:300px; bottom:10px; right:10px; box-sizing:border-box; }
 }
+@media(max-width:480px) {
+ .platform-avto .ah-garage-editor { padding:14px; border-radius:22px; }
+ .platform-avto .ah-garage-section { padding:12px; border-radius:16px; }
+ .platform-avto .ah-garage-tire-fields { padding:12px; }
+ .platform-avto .ah-tire-dim-labels { font-size:10.5px; grid-template-columns:1fr 18px 1fr 18px 1fr; }
+ .platform-avto .ah-tire-dim-bar { grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr) 18px minmax(0,1fr); }
+ .platform-avto .ah-garage-tire-tabs { width:100%; justify-content:space-between; }
+ .platform-avto .ah-garage-tire-tabs button { flex:1; justify-content:center; padding:0 8px; font-size:11.5px; }
+ .platform-avto .ah-garage-editor .ah-form-field :is(input:not(.custom-select-search):not([type="checkbox"]),select) { padding:8px 10px !important; font-size:12.5px; }
+ .platform-avto .ah-garage-tire-spec { grid-template-columns:1fr; }
+}
 @media(prefers-reduced-motion:reduce) { .platform-avto :is(.ah-profile-tabs button,.ah-profile-listing) { transition:none!important; transform:none!important; } }
 
 .platform-avto :is(.ah-profile-page,.ah-estimate-page) .ah-form-field { font-size:12px; font-weight:700; }
-.platform-avto :is(.ah-profile-page,.ah-estimate-page) .ah-form-field :is(input,select) { border-radius:999px; min-height:46px; padding:12px 16px; font-size:13px; font-weight:400; border:1px solid var(--ah-line); background:var(--ah-surface); color:var(--ah-ink); }
+.platform-avto :is(.ah-profile-page,.ah-estimate-page) .ah-form-field :is(input:not(.custom-select-search):not([type="checkbox"]),select) { border-radius:999px; min-height:46px; padding:12px 16px; font-size:13px; font-weight:400; border:1px solid var(--ah-line); background:var(--ah-surface); color:var(--ah-ink); }
 .platform-avto :is(.ah-profile-page,.ah-compare-page,.ah-estimate-page) .ah-orange-button { color:#0c1b30; }
+body.dark-mode .platform-avto .ah-garage-editor-icon,
+.platform-avto.dark-mode .ah-garage-editor-icon,
+body.dark-mode .platform-avto .ah-tire-dim-chip.is-set,
+.platform-avto.dark-mode .ah-tire-dim-chip.is-set { background:rgba(37,99,235,.22); border-color:rgba(96,165,250,.45); color:#93bbff; }
+body.dark-mode .platform-avto .ah-garage-xl-check:has(input:checked),
+.platform-avto.dark-mode .ah-garage-xl-check:has(input:checked) { background:rgba(37,99,235,.22); border-color:rgba(96,165,250,.55); color:#93bbff; }
+body.dark-mode .platform-avto .ah-tire-copy-btn:hover,
+.platform-avto.dark-mode .ah-tire-copy-btn:hover { background:rgba(37,99,235,.2); border-color:rgba(96,165,250,.45); color:#93bbff; }

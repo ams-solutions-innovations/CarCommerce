@@ -26,8 +26,32 @@ keywords = ["typesense"]
 [[rules]]
 id = "resend-key"
 description = "Resend API key"
-regex = '''re_[A-Za-z0-9_]{16,}'''
+regex = '''\bre_[A-Za-z0-9_]{16,}\b'''
 keywords = ["resend", "re_"]
+
+[[rules]]
+id = "generic-api-key"
+
+  [[rules.allowlists]]
+  description = "Public Supabase publishable key and empty Stripe example in the historical production template"
+  condition = "AND"
+  commits = ["9dd843f121a62ab7fdc8879779696e91d3374659"]
+  paths = ['''^server/\.env\.production\.example$''']
+
+  [[rules.allowlists]]
+  description = "Retired Firebase web configuration in the historical client and build"
+  condition = "AND"
+  commits = ["87877fa5fd20a2fe0199788054ad1f6d2883f184", "45be6c380da98a09ad551daf7735e84a352c0104"]
+  paths = ['''^src/firebase\.js$''', '''^dist-news/assets/firebase-D04QZ5MM\.js$''']
+
+[[rules]]
+id = "gcp-api-key"
+
+  [[rules.allowlists]]
+  description = "Retired Firebase web configuration in the historical client and build"
+  condition = "AND"
+  commits = ["87877fa5fd20a2fe0199788054ad1f6d2883f184", "45be6c380da98a09ad551daf7735e84a352c0104"]
+  paths = ['''^src/firebase\.js$''', '''^dist-news/assets/firebase-D04QZ5MM\.js$''']
 
 [allowlist]
 description = "Ignore examples and lockfiles"

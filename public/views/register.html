@@ -72,6 +72,11 @@
                     <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Ponovite geslo" required />
                 </div>
 
+                <label class="auth-consent-check" style="display:flex;align-items:flex-start;gap:0.55rem;font-size:0.83rem;line-height:1.45;margin:0.75rem 0;">
+                    <input type="checkbox" id="regTerms" required style="margin-top:0.2rem;flex-shrink:0;" />
+                    <span><span data-i18n-key="ac_accept_terms">Strinjam se s pogoji uporabe in politiko zasebnosti.</span> <a href="/pravno-obvestilo" target="_blank" rel="noopener noreferrer" data-i18n-key="ac_terms">Pogoji</a> · <a href="/zasebnost" target="_blank" rel="noopener noreferrer" data-i18n-key="ac_privacy">Zasebnost</a></span>
+                </label>
+
                 <p id="error-message" class="auth-error" aria-live="polite"></p>
 
                 <button type="submit" class="btn btn-primary btn-full" id="registerSubmitBtn"><span data-i18n-key="register_title">Ustvari račun</span></button>
@@ -125,6 +130,11 @@
                     <label for="biz-address" data-i18n-key="form_company_address">Naslov podjetja</label>
                     <input type="text" id="biz-address" placeholder="Dunajska cesta 1, Ljubljana" />
                 </div>
+
+                <label class="auth-consent-check" style="display:flex;align-items:flex-start;gap:0.55rem;font-size:0.83rem;line-height:1.45;margin:0.75rem 0;">
+                    <input type="checkbox" id="bizTerms" required style="margin-top:0.2rem;flex-shrink:0;" />
+                    <span><span data-i18n-key="ac_accept_terms">Strinjam se s pogoji uporabe in politiko zasebnosti.</span> <a href="/pravno-obvestilo" target="_blank" rel="noopener noreferrer" data-i18n-key="ac_terms">Pogoji</a> · <a href="/zasebnost" target="_blank" rel="noopener noreferrer" data-i18n-key="ac_privacy">Zasebnost</a></span>
+                </label>
 
                 <p id="biz-error-1" class="auth-error" aria-live="polite"></p>
                 <button class="btn btn-primary btn-full" id="bizNext1">

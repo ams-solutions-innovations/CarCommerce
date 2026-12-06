@@ -5,6 +5,7 @@ import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputForma
 import { t } from '../core/i18n.js';
 import { PLATFORM } from '../config/platform.js';
 import { brandsFileFor } from '../data/brandFiles.js';
+import { appendBrandOptions } from '../data/popularBrands.js';
 
 export function initEvaluatePage() {
     if(PLATFORM.id==='avto')return import('./evaluate.autohub.js').then(module=>module.initAutoHubEvaluatePage());
@@ -49,11 +50,8 @@ function bindEvaluationLogic() {
     fetch(jsonFile)
         .then(res => res.json())
         .then(brandModelData => {
-            Object.keys(brandModelData).sort().forEach(brand => {
-                const option = document.createElement("option");
-                option.value = brand;
-                option.textContent = brand;
-                brandSelect.appendChild(option);
+            appendBrandOptions(brandSelect, Object.keys(brandModelData), category, {
+                popularLabel: t('ah_popular_brands', 'Priljubljene znamke')
             });
 
             import('../utils/customSelect.js').then(m => {

@@ -13,7 +13,13 @@ dist-news/
 # Environment variables (NEVER commit these)
 .env
 .env.local
+.env.development
+.env.production
 .env.*.local
+server/.env
+server/.env.development
+server/.env.production
+server/.env.*.local
 
 # Vite cache
 .vite/

@@ -191,8 +191,15 @@ body.dark-mode .platform-avto .ah-menu-row:hover .ah-icon,
 .platform-avto .ah-hero-copy { position: relative; max-width: 700px; display: flex; flex-direction: column; align-items: flex-start; gap: 24px; padding: 72px clamp(24px,5vw,64px) 190px; }
 .platform-avto .ah-hero-trust { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 7px 14px; border: 1px solid rgba(255,255,255,.28); border-radius: 9999px; background: rgba(255,255,255,.14); font-size: 13px; font-weight: 600; }
 .platform-avto .ah-hero-trust .ah-icon { width: 16px; height: 16px; }
-.platform-avto .ah-hero-copy h1 { margin: 0; font-size: clamp(40px,5vw,64px); font-weight: 800; line-height: 1.04; letter-spacing: -.03em; color: #fff; text-wrap: balance; }
-.platform-avto .ah-hero-copy h1 span { display: inline-block; background: #fff; color: #2563eb; padding: 0 .3em .06em; border-radius: 9999px; line-height: 1.1; }
+.platform-avto .ah-hero-copy h1 { margin: 0; font-size: clamp(40px,5vw,64px); font-weight: 800; line-height: 1.08; letter-spacing: -.03em; color: #fff; }
+.platform-avto .ah-hero-copy h1 span { display: inline-block; white-space: nowrap; color: #60a5fa; transition: opacity .18s cubic-bezier(.22,1,.36,1), transform .18s cubic-bezier(.22,1,.36,1); will-change: opacity, transform; }
+.platform-avto .ah-hero-copy h1 span.is-leaving { opacity: 0; transform: translateY(-0.28em); }
+.platform-avto .ah-hero-copy h1 span.is-entering { opacity: 0; transform: translateY(0.28em); transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .platform-avto .ah-hero-copy h1 span { transition: opacity .15s ease; }
+  .platform-avto .ah-hero-copy h1 span.is-leaving,
+  .platform-avto .ah-hero-copy h1 span.is-entering { transform: none; }
+}
 .platform-avto .ah-hero-copy p { margin: 0; max-width: 480px; font-size: 18px; line-height: 1.55; color: #dbe6f6; text-wrap: pretty; }
 .platform-avto .ah-hero-sponsored { position: absolute; right: 40px; top: 40px; width: 288px; padding: 16px; border-radius: 24px; background: rgba(10,24,48,.58); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(18px); color: #fff; text-decoration: none; }
 .platform-avto .ah-hero-sponsored small { display: block; margin-bottom: 10px; font-size: 11px; font-weight: 700; letter-spacing: .1em; color: #b8c8e2; }
@@ -202,10 +209,13 @@ body.dark-mode .platform-avto .ah-menu-row:hover .ah-icon,
 .platform-avto .ah-home-search { position: relative; z-index: 5; margin-top: -132px; }
 .platform-avto .ah-search-card { margin: 0 clamp(0px,3vw,40px); padding: 24px 28px 26px; border-radius: 32px; background: var(--ah-surface); border: 1px solid rgba(12,27,48,.05); box-shadow: 0 2px 4px rgba(12,27,48,.06),0 36px 70px -28px rgba(11,31,63,.45); }
 .platform-avto .ah-search-tabs { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 22px; }
-.platform-avto :is(.ah-segment, .home-search-mode) { display: inline-flex; gap: 2px; padding: 4px; border-radius: 9999px; background: var(--ah-soft); max-width: 100%; border: 0; box-shadow: none; }
-.platform-avto :is(.ah-segment button, .home-search-mode-pill) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 18px; border-radius: 9999px; border: 0; background: transparent; font-size: 14px; font-weight: 600; color: var(--ah-muted); white-space: nowrap; cursor: pointer; transition: background .18s,color .18s,box-shadow .18s; text-decoration: none; }
+.platform-avto :is(.ah-segment, .home-search-mode) { position: relative; display: inline-flex; gap: 2px; padding: 4px; border-radius: 9999px; background: var(--ah-soft); max-width: 100%; border: 0; box-shadow: none; }
+.platform-avto .ah-segment .ah-tab-glider--surface-pill { position: absolute; left: 0; top: 0; width: var(--glider-w, 0px); height: var(--glider-h, 0px); transform: translate3d(var(--glider-x, 0px), var(--glider-y, 0px), 0); border-radius: 9999px; background: var(--ah-surface); box-shadow: 0 1px 2px rgba(12,27,48,.08), 0 4px 10px -4px rgba(12,27,48,.16); pointer-events: none; z-index: 0; transition: transform 260ms cubic-bezier(.22,1,.36,1), width 260ms cubic-bezier(.22,1,.36,1), height 260ms cubic-bezier(.22,1,.36,1), opacity 180ms ease; }
+.platform-avto :is(.ah-segment button, .home-search-mode-pill) { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 18px; border-radius: 9999px; border: 0; background: transparent; font-size: 14px; font-weight: 600; color: var(--ah-muted); white-space: nowrap; cursor: pointer; transition: background .18s,color .18s,box-shadow .18s; text-decoration: none; }
 .platform-avto :is(.ah-segment button, .home-search-mode-pill):hover { color: var(--ah-ink); }
-.platform-avto :is(.ah-segment button, .home-search-mode-pill).active { background: var(--ah-surface); color: #1d4ed8; box-shadow: 0 1px 2px rgba(12,27,48,.08),0 4px 10px -4px rgba(12,27,48,.16); }
+.platform-avto :is(.ah-segment:not([data-has-glider]) button, .home-search-mode-pill):is(.active,[aria-pressed="true"]) { background: var(--ah-surface); color: #1d4ed8; box-shadow: 0 1px 2px rgba(12,27,48,.08),0 4px 10px -4px rgba(12,27,48,.16); }
+.platform-avto .ah-segment[data-has-glider] button:is(.active,[aria-pressed="true"]) { background: transparent; color: #1d4ed8; box-shadow: none; }
+body.platform-avto.dark-mode .ah-segment[data-has-glider] button:is(.active,[aria-pressed="true"]) { color: #93bbff; }
 body.dark-mode .platform-avto :is(.ah-segment button, .home-search-mode-pill):hover,
 body.platform-avto.dark-mode :is(.ah-segment button, .home-search-mode-pill):hover { color: #ffffff; }
 .platform-avto .ah-category-picker,.platform-avto .ah-category-sheet { display: none; }
@@ -282,10 +292,11 @@ body.dark-mode .platform-avto .ah-field .pill-input.has-value,
   text-align: left !important;
 }
 .platform-avto .custom-select-trigger.brand-selected .custom-select-brand-item {
-  display: flex !important;
+  display: inline-flex !important;
   align-items: center !important;
-  justify-content: space-between !important;
-  width: 100% !important;
+  justify-content: flex-start !important;
+  width: auto !important;
+  max-width: 100% !important;
   min-width: 0 !important;
   gap: 8px !important;
 }
@@ -297,20 +308,20 @@ body.dark-mode .platform-avto .ah-field .pill-input.has-value,
   white-space: nowrap !important;
 }
 .platform-avto .custom-select-trigger.brand-selected .custom-select-brand-watermark {
-  order: 1 !important;
-  margin-left: auto !important;
-  margin-right: 2px !important;
-  display: flex !important;
+  order: -1 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 28px !important;
+  width: 24px !important;
   height: 20px !important;
   opacity: 1 !important;
   position: static !important;
   flex-shrink: 0 !important;
 }
 .platform-avto .custom-select-trigger.brand-selected .custom-select-brand-logo {
-  max-width: 28px !important;
+  max-width: 24px !important;
   max-height: 20px !important;
   object-fit: contain !important;
   display: block !important;
@@ -320,6 +331,42 @@ body.dark-mode .platform-avto .custom-select-trigger.brand-selected .custom-sele
 body.dark-mode .platform-avto .custom-select-trigger.brand-selected .custom-select-brand-badge,
 .platform-avto.dark-mode .custom-select-trigger.brand-selected .custom-select-brand-badge {
   color: #ffffff !important;
+}
+.platform-avto .is-tire-brand .custom-select-trigger.brand-selected .custom-select-brand-watermark {
+  width: auto !important;
+  max-width: 58px !important;
+  height: 18px !important;
+}
+.platform-avto .is-tire-brand .custom-select-trigger.brand-selected .custom-select-brand-logo {
+  max-width: 56px !important;
+  max-height: 18px !important;
+  width: auto !important;
+  height: auto !important;
+}
+.custom-select-menu.is-tire-brand .custom-select-brand-watermark,
+.is-tire-brand .custom-select-option .custom-select-brand-watermark {
+  width: 84px !important;
+  max-width: 84px !important;
+  right: 14px !important;
+  opacity: 0.88;
+  justify-content: flex-end;
+}
+.custom-select-menu.is-tire-brand .custom-select-brand-logo,
+.is-tire-brand .custom-select-option .custom-select-brand-logo {
+  max-width: 80px !important;
+  max-height: 22px !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 0 0 auto;
+}
+.custom-select-menu.is-tire-brand .custom-select-option:hover .custom-select-brand-watermark,
+.custom-select-menu.is-tire-brand .custom-select-option.highlighted .custom-select-brand-watermark,
+.custom-select-menu.is-tire-brand .custom-select-option.selected .custom-select-brand-watermark {
+  opacity: 1;
+}
+body.dark-mode .is-tire-brand .custom-select-brand-logo:not(.logo-adaptive),
+.dark-mode .is-tire-brand .custom-select-brand-logo:not(.logo-adaptive) {
+  filter: drop-shadow(0 0 1.2px rgba(255, 255, 255, 0.65)) drop-shadow(0 0 3px rgba(255, 255, 255, 0.22));
 }
 .platform-avto .custom-select-trigger.country-selected .custom-select-country-name {
   color: var(--ah-ink, #0f172a) !important;
@@ -700,6 +747,9 @@ body.platform-avto.dark-mode :is(.ah-onboarding-bodies button[aria-pressed=true]
 .platform-avto .ah-vehicle-tile strong { font: 800 15px Manrope,Inter,sans-serif; }
 .platform-avto .ah-vehicle-tile:hover { box-shadow: 0 2px 4px rgba(12,27,48,.06),0 24px 44px -16px rgba(37,99,235,.35); }
 .platform-avto .ah-recommend-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.platform-avto .ah-recommend-desktop { background: rgba(255,255,255,.58); border: 1px solid var(--ah-line); box-shadow: 0 2px 8px -2px rgba(12,27,48,.06); backdrop-filter: blur(8px); }
+body.platform-avto.dark-mode .ah-recommend-desktop,
+.platform-avto.dark-mode .ah-recommend-desktop { background: var(--ah-soft); border-color: var(--ah-line); }
 .platform-avto .ah-recommend-arrows { display: flex; gap: 8px; }
 .platform-avto .ah-recommend-arrows button:disabled { opacity: .4; cursor: default; }
 .platform-avto .ah-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }

@@ -30,8 +30,11 @@ export const ENV = {
 
   // Cloudflare Turnstile public site key (anti-bot widget).
   turnstileSiteKey: e.VITE_TURNSTILE_SITE_KEY || '',
-  geminiApiKey: e.VITE_GEMINI_API_KEY || '',
 
   platform: getPlatform(), // 'avto' | 'navtika'
+  mode: e.MODE || (e.DEV ? 'development' : 'production'),
   isDev: !!e.DEV,
+  isProd: !!e.PROD,
+  // Mock/sample listings & auctions are active only in dev when not explicitly disabled.
+  useMockData: Boolean(e.DEV && e.VITE_ENABLE_MOCK_DATA !== 'false'),
 };

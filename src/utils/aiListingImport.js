@@ -21,7 +21,10 @@
 
 import { EQUIPMENT_GROUPS, ALL_EQUIPMENT_VALUES } from '../data/equipment.js';
 import { t } from '../core/i18n.js';
-import { ENV } from '../lib/env.js';
+import { api } from '../lib/apiClient.js';
+import { currentUser } from '../lib/currentUser.js';
+import { getTurnstileToken } from '../lib/turnstile.js';
+import { showAuthGate } from './authGate.js';
 
 // ── The import contract: enums (must mirror create-listing select options) ──────
 const FUELS = ['Petrol', 'Dizel', 'Hibrid', 'Elektrika', 'LPG', 'CNG', 'Vodik'];
@@ -488,17 +491,16 @@ SPODAJ PRILEPI BESEDILO SVOJEGA OGLASA:
 `;
 }
 
-// ── Gemini AI Extraction ────────────────────────────────────────────────────────
+// ── Gemini AI Extraction (via secure backend proxy) ─────────────────────────────
 /**
- * Calls Google Gemini API to extract vehicle listing data from raw unstructured text.
- * Returns parsed and validated listing data matching Carcommerce taxonomy.
- * 
+ * Calls our authenticated backend proxy (/api/listings/ai-parse -> Gemini 3.5 Flash-Lite)
+ * to extract vehicle listing data from raw unstructured text.
+ *
  * @param {string} rawText - Unstructured vehicle listing text pasted by user.
  * @param {object} [options]
- * @param {string} [options.apiKey] - Optional custom Gemini API key.
- * @param {string} [options.model] - Optional custom Gemini model name (default: gemini-2.5-flash).
- * @param {string} [options.endpoint] - Optional backend proxy endpoint.
- * @returns {Promise<{ ok: boolean, data?: object, errors?: string[], warnings?: string[], needsConfig?: boolean }>}
+ * @param {string} [options.turnstileToken] - Optional Cloudflare Turnstile verification token.
+ * @param {string} [options.endpoint] - Optional custom proxy endpoint override.
+ * @returns {Promise<{ ok: boolean, data?: object, errors?: string[], warnings?: string[], requiresAuth?: boolean }>}
  */
 export async function extractListingWithGemini(rawText, options = {}) {
     const text = String(rawText || '').trim();
@@ -513,22 +515,28 @@ export async function extractListingWithGemini(rawText, options = {}) {
         return parseImportJson(text);
     }
 
-    const apiKey = options.apiKey
-        || (typeof ENV !== 'undefined' && ENV.geminiApiKey)
-        || (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GEMINI_API_KEY)
-        || (typeof window !== 'undefined' && window.__GEMINI_API_KEY)
-        || '';
+    if (!currentUser() && !options.endpoint) {
+        return {
+            ok: false,
+            requiresAuth: true,
+            errors: ['Za samodejni AI uvoz se najprej prijavite v svoj uporabniški račun.'],
+            warnings: [],
+        };
+    }
 
     const endpoint = options.endpoint
         || (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GEMINI_ENDPOINT)
         || '';
 
-    // If a backend proxy endpoint is configured:
+    // Custom proxy endpoint override (if explicitly configured):
     if (endpoint) {
         const res = await fetch(endpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text }),
+            body: JSON.stringify({
+                text,
+                ...(options.turnstileToken ? { turnstileToken: options.turnstileToken } : {}),
+            }),
         });
         if (!res.ok) {
             const errBody = await res.json().catch(() => ({}));
@@ -539,71 +547,27 @@ export async function extractListingWithGemini(rawText, options = {}) {
             };
         }
         const json = await res.json();
-        return parseImportJson(typeof json === 'string' ? json : JSON.stringify(json));
+        return json?.text
+            ? parseImportJson(json.text)
+            : parseImportJson(typeof json === 'string' ? json : JSON.stringify(json));
     }
 
-    // If no API key is provided yet, inform the user / developer gracefully
-    if (!apiKey) {
-        return {
-            ok: false,
-            needsConfig: true,
-            errors: [
-                'Gemini API ključ še ni nastavljen v kodi (nastavite VITE_GEMINI_API_KEY v .env).',
-            ],
-            warnings: [],
-        };
+    try {
+        const resJson = await api.post('/api/listings/ai-parse', {
+            text,
+            ...(options.turnstileToken ? { turnstileToken: options.turnstileToken } : {}),
+        });
+        const candidateText = resJson?.text;
+        if (!candidateText) {
+            return { ok: false, errors: ['AI storitev ni vrnila nobenih podatkov o vozilu.'], warnings: [] };
+        }
+        return parseImportJson(candidateText);
+    } catch (err) {
+        const msg = err?.status === 401
+            ? 'Za uporabo AI uvoza je potrebna prijava.'
+            : (err?.message || 'Napaka pri klicu strežniške AI storitve.');
+        return { ok: false, requiresAuth: err?.status === 401, errors: [msg], warnings: [] };
     }
-
-    const model = options.model
-        || (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GEMINI_MODEL)
-        || 'gemini-2.5-flash';
-
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-    const systemPrompt = buildImportPromptText().replace(/─+\s*SPODAJ PRILEPI BESEDILO SVOJEGA OGLASA:\s*─+\s*$/i, '').trim();
-
-    const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            system_instruction: {
-                parts: [{ text: systemPrompt }],
-            },
-            contents: [
-                {
-                    role: 'user',
-                    parts: [
-                        {
-                            text: `Pretvori naslednje neobdelano besedilo obstoječega oglasa za vozilo v strukturiran JSON po navodilih in shemi:\n\n${text}`,
-                        },
-                    ],
-                },
-            ],
-            generationConfig: {
-                response_mime_type: 'application/json',
-                temperature: 0.1,
-            },
-        }),
-    });
-
-    if (!response.ok) {
-        let errMsg = `Napaka pri klicu Gemini API (${response.status})`;
-        try {
-            const errData = await response.json();
-            if (errData?.error?.message) {
-                errMsg = `Gemini API: ${errData.error.message}`;
-            }
-        } catch (_) {}
-        return { ok: false, errors: [errMsg], warnings: [] };
-    }
-
-    const resJson = await response.json();
-    const candidateText = resJson?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!candidateText) {
-        return { ok: false, errors: ['Gemini API ni vrnil nobenih podatkov o vozilu.'], warnings: [] };
-    }
-
-    return parseImportJson(candidateText);
 }
 
 // ── Overlay UI ──────────────────────────────────────────────────────────────────
@@ -645,6 +609,8 @@ Cena: 18.900 €" spellcheck="false"></textarea>
             </div>
 
             <div id="aiiResult" class="aii-result" style="display:none;"></div>
+
+            <div id="aiiTurnstile" style="margin:0.5rem 0;"></div>
 
             <label class="aii-disclaimer">
                 <input type="checkbox" id="aiiConsent" />
@@ -695,6 +661,19 @@ Cena: 18.900 €" spellcheck="false"></textarea>
         const rawText = rawTextEl.value.trim();
         if (!rawText) return;
 
+        if (!currentUser() && !(rawText.startsWith('{') && rawText.endsWith('}'))) {
+            try {
+                const signedIn = await showAuthGate({
+                    icon: '✨',
+                    title: 'Prijava za AI uvoz',
+                    message: 'Za samodejni AI uvoz oglasa iz besedila se najprej prijavite.',
+                });
+                if (!signedIn) return;
+            } catch {
+                return;
+            }
+        }
+
         applyBtn.disabled = true;
         const defaultBtnText = '<span class="aii-btn-text">Prepoznaj in izpolni z AI</span>';
         applyBtn.innerHTML = '<span class="aii-spinner">⏳</span> Prepoznavam podatke...';
@@ -702,30 +681,14 @@ Cena: 18.900 €" spellcheck="false"></textarea>
         resultEl.style.display = 'none';
 
         try {
-            const res = await extractListingWithGemini(rawText);
+            const turnstileEl = overlay.querySelector('#aiiTurnstile');
+            const turnstileToken = turnstileEl ? await getTurnstileToken(turnstileEl).catch(() => null) : null;
+            const res = await extractListingWithGemini(rawText, { turnstileToken });
 
             if (!res.ok) {
                 applyBtn.disabled = false;
                 applyBtn.innerHTML = defaultBtnText;
                 rawTextEl.disabled = false;
-
-                if (res.needsConfig) {
-                    showResult('warn', `
-                        <strong>Povezava z Gemini API je pripravljena!</strong>
-                        <p style="margin:0.4rem 0 0.6rem;">Ker API ključ (<code>VITE_GEMINI_API_KEY</code>) še ni vgrajen v kodo, lahko spodaj vnesete začasni Gemini API ključ za takojšen preizkus ali pa neposredno prilepite JSON odgovor.</p>
-                        <div class="aii-config-row">
-                            <input type="password" id="aiiTempApiKey" class="aii-input" placeholder="Vnesite AIzaSy... ključ" spellcheck="false" autocomplete="off" />
-                            <button type="button" class="aii-btn aii-btn--primary" id="aiiRetryWithKey">Poskusi s ključem</button>
-                        </div>
-                    `);
-                    overlay.querySelector('#aiiRetryWithKey')?.addEventListener('click', () => {
-                        const tempKey = overlay.querySelector('#aiiTempApiKey')?.value.trim();
-                        if (!tempKey) return;
-                        window.__GEMINI_API_KEY = tempKey;
-                        applyBtn.click();
-                    });
-                    return;
-                }
 
                 showResult('err', `<strong>Podatkov ni bilo mogoče prepoznati:</strong><ul>${(res.errors || []).map(e => `<li>${esc(e)}</li>`).join('')}</ul>`);
                 return;

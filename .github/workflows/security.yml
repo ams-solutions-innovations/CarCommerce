@@ -18,9 +18,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 } # full history so historical leaks are caught
-      - uses: gitleaks/gitleaks-action@v2
-        env:
-          GITLEAKS_CONFIG: .gitleaks.toml
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.11'
+          cache: false
+      - name: Scan repository history
+        run: |
+          go install github.com/zricethezav/gitleaks/v8@v8.30.1
+          status=0
+          "$(go env GOPATH)/bin/gitleaks" git --redact --config .gitleaks.toml --report-format json --report-path "$RUNNER_TEMP/gitleaks-report.json" . || status=$?
+          if [ -f "$RUNNER_TEMP/gitleaks-report.json" ]; then
+            python3 -c 'import json, os; p=os.path.join(os.environ["RUNNER_TEMP"], "gitleaks-report.json"); findings=json.load(open(p, encoding="utf-8")); [print("rule={RuleID} file={File} line={StartLine} commit={Commit}".format(**f)) for f in findings]'
+          fi
+          exit "$status"
 
   audit:
     name: npm audit + lockfile integrity
@@ -45,11 +55,11 @@ jobs:
   snyk:
     name: snyk
     runs-on: ubuntu-latest
-    if: ${{ secrets.SNYK_TOKEN != '' }}
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: snyk/actions/node@master
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        if: ${{ env.SNYK_TOKEN != '' }}
         with:
           args: --all-projects --severity-threshold=high

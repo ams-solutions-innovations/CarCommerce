@@ -24,12 +24,22 @@ export async function initB2bInventoryPage() {
     main.innerHTML = `
         <div class="b2b-toolbar">
             <div class="b2b-filters">
+                <input id="invSearch" type="search" class="b2b-input" placeholder="Išči po znamki, modelu ali VIN…" style="min-width:240px;"/>
                 <select id="invStatusFilter" class="b2b-select">
                     <option value="">Vsi statusi</option>
                     ${STATUSES.map(s => `<option value="${s.key}">${s.label}</option>`).join('')}
                 </select>
+                <select id="invSort" class="b2b-select">
+                    <option value="newest">Najnovejši vnosi</option>
+                    <option value="oldest">Najdlje na zalogi</option>
+                    <option value="price-desc">Ciljna cena: od višje</option>
+                    <option value="price-asc">Ciljna cena: od nižje</option>
+                </select>
             </div>
-            <button id="addInvBtn" class="btn b2b-btn-primary"><i data-lucide="plus"></i> Dodaj vozilo</button>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                <a href="/novi-oglas" class="btn b2b-btn-secondary"><i data-lucide="car"></i> Objavi javni oglas</a>
+                <button id="addInvBtn" class="btn b2b-btn-primary"><i data-lucide="plus"></i> Dodaj vozilo</button>
+            </div>
         </div>
 
         <div class="b2b-kpi-row" id="invKpis"></div>
@@ -101,32 +111,48 @@ export async function initB2bInventoryPage() {
         if (window.lucide) window.lucide.createIcons();
 
         const root = document.getElementById('invContent');
-        if (_items.length === 0) {
-            root.innerHTML = `<div class="b2b-empty"><i data-lucide="warehouse"></i><p>Zaloga je prazna.</p></div>`;
+        const q = (document.getElementById('invSearch')?.value || '').trim().toLowerCase();
+        const sortBy = document.getElementById('invSort')?.value || 'newest';
+        const ts = (x) => Date.parse(x.created_at || x.createdAt || '') || 0;
+        const visible = _items
+            .filter(it => !q || `${it.make || ''} ${it.model || ''} ${it.vin || ''} ${it.source || ''}`.toLowerCase().includes(q))
+            .sort((a, b) => {
+                if (sortBy === 'oldest') return ts(a) - ts(b);
+                if (sortBy === 'price-desc') return (Number(b.expectedPrice) || 0) - (Number(a.expectedPrice) || 0);
+                if (sortBy === 'price-asc') return (Number(a.expectedPrice) || 0) - (Number(b.expectedPrice) || 0);
+                return ts(b) - ts(a);
+            });
+
+        if (visible.length === 0) {
+            root.innerHTML = `<div class="b2b-empty"><i data-lucide="warehouse"></i><p>${_items.length ? 'Ni zadetkov za iskani niz.' : 'Zaloga je trenutno prazna.'}</p>${!_items.length ? `<button type="button" class="btn b2b-btn-primary" id="invEmptyAdd"><i data-lucide="plus"></i> Dodaj prvo vozilo</button>` : ''}</div>`;
+            document.getElementById('invEmptyAdd')?.addEventListener('click', () => openDialog());
             if (window.lucide) window.lucide.createIcons();
             return;
         }
         root.innerHTML = `
             <table class="b2b-table">
-                <thead><tr><th>Vozilo</th><th>VIN</th><th>Nabava</th><th>Cilj</th><th>Marža</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>Vozilo</th><th>VIN</th><th>Dni na zalogi</th><th>Nabava</th><th>Cilj</th><th>Marža</th><th>Status</th><th></th></tr></thead>
                 <tbody>
-                    ${_items.map(it => {
+                    ${visible.map(it => {
                         const margin = (Number(it.expectedPrice)||0) - (Number(it.purchasePrice)||0);
                         const meta = STATUSES.find(s => s.key === it.status) || STATUSES[0];
+                        const createdMs = ts(it);
+                        const days = createdMs ? Math.max(0, Math.floor((Date.now() - createdMs) / 86400000)) : null;
                         return `
                         <tr>
                             <td>
                                 <div class="b2b-cell-primary">${esc(it.make)} ${esc(it.model)}</div>
-                                <div class="b2b-cell-sub">${it.year || '—'} · ${esc(it.source || '')}</div>
+                                <div class="b2b-cell-sub">${it.year || '—'}${it.source ? ' · ' + esc(it.source) : ''}</div>
                             </td>
                             <td><code class="b2b-code">${esc(it.vin || '—')}</code></td>
+                            <td>${days != null ? `${days} dni` : '—'}</td>
                             <td>${fmtEur(it.purchasePrice)}</td>
                             <td>${fmtEur(it.expectedPrice)}</td>
                             <td style="color:${margin >= 0 ? '#16a34a' : '#dc2626'};font-weight:600;">${fmtEur(margin)}</td>
                             <td><span class="b2b-pill" style="background:${meta.bg};color:${meta.color};">${meta.label}</span></td>
                             <td class="b2b-cell-actions">
-                                <button class="b2b-icon-btn" data-edit="${it.id}"><i data-lucide="edit"></i></button>
-                                <button class="b2b-icon-btn danger" data-del="${it.id}"><i data-lucide="trash-2"></i></button>
+                                <button class="b2b-icon-btn" data-edit="${it.id}" title="Uredi"><i data-lucide="edit"></i></button>
+                                <button class="b2b-icon-btn danger" data-del="${it.id}" title="Izbriši"><i data-lucide="trash-2"></i></button>
                             </td>
                         </tr>`;
                     }).join('')}
@@ -162,6 +188,8 @@ export async function initB2bInventoryPage() {
     document.getElementById('addInvBtn').addEventListener('click', () => openDialog());
     document.getElementById('invCancel').addEventListener('click', () => document.getElementById('invDialog').hidden = true);
     document.getElementById('invStatusFilter').addEventListener('change', load);
+    document.getElementById('invSearch').addEventListener('input', render);
+    document.getElementById('invSort').addEventListener('change', render);
     document.getElementById('invForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);

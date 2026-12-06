@@ -1,0 +1,116 @@
+// Smooth sliding indicator + panel micro-transition for tab bars & segmented controls.
+
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
+export function prefersReducedMotion() {
+    return typeof window !== 'undefined' && window.matchMedia?.(REDUCED_MOTION_QUERY).matches;
+}
+
+/**
+ * Attaches a GPU-accelerated gliding indicator behind the active tab button.
+ * Keeps DOM buttons intact so CSS transitions & keyboard focus work seamlessly.
+ *
+ * @param {HTMLElement|null} navEl
+ * @param {{
+ *   activeSelector?: string,
+ *   variant?: 'blue-pill' | 'surface-pill' | 'underline',
+ *   signal?: AbortSignal
+ * }} opts
+ */
+export function attachTabGlider(navEl, {
+    activeSelector = '[aria-pressed="true"], .active',
+    variant = 'blue-pill',
+    signal,
+} = {}) {
+    if (!navEl) return { sync() {} };
+
+    navEl.dataset.hasGlider = variant;
+    let glider = navEl.querySelector(':scope > .ah-tab-glider');
+    if (!glider) {
+        glider = document.createElement('span');
+        glider.className = `ah-tab-glider ah-tab-glider--${variant}`;
+        glider.setAttribute('aria-hidden', 'true');
+        navEl.prepend(glider);
+    }
+
+    let initialized = false;
+
+    function measure({ immediate = false, scroll = false } = {}) {
+        const activeBtn = navEl.querySelector(activeSelector);
+        if (!activeBtn || activeBtn.offsetWidth === 0) {
+            glider.style.opacity = '0';
+            return;
+        }
+
+        const x = activeBtn.offsetLeft;
+        const y = activeBtn.offsetTop;
+        const w = activeBtn.offsetWidth;
+        const h = activeBtn.offsetHeight;
+
+        const skipAnim = immediate || !initialized || prefersReducedMotion();
+        if (skipAnim) {
+            glider.style.transition = 'none';
+        }
+
+        glider.style.opacity = '1';
+        navEl.style.setProperty('--glider-x', `${x}px`);
+        navEl.style.setProperty('--glider-y', `${y}px`);
+        navEl.style.setProperty('--glider-w', `${w}px`);
+        navEl.style.setProperty('--glider-h', `${h}px`);
+
+        if (skipAnim) {
+            // Commit initial position before enabling smooth transitions.
+            void glider.offsetWidth;
+            glider.style.transition = '';
+            initialized = true;
+        }
+
+        if (scroll && navEl.scrollWidth > navEl.clientWidth + 4) {
+            const leftEdge = x - 16;
+            const rightEdge = x + w + 16;
+            if (leftEdge < navEl.scrollLeft) {
+                navEl.scrollTo({ left: Math.max(0, leftEdge), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+            } else if (rightEdge > navEl.scrollLeft + navEl.clientWidth) {
+                navEl.scrollTo({ left: rightEdge - navEl.clientWidth, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+            }
+        }
+    }
+
+    requestAnimationFrame(() => measure({ immediate: true }));
+    if (document.fonts?.ready) {
+        document.fonts.ready.then(() => {
+            if (!signal?.aborted) measure({ immediate: true });
+        }).catch(() => {});
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => measure({ immediate: true }));
+        ro.observe(navEl);
+        signal?.addEventListener('abort', () => ro.disconnect(), { once: true });
+    }
+
+    return {
+        sync(opts = {}) {
+            measure(opts);
+        },
+    };
+}
+
+/**
+ * Plays a subtle, non-layout-shifting entrance transition on a tab content container.
+ * @param {HTMLElement|null} panelEl
+ */
+export function animatePanelSwitch(panelEl) {
+    if (!panelEl || prefersReducedMotion() || typeof panelEl.animate !== 'function') return;
+    panelEl.getAnimations?.().forEach(anim => anim.cancel());
+    panelEl.animate(
+        [
+            { opacity: 0, transform: 'translate3d(0, 6px, 0)' },
+            { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+        ],
+        {
+            duration: 210,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        }
+    );
+}

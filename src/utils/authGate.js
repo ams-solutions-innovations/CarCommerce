@@ -27,6 +27,7 @@ export function showAuthGate(options = {}) {
 
         const overlay = document.createElement('div');
         overlay.className = 'auth-gate-overlay';
+        overlay.style.zIndex = '10050';
         overlay.innerHTML = `
             <div class="auth-gate-card">
                 <button class="auth-gate-close" id="agClose" aria-label="Zapri">

@@ -41,7 +41,8 @@ const routes = {
     '/faq': { view: 'faq', protected: false, title: 'Pogosta vprašanja' },
     '/pravno-obvestilo': { view: 'pravno-obvestilo', protected: false, title: 'Pravno obvestilo' },
     '/zasebnost': { view: 'zasebnost', protected: false, title: 'Zasebnost' },
-    '/admin': { view: 'admin', protected: true, title: 'Admin' },
+    '/piskotki': { view: 'piskotki', protected: false, title: 'Politika piškotkov' },
+    '/admin': { view: 'admin', protected: true, adminOnly: true, title: 'Admin' },
     '/zemljevid': { view: 'map', protected: false, title: 'Zemljevid' },
     '/poslovni-profil': { view: 'business-profile', protected: false, title: 'Poslovni profil' },
     '/booking': { view: 'booking', protected: false, title: 'Rezervacija' },
@@ -86,14 +87,38 @@ const PLATFORM_VIEW_VARIANTS = {
     navtika: new Set(['home', 'advanced-search', 'oglasi', 'drazbe', 'auction-listing']),
 };
 
+// ── Scroll position restoration ───────────────────────────────────────────────
+export function restoreScrollPosition() {
+    const doScroll = () => {
+        if (window.location.hash) {
+            const id = decodeURIComponent(window.location.hash.slice(1));
+            const el = document.getElementById(id) || document.querySelector(`[name="${id}"]`);
+            if (el) {
+                el.scrollIntoView();
+                return;
+            }
+        }
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+    };
+
+    doScroll();
+    requestAnimationFrame(doScroll);
+}
+
 // ── Programmatic navigation ───────────────────────────────────────────────────
-export async function navigateTo(path) {
+export async function navigateTo(path, { scrollToTop = true } = {}) {
     const base = import.meta.env.BASE_URL;
     const cleanBase = base.endsWith('/') ? base.slice(0, -1) : base;
     const targetPath = (base !== '/' && path.startsWith('/')) ? `${cleanBase}${path}` : path;
     if(!await mayNavigate(targetPath))return;
     history.pushState({}, '', targetPath);
-    return router(true);
+    const result = await router(true);
+    if (scrollToTop) {
+        restoreScrollPosition();
+    }
+    return result;
 }
 // Expose globally for inline onclick handlers in dynamically-generated HTML.
 window.navigateTo = navigateTo;
@@ -145,10 +170,15 @@ async function loadView(viewName) {
         APP.dataset.view=viewName;
         // Translate the newly loaded content
         translatePage(APP);
+        // Inject active platform identity (brand, domain, emails, company info) into legal/info pages
+        applyLegalPlatformTokens(APP);
 
         // Track the loaded path so filter-only param changes skip a full reload.
         _lastLoadedPath = decodeURIComponent(window.location.pathname);
         lastLoadedUrl=window.location.pathname+window.location.search;
+
+        // Reset scroll position to top (or hash target) on every view navigation
+        restoreScrollPosition();
 
         // Dispatch so page-specific scripts can init
         document.dispatchEvent(new CustomEvent('routeChanged', { detail: { view: viewName } }));
@@ -187,11 +217,15 @@ async function router(guardApproved=false) {
     if (path === _lastLoadedPath && ['/oglasi','/iskanje','/iskanje-drazbe','/iskanje-najem','/drazbe','/najem','/profil','/garaža'].includes(path)) {
         document.dispatchEvent(new CustomEvent('routeParamsChanged', { detail: { path, search: window.location.search } }));
         lastLoadedUrl=window.location.pathname+window.location.search;
+        restoreScrollPosition();
         return;
     }
 
     // Restore site navbar if leaving admin
     document.getElementById('adm-hide-sitenav')?.remove();
+    const isB2BRoute = path === '/b2b' || path.startsWith('/b2b/');
+    document.body.classList.toggle('is-b2b-route', isB2BRoute);
+    document.body.classList.toggle('is-b2b', isB2BRoute);
 
     // Dispatch event to allow cleanup (e.g. unmounting React) before replacing content
     document.dispatchEvent(new CustomEvent('beforeRouteChange', { detail: { path } }));
@@ -206,6 +240,17 @@ async function router(guardApproved=false) {
         const user = session?.user ?? null;
         if (!user) {
             navigateTo(PROTECTED_REDIRECT);
+        } else if (route.adminOnly) {
+            const { data: prof } = await supabase
+                .from('profiles')
+                .select('is_admin')
+                .eq('id', user.id)
+                .maybeSingle();
+            if (!prof?.is_admin) {
+                navigateTo('/');
+            } else {
+                await loadView(route.view);
+            }
         } else if (route.b2bOnly) {
             const profile = await fetchB2BProfile(user);
             if (profile?.sellerType !== 'business') {
@@ -215,7 +260,9 @@ async function router(guardApproved=false) {
             }
         } else if (route.view === 'dashboard') {
             const profile = await fetchB2BProfile(user);
-            if (profile?.sellerType === 'business') {
+            const params = new URLSearchParams(window.location.search);
+            const explicitPersonal = params.get('view') === 'personal' || params.has('tab');
+            if (profile?.sellerType === 'business' && !explicitPersonal) {
                 navigateTo('/b2b');
             } else {
                 await loadView(route.view);
@@ -231,13 +278,57 @@ async function router(guardApproved=false) {
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 window.addEventListener('popstate', router);
-window.addEventListener('load', router);
+
+let _booted = false;
+function bootRouter() {
+    if (_booted) return;
+    _booted = true;
+    router();
+}
+
+if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    bootRouter();
+} else {
+    window.addEventListener('DOMContentLoaded', bootRouter);
+    window.addEventListener('load', bootRouter);
+}
 
 // Force a full re-render of the current route (e.g. after a language switch),
 // bypassing the same-path guard so JS-rendered views rebuild with new strings.
 function reloadCurrentView() {
     _lastLoadedPath = null;
     return router();
+}
+
+function applyLegalPlatformTokens(root) {
+    if (!root) return;
+    const brandFull = `${PLATFORM.brandName}${PLATFORM.tld}`;
+    const privacyEmail = PLATFORM.company.privacyEmail || PLATFORM.company.email;
+    const dsaEmail = PLATFORM.company.dsaEmail || PLATFORM.company.email;
+
+    root.querySelectorAll('[data-legal-brand]').forEach((el) => { el.textContent = brandFull; });
+    root.querySelectorAll('[data-legal-domain]').forEach((el) => { el.textContent = PLATFORM.domain; });
+    root.querySelectorAll('[data-legal-company]').forEach((el) => { el.textContent = PLATFORM.company.name; });
+    root.querySelectorAll('[data-legal-tax]').forEach((el) => { el.textContent = PLATFORM.company.taxNo; });
+    root.querySelectorAll('[data-legal-reg]').forEach((el) => { el.textContent = PLATFORM.company.regNo; });
+    root.querySelectorAll('[data-legal-sibling]').forEach((el) => {
+        el.textContent = PLATFORM.siblingName;
+        if (el.tagName === 'A' && PLATFORM.siblingUrl) el.setAttribute('href', PLATFORM.siblingUrl);
+    });
+
+    const bindMail = (sel, addr) => {
+        root.querySelectorAll(sel).forEach((el) => {
+            el.textContent = addr;
+            if (el.tagName === 'A') el.setAttribute('href', `mailto:${addr}`);
+        });
+    };
+    bindMail('[data-legal-email]', PLATFORM.company.email);
+    bindMail('[data-legal-privacy-email]', privacyEmail);
+    bindMail('[data-legal-dsa-email]', dsaEmail);
+
+    root.querySelectorAll('[data-legal-platform-only]').forEach((el) => {
+        if (el.dataset.legalPlatformOnly !== PLATFORM.id) el.remove();
+    });
 }
 
 export { router, reloadCurrentView };

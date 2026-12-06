@@ -36,80 +36,46 @@ test.describe('Header Desktop Navigation & Dropdowns', () => {
     });
 });
 
-test.describe('Mobile Mode Switcher & Architecture', () => {
+test.describe('Mobile navigation architecture', () => {
     test.beforeEach(async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
+    });
+
+    test('has a single top bar (no modes bar) and a visible bottom nav on home', async ({ page }) => {
         await page.goto('/');
         await page.waitForLoadState('networkidle');
+
+        await expect(page.locator('.ah-mobile-modes-bar')).toHaveCount(0);
+        await expect(page.locator('.ah-mobile-mode-pill')).toHaveCount(0);
+        await expect(page.locator('#header .ah-nav')).toHaveCount(1);
+        await expect(page.locator('.ah-bottom-nav')).toBeVisible();
     });
 
-    test('renders mobile modes bar with Oglasi, Dražbe, and Najem pills', async ({ page }) => {
-        const bar = page.locator('.ah-mobile-modes-bar');
-        await expect(bar).toBeVisible();
-
-        const oglasiPill = page.locator('.ah-mobile-mode-pill[data-mobile-mode="oglasi"]');
-        const drazbePill = page.locator('.ah-mobile-mode-pill[data-mobile-mode="drazbe"]');
-        const najemPill = page.locator('.ah-mobile-mode-pill[data-mobile-mode="najem"]');
-
-        await expect(oglasiPill).toBeVisible();
-        await expect(drazbePill).toBeVisible();
-        await expect(najemPill).toBeVisible();
-
-        // Default active pill is Oglasi on home
-        await expect(oglasiPill).toHaveClass(/is-active/);
+    test('burger menu lists Oglasi, Dražbe and Najem', async ({ page }) => {
+        await page.goto('/');
+        await page.waitForLoadState('networkidle');
+        await page.locator('#ahMobileButton').click();
+        const menu = page.locator('#ahMobileMenu');
+        await expect(menu).toBeVisible();
+        await expect(menu.locator('a[href="/oglasi"]')).toBeVisible();
+        await expect(menu.locator('a[href="/drazbe"]')).toBeVisible();
+        await expect(menu.locator('a[href="/najem"]')).toBeVisible();
     });
 
-    test('tapping Dražbe mobile pill switches homepage search and updates bottom search tab', async ({ page }) => {
-        const drazbePill = page.locator('.ah-mobile-mode-pill[data-mobile-mode="drazbe"]');
-        await drazbePill.click();
-
-        // Dražbe pill becomes active
-        await expect(drazbePill).toHaveClass(/is-active/);
-
-        // Auction type group is shown on home
-        const auctionTypeGroup = page.locator('#group-home-auction-type');
-        await expect(auctionTypeGroup).toBeVisible();
-
-        // Advanced search link points to /iskanje-drazbe
-        const advLink = page.locator('#homeAdvancedSearchLink');
-        await expect(advLink).toHaveAttribute('href', /^\/iskanje-drazbe/);
-
-        // Bottom nav search tab updates contextually to /iskanje-drazbe
-        const bottomSearch = page.locator('[data-bottom-tab="search"]');
-        await expect(bottomSearch).toHaveAttribute('href', '/iskanje-drazbe');
-    });
-
-    test('tapping Najem mobile pill switches homepage search to rental mode', async ({ page }) => {
-        const najemPill = page.locator('.ah-mobile-mode-pill[data-mobile-mode="najem"]');
-        await najemPill.click();
-
-        await expect(najemPill).toHaveClass(/is-active/);
-
-        // Rental duration is shown
-        const rentalDurationGroup = page.locator('#group-home-rental-duration');
-        await expect(rentalDurationGroup).toBeVisible();
-
-        // Price label updates
-        const priceLabel = page.locator('#home-price-to-label');
-        await expect(priceLabel).toHaveText('Cena na dan (€/dan)');
-
-        // Advanced search link points to /iskanje-najem
-        const advLink = page.locator('#homeAdvancedSearchLink');
-        await expect(advLink).toHaveAttribute('href', /^\/iskanje-najem/);
-
-        // Bottom search points to /iskanje-najem
-        const bottomSearch = page.locator('[data-bottom-tab="search"]');
-        await expect(bottomSearch).toHaveAttribute('href', '/iskanje-najem');
-    });
-
-    test('on dedicated /iskanje-drazbe page, mobile pill is Dražbe and bottom search is /iskanje-drazbe', async ({ page }) => {
+    test('bottom search tab is contextual on /iskanje-drazbe and /iskanje-najem', async ({ page }) => {
         await page.goto('/iskanje-drazbe');
         await page.waitForLoadState('networkidle');
+        await expect(page.locator('[data-bottom-tab="search"]')).toHaveAttribute('href', '/iskanje-drazbe');
 
-        const drazbePill = page.locator('.ah-mobile-mode-pill[data-mobile-mode="drazbe"]');
-        await expect(drazbePill).toHaveClass(/is-active/);
+        await page.goto('/iskanje-najem');
+        await page.waitForLoadState('networkidle');
+        await expect(page.locator('[data-bottom-tab="search"]')).toHaveAttribute('href', '/iskanje-najem');
+    });
 
-        const bottomSearch = page.locator('[data-bottom-tab="search"]');
-        await expect(bottomSearch).toHaveAttribute('href', '/iskanje-drazbe');
+    test('bottom nav is hidden on listing detail routes', async ({ page }) => {
+        await page.goto('/oglas?id=demo');
+        await page.waitForLoadState('networkidle');
+        await expect(page.locator('body')).toHaveClass(/ah-detail-route/);
+        await expect(page.locator('.ah-bottom-nav')).toBeHidden();
     });
 });

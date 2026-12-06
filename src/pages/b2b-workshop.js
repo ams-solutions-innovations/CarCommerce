@@ -50,18 +50,18 @@ export async function initB2bWorkshopPage() {
             renderDay('tomorrowList', active.filter(b => b.date === tmrw));
 
             document.getElementById('svcMini').innerHTML = services.length
-                ? `<ul class="b2b-info-list">${services.slice(0, 8).map(s => `<li>${esc(s.name)} <span class="b2b-cell-sub">· ${priceLabel(s)}</span></li>`).join('')}</ul>`
+                ? `<ul class="b2b-info-list">${services.slice(0, 8).map(s => `<li>${esc(s.name)} <span class="b2b-cell-sub">· ${priceLabel(s)}${s.active === false ? ' · <em style="color:#d97706;">neaktivna</em>' : ''}</span></li>`).join('')}</ul>`
                 : '<p class="b2b-cell-sub">Ni shranjenih storitev.</p>';
             if (window.lucide) window.lucide.createIcons();
         } catch (err) {
-            document.getElementById('todayList').innerHTML = `<p>Napaka: ${err.message}</p>`;
+            document.getElementById('todayList').innerHTML = `<p>Napaka: ${esc(err.message)}</p>`;
         }
     };
 
     function renderDay(id, bookings) {
         const root = document.getElementById(id);
         if (!bookings.length) {
-            root.innerHTML = `<div class="b2b-empty-small"><i data-lucide="calendar-x"></i><p>Ni rezervacij.</p></div>`;
+            root.innerHTML = `<div class="b2b-empty-small"><i data-lucide="calendar-check-2"></i><p>Prosti termini — ni potrjenih rezervacij.</p></div>`;
             if (window.lucide) window.lucide.createIcons();
             return;
         }

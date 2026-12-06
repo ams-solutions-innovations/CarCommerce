@@ -19,6 +19,7 @@ test.beforeEach(async ({page}) => {
         const expiry = Math.floor(Date.now()/1000)+3600;
         localStorage.setItem('sb-placeholder-auth-token',JSON.stringify({access_token:`${encode({alg:'HS256',typ:'JWT'})}.${encode({sub:user.id,aud:'authenticated',role:'authenticated',exp:expiry})}.fixture`,refresh_token:'fixture',expires_at:expiry,expires_in:3600,token_type:'bearer',user}));
         localStorage.setItem('avto_lang','sl');
+        localStorage.setItem('avto_cookie_consent',JSON.stringify({version:'2026-11',necessary:true,functional:false,analytics:false,marketing:false}));
         localStorage.setItem('avto_compare',JSON.stringify([{id:row.id,title:row.title,make:row.brand,model:row.model,priceEur:row.price}]));
         localStorage.removeItem('theme');
     },{user,row});
@@ -138,12 +139,17 @@ test('listing gallery, contact and tablet summary remain usable',async ({page}) 
     await page.setViewportSize({width:390,height:844});
     await page.goto('/oglas?id=mobile-car');
     await expect(page.locator('#galleryMainImg')).toBeVisible();
-    await expect(page.locator('.lp-title-meta')).toContainText('2026');
+    await expect(page.locator('.lp-title-meta')).toContainText('2023'); // real year only, no invented date
     await expect(page.locator('.lp-title-meta')).not.toContainText('Invalid Date');
     const initial = await page.locator('#galleryMainImg').getAttribute('src');
-    await page.locator('#gallNext').tap();
-    await expect(page.locator('#galleryMainImg')).not.toHaveAttribute('src',initial);
+    // Phone hero is swipe-only (arrows hidden); the fullscreen lightbox opens from the hero.
+    await expect(page.locator('#gallNext')).toBeHidden();
+    await page.locator('#gallFullscreen').tap();
+    await expect(page.locator('.ah-lightbox')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.ah-lightbox')).toHaveCount(0);
     await withinViewport(page.locator('.ah-summary-contact a[href^="tel:"]'));
+    await expect(page.locator('.ah-summary-contact .ah-bar-save')).toBeVisible();
     await page.setViewportSize({width:768,height:1024});
     await expect(page.locator('.lp-sidebar > .ah-listing-summary')).toBeVisible();
     const gallery = await page.locator('.lp-gallery-main').boundingBox();
@@ -161,8 +167,11 @@ test('redesign exposes the search action above the fold and keeps five navigatio
     expect(await page.locator('.ah-search-grid > .ah-field:visible').count()).toBe(4);
     await page.screenshot({path:'scratch/redesign-phone-home.png'});
     await page.locator('.ah-bottom-nav [data-bottom-tab=search]').tap();
-    await expect(page.locator('#carListingsContainer')).toBeVisible();
+    await expect(page).toHaveURL(/\/iskanje/);
+    await expect(page.locator('#advancedSearchForm')).toBeVisible();
     await expect(page.locator('.ah-bottom-nav [data-bottom-tab=search]')).toHaveAttribute('aria-current','page');
+    await page.goto('/oglasi');
+    await expect(page.locator('#carListingsContainer')).toBeVisible();
     const toolbar = await page.locator('#mobileSplitPill').boundingBox();
     const cards = await page.locator('#carListingsContainer').boundingBox();
     expect(toolbar.y).toBeLessThan(cards.y);
@@ -216,7 +225,7 @@ test('advanced search preserves the home price and opens a requested filter sect
 for (const width of [390,820]) test(`seller contact supports quick questions and phone reveal at ${width}px`,async ({page}) => {
     await page.setViewportSize({width,height:1000});
     await page.goto('/oglas?id=mobile-car');
-    await page.locator('.ah-summary-contact [href^="mailto:"]').click();
+    await (width < 600 ? page.locator('[data-seller-msg]') : page.locator('.ah-summary-contact [href^="mailto:"]')).click();
     const dialog=page.locator('.ah-contact-dialog');
     await expect(dialog).toBeVisible();
     await dialog.locator('[data-question="0"]').click();

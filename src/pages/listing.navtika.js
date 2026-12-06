@@ -10,6 +10,7 @@ import { renderRatingBlockDetail } from '../utils/priceRatingUi.js';
 import { getEquipmentLabel, EQUIPMENT_GROUPS } from '../data/equipment.js';
 import { currentUser } from '../lib/currentUser.js';
 import { showAuthGate } from '../utils/authGate.js';
+import { showReportModal } from '../utils/reportModal.js';
 import { addToFavourites, removeFromFavourites, isFavourite } from '../services/garageService.js';
 import { key as lsKey } from '../config/storageKeys.js';
 import React from 'react';
@@ -524,6 +525,9 @@ function renderListing(l, preloadedAll = []) {
 
     // Compare button
     initCompareBtn(l);
+
+    // Report listing button (DSA Notice & Action)
+    document.getElementById('lpReportBtn')?.addEventListener('click', () => showReportModal(l.id));
 
     // Phone reveal
     document.getElementById('btnShowPhone')?.addEventListener('click', () => {
