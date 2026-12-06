@@ -33,7 +33,7 @@
     "posthog-node": "^4.2.1",
     "resend": "^4.0.1",
     "stripe": "^17.7.0",
-    "typesense": "^1.8.2",
+    "typesense": "^3.3.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
