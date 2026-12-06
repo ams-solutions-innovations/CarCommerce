@@ -55,5 +55,25 @@ begin
     raise exception 'SECURITY REGRESSION: no policies on: %', array_to_string(missing_pol, ', ');
   end if;
 
+  -- Row ownership alone must never grant write access to the admin flag.
+  if has_column_privilege('authenticated', 'public.profiles', 'is_admin', 'UPDATE')
+     or has_column_privilege('anon', 'public.profiles', 'is_admin', 'UPDATE') then
+    raise exception 'SECURITY REGRESSION: client roles can update profiles.is_admin';
+  end if;
+
+  if not has_column_privilege('authenticated', 'public.profiles', 'display_name', 'UPDATE')
+     or not has_column_privilege('authenticated', 'public.profiles', 'prefs', 'UPDATE') then
+    raise exception 'SECURITY REGRESSION: users cannot edit their profile fields';
+  end if;
+
+  if not exists (
+    select 1 from pg_trigger
+    where tgrelid = 'public.profiles'::regclass
+      and tgfoid = to_regprocedure('private.protect_profile_role()')
+      and tgenabled in ('O', 'A')
+  ) then
+    raise exception 'SECURITY REGRESSION: profile preference roles are unprotected';
+  end if;
+
   raise notice 'RLS test passed: % tables protected with policies.', array_length(required, 1);
 end $$;
