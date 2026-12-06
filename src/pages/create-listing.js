@@ -408,7 +408,7 @@ function applyBodyTypeAutoFill(make, model) {
     if (el) el.value = canonical;
 }
 
-// ── Hydrate state from an existing Firestore listing (edit mode) ──────────────
+// ── Hydrate state from an existing listing (edit mode) ──────────────
 function hydrateStateFromListing(l) {
     // Reset to defaults first so stale state from a previous session doesn't bleed in
     Object.assign(state, {

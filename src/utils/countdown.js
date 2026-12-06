@@ -1,6 +1,6 @@
 // countdown.js — auction countdown helpers (shared by board + detail page).
 
-/** Milliseconds from a Firestore Timestamp | Date | number | ISO string. */
+/** Milliseconds from a timestamp-like object | Date | number | ISO string. */
 export function endsAtMillis(endsAt) {
     if (!endsAt) return null;
     if (typeof endsAt.toMillis === 'function') return endsAt.toMillis();

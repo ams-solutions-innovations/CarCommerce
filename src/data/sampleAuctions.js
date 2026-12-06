@@ -8,7 +8,7 @@ const NOW = Date.now();
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
 
-/** A Firestore-Timestamp-like object for a given ms epoch (bid.createdAt uses .toDate). */
+/** A timestamp-like object for a given ms epoch (bid.createdAt uses .toDate). */
 function tsAt(ms) {
     return {
         seconds: Math.floor(ms / 1000),

@@ -1,5 +1,5 @@
 // businessService.js — Business data access and filtering logic
-// Prepared for Firebase Firestore integration (currently uses mock data)
+// The directory currently uses sample business data.
 
 import { mockBusinesses } from '../data/businesses.js';
 import { mockBusinessesNavtika } from '../data/businesses.navtika.js';

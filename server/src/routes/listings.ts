@@ -1,7 +1,7 @@
 // Listings — the core marketplace resource. Reads are public; writes require
 // auth and are mirrored into the Typesense search index. This is a thin
 // scaffold: business rules (boost expiry, auction close) will move here from the
-// old Firestore/client logic during migration.
+// existing client-side logic during migration.
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { supabaseAdmin, supabaseForUser } from '../lib/supabase.js';

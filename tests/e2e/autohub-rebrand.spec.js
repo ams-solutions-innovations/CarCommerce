@@ -13,6 +13,10 @@ const listingRows = [
 }));
 
 test.beforeEach(async ({ page }) => {
+    page.on('pageerror', error => console.error('Page error:', error.message));
+    page.on('console', message => {
+        if (message.type() === 'error') console.error('Browser error:', message.text());
+    });
     // Production builds intentionally contain no demo feed. Provide real-shaped
     // transport fixtures so the tests exercise normalization and the native UI.
     await page.route(/supabase\.co/, route => {
@@ -191,6 +195,15 @@ test('listing gallery and responsive summary keep their original actions',async 
     await expect(page.locator('.lp-main > .ah-listing-summary')).toBeVisible();
     await page.setViewportSize({width:1440,height:1000});
     await expect(page.locator('.lp-sidebar > .ah-listing-summary')).toBeVisible();
+});
+
+test('listings appear when the feed arrives after the filters', async ({ page }) => {
+    await page.route(/\/rest\/v1\/listings/, async route => {
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        await route.fulfill({ contentType: 'application/json', body: JSON.stringify(listingRows) });
+    });
+    await page.goto('/oglasi');
+    await expect(page.locator('#carListingsContainer .ah-listing-card')).toHaveCount(3);
 });
 
 test('native search price distribution and slider retain the full available range',async({page})=>{

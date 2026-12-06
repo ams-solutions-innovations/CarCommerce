@@ -1,7 +1,7 @@
 ﻿// ═══════════════════════════════════════════════════════════════════════════════
 // Gume in deli — parts & tires search — Carcommerce
 // Two data sources merged into one result grid:
-//   1. Peer listings (rabljeni/novi deli & gume) posted by users — Firestore listings
+//   1. Peer listings (rabljeni/novi deli & gume) posted by users — listings
 //   2. Catalog products (price comparison "od X€") — partsCatalog / mock catalog
 // A source toggle lets the user show Vse / Rabljeni oglasi / Cenik trgovin.
 // ═══════════════════════════════════════════════════════════════════════════════

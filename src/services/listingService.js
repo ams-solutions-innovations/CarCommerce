@@ -412,13 +412,14 @@ export async function getListingsPaged({ lastDoc = null, pageSize = 24 } = {}) {
 
     let snapshot = [];
     try {
-        const { data } = await supabase
+        const { data, error } = await supabase
             .from('listings')
             .select('*')
             .eq('platform', PLATFORM.id)
             .eq('status', 'active')
             .order('created_at', { ascending: false })
             .range(from, to);
+        if (error) throw error;
         snapshot = data || [];
     } catch (err) {
         console.warn('[getListingsPaged] Supabase error, returning sample data fallback.', err);

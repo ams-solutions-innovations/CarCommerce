@@ -1458,7 +1458,7 @@ function renderTireHandoffBanner(handoff) {
     if (window.lucide) window.lucide.createIcons();
 }
 
-// ── Tire order banner (for confirmed Firestore orders) ────────
+// ── Tire order banner (for confirmed orders) ────────
 function renderTireOrderBanner(tireOrder) {
     const existing = document.getElementById('tireHandoffBanner');
     if (existing) return;
@@ -1560,7 +1560,7 @@ export async function initBookingPage() {
         state.selectedServiceIds = [serviceParam];
     }
 
-    // Load tire order from Firestore if tireOrderId is in URL
+    // Load tire order if tireOrderId is in URL
     if (tireOrderIdParam) {
         try {
             const tireOrder = await getTireOrder(tireOrderIdParam);
@@ -1600,7 +1600,7 @@ export async function initBookingPage() {
         state.notes = `SISTEMSKO SPOROČILO: Naročene pnevmatike (${tireHandoff.quantity}× ${tireHandoff.tireBrand} ${tireHandoff.tireModel}, dimenzije: ${tireHandoff.tireDim}) bodo dostavljene na vaš naslov. Stranka želi montažo.`;
     }
 
-    // Override notes if we have a confirmed tire order from Firestore
+    // Override notes if we have a confirmed tire order
     if (state.tireOrder) {
         const to = state.tireOrder;
         state.bookingType = 'bring_own';

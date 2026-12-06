@@ -45,7 +45,7 @@ export async function initListingPage() {
             getListings().catch(() => []),
         ]);
         if (!listing) { if (page) renderError(page, { mapped: mapError({ status: 404 }) }); return; }
-        recordListingView(id);      // log this view (local timeline + Firestore daily) before rendering stats
+        recordListingView(id);      // log this view (local timeline + dnevno statistiko) before rendering stats
         if (PLATFORM.id === 'avto') recordRecentVehicle(listing);
         renderListing(listing, allListings);
         injectRating(listing, allListings);
@@ -185,7 +185,7 @@ function popBtn(btn) {
 
 // ── Favourite button ──────────────────────────────────────────────────────────
 // localStorage is the UI source-of-truth so the heart colour never snaps back
-// due to Firebase latency / permission errors. Firebase is synced in the background.
+// due to Supabase latency / permission errors. Supabase is synced in the background.
 const FAV_STORE_KEY = lsKey('liked');
 
 function getLikedSet() {
@@ -203,8 +203,8 @@ async function initFavBtn(l) {
     // Immediately reflect local liked state — no async wait needed.
     if (getLikedSet().has(l.id)) btn.classList.add('active');
 
-    // Async: sync with Firebase liked state once auth resolves.
-    const syncWithFirebase = async (user) => {
+    // Async: sync with Supabase liked state once auth resolves.
+    const syncFavourites = async (user) => {
         if (!user) return;
         try {
             const liked = await isFavourite(user.id, l.id);
@@ -215,12 +215,12 @@ async function initFavBtn(l) {
         } catch { /* non-critical */ }
     };
 
-    syncWithFirebase(currentUser());
+    syncFavourites(currentUser());
 
     btn.addEventListener('click', async () => {
         let user = currentUser();
 
-        // Auth gate for logged-out users — revert only on cancel, not on Firebase errors.
+        // Auth gate for logged-out users — revert only on cancel, not on Supabase errors.
         if (!user) {
             try {
                 user = await showAuthGate({
@@ -242,7 +242,7 @@ async function initFavBtn(l) {
         setLikedSet(localSet);
         popBtn(btn);
 
-        // Background Firebase sync — never revert the visual state on failure.
+        // Background Supabase sync — never revert the visual state on failure.
         btn.disabled = true;
         try {
             if (wasActive) {
@@ -251,7 +251,7 @@ async function initFavBtn(l) {
                 await addToFavourites(user.id, { id: l.id, title: l.make + ' ' + l.model, price: l.priceEur || l.price, images: l.images });
             }
         } catch (err) {
-            console.warn('[lpFavBtn] Firebase sync failed (local state kept):', err);
+            console.warn('[lpFavBtn] Supabase sync failed (local state kept):', err);
         } finally {
             btn.disabled = false;
         }

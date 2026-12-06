@@ -1805,14 +1805,17 @@ async function initSidebarFiltering() {
     // 1. Fetch first page of listings
     try {
         const page = await getListingsPaged({ lastDoc: null, pageSize: 24 });
+        if (!_feedContainer?.isConnected) return;
         _lastDoc = page.lastDoc;
         _hasMore = page.hasMore;
         // Exclude parts & tires — those live under "Gume in deli", not the vehicle feed.
         _allActiveListings = page.listings.filter(isPrimaryItem);
     } catch (e) {
+        if (!_feedContainer?.isConnected) return;
         console.error("Failed to load listings, using SAMPLE_LISTINGS only:", e);
         _allActiveListings = [...SAMPLE_LISTINGS].filter(isPrimaryItem);
     }
+    applySidebarFilters();
     setupLoadMore();
 }
 

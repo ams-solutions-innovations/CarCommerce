@@ -52,7 +52,7 @@ export async function initAuctionListingPage() {
     const requestedId = params.get('id') || 'auction-car-porsche-gt3';
     const stateOverride = params.get('state');
 
-    // 1. Resolve listing data: from Firestore or fallback to sampleAuctionCars
+    // 1. Resolve listing data from the API or development samples
     let listing = null;
     let auctionData = null;
     let bidsData = [];

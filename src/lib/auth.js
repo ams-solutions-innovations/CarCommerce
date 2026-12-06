@@ -1,5 +1,4 @@
-// Auth wrapper over Supabase Auth. Mirrors the shape the app already expects
-// from the old Firebase auth helpers so call sites migrate with minimal churn.
+// Auth wrapper over Supabase Auth.
 //
 // Security posture:
 //  - User-enumeration protection: login always returns ONE generic error, never

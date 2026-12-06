@@ -1,4 +1,4 @@
-// Browser Supabase client — replaces Firebase Auth + Firestore on the frontend.
+// Browser Supabase client for authentication and database access.
 // Uses the anon key; Row Level Security (supabase/policies.sql) enforces access.
 // The session (JWT) is persisted in localStorage and auto-refreshed.
 import { createClient } from '@supabase/supabase-js';

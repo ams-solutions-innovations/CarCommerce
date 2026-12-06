@@ -1,6 +1,6 @@
 // bookingService.js — Booking & Service business logic — Carcommerce
 // Pure functions. No DOM. localStorage for persistence.
-// TODO: Replace localStorage calls with Firestore when backend is ready.
+// Some vehicle helpers use browser storage.
 
 import {
     mockVehicles,
@@ -136,7 +136,6 @@ export function saveVehicle(userId, vehicleData) {
     } catch {
         console.warn('[BookingService] Could not save vehicle to localStorage');
     }
-    // TODO: replace with Firestore setDoc
     return vehicle;
 }
 
