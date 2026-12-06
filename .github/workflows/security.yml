@@ -25,7 +25,12 @@ jobs:
       - name: Scan repository history
         run: |
           go install github.com/zricethezav/gitleaks/v8@v8.30.1
-          "$(go env GOPATH)/bin/gitleaks" git --redact --config .gitleaks.toml .
+          status=0
+          "$(go env GOPATH)/bin/gitleaks" git --redact --config .gitleaks.toml --report-format json --report-path "$RUNNER_TEMP/gitleaks-report.json" . || status=$?
+          if [ -f "$RUNNER_TEMP/gitleaks-report.json" ]; then
+            python3 -c 'import json, os; p=os.path.join(os.environ["RUNNER_TEMP"], "gitleaks-report.json"); findings=json.load(open(p, encoding="utf-8")); [print("rule={RuleID} file={File} line={StartLine} commit={Commit}".format(**f)) for f in findings]'
+          fi
+          exit "$status"
 
   audit:
     name: npm audit + lockfile integrity
