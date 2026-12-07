@@ -16,6 +16,6 @@ export function writeVehicleComparison(cars){const unique=[...new Map(cars.map(c
 export function historyKey(){return lsKey(`recent_${window.__currentUser?.id||'guest'}`);}
 export function historyEnabled(){if(!window.__currentUser&&!hasConsent('functional'))return false;return localStorage.getItem(`${historyKey()}_enabled`)!=='0';}
 export function setHistoryEnabled(enabled){localStorage.setItem(`${historyKey()}_enabled`,enabled?'1':'0');}
-export function recentVehicles(){const list=read(historyKey());if(!Array.isArray(list))return [];const valid=list.filter(car=>car?.id&&Number(car.viewedAt)>Date.now()-30*86400000);if(valid.length!==list.length)localStorage.setItem(historyKey(),JSON.stringify(valid));return valid;}
-export function recordRecentVehicle(car){if(!car?.id||!historyEnabled())return;const list=[{...vehicleSnapshot(car),viewedAt:Date.now()},...recentVehicles().filter(item=>item.id!==car.id)].slice(0,100);localStorage.setItem(historyKey(),JSON.stringify(list));}
+export function recentVehicles(){const list=read(historyKey());if(!Array.isArray(list))return [];const cutoff=Date.now()-30*86400000;const seen=new Set();const valid=list.filter(car=>{const id=car?.id!=null?String(car.id):'';if(!id||Number(car.viewedAt)<=cutoff||seen.has(id))return false;seen.add(id);return true;});if(valid.length!==list.length)localStorage.setItem(historyKey(),JSON.stringify(valid));return valid;}
+export function recordRecentVehicle(car){if(!car?.id||!historyEnabled())return;const id=String(car.id);const list=[{...vehicleSnapshot(car),viewedAt:Date.now()},...recentVehicles().filter(item=>String(item.id)!==id)].slice(0,100);localStorage.setItem(historyKey(),JSON.stringify(list));}
 export function clearRecentVehicles(){localStorage.removeItem(historyKey());}
