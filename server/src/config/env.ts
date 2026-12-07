@@ -34,16 +34,16 @@ const schema = z.object({
   // Public CDN base URL fronting the bucket (custom domain via Cloudflare).
   R2_PUBLIC_BASE_URL: z.string().url(),
 
-  // ── Typesense (search / filtering) ────────────────────────────────────
-  TYPESENSE_HOST: z.string().min(1),
+  // ── Optional Typesense (search / filtering) ────────────────────────────
+  TYPESENSE_HOST: z.string().trim().optional(),
   TYPESENSE_PORT: z.coerce.number().default(443),
   TYPESENSE_PROTOCOL: z.enum(['http', 'https']).default('https'),
-  TYPESENSE_ADMIN_API_KEY: z.string().min(1),
+  TYPESENSE_ADMIN_API_KEY: z.string().trim().optional(),
   // Scoped search-only key handed to the browser (read-only).
-  TYPESENSE_SEARCH_ONLY_API_KEY: z.string().min(1),
+  TYPESENSE_SEARCH_ONLY_API_KEY: z.string().trim().optional(),
 
   // ── Resend (transactional email) ──────────────────────────────────────
-  RESEND_API_KEY: z.string().min(1),
+  RESEND_API_KEY: z.string().trim().optional(),
   RESEND_FROM_AVTO: z.string().default('Carcommerce <info@carcommerce.net>'),
   RESEND_FROM_NAVTIKA: z.string().default('MojaNavtika.si <info@mojanavtika.si>'),
 

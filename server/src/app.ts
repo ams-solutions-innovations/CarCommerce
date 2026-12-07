@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { ZodError } from 'zod';
 import { env, corsOrigins, isProd } from './config/env.js';
 import { authPlugin } from './plugins/auth.js';
+import { typesense } from './lib/typesense.js';
 import { rateLimitPlugin } from './plugins/rateLimit.js';
 import { sentryErrorHandler } from './lib/sentry.js';
 import { healthRoutes } from './routes/health.js';
@@ -34,7 +35,6 @@ export const SECURE_COOKIE = {
 // call. connect-src is derived from configured services so it stays in sync.
 function buildCsp() {
   const supabase = env.SUPABASE_URL;
-  const typesense = `${env.TYPESENSE_PROTOCOL}://${env.TYPESENSE_HOST}`;
   const posthog = env.POSTHOG_HOST;
   return {
     useDefaults: false,
@@ -52,7 +52,7 @@ function buildCsp() {
         "'self'",
         supabase,
         `wss://${supabase.replace(/^https?:\/\//, '')}`, // Supabase realtime
-        typesense,
+        ...(typesense ? [`${env.TYPESENSE_PROTOCOL}://${env.TYPESENSE_HOST}`] : []),
         posthog,
         'https://*.ingest.sentry.io',
         'https://*.ingest.de.sentry.io',

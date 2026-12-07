@@ -7,16 +7,18 @@ import { typesense, LISTINGS_COLLECTION, createScopedSearchKey } from '../lib/ty
 
 export const searchRoutes: FastifyPluginAsync = async (app) => {
   // Hand the browser a scoped, search-only key locked to one platform.
-  app.get('/search/key', async (req) => {
+  app.get('/search/key', async (req, reply) => {
     const { platform } = z
       .object({ platform: z.enum(['avto', 'navtika']).optional() })
       .parse(req.query);
     const key = await createScopedSearchKey(platform ? `platform:=${platform}` : undefined);
+    if (!key) return reply.code(503).send({ error: 'Search index is not configured' });
     return { apiKey: key, collection: LISTINGS_COLLECTION };
   });
 
   // Server-side search proxy.
-  app.get('/search', async (req) => {
+  app.get('/search', async (req, reply) => {
+    if (!typesense) return reply.code(503).send({ error: 'Search index is not configured' });
     const params = z
       .object({
         q: z.string().default('*'),
