@@ -2,7 +2,7 @@
 // auth and are mirrored into the Typesense search index. This is a thin
 // scaffold: business rules (boost expiry, auction close) will move here from the
 // existing client-side logic during migration.
-import type { FastifyPluginAsync } from 'fastify';
+import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { supabaseAdmin, supabaseForUser } from '../lib/supabase.js';
 import { indexListing, removeListingFromIndex } from '../lib/typesense.js';
@@ -52,6 +52,15 @@ function toSearchDoc(row: Record<string, unknown>) {
     status: row.status ?? 'active',
     createdAt: row.created_at ? Math.floor(new Date(row.created_at as string).getTime() / 1000) : 0,
   };
+}
+
+async function syncSearchIndex(req: FastifyRequest, listingId: string, update: Promise<unknown>) {
+  try {
+    await update;
+  } catch {
+    // Supabase already accepted the write. A search outage must not report it as failed.
+    req.log.warn({ listingId }, 'Could not update the listing search index');
+  }
 }
 
 export const listingRoutes: FastifyPluginAsync = async (app) => {
@@ -124,7 +133,7 @@ export const listingRoutes: FastifyPluginAsync = async (app) => {
       data = retried.data; error = retried.error;
     }
     if (error) return reply.code(400).send({ error: error.message, statusCode: 400 });
-    await indexListing(toSearchDoc(data));
+    await syncSearchIndex(req, data.id, indexListing(toSearchDoc(data)));
     return reply.code(201).send(data);
   });
 
@@ -142,7 +151,8 @@ export const listingRoutes: FastifyPluginAsync = async (app) => {
     if (input.status === 'sold') { columns.status = 'sold'; columns.data = { ...columns.data as Record<string, unknown>, soldAt: new Date().toISOString() }; }
     const { data, error } = await db.from('listings').update(columns).eq('id', id).eq('owner_id', req.user!.id).select('*').single();
     if (error || !data) return reply.code(400).send({ error: error?.message || 'Update failed', statusCode: 400 });
-    if (data.status === 'active') await indexListing(toSearchDoc(data)); else await removeListingFromIndex(id);
+    const indexUpdate = data.status === 'active' ? indexListing(toSearchDoc(data)) : removeListingFromIndex(id);
+    await syncSearchIndex(req, id, indexUpdate);
     await audit({ actorId: req.user!.id, action: 'listing.update', targetType: 'listing', targetId: id });
     return data;
   });
@@ -155,7 +165,7 @@ export const listingRoutes: FastifyPluginAsync = async (app) => {
     const { error } = await db.from('listings').delete().eq('id', id);
     if (error) return reply.code(400).send({ error: error.message, statusCode: 400 });
 
-    await removeListingFromIndex(id);
+    await syncSearchIndex(req, id, removeListingFromIndex(id));
     await audit({ actorId: req.user!.id, action: 'listing.delete', targetType: 'listing', targetId: id });
     return reply.code(204).send();
   });

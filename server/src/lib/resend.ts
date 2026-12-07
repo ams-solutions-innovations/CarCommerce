@@ -4,7 +4,8 @@
 import { Resend } from 'resend';
 import { env } from '../config/env.js';
 
-export const resend = new Resend(env.RESEND_API_KEY);
+const resend = env.RESEND_API_KEY ? new Resend(env.RESEND_API_KEY) : null;
+export const emailAvailable = resend !== null;
 
 export type Platform = 'avto' | 'navtika';
 
@@ -19,6 +20,7 @@ export async function sendEmail(opts: {
   html: string;
   replyTo?: string;
 }) {
+  if (!resend) throw new Error('Transactional email is not configured');
   return resend.emails.send({
     from: fromAddress(opts.platform),
     to: opts.to,

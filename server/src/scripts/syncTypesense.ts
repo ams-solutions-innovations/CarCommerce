@@ -22,6 +22,9 @@ const schema = {
 };
 
 async function main() {
+  if (!typesense) {
+    throw new Error('Set TYPESENSE_HOST, TYPESENSE_ADMIN_API_KEY and TYPESENSE_SEARCH_ONLY_API_KEY to sync listings');
+  }
   await typesense.collections(LISTINGS_COLLECTION).delete().catch(() => undefined);
   await typesense.collections().create(schema);
   console.log(`✓ collection ${LISTINGS_COLLECTION} created`);
