@@ -44,6 +44,8 @@ const schema = z.object({
 
   // ── Resend (transactional email) ──────────────────────────────────────
   RESEND_API_KEY: z.string().trim().optional(),
+  BREVO_API_KEY: z.string().trim().optional(),
+  BREVO_FROM_EMAIL: z.string().email().default('info@carcommerce.net'),
   RESEND_FROM_AVTO: z.string().default('Carcommerce <info@carcommerce.net>'),
   RESEND_FROM_NAVTIKA: z.string().default('MojaNavtika.si <info@mojanavtika.si>'),
 
