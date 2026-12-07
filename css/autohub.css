@@ -705,7 +705,7 @@ body.dark-mode .custom-select-all-brands-btn:hover {
 .platform-avto .ah-recent-track-wrapper { position: relative; width: 100%; }
 .platform-avto .ah-recent-track {
   display: flex;
-  gap: 20px;
+  gap: 16px;
   overflow-x: auto;
   scroll-snap-type: none !important;
   scrollbar-width: none;
@@ -715,9 +715,9 @@ body.dark-mode .custom-select-all-brands-btn:hover {
 }
 .platform-avto .ah-recent-track::-webkit-scrollbar { display: none; }
 .platform-avto .ah-recent-track .ah-listing-card.listing-card {
-  flex: 0 0 380px;
-  max-width: 380px;
-  min-width: 300px;
+  flex: 0 0 calc((100% - 48px) / 4);
+  max-width: 288px;
+  min-width: 240px;
   scroll-snap-align: none !important;
 }
 
@@ -1779,24 +1779,27 @@ body.dark-mode .platform-avto .ah-field .custom-select-trigger.brand-selected,
 body.dark-mode .platform-avto .custom-select-trigger.brand-selected .custom-select-brand-name,
 .platform-avto.dark-mode .custom-select-trigger.brand-selected .custom-select-brand-name { color: #fff !important; filter: none; }
 
-/* Home "Izbrano za vas": compact 4-up cards with centred content */
+/* Home "Izbrano za vas" & all grid/carousel listing cards: compact 4-up size with centred content */
 @media (min-width: 1100px) {
   .platform-avto .ah-home-card-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
 }
 @media (min-width: 700px) {
-  .platform-avto .ah-home-card-grid .ah-card-photo { aspect-ratio: 16 / 10; }
-  .platform-avto .ah-home-card-grid .ah-card-content { padding: 14px 14px 16px; gap: 10px; align-items: center; text-align: center; }
-  .platform-avto .ah-home-card-grid .ah-card-heading { justify-content: center; width: 100%; }
-  .platform-avto .ah-home-card-grid .ah-card-heading > div { text-align: center; }
-  .platform-avto .ah-home-card-grid .ah-card-heading h2 { font-size: 16px; text-align: center; }
-  .platform-avto .ah-home-card-grid .ah-card-brand { display: none; }
-  .platform-avto .ah-home-card-grid .ah-card-price { justify-content: center; }
-  .platform-avto .ah-home-card-grid .ah-card-price strong { font-size: 21px; }
-  .platform-avto .ah-home-card-grid .ah-card-rating { width: 100%; align-items: center; text-align: center; }
-  .platform-avto .ah-home-card-grid .ah-card-specs { justify-content: center; gap: 6px; }
-  .platform-avto .ah-home-card-grid .ah-spec { font-size: 11px; padding: 4px 8px; }
-  .platform-avto .ah-home-card-grid .ah-card-seller { align-items: center; width: 100%; text-align: center; }
-  .platform-avto .ah-home-card-grid .ah-card-seller span { justify-content: center; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-listing-card { padding: 0; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-photo { border-radius: 0; aspect-ratio: 16 / 10; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-photo-brand { display: none; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-content { padding: 14px 14px 16px; gap: 10px; align-items: center; text-align: center; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-heading { justify-content: center; width: 100%; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-heading > div { text-align: center; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-heading h2 { font-size: 16px; text-align: center; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-brand { display: none; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-price { justify-content: center; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-price strong { font-size: 21px; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-rating { width: 100%; align-items: center; text-align: center; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-rating-track { width: 100%; max-width: none; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-specs { justify-content: center; gap: 6px; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-spec { font-size: 11px; padding: 4px 8px; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-seller { align-items: center; width: 100%; text-align: center; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-seller span { justify-content: center; }
 }
 /* Hero featured card: smaller, centred */
 .platform-avto .ah-hero-sponsored { width: 244px; padding: 14px 16px; text-align: center; }

@@ -231,7 +231,13 @@ export async function initAutoHubHomePage() {
         stopRecentTicker();
         const section = select('ahRecentSection') || host.querySelector('.ah-mobile-recent');
         if (!section) return;
-        const recent = recentVehicles().slice(0, 10);
+        const seenIds = new Set();
+        const recent = recentVehicles().filter(item => {
+            const id = item?.id != null ? String(item.id) : '';
+            if (!id || seenIds.has(id)) return false;
+            seenIds.add(id);
+            return true;
+        }).slice(0, 10);
         if (!recent.length) {
             section.hidden = true;
             return;
@@ -241,143 +247,37 @@ export async function initAutoHubHomePage() {
         const listEl = select('ahRecentList') || section.querySelector('.ah-mobile-recent-list');
         if (!listEl) return;
 
-        // Infinite circular loop: duplicate cards 3 times so there is always a buffer
-        // before and after the visible set, enabling seamless infinite scroll in both directions.
-        const setCount = 3;
-        const loopedCars = [];
-        for (let i = 0; i < setCount; i++) {
-            loopedCars.push(...cars);
-        }
-
-        listEl.innerHTML = loopedCars.map(car => renderCarCard(car)).join('');
+        listEl.innerHTML = cars.map(car => renderCarCard(car)).join('');
         section.hidden = false;
-        bindCardEvents(listEl, loopedCars);
-
-        const n = cars.length;
-        const measureSetWidth = () => {
-            const children = listEl.children;
-            if (children.length > n && children[n] && children[0]) {
-                const diff = children[n].offsetLeft - children[0].offsetLeft;
-                if (diff > 0) return diff;
-            }
-            return 0;
-        };
-
-        let singleSetWidth = measureSetWidth();
-        let currentScroll = listEl.scrollLeft;
-        let isInteracting = false;
-        let lastTimestamp = 0;
-        const PIXELS_PER_SECOND = 26; // gentle, readable continuous speed
-
-        // Center on the middle set initially so backwards and forwards swiping both work infinitely
-        const initScrollPos = () => {
-            singleSetWidth = measureSetWidth();
-            if (singleSetWidth > 0 && listEl.scrollLeft < singleSetWidth * 0.2) {
-                listEl.scrollLeft = singleSetWidth;
-                currentScroll = listEl.scrollLeft;
-            }
-        };
-        requestAnimationFrame(initScrollPos);
-
-        const checkWrap = () => {
-            if (singleSetWidth <= 0) singleSetWidth = measureSetWidth();
-            if (singleSetWidth <= 0) return;
-            // Seamless wrap: shifting by exactly one set width is 100% invisible because sets are identical
-            if (listEl.scrollLeft >= singleSetWidth * 2) {
-                listEl.scrollLeft -= singleSetWidth;
-                currentScroll = listEl.scrollLeft;
-            } else if (listEl.scrollLeft < singleSetWidth * 0.5) {
-                listEl.scrollLeft += singleSetWidth;
-                currentScroll = listEl.scrollLeft;
-            }
-        };
-
-        const pause = (delay = 2400) => {
-            isInteracting = true;
-            currentScroll = listEl.scrollLeft;
-            if (recentResumeTimer) clearTimeout(recentResumeTimer);
-            recentResumeTimer = setTimeout(() => {
-                isInteracting = false;
-                currentScroll = listEl.scrollLeft;
-                lastTimestamp = 0;
-            }, delay);
-        };
-
-        // Swipe-proof touch and pointer listeners:
-        // Pauses immediately on any touch or drag, lets native momentum scroll happen,
-        // and safely wraps around seamlessly without any hitch.
-        recentTrackAbort = new AbortController();
-        const trackSignal = recentTrackAbort.signal;
-
-        listEl.addEventListener('scroll', () => {
-            checkWrap();
-            if (isInteracting) {
-                currentScroll = listEl.scrollLeft;
-                pause(2400);
-            }
-        }, { passive: true, signal: trackSignal });
-
-        listEl.addEventListener('touchstart', () => pause(2600), { passive: true, signal: trackSignal });
-        listEl.addEventListener('touchmove', () => pause(2600), { passive: true, signal: trackSignal });
-        listEl.addEventListener('touchend', () => pause(2200), { passive: true, signal: trackSignal });
-        listEl.addEventListener('touchcancel', () => pause(2200), { passive: true, signal: trackSignal });
-
-        listEl.addEventListener('pointerdown', () => pause(2600), { passive: true, signal: trackSignal });
-        listEl.addEventListener('pointerup', () => pause(2200), { passive: true, signal: trackSignal });
-        listEl.addEventListener('mouseenter', () => {
-            isInteracting = true;
-            if (recentResumeTimer) clearTimeout(recentResumeTimer);
-        }, { passive: true, signal: trackSignal });
-        listEl.addEventListener('mouseleave', () => {
-            if (recentResumeTimer) clearTimeout(recentResumeTimer);
-            recentResumeTimer = setTimeout(() => {
-                isInteracting = false;
-                currentScroll = listEl.scrollLeft;
-                lastTimestamp = 0;
-            }, 150);
-        }, { passive: true, signal: trackSignal });
-
-        window.addEventListener('resize', () => {
-            singleSetWidth = measureSetWidth();
-            currentScroll = listEl.scrollLeft;
-        }, { passive: true, signal: trackSignal });
+        bindCardEvents(listEl, cars);
 
         const prevBtn = select('ahRecentPrev');
         const nextBtn = select('ahRecentNext');
+        const updateArrowState = () => {
+            if (!prevBtn || !nextBtn) return;
+            const maxScroll = Math.max(0, listEl.scrollWidth - listEl.clientWidth);
+            prevBtn.disabled = listEl.scrollLeft <= 2;
+            nextBtn.disabled = maxScroll <= 2 || listEl.scrollLeft >= maxScroll - 2;
+        };
+
+        recentTrackAbort = new AbortController();
+        const trackSignal = recentTrackAbort.signal;
+
+        listEl.addEventListener('scroll', updateArrowState, { passive: true, signal: trackSignal });
+        window.addEventListener('resize', updateArrowState, { passive: true, signal: trackSignal });
+        requestAnimationFrame(updateArrowState);
+
         if (prevBtn && nextBtn) {
-            prevBtn.disabled = false;
-            nextBtn.disabled = false;
             prevBtn.onclick = () => {
-                pause(3000);
-                const step = Math.min(360, (singleSetWidth / n) || 320);
+                const card = listEl.firstElementChild;
+                const step = card ? card.getBoundingClientRect().width + 16 : 304;
                 listEl.scrollBy({ left: -step, behavior: 'smooth' });
             };
             nextBtn.onclick = () => {
-                pause(3000);
-                const step = Math.min(360, (singleSetWidth / n) || 320);
+                const card = listEl.firstElementChild;
+                const step = card ? card.getBoundingClientRect().width + 16 : 304;
                 listEl.scrollBy({ left: step, behavior: 'smooth' });
             };
-        }
-
-        const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (!prefersReduced) {
-            const tick = timestamp => {
-                if (controller.signal.aborted) return;
-                if (!lastTimestamp) lastTimestamp = timestamp;
-                const delta = (timestamp - lastTimestamp) / 1000;
-                lastTimestamp = timestamp;
-
-                if (!isInteracting && document.visibilityState === 'visible') {
-                    if (singleSetWidth <= 0) singleSetWidth = measureSetWidth();
-                    if (singleSetWidth > 0 && delta > 0 && delta < 0.1) {
-                        currentScroll += PIXELS_PER_SECOND * delta;
-                        listEl.scrollLeft = Math.round(currentScroll);
-                        checkWrap();
-                    }
-                }
-                recentTickerRaf = requestAnimationFrame(tick);
-            };
-            recentTickerRaf = requestAnimationFrame(tick);
         }
     }
     make.addEventListener('change',() => {
