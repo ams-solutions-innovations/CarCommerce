@@ -5,7 +5,7 @@ import { Resend } from 'resend';
 import { env } from '../config/env.js';
 
 const resend = env.RESEND_API_KEY ? new Resend(env.RESEND_API_KEY) : null;
-export const emailAvailable = resend !== null;
+export const emailAvailable = (platform: Platform) => resend !== null || (platform === 'avto' && Boolean(env.BREVO_API_KEY));
 
 export type Platform = 'avto' | 'navtika';
 
@@ -20,6 +20,23 @@ export async function sendEmail(opts: {
   html: string;
   replyTo?: string;
 }) {
+  if (opts.platform === 'avto' && env.BREVO_API_KEY) {
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({
+        sender: { name: 'CarCommerce', email: env.BREVO_FROM_EMAIL },
+        to: (Array.isArray(opts.to) ? opts.to : [opts.to]).map((email) => ({ email })),
+        subject: opts.subject,
+        htmlContent: opts.html,
+        ...(opts.replyTo ? { replyTo: { email: opts.replyTo } } : {}),
+      }),
+    });
+    if (!response.ok) return { data: null, error: { name: 'BrevoError' } };
+    const result = await response.json() as { messageId?: string };
+    if (!result.messageId) return { data: null, error: { name: 'BrevoInvalidResponse' } };
+    return { data: { id: result.messageId }, error: null };
+  }
   if (!resend) throw new Error('Transactional email is not configured');
   return resend.emails.send({
     from: fromAddress(opts.platform),
