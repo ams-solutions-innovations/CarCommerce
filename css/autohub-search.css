@@ -495,8 +495,8 @@ body.platform-avto.dark-mode .ah-search-body-tiles img,
  .platform-avto #carListingsContainer.list-layout .ah-card-quick-actions button span,.platform-avto #carListingsContainer.list-layout .ah-card-heart,.platform-avto #carListingsContainer.list-layout .ah-photo-brand{display:none}
  .platform-avto #carListingsContainer.list-layout .ah-photo-count{font-size:11px;height:22px;padding:0 8px;right:8px;bottom:8px}
  .platform-avto #carListingsContainer.list-layout .ah-photo-badge{font-size:11px;height:24px;top:8px;left:8px;padding:0 10px}
- .platform-avto #carListingsContainer.grid-layout .ah-card-photo{aspect-ratio:4/3}
- .platform-avto #carListingsContainer.grid-layout .ah-card-content{padding:12px 6px 6px;gap:10px}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-photo{aspect-ratio:16/10}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-content{padding:14px 14px 16px;gap:10px}
  .platform-avto #carListingsContainer.grid-layout .ah-card-heading h2{font-size:16px}
 }
 @media(max-width:1150px) and (min-width:1000px){
