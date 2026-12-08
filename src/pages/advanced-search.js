@@ -394,10 +394,27 @@ function bindAccordions() {
             const ns = !isOpen;
             trigger.setAttribute('aria-expanded', String(ns));
             acc.setAttribute('aria-expanded', String(ns));
-            acc.classList.toggle('open', ns);
-            acc.classList.toggle('closed', !ns);
             if (body) {
-                body.style.display = ns ? 'flex' : 'none';
+                body._accordionAnimation?.cancel();
+                acc.classList.add('open');
+                acc.classList.remove('closed');
+                body.style.display = 'flex';
+                const finish = () => {
+                    if (trigger.getAttribute('aria-expanded') !== String(ns)) return;
+                    acc.classList.toggle('open', ns);
+                    acc.classList.toggle('closed', !ns);
+                    body.style.display = ns ? 'flex' : 'none';
+                };
+                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !body.animate) finish();
+                else {
+                    const height = body.getBoundingClientRect().height;
+                    const frames = ns
+                        ? [{ opacity: 0, clipPath: 'inset(0 0 100% 0)', height: '0px' }, { opacity: 1, clipPath: 'inset(0)', height: `${height}px` }]
+                        : [{ opacity: 1, clipPath: 'inset(0)', height: `${height}px` }, { opacity: 0, clipPath: 'inset(0 0 100% 0)', height: '0px' }];
+                    const animation = body.animate(frames, { duration: ns ? 260 : 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+                    body._accordionAnimation = animation;
+                    animation.onfinish = finish;
+                }
             }
             const chevronUse = acc.querySelector('.adv-acc-chevron use');
             if (chevronUse) {

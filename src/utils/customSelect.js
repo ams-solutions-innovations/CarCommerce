@@ -7,6 +7,15 @@ import { getBrandCount } from '../data/popularBrands.js';
 import { isPhone } from './viewport.js';
 import '../../css/custom-select-sheet.css';
 
+function getVehicleArtHtml(option) {
+    const name = option.textContent.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const file = option.dataset.vehicleArt;
+    let art = '';
+    if (/^[a-z0-9]+\.svg$/i.test(file)) art = `<img src="${import.meta.env.BASE_URL}brand/autohub/${file}" alt="">`;
+    else if (/^v-[a-z-]+$/.test(file)) art = `<svg viewBox="0 0 512 512" aria-hidden="true"><use href="${import.meta.env.BASE_URL}icons/vehicles.svg#${file}"></use></svg>`;
+    return art ? `<span class="custom-select-vehicle-art">${art}</span><span>${name}</span>` : name;
+}
+
 function getIconTriggerHtml(text, iconName, isIconOnly = false) {
     if (!iconName) return text;
     if (isIconOnly) {
@@ -252,6 +261,8 @@ export function createCustomSelect(select) {
         initialValHtml = getCountryTriggerHtml(initialOpt.text, initialOpt.value);
     } else if (isBodyTypeSelect && initialOpt) {
         initialValHtml = getBodyTypeTriggerHtml(initialOpt.text, initialOpt.value);
+    } else if (initialOpt && initialOpt.dataset.vehicleArt) {
+        initialValHtml = getVehicleArtHtml(initialOpt);
     } else if (initialOpt && initialOpt.dataset.icon) {
         initialValHtml = getIconTriggerHtml(initialOpt.text, initialOpt.dataset.icon, isIconOnly);
     }
@@ -479,6 +490,8 @@ export function createCustomSelect(select) {
     function openMenu() {
         const isMobile = isPhone();
         const isSheet = isMobile && !container.classList.contains('custom-select-compact');
+        menu._closeAnimation?.cancel();
+        menu.style.removeProperty('display');
 
         if (isSheet) {
             clearTimeout(container._closeTimer);
@@ -586,7 +599,7 @@ export function createCustomSelect(select) {
         }
         applyBrandSectionVisibility();
 
-        const isSheet = menu && (menu.classList.contains('custom-select-sheet') || menu.parentElement === document.body);
+        const isSheet = menu && menu.parentElement === document.body;
 
         if (isSheet) {
             menu.classList.remove('open');
@@ -605,9 +618,16 @@ export function createCustomSelect(select) {
                     container._menuPlaceholder.remove();
                     container._menuPlaceholder = null;
                 }
-            }, 300);
+            }, 380);
         } else {
             if (menu) {
+                const animateClose = menu.classList.contains('open') && menu.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (animateClose) {
+                    menu.style.display = 'flex';
+                    const animation = menu.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 160, easing: 'ease-in' });
+                    menu._closeAnimation = animation;
+                    animation.onfinish = () => menu.style.removeProperty('display');
+                }
                 menu.classList.remove('open');
                 menu.classList.remove('open-up');
             }
@@ -703,6 +723,8 @@ export function createCustomSelect(select) {
                 optionElem.innerHTML = getBodyTypeOptionHtml(opt.text, opt.value);
             } else if (isColorSelect && opt.value) {
                 optionElem.innerHTML = `<div style="display:flex;align-items:center;gap:4px;">${getColorDotHtml(opt.value)}<span>${opt.text}</span></div>`;
+            } else if (opt.dataset.vehicleArt) {
+                optionElem.innerHTML = getVehicleArtHtml(opt);
             } else if (opt.dataset.icon) {
                 optionElem.innerHTML = `<div class="custom-select-icon-row">${icon(opt.dataset.icon, 'custom-select-opt-icon')}<span>${opt.text}</span></div>`;
             } else {
@@ -737,6 +759,8 @@ export function createCustomSelect(select) {
                     syncTriggerCountry(opt);
                 } else if (isBodyTypeSelect) {
                     trigger.querySelector('.custom-select-value').innerHTML = getBodyTypeTriggerHtml(opt.text, opt.value);
+                } else if (opt.dataset.vehicleArt) {
+                    trigger.querySelector('.custom-select-value').innerHTML = getVehicleArtHtml(opt);
                 } else if (opt.dataset.icon) {
                     trigger.querySelector('.custom-select-value').innerHTML = getIconTriggerHtml(opt.text, opt.dataset.icon, isIconOnly);
                     if (isIconOnly) trigger.classList.add('is-icon-only');
@@ -764,6 +788,8 @@ export function createCustomSelect(select) {
                 syncTriggerCountry(selectedOpt);
             } else if (isBodyTypeSelect && selectedOpt) {
                 trigger.querySelector('.custom-select-value').innerHTML = getBodyTypeTriggerHtml(selectedOpt.text, selectedOpt.value);
+            } else if (selectedOpt && selectedOpt.dataset.vehicleArt) {
+                trigger.querySelector('.custom-select-value').innerHTML = getVehicleArtHtml(selectedOpt);
             } else if (selectedOpt && selectedOpt.dataset.icon) {
                 trigger.querySelector('.custom-select-value').innerHTML = getIconTriggerHtml(selectedOpt.text, selectedOpt.dataset.icon, isIconOnly);
                 if (isIconOnly) trigger.classList.add('is-icon-only');
@@ -954,6 +980,8 @@ export function createCustomSelect(select) {
                 syncTriggerCountry(selectedOpt);
             } else if (isBodyTypeSelect && selectedOpt) {
                 trigger.querySelector('.custom-select-value').innerHTML = getBodyTypeTriggerHtml(selectedOpt.text, selectedOpt.value);
+            } else if (selectedOpt && selectedOpt.dataset.vehicleArt) {
+                trigger.querySelector('.custom-select-value').innerHTML = getVehicleArtHtml(selectedOpt);
             } else if (selectedOpt && selectedOpt.dataset.icon) {
                 trigger.querySelector('.custom-select-value').innerHTML = getIconTriggerHtml(selectedOpt.text, selectedOpt.dataset.icon, isIconOnly);
                 if (isIconOnly) trigger.classList.add('is-icon-only');

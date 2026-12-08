@@ -837,7 +837,7 @@ export function renderEquipmentChipsHtml(category, translate, opts = {}) {
 
 // Sprite ids (`#i-…`) used for the group headings of the redesigned search page.
 const EQ_GROUP_SPRITE = {
-    varnost: 'shield', zracne_blazine: 'shield', razsvetljava: 'bolt', udobje: 'armchair',
+    varnost: 'shield', zracne_blazine: 'shield', razsvetljava: 'lightbulb', udobje: 'armchair',
     klima_ogrevanje: 'wind', parkiranje: 'camera', multimedija: 'volume', asistenti: 'sliders',
     prtljaga: 'box', garancija: 'shieldck',
 };
