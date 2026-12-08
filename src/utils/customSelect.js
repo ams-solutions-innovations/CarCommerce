@@ -340,6 +340,24 @@ export function createCustomSelect(select) {
     sheetHeader.appendChild(sheetClose);
     menu.appendChild(sheetHeader);
 
+    // Let a downward gesture close the mobile sheet without stealing list scrolling.
+    let swipeStart = null;
+    menu.addEventListener('touchstart', event => {
+        if (!isPhone() || !menu.classList.contains('open') || event.touches.length !== 1) return;
+        const inHeader = event.target.closest('.custom-select-sheet-handle, .custom-select-sheet-header');
+        const inList = event.target.closest('.custom-select-options');
+        if (!inHeader && !(inList && inList.scrollTop <= 0)) return;
+        swipeStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+    }, { passive: true });
+    menu.addEventListener('touchend', event => {
+        if (!swipeStart || !event.changedTouches.length) return;
+        const dx = event.changedTouches[0].clientX - swipeStart.x;
+        const dy = event.changedTouches[0].clientY - swipeStart.y;
+        swipeStart = null;
+        if (dy > 75 && dy > Math.abs(dx) * 1.3) closeMenu();
+    }, { passive: true });
+    menu.addEventListener('touchcancel', () => { swipeStart = null; }, { passive: true });
+
     const noSearch = select.dataset.noSearch === "true";
     let searchInput = null;
 

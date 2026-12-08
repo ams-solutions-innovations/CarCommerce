@@ -372,12 +372,7 @@ function bindAccordions() {
         trigger.dataset.accordionBound = 'true';
 
         const isPersistent = acc.classList.contains('persistent-open');
-        const isDesktop = typeof window !== 'undefined' && !isPhone();
-        // On desktop, sections matching VecFiltrovMoto.dc.html start open (Osnovni, Motor, Oprema, Ponudnik, Garancija)
-        const startsOpen = isPersistent || (isDesktop && (
-            acc.classList.contains('open') ||
-            acc.classList.contains('initially-open')
-        ));
+        const startsOpen = isPersistent;
         const body = acc.querySelector('.adv-acc-body');
 
         if (startsOpen) {

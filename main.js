@@ -21,6 +21,9 @@ import autoHubSearchStylesheetUrl from './css/autohub-search.css?url';
 import autoHubDetailStylesheetUrl from './css/autohub-detail.css?url';
 import autoHubMobileStylesheetUrl from './css/autohub-mobile.css?url';
 import { initResponsiveViewport } from './src/components/autohub/responsive.js';
+import { initSheetSwipe } from './src/components/autohub/sheetSwipe.js';
+
+initSheetSwipe();
 
 // Hijack window.fetch to automatically prefix absolute resource fetches with the base path
 const originalFetch = window.fetch;

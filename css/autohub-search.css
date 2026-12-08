@@ -1450,6 +1450,7 @@ body.dark-mode .platform-avto .commercial-drill-title,
 
 /* Equipment groups */
 .platform-avto .eq .fl small { margin-left: auto; }
+.platform-avto .search-container .eq > .fl { margin-bottom: 10px; }
 .platform-avto .eq .fl .eq-sel { color: #1d4ed8; font-size: 12.5px; margin-left: 4px; }
 .platform-avto .eq .chip.more { border-style: dashed; color: #1d4ed8; background: transparent; cursor: pointer; }
 .platform-avto .eq .chip.more:hover { background: #e6eefc; }
@@ -1649,7 +1650,6 @@ body.dark-mode .platform-avto .search-container .vt:is(.on, .active) .vi img,
 
 /* Consistent vertical spacing inside accordion bodies (overrides styles.css gap:0 !important) */
 .platform-avto .search-container .acc-b.adv-acc-body {
-    display: flex !important;
     flex-direction: column !important;
     gap: 24px !important;
     padding: 22px 24px 26px !important;

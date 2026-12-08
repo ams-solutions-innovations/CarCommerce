@@ -2411,7 +2411,6 @@
   .platform-avto .ah-advanced-search .acc-h .rem .tl { display: none; }
   .platform-avto .ah-advanced-search .acc-b,
   .platform-avto .ah-advanced-search .acc-b.adv-acc-body {
-    display: flex !important;
     flex-direction: column !important;
     padding: 18px 16px 22px !important;
     gap: 22px !important;
