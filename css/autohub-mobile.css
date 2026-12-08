@@ -2559,6 +2559,13 @@
     gap: 8px !important;
     align-items: stretch !important;
   }
+  .platform-avto .ah-advanced-search #grid-leisure:not([style*="display: none"]) {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .platform-avto .ah-advanced-search #grid-leisure > .body-type-card { min-width: 0; width: 100%; padding: 6px; }
+  .platform-avto .ah-advanced-search #grid-leisure .camping-vehicle-icon { width: 100%; max-width: 82px; height: 50px; }
   .platform-avto .ah-advanced-search #commercialGrid > .body-type-card {
     width: 100% !important;
     min-width: 0 !important;

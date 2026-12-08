@@ -1,0 +1,84 @@
+<svg
+              data-label="Bivalniki"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 240 132"
+              width="240"
+              height="132"
+              role="img"
+              aria-label="Bivalnik ikona"
+            >
+              <title>Bivalniki</title>
+              <defs>
+                <!-- Maska za okence v platnu dvižne strehe -->
+                <mask id="mask-bivalnik-tent" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="132">
+                  <rect x="0" y="0" width="240" height="132" fill="#FFFFFF" />
+                  <path fill="#000000" d="M 110 35.5 L 144.5 35.5 Q 147 35.5 147.2 33 L 148 25.8 Q 148.2 23.4 145.6 23.8 L 110.5 29.8 Q 108 30.2 108 32.8 L 108 33.5 Q 108 35.5 110 35.5 Z" />
+                </mask>
+
+                <!-- Maska za transparentne izreze karoserije bivalnika -->
+                <mask id="mask-bivalnik" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="132">
+                  <rect x="0" y="0" width="240" height="132" fill="#FFFFFF" />
+                  <!-- Izreza blatnikov -->
+                  <circle cx="66" cy="109" r="16.5" fill="#000000" />
+                  <circle cx="184" cy="109" r="16.5" fill="#000000" />
+                  <!-- Zadnje bivalno okno -->
+                  <rect x="37" y="49.5" width="38" height="19" rx="3.5" fill="#000000" />
+                  <!-- Obroba drsnih stranskih vrat -->
+                  <rect x="84" y="47.5" width="53" height="58.5" rx="4" fill="none" stroke="#000000" stroke-width="2.2" />
+                  <!-- Okno v drsnih vratih -->
+                  <rect x="90" y="49.5" width="41" height="19" rx="3.5" fill="#000000" />
+                  <!-- Kljuka drsnih vrat -->
+                  <rect x="88" y="74.5" width="7.5" height="2.4" rx="1.2" fill="#000000" />
+                  <!-- Stransko okno kabine -->
+                  <path fill="#000000" d="M 147.5 49.5 L 160 49.5 Q 162.5 49.5 162.8 52 L 164.5 67.5 Q 164.8 70 162.3 69.8 L 147.5 68.5 Q 145.5 68.3 145.5 66 L 145.5 51.5 Q 145.5 49.5 147.5 49.5 Z" />
+                  <!-- Vetrobransko steklo -->
+                  <path fill="#000000" d="M 170.2 52 L 189.2 68.5 Q 191 70.2 188.2 70.2 L 172 70 Q 170 70 169.8 67.8 L 168.4 53.8 Q 168.2 51 170.2 52 Z" />
+                  <!-- Kljuka vrat kabine -->
+                  <rect x="147.5" y="74.5" width="8.5" height="2.4" rx="1.2" fill="#000000" />
+                  <!-- Sprednji žaromet -->
+                  <path fill="#000000" d="M 209 81.5 L 217 83.5 Q 218.8 84 219 86 L 219.2 88.2 Q 219.3 89.8 217.6 89.5 L 213 88.5 Q 211.3 88 210.3 86.3 L 208.5 83.3 Q 207.7 81.2 209 81.5 Z" />
+                  <!-- Ločnica sprednjega odbijača -->
+                  <line x1="201" y1="96" x2="225" y2="96" stroke="#000000" stroke-width="2.4" stroke-linecap="round" />
+                  <!-- Zadnja luč -->
+                  <rect x="25" y="78" width="4.5" height="13" rx="1.6" fill="#000000" />
+                  <!-- Spodnje okrasne linije obrobe -->
+                  <line x1="34" y1="101" x2="46.5" y2="101" stroke="#000000" stroke-width="2.2" stroke-linecap="round" />
+                  <line x1="88" y1="101" x2="133" y2="101" stroke="#000000" stroke-width="2.2" stroke-linecap="round" />
+                  <line x1="143" y1="101" x2="164" y2="101" stroke="#000000" stroke-width="2.2" stroke-linecap="round" />
+                </mask>
+              </defs>
+
+              <!-- Platno dvižne strehe (modro, z izrezanim okencem) -->
+              <path
+                mask="url(#mask-bivalnik-tent)"
+                fill="#2567E8"
+                d="M 42 40 L 156 17.5 L 154 40 Z"
+              />
+
+              <!-- Trdi pokrov dvižne strehe (pop-up roof) -->
+              <path
+                fill="#384454"
+                d="M 31 39.5 Q 30 36.5 34 35.5 L 156.5 11.5 Q 162.5 10.5 165.5 14 Q 167.5 17 162.5 18.2 L 36 41.5 Q 32 42.2 31 39.5 Z"
+              />
+
+              <!-- Glavna karoserija bivalnika (kombija) -->
+              <g mask="url(#mask-bivalnik)" fill="#384454">
+                <path d="M 26 105 L 26 51 Q 26 40 38 40 L 157 40 Q 165 40 171 46 L 195.5 68 Q 199.5 71.5 204.5 72.5 L 216 75.5 Q 222 77.5 222.5 84 L 223.5 96 L 223.5 102 Q 223.5 110 215 111.5 L 36 111.5 Q 26 111.5 26 105 Z" />
+              </g>
+
+              <!-- Svetlo modri poudarki (tenda in bočna črta) -->
+              <g fill="#7DB4F8">
+                <!-- Zložena tenda ob robu strehe -->
+                <rect x="35" y="42.5" width="114" height="3.2" rx="1.6" />
+                <!-- Dinamična bočna grafika bivalnika -->
+                <path d="M 37 74.2 L 62 74.2 Q 65 74.2 67.5 76.2 L 73 80.5 L 80 80.5 Q 81.2 80.5 81.2 81.7 Q 81.2 82.9 80 82.9 L 72 82.9 Q 69.5 82.9 67 80.9 L 60.5 76.6 L 37 76.6 Q 35.8 76.6 35.8 75.4 Q 35.8 74.2 37 74.2 Z" />
+                <rect x="88" y="80.5" width="45" height="2.4" rx="1.2" />
+                <rect x="142" y="80.5" width="22" height="2.4" rx="1.2" />
+              </g>
+
+              <!-- Kolesa -->
+              <g fill="#2567E8" fill-rule="evenodd">
+                <path d="M 66 95.5 A 13.5 13.5 0 1 0 66 122.5 A 13.5 13.5 0 1 0 66 95.5 Z M 66 101.5 A 7.5 7.5 0 1 1 66 116.5 A 7.5 7.5 0 1 1 66 101.5 Z M 66 104.8 A 4.2 4.2 0 1 0 66 113.2 A 4.2 4.2 0 1 0 66 104.8 Z M 66 107 A 2 2 0 1 1 66 111 A 2 2 0 1 1 66 107 Z" />
+                <path d="M 184 95.5 A 13.5 13.5 0 1 0 184 122.5 A 13.5 13.5 0 1 0 184 95.5 Z M 184 101.5 A 7.5 7.5 0 1 1 184 116.5 A 7.5 7.5 0 1 1 184 101.5 Z M 184 104.8 A 4.2 4.2 0 1 0 184 113.2 A 4.2 4.2 0 1 0 184 104.8 Z M 184 107 A 2 2 0 1 1 184 111 A 2 2 0 1 1 184 107 Z" />
+              </g>
+            </svg>

@@ -1472,6 +1472,7 @@ body.dark-mode .platform-avto .commercial-drill-title,
 .platform-avto .eq .fl small { margin-left: auto; }
 .platform-avto .search-container .eq > .fl { margin-bottom: 10px; }
 .platform-avto .search-container #car-equipment-chips { margin-top: 6px; }
+.platform-avto #grid-leisure .camping-vehicle-icon { width: 82px; height: 58px; object-fit: contain; }
 .platform-avto .eq .fl .eq-sel { color: #1d4ed8; font-size: 12.5px; margin-left: 4px; }
 .platform-avto .eq .chip.more { border-style: dashed; color: #1d4ed8; background: transparent; cursor: pointer; }
 .platform-avto .eq .chip.more:hover { background: #e6eefc; }
