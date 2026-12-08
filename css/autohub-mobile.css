@@ -464,7 +464,12 @@
     -webkit-overflow-scrolling: touch;
     pointer-events: auto !important;
     z-index: 950 !important;
-    animation: ah-sheet-up .24s cubic-bezier(.16, 1, .3, 1) both !important;
+    animation: ah-sheet-up .38s cubic-bezier(.16, 1, .3, 1) backwards !important;
+  }
+  .platform-avto .ah-mobile-menu.is-interacting { animation: none !important; }
+  .platform-avto .ah-mobile-sheet-head { touch-action: pan-x; }
+  @media (prefers-reduced-motion: reduce) {
+    .platform-avto :is(.ah-mobile-menu, .ah-mobile-backdrop) { animation: none !important; }
   }
   .platform-avto .ah-mobile-menu::-webkit-scrollbar {
     display: none;

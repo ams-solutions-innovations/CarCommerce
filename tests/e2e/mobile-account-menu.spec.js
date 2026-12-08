@@ -27,3 +27,27 @@ test('signed-in users see their avatar and an account menu within the viewport',
     expect(bounds.x).toBeGreaterThanOrEqual(0);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
 });
+
+test('mobile menu follows a downward drag and dismisses smoothly', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('#ahMobileButton').click();
+    const menu = page.locator('#ahMobileMenu');
+    await expect(menu).toBeVisible();
+    await expect(menu).toHaveCSS('transform', 'none');
+    const handle = menu.locator('.ah-mobile-sheet-handle');
+    await handle.evaluate(element => {
+        const touch = y => new Touch({ identifier: 1, target: element, clientX: 150, clientY: y });
+        element.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [touch(200)] }));
+        element.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [touch(320)] }));
+    });
+    await expect(menu).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 120)');
+    await handle.evaluate(element => {
+        const touch = new Touch({ identifier: 1, target: element, clientX: 150, clientY: 320 });
+        element.dispatchEvent(new TouchEvent('touchend', { bubbles: true, changedTouches: [touch] }));
+    });
+    await expect(menu).toBeHidden();
+    await page.locator('#ahMobileButton').click();
+    await expect(menu).toBeVisible();
+    await page.locator('#ahMobileClose').click();
+    await expect(menu).toBeHidden();
+});

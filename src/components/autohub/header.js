@@ -248,20 +248,49 @@ export function initAutoHubHeader() {
             ['ahMobileButton','ahMobileMenu']
         ];
 
+        const mobileMenu = host.querySelector('#ahMobileMenu');
+        const mobileBackdrop = host.querySelector('#ahMobileBackdrop');
+        let closeAnimation = null;
+        let backdropAnimation = null;
         const syncMobileBackdrop = () => {
             const bd = host.querySelector('#ahMobileBackdrop');
             const mm = host.querySelector('#ahMobileMenu');
             if (bd && mm) bd.hidden = mm.hidden;
         };
 
-        const closeAll = () => {
+        const finishMobileClose = () => {
+            if (!mobileMenu) return;
+            closeAnimation?.cancel();
+            backdropAnimation?.cancel();
+            mobileMenu.hidden = true;
+            mobileMenu.classList.remove('is-interacting');
+            mobileMenu.style.removeProperty('transform');
+            if (mobileBackdrop) { mobileBackdrop.hidden = true; mobileBackdrop.style.removeProperty('opacity'); }
+            closeAnimation = null;
+            backdropAnimation = null;
+        };
+        const closeMobile = (immediate = false) => {
+            if (!mobileMenu || mobileMenu.hidden) return;
+            closeAnimation?.cancel();
+            backdropAnimation?.cancel();
+            if (immediate || !window.matchMedia('(max-width: 599px)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !mobileMenu.animate) {
+                finishMobileClose();
+                return;
+            }
+            const from = getComputedStyle(mobileMenu).transform;
+            mobileMenu.classList.add('is-interacting');
+            closeAnimation = mobileMenu.animate([{ transform: from === 'none' ? 'translateY(0)' : from }, { transform: 'translateY(100%)' }], { duration: 280, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+            if (mobileBackdrop) backdropAnimation = mobileBackdrop.animate([{ opacity: getComputedStyle(mobileBackdrop).opacity }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' });
+            closeAnimation.onfinish = finishMobileClose;
+        };
+        const closeAll = (immediate = false) => {
             clearTimeout(navTimer);
             pairs.forEach(([buttonId, menuId]) => {
                 host.querySelector(`#${buttonId}`)?.setAttribute('aria-expanded','false');
                 const menu = host.querySelector(`#${menuId}`);
-                if (menu) menu.hidden = true;
+                if (menuId === 'ahMobileMenu') closeMobile(immediate);
+                else if (menu) menu.hidden = true;
             });
-            syncMobileBackdrop();
         };
 
         pairs.forEach(([buttonId, menuId]) => {
@@ -280,10 +309,18 @@ export function initAutoHubHeader() {
                     return;
                 }
                 const open = menu.hidden;
-                closeAll();
-                menu.hidden = !open;
-                button.setAttribute('aria-expanded',String(open));
-                syncMobileBackdrop();
+                if (buttonId === 'ahMobileButton') {
+                    if (open || closeAnimation) {
+                        closeAll(true);
+                        menu.hidden = false;
+                        button.setAttribute('aria-expanded', 'true');
+                        syncMobileBackdrop();
+                    } else closeAll();
+                } else {
+                    closeAll(true);
+                    menu.hidden = !open;
+                    button.setAttribute('aria-expanded',String(open));
+                }
             }, options);
         });
 
@@ -292,6 +329,46 @@ export function initAutoHubHeader() {
             closeAll();
             host.querySelector('#ahMobileButton')?.focus();
         }, options);
+
+        let drag = null;
+        mobileMenu?.addEventListener('touchstart', event => {
+            if (!window.matchMedia('(max-width: 599px)').matches || event.touches.length !== 1 || closeAnimation) return;
+            const header = event.target.closest('.ah-mobile-sheet-head');
+            if (!header && mobileMenu.scrollTop > 0) return;
+            drag = { x: event.touches[0].clientX, y: event.touches[0].clientY, time: performance.now(), dy: 0, active: false, header: Boolean(header) };
+        }, { ...options, passive: true });
+        mobileMenu?.addEventListener('touchmove', event => {
+            if (!drag || event.touches.length !== 1) return;
+            const dy = event.touches[0].clientY - drag.y;
+            const dx = event.touches[0].clientX - drag.x;
+            if (!drag.active && (dy < 8 || dy < Math.abs(dx) * 1.2 || (!drag.header && mobileMenu.scrollTop > 0))) return;
+            drag.active = true;
+            drag.dy = Math.max(0, dy);
+            mobileMenu.classList.add('is-interacting');
+            mobileMenu.style.transform = `translateY(${drag.dy}px)`;
+            if (mobileBackdrop) mobileBackdrop.style.opacity = String(Math.max(0, 1 - drag.dy / mobileMenu.offsetHeight));
+            event.preventDefault();
+        }, { ...options, passive: false });
+        const endDrag = () => {
+            if (!drag) return;
+            const { active, dy, time } = drag;
+            drag = null;
+            if (!active) return;
+            if (dy > 90 || (dy > 30 && dy / Math.max(1, performance.now() - time) > 0.45)) {
+                closeAll();
+            } else {
+                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    mobileMenu.style.removeProperty('transform');
+                    if (mobileBackdrop) mobileBackdrop.style.removeProperty('opacity');
+                    return;
+                }
+                mobileMenu.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration: 240, easing: 'cubic-bezier(.16,1,.3,1)' });
+                mobileMenu.style.removeProperty('transform');
+                if (mobileBackdrop) mobileBackdrop.style.removeProperty('opacity');
+            }
+        };
+        mobileMenu?.addEventListener('touchend', endDrag, { ...options, passive: true });
+        mobileMenu?.addEventListener('touchcancel', endDrag, { ...options, passive: true });
 
         host.querySelectorAll('.ah-submenu-trigger').forEach(trigger => {
             trigger.addEventListener('click', (e) => {
