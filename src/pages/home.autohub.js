@@ -32,7 +32,8 @@ export async function initAutoHubHomePage() {
     document.addEventListener('beforeRouteChange',dispose,{once:true,signal:controller.signal});
     const text = (key, fallback) => escHtml(t(key,fallback));
     const field = (id,key,fallback,first) => `<div class="ah-field" data-home-field="${id}"><label for="${id}">${text(key,fallback)}</label><div class="pill-select-wrapper"><select class="pill-input" id="${id}"><option value="">${first}</option></select></div></div>`;
-    const categories = [['avto','car','cat_cars','Avtomobili'],['motor','bike','cat_moto','Motorna kolesa'],['gospodarska','truck','cat_commercial','Gospodarska vozila'],['prosti-cas','tent','cat_recreation','Prosti čas']];
+    const categories = [['avto','dac15b24c64a4c96063768274c2416d1.svg','cat_cars','Avtomobili'],['motor','abcb78f9f651d44572536bbf0f0d5c76.svg','cat_moto','Motorna kolesa'],['gospodarska','v-truck','cat_commercial','Gospodarska vozila'],['prosti-cas','v-camper','cat_recreation','Prosti čas']];
+    const categoryArt = art => art.endsWith('.svg') ? `<img src="${brandAsset(art)}" alt="">` : `<svg viewBox="0 0 512 512" aria-hidden="true"><use href="${import.meta.env.BASE_URL}icons/vehicles.svg#${art}"></use></svg>`;
     const vehicleTypes = [
         ['Limuzina','ah_sedans','Limuzine','dac15b24c64a4c96063768274c2416d1.svg'],
         ['Karavan','ah_estates','Karavani','f651b91c8ef360202df783be6b03eeb5.svg'],
@@ -61,10 +62,10 @@ export async function initAutoHubHomePage() {
             </div>
             <div class="ah-mobile-category-wrap">
                 <select id="homeCategorySelect" class="pill-input" aria-label="${text('ah_vehicle_type','Vrsta vozila')}" data-no-search="true" data-sheet-title="${text('ah_vehicle_type','Vrsta vozila')}">
-                    ${categories.map(([cat,glyph,key,fallback],i)=>`<option value="${cat}" data-icon="${glyph}" ${i ? '' : 'selected'}>${text(key,fallback)}</option>`).join('')}
+                    ${categories.map(([cat,art,key,fallback],i)=>`<option value="${cat}" data-vehicle-art="${art}" ${i ? '' : 'selected'}>${text(key,fallback)}</option>`).join('')}
                 </select>
             </div>
-            <div class="ah-segment ah-category-tabs" role="group" aria-label="${text('ah_vehicle_type','Vrsta vozila')}">${categories.map(([category,glyph,key,fallback],i)=>`<button type="button" class="tab-btn ${i ? '' : 'active'}" data-category="${category}" aria-pressed="${!i}" title="${text(key,fallback)}" aria-label="${text(key,fallback)}">${icon(glyph)}<span class="ah-cat-label">${text(key,fallback)}</span></button>`).join('')}</div>
+            <div class="ah-segment ah-category-tabs" role="group" aria-label="${text('ah_vehicle_type','Vrsta vozila')}">${categories.map(([category,art,key,fallback],i)=>`<button type="button" class="tab-btn ${i ? '' : 'active'}" data-category="${category}" aria-pressed="${!i}" title="${text(key,fallback)}" aria-label="${text(key,fallback)}"><span class="ah-category-art">${categoryArt(art)}</span><span class="ah-cat-label">${text(key,fallback)}</span></button>`).join('')}</div>
             <div class="ah-segment ah-search-mode-desktop" id="homeSearchMode" role="group" aria-label="${text('ah_search_mode','Način iskanja')}"><button type="button" class="active" data-search-mode="oglasi" aria-pressed="true">${icon('search')}${text('search_mode_listings','Išči oglase')}</button><button type="button" data-search-mode="drazbe" aria-pressed="false">${icon('gavel')}${text('search_mode_auctions','Išči dražbe')}</button><button type="button" data-search-mode="najem" aria-pressed="false">${icon('calendar')}${text('search_mode_rentals','Najem')}</button></div>
         </div>
         <div class="ah-search-grid">

@@ -13,7 +13,15 @@ export function initAutoHubHeader() {
     let bindings;
     const label = (key, fallback) => escHtml(t(key, fallback));
     const flag = language => `<img class="ah-flag" src="${language === 'sl' ? `${import.meta.env.BASE_URL}images/flags/si.svg` : brandAsset('flag-gb.svg')}" alt="">`;
-    const menuLink = (href, glyph, text) => `<a href="${href}" class="ah-menu-row">${icon(glyph)}<span>${text}</span></a>`;
+    const menuVehicleArt = { avto: 'dac15b24c64a4c96063768274c2416d1.svg', moto: 'abcb78f9f651d44572536bbf0f0d5c76.svg', gospodarska: 'v-truck', 'prosti-cas': 'v-camper', 'potniski-kombi': 'v-van', pocitniska: 'v-camper' };
+    const menuLink = (href, glyph, text) => {
+        const category = href.match(/[?&]cat=([^&]+)/)?.[1];
+        const art = menuVehicleArt[category];
+        const visual = !art ? icon(glyph) : art.endsWith('.svg')
+            ? `<span class="ah-category-art"><img src="${brandAsset(art)}" alt=""></span>`
+            : `<span class="ah-category-art"><svg viewBox="0 0 512 512" aria-hidden="true"><use href="${import.meta.env.BASE_URL}icons/vehicles.svg#${art}"></use></svg></span>`;
+        return `<a href="${href}" class="ah-menu-row">${visual}<span>${text}</span></a>`;
+    };
     const mobileRow = (href, svgHtml, text, extra = '') => `<a href="${href}" class="ah-mobile-row">${svgHtml}<span class="ah-mobile-row-label">${text}</span>${extra}${icon('right','ah-small ah-mobile-chevron')}</a>`;
 
     function render() {

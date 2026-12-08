@@ -404,6 +404,14 @@ body.dark-mode .custom-select-menu {
 }
 
 /* Search wrapper & input inside dropdown */
+.platform-avto .ah-category-art,
+.platform-avto .custom-select-vehicle-art,
+body > .custom-select-sheet .custom-select-vehicle-art { display:inline-flex; align-items:center; justify-content:center; width:42px; height:28px; flex:0 0 42px; }
+.platform-avto .custom-select-vehicle-art, body > .custom-select-sheet .custom-select-vehicle-art { margin-right:10px; }
+.platform-avto .ah-category-art :is(img,svg),
+.platform-avto .custom-select-vehicle-art :is(img,svg),
+body > .custom-select-sheet .custom-select-vehicle-art :is(img,svg) { width:100%; height:100%; object-fit:contain; fill:currentColor; }
+body.dark-mode :is(.ah-category-art,.custom-select-vehicle-art) img { filter:brightness(0) invert(1); }
 .platform-avto .custom-select-search-wrapper,
 .custom-select-search-wrapper {
   position: relative !important;
