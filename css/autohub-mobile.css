@@ -993,7 +993,7 @@
   .platform-avto .ah-home-search { padding-inline: 16px; }
   .platform-avto .ah-search-card { padding: 22px 20px 16px; border: 1px solid #cbd5e1; border-radius: 28px; box-shadow: 0 16px 36px rgba(15,23,42,.08); }
   .platform-avto .ah-home .ah-search-grid { gap: 16px 12px; margin-top: 20px; }
-  .platform-avto .ah-search-grid .ah-field > label { display: block; margin: 0 0 7px 5px; color: #334155; font-size: 14px; line-height: 1.2; font-weight: 700; text-transform: none; letter-spacing: 0; }
+  .platform-avto .ah-search-grid .ah-field > label { display: block; width: 100%; margin: 0 0 7px; color: #334155; font-size: 14px; line-height: 1.2; font-weight: 700; text-transform: none; letter-spacing: 0; text-align: center; }
   .platform-avto .ah-search-grid .pill-input { min-height: 64px; height: 64px; padding: 0 18px; border: 2px solid #e2e2e2; border-radius: 999px; background-color: #fff; color: #111827; font-size: 18px; text-align: left; }
   .platform-avto .ah-search-grid .custom-select-trigger { min-height: 64px; height: 64px; padding: 0 16px; border: 2px solid #e2e2e2; border-radius: 999px; background: #fff; font-size: 18px; text-align: left; overflow: hidden; }
 
