@@ -21,6 +21,8 @@ import { leadRoutes } from './routes/leads.js';
 import { emailRoutes } from './routes/emails.js';
 import { webhookRoutes } from './routes/webhooks.js';
 import { internalRoutes } from './routes/internal.js';
+import { accountRoutes } from './routes/account.js';
+import { retryAccountCleanups } from './lib/accountCleanup.js';
 
 // (#4) Secure defaults for any cookie we set. Sessions are Bearer-token based,
 // but anything cookie-borne (CSRF token, SSR session) MUST carry these.
@@ -90,6 +92,9 @@ export async function buildApp() {
   // Order matters: auth decorates request.user, which the rate limiter keys on.
   await app.register(authPlugin);
   await app.register(rateLimitPlugin);
+  const cleanupTimer = setInterval(() => { void retryAccountCleanups().catch(error => app.log.error({ err: error }, 'Account cleanup scan failed')); }, 60000);
+  cleanupTimer.unref();
+  app.addHook('onClose', async () => { clearInterval(cleanupTimer); });
 
   // ── Routes ───────────────────────────────────────────────────────────
   await app.register(healthRoutes); // /healthz, /readyz — unprefixed for the ALB
@@ -103,6 +108,7 @@ export async function buildApp() {
       await api.register(auctionRoutes);
       await api.register(leadRoutes);
       await api.register(emailRoutes);
+      await api.register(accountRoutes);
     },
     { prefix: '/api' },
   );
