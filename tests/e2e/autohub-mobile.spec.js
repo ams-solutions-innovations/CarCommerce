@@ -136,24 +136,74 @@ test('folder dialog fits a short phone and returns focus without losing input',a
 });
 
 test('listing gallery, contact and tablet summary remain usable',async ({page}) => {
+    const interiorPhoto = 'brand/autohub/a7a22b55201368869702d79fce33956d.jpg';
+    const otherPhoto = 'brand/autohub/33fcc153d1461b1858fc0ed2282bfe1d.jpg';
+    const listing = {
+        ...row,
+        data: {
+            ...row.data,
+            location: {country: 'AT', region: 'Kärnten'},
+            images: {...row.data.images, interior: [interiorPhoto, otherPhoto]},
+        },
+    };
+    await page.route(/\/api\/listings\/mobile-car$/, route => route.fulfill({json: listing}));
     await page.setViewportSize({width:390,height:844});
     await page.goto('/oglas?id=mobile-car');
-    await expect(page.locator('#galleryMainImg')).toBeVisible();
+    const image = page.locator('#galleryMainImg');
+    await expect(image).toBeVisible();
     await expect(page.locator('.lp-title-meta')).toContainText('2023'); // real year only, no invented date
     await expect(page.locator('.lp-title-meta')).not.toContainText('Invalid Date');
-    const initial = await page.locator('#galleryMainImg').getAttribute('src');
-    // Phone hero is swipe-only (arrows hidden); the fullscreen lightbox opens from the hero.
+    const exterior = page.getByRole('button', {name: 'Zunanjost'});
+    const interior = page.getByRole('button', {name: 'Notranjost'});
+    await expect(exterior).toHaveAttribute('aria-pressed', 'true');
+    await interior.tap();
+    await expect(interior).toHaveAttribute('aria-pressed', 'true');
+    await expect(exterior).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('.lp-view-btn.active, .lp-view-btn.on')).toHaveCount(1);
+    await expect(image).toHaveAttribute('src', interiorPhoto);
     await expect(page.locator('#gallNext')).toBeHidden();
+
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: 310, y: 170}]});
+    await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: 95, y: 170}]});
+    await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+    await expect(image).toHaveAttribute('src', otherPhoto);
+    await expect(page.locator('#gallCounter')).toHaveText('2 / 2');
     await page.locator('#gallFullscreen').tap();
     await expect(page.locator('.ah-lightbox')).toBeVisible();
+    await expect(page.locator('.ah-lightbox-count')).toHaveText('2 / 2');
     await page.keyboard.press('Escape');
     await expect(page.locator('.ah-lightbox')).toHaveCount(0);
-    await withinViewport(page.locator('.ah-summary-contact a[href^="tel:"]'));
+
+    const phone = page.locator('.ah-summary-contact a[href^="tel:"]');
+    await withinViewport(phone);
+    await expect(phone).toHaveText('+386 1 582 53 00');
+    await expect(page.locator('.ah-summary-seller-details')).toContainText('Kärnten, Avstrija');
+    const contact = page.locator('.ah-summary-contact').getByRole('button', {name: 'Kontakt'});
+    await withinViewport(contact);
+    await expect(contact).toHaveCSS('background-image', /rgb\(249, 115, 22\)/);
+    await contact.tap();
+    await expect(page.locator('.ah-contact-dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page.locator('.ah-summary-contact .ah-bar-save')).toBeVisible();
     await page.setViewportSize({width:768,height:1024});
     await expect(page.locator('.lp-sidebar > .ah-listing-summary')).toBeVisible();
     const gallery = await page.locator('.lp-gallery-main').boundingBox();
     expect(gallery.width).toBeGreaterThan(300);
+});
+
+test('listing contact keeps an unpublished number hidden', async ({page}) => {
+    const listing = {...row, data: {...row.data, contact: {...row.data.contact, showPhone: false}}};
+    await page.route(/\/api\/listings\/mobile-car$/, route => route.fulfill({json: listing}));
+    await page.setViewportSize({width: 320, height: 740});
+    await page.goto('/oglas?id=mobile-car');
+    const contact = page.locator('.ah-summary-contact').getByRole('button', {name: 'Kontakt'});
+    await expect(contact).toBeVisible();
+    await expect(page.locator('.ah-summary-contact a[href^="tel:"]')).toHaveCount(0);
+    await contact.tap();
+    const dialog = page.locator('.ah-contact-dialog');
+    await expect(dialog.locator('[data-email-contact]')).toBeVisible();
+    await expect(dialog.locator('a[href^="tel:"]')).toHaveCount(0);
 });
 
 test('redesign exposes the search action above the fold and keeps five navigation tabs',async ({page}) => {

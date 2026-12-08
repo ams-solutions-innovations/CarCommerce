@@ -12,6 +12,8 @@ import { getBrandLogo, isBrandMonochrome } from '../../data/brandLogos.js';
 import { getVehicleRating } from '../../utils/valuationScore.js';
 import { EQUIPMENT_GROUPS } from '../../data/equipment.js';
 import { navigateTo } from '../../router.js';
+import { COUNTRIES } from '../../data/locationData.js';
+import { createGalleryPhotoTransition } from '../../utils/galleryPhotoTransition.js';
 
 // SVG symbol definitions matching 04 Oglas.dc.html
 const SVG_DEFS = `
@@ -106,10 +108,10 @@ export function openGalleryLightbox(images, startIndex = 0, label = '') {
     const img = box.querySelector('.ah-lightbox-img');
     const count = box.querySelector('.ah-lightbox-count');
     const stage = box.querySelector('.ah-lightbox-stage');
+    const showPhoto = createGalleryPhotoTransition(img);
     const show = (next) => {
         index = (next + images.length) % images.length;
-        img.src = images[index];
-        img.alt = `${label} — ${index + 1}`;
+        showPhoto(images[index], `${label} — ${index + 1}`);
         count.textContent = `${index + 1} / ${images.length}`;
         const ahead = new Image();
         ahead.src = images[(index + 1) % images.length];
@@ -136,7 +138,7 @@ export function openGalleryLightbox(images, startIndex = 0, label = '') {
     }
     let startX = 0, startY = 0, tracking = false;
     stage.addEventListener('touchstart', (event) => {
-        if (event.touches.length !== 1) { tracking = false; return; }
+        if (event.touches.length !== 1) { tracking = false; img.style.transform = ''; return; }
         tracking = true;
         startX = event.touches[0].clientX;
         startY = event.touches[0].clientY;
@@ -148,6 +150,10 @@ export function openGalleryLightbox(images, startIndex = 0, label = '') {
         const dx = event.touches[0].clientX - startX;
         if (dy > 0 && Math.abs(dy) > Math.abs(dx)) img.style.transform = `translateY(${dy}px)`;
     }, { passive: true });
+    stage.addEventListener('touchcancel', () => {
+        tracking = false;
+        img.style.transform = '';
+    });
     stage.addEventListener('touchend', (event) => {
         if (!tracking) return;
         tracking = false;
@@ -156,7 +162,10 @@ export function openGalleryLightbox(images, startIndex = 0, label = '') {
         img.style.transition = 'transform .2s ease';
         img.style.transform = '';
         if (dy > 90 && Math.abs(dy) > Math.abs(dx)) close();
-        else if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) show(dx < 0 ? index + 1 : index - 1);
+        else if (images.length > 1 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+            event.preventDefault();
+            show(dx < 0 ? index + 1 : index - 1);
+        }
     });
     box.querySelector('.ah-lightbox-close').addEventListener('click', close);
     box.querySelector('.ah-lightbox-nav.prev')?.addEventListener('click', () => show(index - 1));
@@ -217,7 +226,6 @@ export function renderAutoHubListing(page, listing, allListings = []) {
     // Contacts (real data only)
     const phone = l.contact?.showPhone === false ? '' : (l.contact?.phone || l.dealerDetails?.phone || l.phone || '');
     const cleanPhone = String(phone).replace(/[^\d+]/g, '');
-    const email = l.contact?.email || l.dealerDetails?.email || l.email || '';
 
     // Rating / valuation (only when comparables exist)
     const rating = getVehicleRating(l, allListings);
@@ -273,8 +281,10 @@ export function renderAutoHubListing(page, listing, allListings = []) {
     const sellerRaw = typeof l.seller === 'object' ? (l.seller?.name || l.seller?.companyName) : l.seller;
     const sellerName = dealer?.companyName || dealer?.name || sellerRaw || l.contact?.name || t('private_seller', 'Zasebni prodajalec');
     const sellerMonogram = sellerName.split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase() || 'AH';
-    const cityRaw = typeof l.location === 'object' ? l.location?.city : l.location;
-    const sellerAddress = dealer?.address || (cityRaw ? `${cityRaw}, Slovenija` : '');
+    const location = l.location;
+    const area = typeof location === 'string' ? location : location?.city || location?.region;
+    const country = COUNTRIES.find(({ code }) => code === location?.country)?.label || location?.country;
+    const sellerAddress = dealer?.address || [area, country].filter(Boolean).join(', ');
     const sellerHours = dealer?.hours || formatWorkingHours(dealer?.workingHours);
     const sellerServices = Array.isArray(dealer?.services) ? dealer.services.filter(Boolean) : [];
     const sellerTag = dealer ? (dealer.verified ? 'Preverjena avtohiša' : 'Avtohiša') : '';
@@ -367,15 +377,13 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                             <button class="lp-gallery-nav next" id="gallNext" aria-label="Naslednja fotografija">
                                 <svg class="i"><use href="#i-right"></use></svg>
                             </button>
-                            <div class="seg lp-view-toggle">
-                                <button type="button" class="lp-view-btn ${exterior.length ? 'on active' : ''}" data-view="exterior" ${exterior.length ? '' : 'disabled'}>Zunanjost</button>
-                                <button type="button" class="lp-view-btn ${!exterior.length && interior.length ? 'on active' : ''}" data-view="interior" ${interior.length ? '' : 'disabled'}>Notranjost</button>
-                            </div>
+                            ${exterior.length || interior.length ? `
+                            <div class="seg lp-view-toggle" role="group" aria-label="Vrsta fotografij">
+                                <button type="button" class="lp-view-btn ${exterior.length ? 'active' : ''}" data-view="exterior" aria-pressed="${Boolean(exterior.length)}" ${exterior.length ? '' : 'disabled'}>Zunanjost</button>
+                                <button type="button" class="lp-view-btn ${!exterior.length && interior.length ? 'active' : ''}" data-view="interior" aria-pressed="${!exterior.length && Boolean(interior.length)}" ${interior.length ? '' : 'disabled'}>Notranjost</button>
+                            </div>` : ''}
                             <div class="lp-gallery-ctrls">
-                                <span class="num lp-gallery-counter" id="gallCounter">
-                                    <svg class="i" style="width:15px;height:15px"><use href="#i-camera"></use></svg>
-                                    1 / ${allImages.length}
-                                </span>
+                                <span class="num lp-gallery-counter" id="gallCounter" aria-live="polite">1 / ${allImages.length}</span>
                                 <button type="button" class="ibtn lp-gallery-fullscreen" id="gallFullscreen" aria-label="Celozaslonski prikaz">
                                     <svg class="i" style="width:16px;height:16px"><use href="#i-expand"></use></svg>
                                 </button>
@@ -513,7 +521,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                             ${sellerServices.map(service => `<span class="sp"><svg class="i"><use href="#i-check"></use></svg>${escHtml(service)}</span>`).join('')}
                         </div>` : ''}
                         <div class="lp-seller-cta">
-                            <button type="button" class="btn-blue ah-pill" data-seller-msg><svg class="i"><use href="#i-msg"></use></svg>Pošlji sporočilo</button>
+                            <button type="button" class="btn-cta" data-seller-contact><svg class="i"><use href="#i-msg"></use></svg>Kontakt</button>
                             <button type="button" class="pill" data-seller-book><svg class="i"><use href="#i-cal"></use></svg>Rezerviraj ogled</button>
                         </div>
                         <a href="#/oglasi?seller=${encodeURIComponent(sellerName)}" class="pill" style="height:46px;width:100%;box-sizing:border-box">
@@ -592,11 +600,14 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                                 </div>
                             </div>` : ''}
 
-                            <!-- CTAs: on phone a fixed 2-button bar (Shrani + Pokliči) -->
-                            <div class="ah-summary-contact ${phone ? 'has-phone' : ''}">
+                            <div class="ah-summary-contact">
                                 <button type="button" class="pill ah-bar-save" id="lpFavBarBtn" aria-pressed="false"><svg class="i"><use href="#i-heart"></use></svg><span>Shrani</span></button>
-                                ${phone ? `<a href="tel:${cleanPhone}" class="btn-cta ah-cta ah-bar-call"><svg class="i"><use href="#i-phone"></use></svg>Pokliči<span class="ah-call-num">: ${escHtml(phone)}</span></a>` : ''}
-                                <a href="${email ? `mailto:${encodeURIComponent(email)}` : '#'}" class="btn-blue ah-pill ah-msg-link"><svg class="i"><use href="#i-msg"></use></svg>Pošlji sporočilo</a>
+                                <button type="button" class="btn-cta" data-seller-contact><svg class="i"><use href="#i-msg"></use></svg>Kontakt</button>
+                                ${cleanPhone || sellerAddress ? `
+                                <div class="ah-summary-seller-details">
+                                    ${cleanPhone ? `<a href="tel:${cleanPhone}"><svg class="i" aria-hidden="true"><use href="#i-phone"></use></svg>${escHtml(phone)}</a>` : ''}
+                                    ${sellerAddress ? `<span><svg class="i" aria-hidden="true"><use href="#i-pin"></use></svg>${escHtml(sellerAddress)}</span>` : ''}
+                                </div>` : ''}
                                 <button type="button" class="pill ah-book-btn" id="btnBookViewing" style="height:50px"><svg class="i"><use href="#i-cal"></use></svg>Rezerviraj ogled</button>
                             </div>
 
@@ -677,13 +688,10 @@ export function renderAutoHubListing(page, listing, allListings = []) {
         showTab('pregled');
     }
 
-    // Bind Message CTA (bar + seller section) and Book Viewing CTA
     const bookMessage = 'Pozdravljeni, želim se dogovoriti za termin za ogled vozila.';
-    page.querySelector('.ah-summary-contact .ah-msg-link')?.addEventListener('click', (e) => {
-        e.preventDefault();
-        openSellerContact(l);
+    page.querySelectorAll('[data-seller-contact]').forEach(button => {
+        button.addEventListener('click', () => openSellerContact(l));
     });
-    page.querySelector('[data-seller-msg]')?.addEventListener('click', () => openSellerContact(l));
     page.querySelector('#btnBookViewing')?.addEventListener('click', () => openSellerContact(l, bookMessage));
     page.querySelector('[data-seller-book]')?.addEventListener('click', () => openSellerContact(l, bookMessage));
 

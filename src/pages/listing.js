@@ -6,6 +6,7 @@ import { isTabletDown } from '../utils/viewport.js';
 import { escHtml } from '../utils/escHtml.js';
 import { PLATFORM } from '../config/platform.js';
 import { renderAutoHubListing, enhanceAutoHubListing, syncAutoHubListingLayout, renderAutoHubPriceAssessment } from '../components/autohub/listingDetail.js';
+import { createGalleryPhotoTransition } from '../utils/galleryPhotoTransition.js';
 import { recordRecentVehicle, vehicleSnapshot } from '../services/vehicleWorkspaceService.js';
 import { getListingById, recordListingView, getListingViewStats, formatPrice, getListings } from '../services/listingService.js';
 import { kmToMiles, kwToHp, l100kmToMpg, formatDisplacement, showCompareLimitToast } from '../utils/listingUtils.js';
@@ -760,10 +761,11 @@ function initGallery(exteriorImages, interiorImages) {
 
     const mainImg = document.getElementById('galleryMainImg');
     const counter = document.getElementById('gallCounter');
+    const showPhoto = mainImg && createGalleryPhotoTransition(mainImg);
 
     function setImg(idx) {
         current = (idx + currentImages.length) % currentImages.length;
-        if (mainImg) mainImg.src = currentImages[current];
+        showPhoto?.(currentImages[current]);
         if (counter) counter.textContent = `${current + 1} / ${currentImages.length}`;
         document.querySelectorAll('.lp-thumb').forEach((t, i) => {
             t.classList.toggle('active', i === current);
@@ -772,14 +774,11 @@ function initGallery(exteriorImages, interiorImages) {
 
     function switchView(images) {
         currentImages = images;
-        current = 0;
-        if (mainImg) mainImg.src = currentImages[0];
-        if (counter) counter.textContent = `1 / ${currentImages.length}`;
 
         const thumbsContainer = document.getElementById('gallThumbs');
         if (thumbsContainer) {
             thumbsContainer.innerHTML = currentImages.slice(0, 6).map((url, i) => `
-                <div class="lp-thumb ${i === 0 ? 'active' : ''}" data-idx="${i}">
+                <div class="lp-thumb" data-idx="${i}">
                     <img src="${escHtml(url)}" alt="Photo ${i + 1}" loading="lazy" />
                     ${i === 5 && currentImages.length > 6 ? `<div class="lp-thumb-more">+${currentImages.length - 6}</div>` : ''}
                 </div>`).join('');
@@ -792,7 +791,7 @@ function initGallery(exteriorImages, interiorImages) {
         const nextBtn = document.getElementById('gallNext');
         if (prevBtn) prevBtn.style.display = currentImages.length > 1 ? '' : 'none';
         if (nextBtn) nextBtn.style.display = currentImages.length > 1 ? '' : 'none';
-        if (counter) counter.style.display = currentImages.length > 1 ? '' : 'none';
+        setImg(0);
     }
 
     document.getElementById('gallPrev')?.addEventListener('click', () => setImg(current - 1));
@@ -805,22 +804,31 @@ function initGallery(exteriorImages, interiorImages) {
     // Touch swipe support for mobile
     const galleryMain = document.querySelector('.lp-gallery-main');
     if (galleryMain) {
-        let touchStartX = 0, touchStartY = 0;
+        let touchStart;
         galleryMain.addEventListener('touchstart', e => {
-            touchStartX = e.changedTouches[0].clientX;
-            touchStartY = e.changedTouches[0].clientY;
+            touchStart = e.touches.length === 1 && e.target === mainImg ? e.touches[0] : null;
         }, { passive: true });
+        galleryMain.addEventListener('touchcancel', () => { touchStart = null; });
         galleryMain.addEventListener('touchend', e => {
-            const dx = e.changedTouches[0].clientX - touchStartX;
-            const dy = e.changedTouches[0].clientY - touchStartY;
-            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) setImg(dx < 0 ? current + 1 : current - 1);
-        }, { passive: true });
+            if (!touchStart) return;
+            const dx = e.changedTouches[0].clientX - touchStart.clientX;
+            const dy = e.changedTouches[0].clientY - touchStart.clientY;
+            touchStart = null;
+            if (currentImages.length > 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+                if (e.cancelable) e.preventDefault();
+                setImg(dx < 0 ? current + 1 : current - 1);
+            }
+        });
     }
 
-    document.querySelectorAll('.lp-view-btn').forEach(btn => {
+    const viewButtons = document.querySelectorAll('.lp-view-btn');
+    viewButtons.forEach(btn => {
         btn.addEventListener('click', () => {
-            document.querySelectorAll('.lp-view-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
+            if (btn.classList.contains('active')) return;
+            viewButtons.forEach(button => {
+                button.classList.toggle('active', button === btn);
+                button.setAttribute('aria-pressed', String(button === btn));
+            });
             switchView(btn.dataset.view === 'interior' ? interiorImages : exteriorImages);
         });
     });

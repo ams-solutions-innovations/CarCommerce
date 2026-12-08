@@ -2167,48 +2167,27 @@
   .platform-avto .ah-listing-detail .lp-float-share { right: 12px; }
   .platform-avto .ah-listing-detail .lp-float-btn .i { width: 20px; height: 20px; }
   .platform-avto .ah-listing-detail .lp-view-toggle { left: 12px; bottom: 12px; }
-  .platform-avto .ah-listing-detail .lp-view-toggle button { min-height: 36px; padding-inline: 12px; font-size: 13px; }
-  .platform-avto .ah-listing-detail .lp-gallery-ctrls { right: 12px; bottom: 12px; }
+  .platform-avto .ah-listing-detail .lp-view-toggle button { min-height: 36px; padding-inline: clamp(8px, calc(5vw - 8px), 12px); font-size: 13px; }
+  .platform-avto .ah-listing-detail .lp-gallery-ctrls { right: 12px; bottom: 12px; gap: 8px; }
+  .platform-avto .ah-listing-detail .lp-gallery-ctrls .lp-gallery-counter { padding-inline: 11px; }
   .platform-avto .ah-listing-detail .lp-gallery-fullscreen { width: 44px; height: 44px; }
 
-  /* backdrop-filter would make .lp-header-price the containing block of the fixed bar below. */
-  .platform-avto .ah-listing-detail .lp-header-price { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .platform-avto .ah-listing-detail .lp-header-price { margin-block: 0 !important; backdrop-filter: none; -webkit-backdrop-filter: none; }
 
-  /* Contact bar (in-flow inside summary card, not floating): Shrani + Pokliči / Pošlji sporočilo. */
   .platform-avto .ah-listing-detail .ah-summary-contact {
-    position: static;
-    display: flex; flex-direction: row; align-items: stretch; gap: 10px;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 10px;
     padding: 16px 0 0;
-    background: transparent; border-top: 1px solid var(--ah-line);
-    box-shadow: none;
   }
-  .platform-avto .ah-listing-detail .ah-summary-contact > :is(a, button) {
+  .platform-avto .ah-listing-detail .ah-summary-contact > button {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     min-width: 0; min-height: 48px; height: 48px; margin: 0; padding: 0 16px;
     font-size: 15px; font-weight: 700; white-space: nowrap; text-align: center; box-sizing: border-box;
   }
-  .platform-avto .ah-listing-detail .ah-summary-contact .ah-bar-save { display: inline-flex; flex: 0 0 auto; }
   .platform-avto .ah-listing-detail .ah-summary-contact .ah-bar-save.active { color: #e11d48; border-color: rgba(225, 29, 72, .35); background: #fff1f2; }
-  .platform-avto .ah-listing-detail .ah-summary-contact :is(.ah-bar-call, .ah-msg-link) { flex: 1 1 auto; }
-  .platform-avto .ah-listing-detail .ah-summary-contact .ah-call-num,
+  .platform-avto .ah-listing-detail .ah-summary-seller-details { grid-column: 1 / -1; }
   .platform-avto .ah-listing-detail .ah-summary-contact .ah-book-btn { display: none; }
-  .platform-avto .ah-listing-detail .ah-summary-contact.has-phone .ah-msg-link { display: none; }
   .platform-avto .ah-listing-detail .lp-seller-cta { display: flex; flex-direction: column; gap: 8px; }
   .platform-avto .ah-listing-detail .lp-seller-cta > button { min-height: 48px; justify-content: center; }
-
-  /* Ensure .btn-blue keeps its solid blue styling even when combined with .ah-pill (light & dark mode). */
-  .platform-avto .ah-listing-detail .btn-blue.ah-pill,
-  .platform-avto.dark-mode .ah-listing-detail .btn-blue.ah-pill,
-  body.platform-avto.dark-mode .ah-listing-detail .btn-blue.ah-pill {
-    background: #2563eb;
-    border: 0;
-    color: #fff !important;
-  }
-  .platform-avto .ah-listing-detail .btn-blue.ah-pill:hover,
-  .platform-avto.dark-mode .ah-listing-detail .btn-blue.ah-pill:hover,
-  body.platform-avto.dark-mode .ah-listing-detail .btn-blue.ah-pill:hover {
-    background: #1d4ed8;
-  }
 
   /* Order: hero → title/price → key facts → seller → description → rest. */
   .platform-avto .ah-listing-detail .lp-main { display: flex; flex-direction: column; min-width: 0; }
