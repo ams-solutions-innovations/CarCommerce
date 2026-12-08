@@ -1636,6 +1636,20 @@ body.dark-mode .platform-avto .search-container .vt:hover,
 .platform-avto .search-container .vt:is(.on, .active) .vi {
     background: #dbeafe !important;
 }
+@media (min-width: 600px) {
+    .platform-avto .search-container .vt .vi,
+    .platform-avto .search-container .vt:is(.on, .active) .vi,
+    body.dark-mode .platform-avto .search-container .vt .vi,
+    .platform-avto.dark-mode .search-container .vt .vi,
+    .platform-avto.dark-mode .search-container .vt:is(.on, .active) .vi {
+        background: transparent !important;
+    }
+    .platform-avto .search-container .vt .vi img {
+        width: 96px !important;
+        height: 58px !important;
+        max-width: 100% !important;
+    }
+}
 body.dark-mode .platform-avto .search-container .vt:is(.on, .active),
 .platform-avto.dark-mode .search-container .vt:is(.on, .active) {
     background: rgba(37, 99, 235, 0.2) !important;
@@ -1646,6 +1660,10 @@ body.dark-mode .platform-avto .search-container .vt:is(.on, .active),
 body.dark-mode .platform-avto .search-container .vt:is(.on, .active) .vi,
 .platform-avto.dark-mode .search-container .vt:is(.on, .active) .vi {
     background: rgba(59, 130, 246, 0.22) !important;
+}
+@media (min-width: 600px) {
+    body.dark-mode .platform-avto .search-container .vt:is(.on, .active) .vi,
+    .platform-avto.dark-mode .search-container .vt:is(.on, .active) .vi { background: transparent !important; }
 }
 body.dark-mode .platform-avto .search-container .vt:is(.on, .active) .vi img,
 .platform-avto.dark-mode .search-container .vt:is(.on, .active) .vi img {
