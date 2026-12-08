@@ -74,3 +74,38 @@ test('advanced search moto category selection and 4/3-wheel drill-down', async (
     await expect(page.locator('#motoMainGrid')).toBeVisible();
     await expect(groupCard).toHaveClass(/active/);
 });
+
+test('mobile vehicle categories show only their own vehicle types', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/iskanje?cat=avto');
+    await expect(page.locator('#advancedSearchForm[data-ready="true"]')).toBeVisible();
+    const category = page.locator('#advMobileCategorySelect');
+    const trigger = category.locator('xpath=preceding-sibling::div[1]').locator('.custom-select-trigger');
+    const grids = { avto: '#grid-cars', moto: '#grid-motorbikes', gospodarska: '#grid-commercial', 'prosti-cas': '#grid-leisure' };
+    for (const [value, visibleGrid] of Object.entries(grids)) {
+        if (value !== 'avto') {
+            await trigger.click();
+            await page.locator(`.custom-select-sheet.open .custom-select-option[data-value="${value}"]`).click();
+        }
+        for (const [key, selector] of Object.entries(grids)) {
+            if (key === value) await expect(page.locator(selector)).toBeVisible();
+            else await expect(page.locator(selector)).toBeHidden();
+        }
+        if (value === 'moto') {
+            await expect(page.locator('#motoMainGrid')).toHaveCSS('display', 'grid');
+            await page.locator('.moto-group-card').click();
+            await expect(page.locator('#motoMainGrid')).toBeHidden();
+            await expect(page.locator('#motoSubGrid')).toBeVisible();
+            await page.locator('#motoBackBtn').click();
+            await expect(page.locator('#motoMainGrid')).toHaveCSS('display', 'grid');
+        }
+    }
+    for (const [value, visibleGrid] of Object.entries(grids)) {
+        await page.goto(`/iskanje?cat=${value}`);
+        await expect(page.locator('#advancedSearchForm[data-ready="true"]')).toBeVisible();
+        for (const [key, selector] of Object.entries(grids)) {
+            if (key === value) await expect(page.locator(selector)).toBeVisible();
+            else await expect(page.locator(selector)).toBeHidden();
+        }
+    }
+});

@@ -2537,6 +2537,9 @@
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 8px !important;
   }
+  .platform-avto .ah-advanced-search .vgrid[style*="display: none"] {
+    display: none !important;
+  }
   .platform-avto .ah-advanced-search #motoMainGrid > .body-type-card {
     max-width: none !important;
     min-width: 0 !important;

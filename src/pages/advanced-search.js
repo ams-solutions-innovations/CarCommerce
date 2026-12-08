@@ -966,7 +966,7 @@ function bindSearchLogic(catContext) {
 
             showGridForTab(activeTab);
             toggleVehicleSpecificFields(activeTab);
-    showGridForTab(activeTab);
+            showGridForTab(activeTab);
             if (activeTab !== 'moto') populateEquipmentChips(activeTab);
             fetchBrandData(activeTab).then(applyRelevance);
 
@@ -3289,7 +3289,6 @@ function setupMotoGroupSelector({ bodyTypeHidden, getActiveTab, onChange }) {
         }
         mainGrid.classList.remove('is-hidden');
         mainGrid.style.removeProperty('display');
-        mainGrid.style.setProperty('display', 'flex', 'important');
         mainGrid.style.justifyContent = 'center';
         const grp = document.querySelector('.moto-group-card[data-group="4in3kolesa"]');
         if (grp) {
@@ -3313,7 +3312,6 @@ function setupMotoGroupSelector({ bodyTypeHidden, getActiveTab, onChange }) {
         }
         mainGrid.classList.remove('is-hidden');
         mainGrid.style.removeProperty('display');
-        mainGrid.style.setProperty('display', 'flex', 'important');
         writeFilter();
     }
 
