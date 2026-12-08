@@ -75,6 +75,8 @@ body.platform-avto.dark-mode {
 .platform-avto .ah-icon-button { width: 44px; height: 44px; padding: 0; flex: none; }
 .platform-avto .ah-account { height: 40px; padding: 4px 12px 4px 5px; }
 .platform-avto .ah-avatar { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg,#3b82f6,#1d4ed8); font: 800 13px Manrope,Inter,sans-serif; color: #fff; flex: none; }
+.platform-avto .ah-avatar img { width:100%; height:100%; object-fit:cover; border-radius:inherit; }
+.platform-avto .ah-avatar img[hidden], .platform-avto .ah-avatar-fallback[hidden] { display:none !important; }
 .platform-avto :is(.ah-pill,.ah-icon-button,.ah-account,.ah-chip):hover { background: var(--ah-soft); border-color: #b9cdea; }
 .platform-avto .ah-language .ah-pill { height: 40px; min-height: 40px; }
 .platform-avto .ah-menu-anchor { position: relative; }

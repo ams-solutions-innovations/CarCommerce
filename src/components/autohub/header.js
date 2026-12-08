@@ -31,6 +31,8 @@ export function initAutoHubHeader() {
         const dark = document.body.classList.contains('dark-mode');
         const name = user?.user_metadata?.display_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || t('my_account', 'Moj račun');
         const shortName = name.split(' ')[0];
+        const avatarUrl = user?.user_metadata?.avatar_url;
+        const avatarContent = avatarUrl ? `<img src="${escHtml(avatarUrl)}" alt=""><span class="ah-avatar-fallback" hidden>${escHtml(shortName.charAt(0).toUpperCase())}</span>` : escHtml(shortName.charAt(0).toUpperCase());
         const lang = getCurrentLang();
         const themeRow = `<button type="button" class="ah-menu-row ah-menu-theme-row" id="ahMenuThemeToggle" aria-label="${label('theme_dark', 'Temna tema')}">${icon('moon', 'ah-theme-icon')}<span class="ah-menu-theme-text">${label('theme_dark', 'Temna tema')}</span><span class="ah-theme-switch-indicator ${dark ? 'is-dark' : 'is-light'}" aria-hidden="true"><span class="ah-theme-switch-thumb"></span></span></button>`;
         
@@ -83,10 +85,10 @@ export function initAutoHubHeader() {
                     <a href="/" class="ah-icon-button ah-focus-exit" aria-label="${label('close','Zapri')}">${icon('close')}</a>
                     <a href="/primerjava" class="ah-icon-button ah-mobile-compare" aria-label="${label('compare_btn','Primerjava')}">${icon('scale')}<span class="ah-count" id="ahMobileCompareBadge" hidden></span></a>
                     <div class="ah-publish-wrap"><a href="/novi-oglas" class="ah-publish" aria-label="${label('publish_listing','Objavi oglas')}">${icon('plus')}<span>${label('publish_listing','Objavi oglas')}</span></a></div>
-                    <div class="ah-menu-anchor">
-                        <button type="button" class="ah-account ${user ? 'is-logged-in' : 'is-guest'}" id="ahAccountButton" aria-expanded="false" aria-controls="ahAccountMenu" aria-label="${user ? escHtml(name) : label('login_title','Prijava')}"><span class="ah-avatar ${user ? 'has-avatar' : 'is-guest-avatar'}">${user ? escHtml(shortName.charAt(0).toUpperCase()) : icon('user')}</span><span class="ah-account-name">${user ? escHtml(shortName) : label('login_title','Prijava')}</span>${icon('down','ah-small')}</button>
+                    <div class="ah-menu-anchor ${user ? '' : 'ah-guest-account-anchor'}">
+                        <button type="button" class="ah-account ${user ? 'is-logged-in' : 'is-guest'}" id="ahAccountButton" aria-expanded="false" aria-controls="ahAccountMenu" aria-label="${user ? escHtml(name) : label('login_title','Prijava')}"><span class="ah-avatar ${user ? 'has-avatar' : 'is-guest-avatar'}">${user ? avatarContent : icon('user')}</span><span class="ah-account-name">${user ? escHtml(shortName) : label('login_title','Prijava')}</span>${icon('down','ah-small')}</button>
                         <div class="ah-popover ah-account-menu" id="ahAccountMenu" hidden>
-                            ${user ? `<div class="ah-menu-person"><span class="ah-avatar">${escHtml(shortName.charAt(0).toUpperCase())}</span><div><strong>${escHtml(name)}</strong><small>${escHtml(user.email || '')}</small></div></div>
+                            ${user ? `<div class="ah-menu-person"><span class="ah-avatar">${avatarContent}</span><div><strong>${escHtml(name)}</strong><small>${escHtml(user.email || '')}</small></div></div>
                             ${isBusiness() ? menuLink('/b2b','building',label('b2b_portal','B2B portal')) : ''}
                             ${menuLink(isBusiness() ? '/dashboard?view=personal' : '/dashboard','newspaper',label('dashboard_link','Nadzorna plošča'))}
                             ${menuLink('/profil','user',label('my_profile','Moj profil'))}
@@ -107,12 +109,12 @@ export function initAutoHubHeader() {
             </nav>
         </div>
 
-        <nav class="ah-bottom-nav" aria-label="${label('ah_navigation','Glavna navigacija')}">
+        <nav class="ah-bottom-nav ${user ? '' : 'is-guest'}" aria-label="${label('ah_navigation','Glavna navigacija')}">
             <a href="/" data-bottom-tab="home">${icon('home')}<span>${label('nav_home','Domov')}</span></a>
             <a href="/iskanje" data-bottom-tab="search">${icon('search')}<span>${label('search','Iskanje')}</span></a>
             <a href="/novi-oglas" data-bottom-tab="publish">${icon('plus')}<span>Objavi</span></a>
             <a href="/profil?tab=favourites" data-bottom-tab="favourites">${icon('heart')}<span>Shranjeno</span></a>
-            <a href="/profil" data-bottom-tab="profile">${icon('user')}<span>Račun</span></a>
+            ${user ? `<a href="/profil" data-bottom-tab="profile">${icon('user')}<span>Račun</span></a>` : ''}
         </nav>
 
         <div class="ah-mobile-backdrop" id="ahMobileBackdrop" hidden></div>
@@ -128,7 +130,7 @@ export function initAutoHubHeader() {
             <div class="ah-mobile-account-box">
                 ${user ? `
                     <a href="/profil" class="ah-mobile-user-card">
-                        <span class="ah-avatar">${escHtml(shortName.charAt(0).toUpperCase())}</span>
+                        <span class="ah-avatar">${avatarContent}</span>
                         <div class="ah-mobile-user-meta">
                             <strong>${escHtml(name)}</strong>
                             <small>${escHtml(user.email || '')}</small>
@@ -193,6 +195,12 @@ export function initAutoHubHeader() {
 
             ${user ? `<button type="button" class="ah-mobile-logout-btn" id="ahMobileLogout">${icon('arrow')}<span>${label('logout','Odjava')}</span></button>` : ''}
         </div>`;
+
+        host.querySelectorAll('.ah-avatar img').forEach(image => image.addEventListener('error', () => {
+            image.hidden = true;
+            const fallback = image.nextElementSibling;
+            if (fallback) fallback.hidden = false;
+        }, { once: true }));
 
         const navAnchors = [
             { anchor: '#ahListingsAnchor', menu: '#ahListingsMenu', button: '#ahListingsButton' }

@@ -143,6 +143,7 @@
   }
 
   /* Account / Profile button in navbar */
+  .platform-avto .ah-nav .ah-guest-account-anchor { display: none !important; }
   .platform-avto .ah-nav .ah-account {
     display: inline-flex !important;
     width: 44px !important;
@@ -206,7 +207,7 @@
   .platform-avto .ah-account-menu {
     position: absolute !important;
     top: calc(100% + 10px) !important;
-    right: 0 !important;
+    right: -110px !important;
     left: auto !important;
     transform: none !important;
     width: 280px !important;
@@ -401,6 +402,7 @@
     box-shadow: 0 12px 32px -8px rgba(9, 22, 42, 0.22), 0 2px 8px rgba(9, 22, 42, 0.08);
     z-index: 890;
   }
+  .platform-avto .ah-bottom-nav.is-guest { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   body.dark-mode .platform-avto .ah-bottom-nav,
   .platform-avto.dark-mode .ah-bottom-nav {
     background: rgba(15, 29, 50, 0.76);
