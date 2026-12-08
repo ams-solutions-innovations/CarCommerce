@@ -403,7 +403,6 @@
     z-index: 890;
   }
   .platform-avto .ah-bottom-nav.is-guest { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .platform-avto .ah-bottom-nav.is-guest [data-bottom-tab="favourites"] { grid-column: 4 / 6; }
   body.dark-mode .platform-avto .ah-bottom-nav,
   .platform-avto.dark-mode .ah-bottom-nav {
     background: rgba(15, 29, 50, 0.76);

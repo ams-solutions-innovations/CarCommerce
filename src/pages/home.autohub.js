@@ -32,8 +32,8 @@ export async function initAutoHubHomePage() {
     document.addEventListener('beforeRouteChange',dispose,{once:true,signal:controller.signal});
     const text = (key, fallback) => escHtml(t(key,fallback));
     const field = (id,key,fallback,first) => `<div class="ah-field" data-home-field="${id}"><label for="${id}">${text(key,fallback)}</label><div class="pill-select-wrapper"><select class="pill-input" id="${id}"><option value="">${first}</option></select></div></div>`;
-    const categories = [['avto','dac15b24c64a4c96063768274c2416d1.svg','cat_cars','Avtomobili'],['motor','abcb78f9f651d44572536bbf0f0d5c76.svg','cat_moto','Motorna kolesa'],['gospodarska','vc-rigid-truck-lorry','cat_commercial','Gospodarska vozila'],['prosti-cas','v-camper','cat_recreation','Prosti čas']];
-    const categoryArt = art => art.endsWith('.svg') ? `<img src="${brandAsset(art)}" alt="">` : `<svg viewBox="0 0 ${art.startsWith('vc-') ? '512 512' : '64 64'}" aria-hidden="true"><use href="${import.meta.env.BASE_URL}icons/${art.startsWith('vc-') ? 'vehicles-custom.svg' : 'vehicles.svg'}#${art}"></use></svg>`;
+    const categories = [['avto','dac15b24c64a4c96063768274c2416d1.svg','cat_cars','Avtomobili'],['motor','abcb78f9f651d44572536bbf0f0d5c76.svg','cat_moto','Motorna kolesa'],['gospodarska','vc-rigid-truck-lorry','cat_commercial','Gospodarska vozila'],['prosti-cas','camping-avtodom','cat_recreation','Prosti čas']];
+    const categoryArt = art => art === 'camping-avtodom' ? `<img src="${import.meta.env.BASE_URL}icons/camping/avtodom.svg" alt="">` : art.endsWith('.svg') ? `<img src="${brandAsset(art)}" alt="">` : `<svg viewBox="0 0 ${art.startsWith('vc-') ? '512 512' : '64 64'}" aria-hidden="true"><use href="${import.meta.env.BASE_URL}icons/${art.startsWith('vc-') ? 'vehicles-custom.svg' : 'vehicles.svg'}#${art}"></use></svg>`;
     const vehicleTypes = [
         ['Limuzina','ah_sedans','Limuzine','dac15b24c64a4c96063768274c2416d1.svg'],
         ['Karavan','ah_estates','Karavani','f651b91c8ef360202df783be6b03eeb5.svg'],

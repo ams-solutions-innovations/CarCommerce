@@ -13,11 +13,11 @@ export function initAutoHubHeader() {
     let bindings;
     const label = (key, fallback) => escHtml(t(key, fallback));
     const flag = language => `<img class="ah-flag" src="${language === 'sl' ? `${import.meta.env.BASE_URL}images/flags/si.svg` : brandAsset('flag-gb.svg')}" alt="">`;
-    const menuVehicleArt = { avto: 'dac15b24c64a4c96063768274c2416d1.svg', moto: 'abcb78f9f651d44572536bbf0f0d5c76.svg', gospodarska: 'vc-rigid-truck-lorry', 'prosti-cas': 'v-camper', 'potniski-kombi': 'v-van', pocitniska: 'v-camper' };
+    const menuVehicleArt = { avto: 'dac15b24c64a4c96063768274c2416d1.svg', moto: 'abcb78f9f651d44572536bbf0f0d5c76.svg', gospodarska: 'vc-rigid-truck-lorry', 'prosti-cas': 'camping-avtodom', 'potniski-kombi': 'v-van', pocitniska: 'v-camper' };
     const menuLink = (href, glyph, text) => {
         const category = href.match(/[?&]cat=([^&]+)/)?.[1];
         const art = menuVehicleArt[category];
-        const visual = !art ? icon(glyph) : art.endsWith('.svg')
+        const visual = !art ? icon(glyph) : art === 'camping-avtodom' ? `<span class="ah-category-art"><img src="${import.meta.env.BASE_URL}icons/camping/avtodom.svg" alt=""></span>` : art.endsWith('.svg')
             ? `<span class="ah-category-art"><img src="${brandAsset(art)}" alt=""></span>`
             : `<span class="ah-category-art"><svg viewBox="0 0 ${art.startsWith('vc-') ? '512 512' : '64 64'}" aria-hidden="true"><use href="${import.meta.env.BASE_URL}icons/${art.startsWith('vc-') ? 'vehicles-custom.svg' : 'vehicles.svg'}#${art}"></use></svg></span>`;
         return `<a href="${href}" class="ah-menu-row">${visual}<span>${text}</span></a>`;
@@ -114,7 +114,7 @@ export function initAutoHubHeader() {
             <a href="/iskanje" data-bottom-tab="search">${icon('search')}<span>${label('search','Iskanje')}</span></a>
             <a href="/novi-oglas" data-bottom-tab="publish">${icon('plus')}<span>Objavi</span></a>
             <a href="/profil?tab=favourites" data-bottom-tab="favourites">${icon('heart')}<span>Shranjeno</span></a>
-            ${user ? `<a href="/profil" data-bottom-tab="profile">${icon('user')}<span>Račun</span></a>` : ''}
+            <a href="${user ? '/profil' : '/prijava'}" data-bottom-tab="profile">${icon('user')}<span>Račun</span></a>
         </nav>
 
         <div class="ah-mobile-backdrop" id="ahMobileBackdrop" hidden></div>
