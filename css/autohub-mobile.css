@@ -402,7 +402,8 @@
     box-shadow: 0 12px 32px -8px rgba(9, 22, 42, 0.22), 0 2px 8px rgba(9, 22, 42, 0.08);
     z-index: 890;
   }
-  .platform-avto .ah-bottom-nav.is-guest { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .platform-avto .ah-bottom-nav.is-guest { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .platform-avto .ah-bottom-nav.is-guest [data-bottom-tab="favourites"] { grid-column: 4 / 6; }
   body.dark-mode .platform-avto .ah-bottom-nav,
   .platform-avto.dark-mode .ah-bottom-nav {
     background: rgba(15, 29, 50, 0.76);
