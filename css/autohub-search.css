@@ -775,6 +775,10 @@ body.platform-avto.dark-mode .ah-sidebar-vec.vec-excluded,
     min-height: 44px !important;
     padding: 0 6px !important;
 }
+.platform-avto .commercial-drill-header[style*="display: none"],
+.platform-avto .commercial-drill-header[style*="display:none"] {
+    display: none !important;
+}
 
 .platform-avto .commercial-back-btn {
     position: absolute !important;

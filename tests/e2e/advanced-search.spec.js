@@ -109,3 +109,24 @@ test('mobile vehicle categories show only their own vehicle types', async ({ pag
         }
     }
 });
+
+test('commercial categories use a compact grid and only show back when drilled in', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/iskanje?cat=gospodarska');
+    await expect(page.locator('#advancedSearchForm[data-ready="true"]')).toBeVisible();
+    const header = page.locator('#commercialDrillHeader');
+    const grid = page.locator('#commercialGrid');
+    await expect(header).toBeHidden();
+    await expect(grid).toHaveCSS('display', 'grid');
+    const boxes = await grid.locator('.commercial-vrsta-card').evaluateAll(cards => cards.slice(0, 3).map(card => ({ x: card.getBoundingClientRect().x, y: card.getBoundingClientRect().y })));
+    expect(new Set(boxes.map(box => Math.round(box.y))).size).toBe(1);
+    expect(new Set(boxes.map(box => Math.round(box.x))).size).toBe(3);
+    await grid.locator('.commercial-vrsta-card').first().click();
+    await expect(header).toBeVisible();
+    await expect(grid.locator('.commercial-cat-card').first()).toBeVisible();
+    await page.locator('#commercialBackBtn').click();
+    await expect(header).toBeHidden();
+    await expect(grid.locator('.commercial-vrsta-card').first()).toBeVisible();
+    const category = page.locator('#advMobileCategorySelect').locator('xpath=preceding-sibling::div[1]');
+    await expect(category.locator('.custom-select-trigger use')).toHaveAttribute('href', /vehicles-custom\.svg#vc-rigid-truck-lorry$/);
+});
