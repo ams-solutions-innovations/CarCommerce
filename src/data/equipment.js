@@ -837,9 +837,9 @@ export function renderEquipmentChipsHtml(category, translate, opts = {}) {
 
 // Sprite ids (`#i-…`) used for the group headings of the redesigned search page.
 const EQ_GROUP_SPRITE = {
-    varnost: 'shield', zracne_blazine: 'shield', razsvetljava: 'bolt', udobje: 'armchair',
-    klima_ogrevanje: 'wind', parkiranje: 'camera', multimedija: 'volume', asistenti: 'sliders',
-    prtljaga: 'box', garancija: 'shieldck',
+    varnost: 'varnost', zracne_blazine: 'zracne-blazine', razsvetljava: 'osvetlitev', udobje: 'udobje',
+    klima_ogrevanje: 'klima-in-ogrevanje', parkiranje: 'parkiranje', multimedija: 'multimedija', asistenti: 'asistencni-sistemi',
+    prtljaga: 'prtljaga-in-tovor', garancija: 'garancija-in-zgodovina',
 };
 
 // Redesigned advanced-search markup: one `.eq` block per group with a heading
@@ -855,8 +855,9 @@ export function renderEquipmentGroupsHtml(category, translate, opts = {}) {
         const chips = items.map(i =>
             `<label class="chip"><input type="checkbox" name="${_escEq(fieldName)}" value="${_escEq(i.value)}">${_escEq(t(i.label, i.value))}</label>`
         ).join('');
-        const sprite = EQ_GROUP_SPRITE[g.id] || 'check2';
-        return `<div class="eq" data-eq="${g.id}"><div class="fl"><svg class="i"><use href="#i-${sprite}"></use></svg><span>${_escEq(t(g.label, g.id))}</span><b class="eq-sel" hidden></b><small>${items.length}</small></div>` +
+        const sprite = EQ_GROUP_SPRITE[g.id];
+        const iconHref = sprite ? `${import.meta.env.BASE_URL}icons/filter-custom.svg#${sprite}` : '#i-check';
+        return `<div class="eq" data-eq="${g.id}"><div class="fl"><svg class="i"><use href="${iconHref}"></use></svg><span>${_escEq(t(g.label, g.id))}</span><b class="eq-sel" hidden></b><small>${items.length}</small></div>` +
             `<div class="chips adv-chip-group" data-eq-group="${g.id}">${chips}<button type="button" class="chip more" data-eq-more hidden></button></div></div>`;
     }).filter(Boolean).join('<div class="dv"></div>');
 }

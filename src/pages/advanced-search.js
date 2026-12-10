@@ -372,12 +372,7 @@ function bindAccordions() {
         trigger.dataset.accordionBound = 'true';
 
         const isPersistent = acc.classList.contains('persistent-open');
-        const isDesktop = typeof window !== 'undefined' && !isPhone();
-        // On desktop, sections matching VecFiltrovMoto.dc.html start open (Osnovni, Motor, Oprema, Ponudnik, Garancija)
-        const startsOpen = isPersistent || (isDesktop && (
-            acc.classList.contains('open') ||
-            acc.classList.contains('initially-open')
-        ));
+        const startsOpen = isPersistent;
         const body = acc.querySelector('.adv-acc-body');
 
         if (startsOpen) {
@@ -399,10 +394,27 @@ function bindAccordions() {
             const ns = !isOpen;
             trigger.setAttribute('aria-expanded', String(ns));
             acc.setAttribute('aria-expanded', String(ns));
-            acc.classList.toggle('open', ns);
-            acc.classList.toggle('closed', !ns);
             if (body) {
-                body.style.display = ns ? 'flex' : 'none';
+                body._accordionAnimation?.cancel();
+                acc.classList.add('open');
+                acc.classList.remove('closed');
+                body.style.display = 'flex';
+                const finish = () => {
+                    if (trigger.getAttribute('aria-expanded') !== String(ns)) return;
+                    acc.classList.toggle('open', ns);
+                    acc.classList.toggle('closed', !ns);
+                    body.style.display = ns ? 'flex' : 'none';
+                };
+                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !body.animate) finish();
+                else {
+                    const height = body.getBoundingClientRect().height;
+                    const frames = ns
+                        ? [{ opacity: 0, clipPath: 'inset(0 0 100% 0)', height: '0px' }, { opacity: 1, clipPath: 'inset(0)', height: `${height}px` }]
+                        : [{ opacity: 1, clipPath: 'inset(0)', height: `${height}px` }, { opacity: 0, clipPath: 'inset(0 0 100% 0)', height: '0px' }];
+                    const animation = body.animate(frames, { duration: ns ? 260 : 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+                    body._accordionAnimation = animation;
+                    animation.onfinish = finish;
+                }
             }
             const chevronUse = acc.querySelector('.adv-acc-chevron use');
             if (chevronUse) {
@@ -954,7 +966,7 @@ function bindSearchLogic(catContext) {
 
             showGridForTab(activeTab);
             toggleVehicleSpecificFields(activeTab);
-    showGridForTab(activeTab);
+            showGridForTab(activeTab);
             if (activeTab !== 'moto') populateEquipmentChips(activeTab);
             fetchBrandData(activeTab).then(applyRelevance);
 
@@ -3277,7 +3289,6 @@ function setupMotoGroupSelector({ bodyTypeHidden, getActiveTab, onChange }) {
         }
         mainGrid.classList.remove('is-hidden');
         mainGrid.style.removeProperty('display');
-        mainGrid.style.setProperty('display', 'flex', 'important');
         mainGrid.style.justifyContent = 'center';
         const grp = document.querySelector('.moto-group-card[data-group="4in3kolesa"]');
         if (grp) {
@@ -3301,7 +3312,6 @@ function setupMotoGroupSelector({ bodyTypeHidden, getActiveTab, onChange }) {
         }
         mainGrid.classList.remove('is-hidden');
         mainGrid.style.removeProperty('display');
-        mainGrid.style.setProperty('display', 'flex', 'important');
         writeFilter();
     }
 

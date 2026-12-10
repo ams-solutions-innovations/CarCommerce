@@ -9,7 +9,7 @@ const pendingKey=lsKey('account_pending');
 export function pendingAccount(){try{return JSON.parse(sessionStorage.getItem(pendingKey)||'{}');}catch{return {};}}
 export function storePendingAccount(value){const data=Object.fromEntries(['email','name','region','kind','marketing','termsAt'].filter(key=>value[key]!=null).map(key=>[key,value[key]]));sessionStorage.setItem(pendingKey,JSON.stringify(data));return data;}
 export function safeAccountReturn(value,fallback='/dashboard'){try{const url=new URL(value||fallback,location.origin);if(url.origin!==location.origin||!url.pathname.startsWith('/')||url.pathname.startsWith('//')||['/prijava','/login','/registracija','/register'].includes(url.pathname))return fallback;return url.pathname+url.search;}catch{return fallback;}}
-export function authFailure(error){const result=new Error(error?.message||'Dejanje ni uspelo. Poskusite znova.');result.code=error?.code;result.status=error?.status;return result;}
+export function authFailure(error){const message=typeof error?.message==='string'?error.message.trim():'';const result=new Error(!message||message==='{}'?'Dejanje ni uspelo. Poskusite znova ali se obrnite na podporo.':message);result.code=error?.code;result.status=error?.status;return result;}
 const must=result=>{if(result.error)throw authFailure(result.error);return result.data;};
 export async function createAccount({name,email,password,region,kind='private',marketing=false}){
  if(!String(name||'').trim())throw new Error('Vnesite ime in priimek.');

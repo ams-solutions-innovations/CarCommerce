@@ -32,7 +32,8 @@ export async function initAutoHubHomePage() {
     document.addEventListener('beforeRouteChange',dispose,{once:true,signal:controller.signal});
     const text = (key, fallback) => escHtml(t(key,fallback));
     const field = (id,key,fallback,first) => `<div class="ah-field" data-home-field="${id}"><label for="${id}">${text(key,fallback)}</label><div class="pill-select-wrapper"><select class="pill-input" id="${id}"><option value="">${first}</option></select></div></div>`;
-    const categories = [['avto','car','cat_cars','Avtomobili'],['motor','bike','cat_moto','Motorna kolesa'],['gospodarska','truck','cat_commercial','Gospodarska vozila'],['prosti-cas','tent','cat_recreation','Prosti čas']];
+    const categories = [['avto','dac15b24c64a4c96063768274c2416d1.svg','cat_cars','Avtomobili'],['motor','abcb78f9f651d44572536bbf0f0d5c76.svg','cat_moto','Motorna kolesa'],['gospodarska','vc-rigid-truck-lorry','cat_commercial','Gospodarska vozila'],['prosti-cas','camping-avtodom','cat_recreation','Prosti čas']];
+    const categoryArt = art => art === 'camping-avtodom' ? `<img src="${import.meta.env.BASE_URL}icons/camping/avtodom.svg" alt="">` : art.endsWith('.svg') ? `<img src="${brandAsset(art)}" alt="">` : `<svg viewBox="0 0 ${art.startsWith('vc-') ? '512 512' : '64 64'}" aria-hidden="true"><use href="${import.meta.env.BASE_URL}icons/${art.startsWith('vc-') ? 'vehicles-custom.svg' : 'vehicles.svg'}#${art}"></use></svg>`;
     const vehicleTypes = [
         ['Limuzina','ah_sedans','Limuzine','dac15b24c64a4c96063768274c2416d1.svg'],
         ['Karavan','ah_estates','Karavani','f651b91c8ef360202df783be6b03eeb5.svg'],
@@ -61,10 +62,10 @@ export async function initAutoHubHomePage() {
             </div>
             <div class="ah-mobile-category-wrap">
                 <select id="homeCategorySelect" class="pill-input" aria-label="${text('ah_vehicle_type','Vrsta vozila')}" data-no-search="true" data-sheet-title="${text('ah_vehicle_type','Vrsta vozila')}">
-                    ${categories.map(([cat,glyph,key,fallback],i)=>`<option value="${cat}" data-icon="${glyph}" ${i ? '' : 'selected'}>${text(key,fallback)}</option>`).join('')}
+                    ${categories.map(([cat,art,key,fallback],i)=>`<option value="${cat}" data-vehicle-art="${art}" ${i ? '' : 'selected'}>${text(key,fallback)}</option>`).join('')}
                 </select>
             </div>
-            <div class="ah-segment ah-category-tabs" role="group" aria-label="${text('ah_vehicle_type','Vrsta vozila')}">${categories.map(([category,glyph,key,fallback],i)=>`<button type="button" class="tab-btn ${i ? '' : 'active'}" data-category="${category}" aria-pressed="${!i}" title="${text(key,fallback)}" aria-label="${text(key,fallback)}">${icon(glyph)}<span class="ah-cat-label">${text(key,fallback)}</span></button>`).join('')}</div>
+            <div class="ah-segment ah-category-tabs" role="group" aria-label="${text('ah_vehicle_type','Vrsta vozila')}">${categories.map(([category,art,key,fallback],i)=>`<button type="button" class="tab-btn ${i ? '' : 'active'}" data-category="${category}" aria-pressed="${!i}" title="${text(key,fallback)}" aria-label="${text(key,fallback)}"><span class="ah-category-art">${categoryArt(art)}</span><span class="ah-cat-label">${text(key,fallback)}</span></button>`).join('')}</div>
             <div class="ah-segment ah-search-mode-desktop" id="homeSearchMode" role="group" aria-label="${text('ah_search_mode','Način iskanja')}"><button type="button" class="active" data-search-mode="oglasi" aria-pressed="true">${icon('search')}${text('search_mode_listings','Išči oglase')}</button><button type="button" data-search-mode="drazbe" aria-pressed="false">${icon('gavel')}${text('search_mode_auctions','Išči dražbe')}</button><button type="button" data-search-mode="najem" aria-pressed="false">${icon('calendar')}${text('search_mode_rentals','Najem')}</button></div>
         </div>
         <div class="ah-search-grid">
@@ -231,7 +232,13 @@ export async function initAutoHubHomePage() {
         stopRecentTicker();
         const section = select('ahRecentSection') || host.querySelector('.ah-mobile-recent');
         if (!section) return;
-        const recent = recentVehicles().slice(0, 10);
+        const seenIds = new Set();
+        const recent = recentVehicles().filter(item => {
+            const id = item?.id != null ? String(item.id) : '';
+            if (!id || seenIds.has(id)) return false;
+            seenIds.add(id);
+            return true;
+        }).slice(0, 10);
         if (!recent.length) {
             section.hidden = true;
             return;
@@ -241,143 +248,37 @@ export async function initAutoHubHomePage() {
         const listEl = select('ahRecentList') || section.querySelector('.ah-mobile-recent-list');
         if (!listEl) return;
 
-        // Infinite circular loop: duplicate cards 3 times so there is always a buffer
-        // before and after the visible set, enabling seamless infinite scroll in both directions.
-        const setCount = 3;
-        const loopedCars = [];
-        for (let i = 0; i < setCount; i++) {
-            loopedCars.push(...cars);
-        }
-
-        listEl.innerHTML = loopedCars.map(car => renderCarCard(car)).join('');
+        listEl.innerHTML = cars.map(car => renderCarCard(car)).join('');
         section.hidden = false;
-        bindCardEvents(listEl, loopedCars);
-
-        const n = cars.length;
-        const measureSetWidth = () => {
-            const children = listEl.children;
-            if (children.length > n && children[n] && children[0]) {
-                const diff = children[n].offsetLeft - children[0].offsetLeft;
-                if (diff > 0) return diff;
-            }
-            return 0;
-        };
-
-        let singleSetWidth = measureSetWidth();
-        let currentScroll = listEl.scrollLeft;
-        let isInteracting = false;
-        let lastTimestamp = 0;
-        const PIXELS_PER_SECOND = 26; // gentle, readable continuous speed
-
-        // Center on the middle set initially so backwards and forwards swiping both work infinitely
-        const initScrollPos = () => {
-            singleSetWidth = measureSetWidth();
-            if (singleSetWidth > 0 && listEl.scrollLeft < singleSetWidth * 0.2) {
-                listEl.scrollLeft = singleSetWidth;
-                currentScroll = listEl.scrollLeft;
-            }
-        };
-        requestAnimationFrame(initScrollPos);
-
-        const checkWrap = () => {
-            if (singleSetWidth <= 0) singleSetWidth = measureSetWidth();
-            if (singleSetWidth <= 0) return;
-            // Seamless wrap: shifting by exactly one set width is 100% invisible because sets are identical
-            if (listEl.scrollLeft >= singleSetWidth * 2) {
-                listEl.scrollLeft -= singleSetWidth;
-                currentScroll = listEl.scrollLeft;
-            } else if (listEl.scrollLeft < singleSetWidth * 0.5) {
-                listEl.scrollLeft += singleSetWidth;
-                currentScroll = listEl.scrollLeft;
-            }
-        };
-
-        const pause = (delay = 2400) => {
-            isInteracting = true;
-            currentScroll = listEl.scrollLeft;
-            if (recentResumeTimer) clearTimeout(recentResumeTimer);
-            recentResumeTimer = setTimeout(() => {
-                isInteracting = false;
-                currentScroll = listEl.scrollLeft;
-                lastTimestamp = 0;
-            }, delay);
-        };
-
-        // Swipe-proof touch and pointer listeners:
-        // Pauses immediately on any touch or drag, lets native momentum scroll happen,
-        // and safely wraps around seamlessly without any hitch.
-        recentTrackAbort = new AbortController();
-        const trackSignal = recentTrackAbort.signal;
-
-        listEl.addEventListener('scroll', () => {
-            checkWrap();
-            if (isInteracting) {
-                currentScroll = listEl.scrollLeft;
-                pause(2400);
-            }
-        }, { passive: true, signal: trackSignal });
-
-        listEl.addEventListener('touchstart', () => pause(2600), { passive: true, signal: trackSignal });
-        listEl.addEventListener('touchmove', () => pause(2600), { passive: true, signal: trackSignal });
-        listEl.addEventListener('touchend', () => pause(2200), { passive: true, signal: trackSignal });
-        listEl.addEventListener('touchcancel', () => pause(2200), { passive: true, signal: trackSignal });
-
-        listEl.addEventListener('pointerdown', () => pause(2600), { passive: true, signal: trackSignal });
-        listEl.addEventListener('pointerup', () => pause(2200), { passive: true, signal: trackSignal });
-        listEl.addEventListener('mouseenter', () => {
-            isInteracting = true;
-            if (recentResumeTimer) clearTimeout(recentResumeTimer);
-        }, { passive: true, signal: trackSignal });
-        listEl.addEventListener('mouseleave', () => {
-            if (recentResumeTimer) clearTimeout(recentResumeTimer);
-            recentResumeTimer = setTimeout(() => {
-                isInteracting = false;
-                currentScroll = listEl.scrollLeft;
-                lastTimestamp = 0;
-            }, 150);
-        }, { passive: true, signal: trackSignal });
-
-        window.addEventListener('resize', () => {
-            singleSetWidth = measureSetWidth();
-            currentScroll = listEl.scrollLeft;
-        }, { passive: true, signal: trackSignal });
+        bindCardEvents(listEl, cars);
 
         const prevBtn = select('ahRecentPrev');
         const nextBtn = select('ahRecentNext');
+        const updateArrowState = () => {
+            if (!prevBtn || !nextBtn) return;
+            const maxScroll = Math.max(0, listEl.scrollWidth - listEl.clientWidth);
+            prevBtn.disabled = listEl.scrollLeft <= 2;
+            nextBtn.disabled = maxScroll <= 2 || listEl.scrollLeft >= maxScroll - 2;
+        };
+
+        recentTrackAbort = new AbortController();
+        const trackSignal = recentTrackAbort.signal;
+
+        listEl.addEventListener('scroll', updateArrowState, { passive: true, signal: trackSignal });
+        window.addEventListener('resize', updateArrowState, { passive: true, signal: trackSignal });
+        requestAnimationFrame(updateArrowState);
+
         if (prevBtn && nextBtn) {
-            prevBtn.disabled = false;
-            nextBtn.disabled = false;
             prevBtn.onclick = () => {
-                pause(3000);
-                const step = Math.min(360, (singleSetWidth / n) || 320);
+                const card = listEl.firstElementChild;
+                const step = card ? card.getBoundingClientRect().width + 16 : 304;
                 listEl.scrollBy({ left: -step, behavior: 'smooth' });
             };
             nextBtn.onclick = () => {
-                pause(3000);
-                const step = Math.min(360, (singleSetWidth / n) || 320);
+                const card = listEl.firstElementChild;
+                const step = card ? card.getBoundingClientRect().width + 16 : 304;
                 listEl.scrollBy({ left: step, behavior: 'smooth' });
             };
-        }
-
-        const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (!prefersReduced) {
-            const tick = timestamp => {
-                if (controller.signal.aborted) return;
-                if (!lastTimestamp) lastTimestamp = timestamp;
-                const delta = (timestamp - lastTimestamp) / 1000;
-                lastTimestamp = timestamp;
-
-                if (!isInteracting && document.visibilityState === 'visible') {
-                    if (singleSetWidth <= 0) singleSetWidth = measureSetWidth();
-                    if (singleSetWidth > 0 && delta > 0 && delta < 0.1) {
-                        currentScroll += PIXELS_PER_SECOND * delta;
-                        listEl.scrollLeft = Math.round(currentScroll);
-                        checkWrap();
-                    }
-                }
-                recentTickerRaf = requestAnimationFrame(tick);
-            };
-            recentTickerRaf = requestAnimationFrame(tick);
         }
     }
     make.addEventListener('change',() => {

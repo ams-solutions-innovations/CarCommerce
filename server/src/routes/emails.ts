@@ -25,9 +25,9 @@ export const emailRoutes: FastifyPluginAsync = async (app) => {
     '/emails/contact-seller',
     { preHandler: [app.requireAuth, requireTurnstile] },
     async (req, reply) => {
-      if (!emailAvailable) return reply.code(503).send({ error: 'Transactional email is not configured' });
       await enforceIpLimit(ipEmailLimiter, req.ip); // throws 429 on limit
       const body = contactBody.parse(req.body);
+      if (!emailAvailable(body.platform)) return reply.code(503).send({ error: 'Transactional email is not configured' });
       const result = await sendEmail({
         platform: body.platform,
         to: body.toEmail,

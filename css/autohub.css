@@ -75,6 +75,8 @@ body.platform-avto.dark-mode {
 .platform-avto .ah-icon-button { width: 44px; height: 44px; padding: 0; flex: none; }
 .platform-avto .ah-account { height: 40px; padding: 4px 12px 4px 5px; }
 .platform-avto .ah-avatar { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg,#3b82f6,#1d4ed8); font: 800 13px Manrope,Inter,sans-serif; color: #fff; flex: none; }
+.platform-avto .ah-avatar img { width:100%; height:100%; object-fit:cover; border-radius:inherit; }
+.platform-avto .ah-avatar img[hidden], .platform-avto .ah-avatar-fallback[hidden] { display:none !important; }
 .platform-avto :is(.ah-pill,.ah-icon-button,.ah-account,.ah-chip):hover { background: var(--ah-soft); border-color: #b9cdea; }
 .platform-avto .ah-language .ah-pill { height: 40px; min-height: 40px; }
 .platform-avto .ah-menu-anchor { position: relative; }
@@ -404,6 +406,14 @@ body.dark-mode .custom-select-menu {
 }
 
 /* Search wrapper & input inside dropdown */
+.platform-avto .ah-category-art,
+.platform-avto .custom-select-vehicle-art,
+body > .custom-select-sheet .custom-select-vehicle-art { display:inline-flex; align-items:center; justify-content:center; width:42px; height:28px; flex:0 0 42px; }
+.platform-avto .custom-select-vehicle-art, body > .custom-select-sheet .custom-select-vehicle-art { margin-right:10px; }
+.platform-avto .ah-category-art :is(img,svg),
+.platform-avto .custom-select-vehicle-art :is(img,svg),
+body > .custom-select-sheet .custom-select-vehicle-art :is(img,svg) { width:100%; height:100%; object-fit:contain; fill:currentColor; }
+body.dark-mode :is(.ah-category-art,.custom-select-vehicle-art) img { filter:brightness(0) invert(1); }
 .platform-avto .custom-select-search-wrapper,
 .custom-select-search-wrapper {
   position: relative !important;
@@ -705,7 +715,7 @@ body.dark-mode .custom-select-all-brands-btn:hover {
 .platform-avto .ah-recent-track-wrapper { position: relative; width: 100%; }
 .platform-avto .ah-recent-track {
   display: flex;
-  gap: 20px;
+  gap: 16px;
   overflow-x: auto;
   scroll-snap-type: none !important;
   scrollbar-width: none;
@@ -715,9 +725,9 @@ body.dark-mode .custom-select-all-brands-btn:hover {
 }
 .platform-avto .ah-recent-track::-webkit-scrollbar { display: none; }
 .platform-avto .ah-recent-track .ah-listing-card.listing-card {
-  flex: 0 0 380px;
-  max-width: 380px;
-  min-width: 300px;
+  flex: 0 0 calc((100% - 48px) / 4);
+  max-width: 288px;
+  min-width: 240px;
   scroll-snap-align: none !important;
 }
 
@@ -1014,9 +1024,9 @@ body.dark-mode .platform-avto .custom-select-body-svg { filter: none; color: #93
   .platform-avto .ah-category-tabs button { padding-inline: 12px; font-size: 13px; }
   .platform-avto .ah-search-bottom { grid-template-columns: 1fr 1fr; }
   .platform-avto .ah-search-actions { grid-column: 1 / -1; }
-  .platform-avto #carListingsContainer.grid-layout { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 1023px) {
+  .platform-avto #carListingsContainer.grid-layout { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .platform-avto .ah-nav-links { display: none; }
   .platform-avto .ah-nav { justify-content: space-between; }
   .platform-avto .ah-burger { display: inline-flex; }
@@ -1779,24 +1789,28 @@ body.dark-mode .platform-avto .ah-field .custom-select-trigger.brand-selected,
 body.dark-mode .platform-avto .custom-select-trigger.brand-selected .custom-select-brand-name,
 .platform-avto.dark-mode .custom-select-trigger.brand-selected .custom-select-brand-name { color: #fff !important; filter: none; }
 
-/* Home "Izbrano za vas": compact 4-up cards with centred content */
+/* Home "Izbrano za vas" & all grid/carousel listing cards: compact 4-up size with centred content */
 @media (min-width: 1100px) {
   .platform-avto .ah-home-card-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
 }
 @media (min-width: 700px) {
-  .platform-avto .ah-home-card-grid .ah-card-photo { aspect-ratio: 16 / 10; }
-  .platform-avto .ah-home-card-grid .ah-card-content { padding: 14px 14px 16px; gap: 10px; align-items: center; text-align: center; }
-  .platform-avto .ah-home-card-grid .ah-card-heading { justify-content: center; width: 100%; }
-  .platform-avto .ah-home-card-grid .ah-card-heading > div { text-align: center; }
-  .platform-avto .ah-home-card-grid .ah-card-heading h2 { font-size: 16px; text-align: center; }
-  .platform-avto .ah-home-card-grid .ah-card-brand { display: none; }
-  .platform-avto .ah-home-card-grid .ah-card-price { justify-content: center; }
-  .platform-avto .ah-home-card-grid .ah-card-price strong { font-size: 21px; }
-  .platform-avto .ah-home-card-grid .ah-card-rating { width: 100%; align-items: center; text-align: center; }
-  .platform-avto .ah-home-card-grid .ah-card-specs { justify-content: center; gap: 6px; }
-  .platform-avto .ah-home-card-grid .ah-spec { font-size: 11px; padding: 4px 8px; }
-  .platform-avto .ah-home-card-grid .ah-card-seller { align-items: center; width: 100%; text-align: center; }
-  .platform-avto .ah-home-card-grid .ah-card-seller span { justify-content: center; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-listing-card { padding: 0; }
+  .platform-avto :is(.ah-home-card-grid, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-listing-card { width: 100%; max-width: 292px; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-photo { border-radius: 0; aspect-ratio: 16 / 10; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-photo-brand { display: none; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-content { padding: 14px 14px 16px; gap: 10px; align-items: center; text-align: center; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-heading { justify-content: center; width: 100%; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-heading > div { text-align: center; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-heading h2 { font-size: 16px; text-align: center; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-brand { display: none; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-price { justify-content: center; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-price strong { font-size: 21px; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-rating { width: 100%; align-items: center; text-align: center; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-rating-track { width: 100%; max-width: none; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-specs { justify-content: center; gap: 6px; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-spec { font-size: 11px; padding: 4px 8px; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-seller { align-items: center; width: 100%; text-align: center; }
+  .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-seller span { justify-content: center; }
 }
 /* Hero featured card: smaller, centred */
 .platform-avto .ah-hero-sponsored { width: 244px; padding: 14px 16px; text-align: center; }

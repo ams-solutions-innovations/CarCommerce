@@ -1,6 +1,9 @@
 /* Custom select bottom sheet (phones) — shared by both platforms.
    Imported from src/utils/customSelect.js so MojaNavtika (which does not load
    the autohub-* stylesheets) gets the same sheet. Threshold = BP_PHONE (599px). */
+@media (prefers-reduced-motion: reduce) {
+  .custom-select-sheet, .custom-select-backdrop { transition-duration: 0.01ms !important; }
+}
 @media (max-width: 599px) {
   /* ── Mobile Custom Select Bottom Sheet Modal ── */
   .custom-select-backdrop {
@@ -55,7 +58,7 @@
     flex-direction: column !important;
     padding: 0 0 calc(18px + env(safe-area-inset-bottom)) 0 !important;
     transform: translateY(100%) !important;
-    transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease !important;
+    transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease !important;
     opacity: 0 !important;
     pointer-events: none !important;
     visibility: visible !important;
@@ -189,7 +192,7 @@
     border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
   }
 
-  .custom-select-search-icon {
+  body .custom-select-sheet .custom-select-search-icon {
     position: absolute !important;
     left: 32px !important;
     top: 50% !important;
@@ -212,7 +215,7 @@
   .custom-select-container.custom-select-sheet-mode .custom-select-search {
     width: 100% !important;
     height: 48px !important;
-    border-radius: 14px !important;
+    border-radius: 9999px !important;
     padding: 0 44px 0 50px !important;
     font-size: 16px !important;
     font-weight: 550 !important;

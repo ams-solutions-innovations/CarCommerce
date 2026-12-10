@@ -1,0 +1,77 @@
+<svg
+              data-label="Mobilne hišice"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 240 132"
+              width="240"
+              height="132"
+              role="img"
+              aria-label="Mobilna hišica ikona"
+            >
+              <title>Mobilne hišice</title>
+              <defs>
+                <!-- Maska za transparentne izreze mobilne hišice -->
+                <mask id="mask-hisica" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="132">
+                  <rect x="0" y="0" width="240" height="132" fill="#FFFFFF" />
+                  <!-- Izreza za manjši transportni kolesi pod podvozjem -->
+                  <circle cx="65" cy="113" r="12" fill="#000000" />
+                  <circle cx="175" cy="113" r="12" fill="#000000" />
+                  <!-- Zgornja prezračevalna reža pod slemenom -->
+                  <rect x="108" y="29" width="24" height="4.2" rx="2.1" fill="#000000" />
+                  <!-- Obroba osrednjih drsnih terasnih vrat -->
+                  <rect x="89" y="45" width="62" height="60" rx="3.5" fill="none" stroke="#000000" stroke-width="2.4" />
+                  <!-- Sredinska ločnica drsnih vrat -->
+                  <line x1="120" y1="45" x2="120" y2="105" stroke="#000000" stroke-width="2.2" />
+                  <!-- Levi in desni stekleni del drsnih vrat -->
+                  <rect x="94" y="50" width="22" height="43" rx="2.2" fill="#000000" />
+                  <rect x="124" y="50" width="22" height="43" rx="2.2" fill="#000000" />
+                  <!-- Levo okno spalnice -->
+                  <rect x="36" y="48" width="38" height="23" rx="3.5" fill="#000000" />
+                  <!-- Desno okno bivalnega prostora -->
+                  <rect x="166" y="48" width="38" height="23" rx="3.5" fill="#000000" />
+                  <!-- Fasadne vodoravne letvice pod okni -->
+                  <line x1="36" y1="88" x2="74" y2="88" stroke="#000000" stroke-width="2.2" stroke-linecap="round" />
+                  <line x1="36" y1="96.5" x2="74" y2="96.5" stroke="#000000" stroke-width="2.2" stroke-linecap="round" />
+                  <line x1="166" y1="88" x2="204" y2="88" stroke="#000000" stroke-width="2.2" stroke-linecap="round" />
+                  <line x1="166" y1="96.5" x2="204" y2="96.5" stroke="#000000" stroke-width="2.2" stroke-linecap="round" />
+                  <!-- Ločnica med fasado in jeklenim podvozjem -->
+                  <line x1="22" y1="107.5" x2="218" y2="107.5" stroke="#000000" stroke-width="2.2" />
+                </mask>
+              </defs>
+
+              <!-- Strešna klimatska enota / dimnik na levem delu strehe (modra) -->
+              <path fill="#2567E8" d="M 45 30 L 45 21 Q 45 18 48 18 L 66 18 Q 71 18 74 21 L 77 24.5 Z" />
+
+              <!-- Podporne noge in vhodne stopnice pod podvozjem -->
+              <g fill="#384454">
+                <!-- Leva podporna nogica -->
+                <rect x="33" y="112" width="5" height="9" rx="1.2" />
+                <rect x="29" y="119.6" width="13" height="2.9" rx="1.45" />
+                <!-- Desna podporna nogica -->
+                <rect x="202" y="112" width="5" height="9" rx="1.2" />
+                <rect x="198" y="119.6" width="13" height="2.9" rx="1.45" />
+                <!-- Dve vhodni stopnici pred drsnimi vrati -->
+                <rect x="97" y="114.6" width="46" height="3.1" rx="1.5" />
+                <rect x="91" y="119.4" width="58" height="3.1" rx="1.5" />
+              </g>
+
+              <!-- Glavno ohišje mobilne hišice in streha -->
+              <g mask="url(#mask-hisica)" fill="#384454">
+                <!-- Previsna dvokapna streha -->
+                <path d="M 14 35.5 L 116 17 Q 120 16.2 124 17 L 226 35.5 Q 227 36 227 38.5 L 227 40.5 Q 227 42.5 224.5 42.5 L 216 42.5 L 120 25.5 L 24 42.5 L 15.5 42.5 Q 13 42.5 13 40.5 L 13 38.5 Q 13 36 14 35.5 Z" />
+                <!-- Stene in jekleno podvozje -->
+                <path d="M 24 39.5 L 120 22.5 L 216 39.5 L 216 107.5 L 218 107.5 Q 220 107.5 220 110 Q 220 112.8 217 112.8 L 23 112.8 Q 20 112.8 20 110 Q 20 107.5 22 107.5 L 24 107.5 Z" />
+              </g>
+
+              <!-- Svetlo modri poudarki (nadstrešek nad vrati in liniji pod okni) -->
+              <g fill="#7DB4F8">
+                <rect x="85" y="38.2" width="70" height="3.4" rx="1.7" />
+                <rect x="36" y="77.5" width="38" height="2.8" rx="1.4" />
+                <rect x="166" y="77.5" width="38" height="2.8" rx="1.4" />
+              </g>
+
+              <!-- Manjši modri transportni kolesi pod šasijo -->
+              <g fill="#2567E8" fill-rule="evenodd">
+                <path d="M 65 103.5 A 9.5 9.5 0 1 0 65 122.5 A 9.5 9.5 0 1 0 65 103.5 Z M 65 107.8 A 5.2 5.2 0 1 1 65 118.2 A 5.2 5.2 0 1 1 65 107.8 Z M 65 110.2 A 2.8 2.8 0 1 0 65 115.8 A 2.8 2.8 0 1 0 65 110.2 Z" />
+                <path d="M 175 103.5 A 9.5 9.5 0 1 0 175 122.5 A 9.5 9.5 0 1 0 175 103.5 Z M 175 107.8 A 5.2 5.2 0 1 1 175 118.2 A 5.2 5.2 0 1 1 175 107.8 Z M 175 110.2 A 2.8 2.8 0 1 0 175 115.8 A 2.8 2.8 0 1 0 175 110.2 Z" />
+              </g>
+            </svg>

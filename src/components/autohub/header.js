@@ -13,7 +13,15 @@ export function initAutoHubHeader() {
     let bindings;
     const label = (key, fallback) => escHtml(t(key, fallback));
     const flag = language => `<img class="ah-flag" src="${language === 'sl' ? `${import.meta.env.BASE_URL}images/flags/si.svg` : brandAsset('flag-gb.svg')}" alt="">`;
-    const menuLink = (href, glyph, text) => `<a href="${href}" class="ah-menu-row">${icon(glyph)}<span>${text}</span></a>`;
+    const menuVehicleArt = { avto: 'dac15b24c64a4c96063768274c2416d1.svg', moto: 'abcb78f9f651d44572536bbf0f0d5c76.svg', gospodarska: 'vc-rigid-truck-lorry', 'prosti-cas': 'camping-avtodom', 'potniski-kombi': 'v-van', pocitniska: 'v-camper' };
+    const menuLink = (href, glyph, text) => {
+        const category = href.match(/[?&]cat=([^&]+)/)?.[1];
+        const art = menuVehicleArt[category];
+        const visual = !art ? icon(glyph) : art === 'camping-avtodom' ? `<span class="ah-category-art"><img src="${import.meta.env.BASE_URL}icons/camping/avtodom.svg" alt=""></span>` : art.endsWith('.svg')
+            ? `<span class="ah-category-art"><img src="${brandAsset(art)}" alt=""></span>`
+            : `<span class="ah-category-art"><svg viewBox="0 0 ${art.startsWith('vc-') ? '512 512' : '64 64'}" aria-hidden="true"><use href="${import.meta.env.BASE_URL}icons/${art.startsWith('vc-') ? 'vehicles-custom.svg' : 'vehicles.svg'}#${art}"></use></svg></span>`;
+        return `<a href="${href}" class="ah-menu-row">${visual}<span>${text}</span></a>`;
+    };
     const mobileRow = (href, svgHtml, text, extra = '') => `<a href="${href}" class="ah-mobile-row">${svgHtml}<span class="ah-mobile-row-label">${text}</span>${extra}${icon('right','ah-small ah-mobile-chevron')}</a>`;
 
     function render() {
@@ -23,6 +31,8 @@ export function initAutoHubHeader() {
         const dark = document.body.classList.contains('dark-mode');
         const name = user?.user_metadata?.display_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || t('my_account', 'Moj račun');
         const shortName = name.split(' ')[0];
+        const avatarUrl = user?.user_metadata?.avatar_url;
+        const avatarContent = avatarUrl ? `<img src="${escHtml(avatarUrl)}" alt=""><span class="ah-avatar-fallback" hidden>${escHtml(shortName.charAt(0).toUpperCase())}</span>` : escHtml(shortName.charAt(0).toUpperCase());
         const lang = getCurrentLang();
         const themeRow = `<button type="button" class="ah-menu-row ah-menu-theme-row" id="ahMenuThemeToggle" aria-label="${label('theme_dark', 'Temna tema')}">${icon('moon', 'ah-theme-icon')}<span class="ah-menu-theme-text">${label('theme_dark', 'Temna tema')}</span><span class="ah-theme-switch-indicator ${dark ? 'is-dark' : 'is-light'}" aria-hidden="true"><span class="ah-theme-switch-thumb"></span></span></button>`;
         
@@ -75,10 +85,10 @@ export function initAutoHubHeader() {
                     <a href="/" class="ah-icon-button ah-focus-exit" aria-label="${label('close','Zapri')}">${icon('close')}</a>
                     <a href="/primerjava" class="ah-icon-button ah-mobile-compare" aria-label="${label('compare_btn','Primerjava')}">${icon('scale')}<span class="ah-count" id="ahMobileCompareBadge" hidden></span></a>
                     <div class="ah-publish-wrap"><a href="/novi-oglas" class="ah-publish" aria-label="${label('publish_listing','Objavi oglas')}">${icon('plus')}<span>${label('publish_listing','Objavi oglas')}</span></a></div>
-                    <div class="ah-menu-anchor">
-                        <button type="button" class="ah-account ${user ? 'is-logged-in' : 'is-guest'}" id="ahAccountButton" aria-expanded="false" aria-controls="ahAccountMenu" aria-label="${user ? escHtml(name) : label('login_title','Prijava')}"><span class="ah-avatar ${user ? 'has-avatar' : 'is-guest-avatar'}">${user ? escHtml(shortName.charAt(0).toUpperCase()) : icon('user')}</span><span class="ah-account-name">${user ? escHtml(shortName) : label('login_title','Prijava')}</span>${icon('down','ah-small')}</button>
+                    <div class="ah-menu-anchor ${user ? '' : 'ah-guest-account-anchor'}">
+                        <button type="button" class="ah-account ${user ? 'is-logged-in' : 'is-guest'}" id="ahAccountButton" aria-expanded="false" aria-controls="ahAccountMenu" aria-label="${user ? escHtml(name) : label('login_title','Prijava')}"><span class="ah-avatar ${user ? 'has-avatar' : 'is-guest-avatar'}">${user ? avatarContent : icon('user')}</span><span class="ah-account-name">${user ? escHtml(shortName) : label('login_title','Prijava')}</span>${icon('down','ah-small')}</button>
                         <div class="ah-popover ah-account-menu" id="ahAccountMenu" hidden>
-                            ${user ? `<div class="ah-menu-person"><span class="ah-avatar">${escHtml(shortName.charAt(0).toUpperCase())}</span><div><strong>${escHtml(name)}</strong><small>${escHtml(user.email || '')}</small></div></div>
+                            ${user ? `<div class="ah-menu-person"><span class="ah-avatar">${avatarContent}</span><div><strong>${escHtml(name)}</strong><small>${escHtml(user.email || '')}</small></div></div>
                             ${isBusiness() ? menuLink('/b2b','building',label('b2b_portal','B2B portal')) : ''}
                             ${menuLink(isBusiness() ? '/dashboard?view=personal' : '/dashboard','newspaper',label('dashboard_link','Nadzorna plošča'))}
                             ${menuLink('/profil','user',label('my_profile','Moj profil'))}
@@ -99,12 +109,12 @@ export function initAutoHubHeader() {
             </nav>
         </div>
 
-        <nav class="ah-bottom-nav" aria-label="${label('ah_navigation','Glavna navigacija')}">
+        <nav class="ah-bottom-nav ${user ? '' : 'is-guest'}" aria-label="${label('ah_navigation','Glavna navigacija')}">
             <a href="/" data-bottom-tab="home">${icon('home')}<span>${label('nav_home','Domov')}</span></a>
             <a href="/iskanje" data-bottom-tab="search">${icon('search')}<span>${label('search','Iskanje')}</span></a>
             <a href="/novi-oglas" data-bottom-tab="publish">${icon('plus')}<span>Objavi</span></a>
             <a href="/profil?tab=favourites" data-bottom-tab="favourites">${icon('heart')}<span>Shranjeno</span></a>
-            <a href="/profil" data-bottom-tab="profile">${icon('user')}<span>Račun</span></a>
+            <a href="${user ? '/profil' : '/prijava'}" data-bottom-tab="profile">${icon('user')}<span>Račun</span></a>
         </nav>
 
         <div class="ah-mobile-backdrop" id="ahMobileBackdrop" hidden></div>
@@ -120,7 +130,7 @@ export function initAutoHubHeader() {
             <div class="ah-mobile-account-box">
                 ${user ? `
                     <a href="/profil" class="ah-mobile-user-card">
-                        <span class="ah-avatar">${escHtml(shortName.charAt(0).toUpperCase())}</span>
+                        <span class="ah-avatar">${avatarContent}</span>
                         <div class="ah-mobile-user-meta">
                             <strong>${escHtml(name)}</strong>
                             <small>${escHtml(user.email || '')}</small>
@@ -186,6 +196,12 @@ export function initAutoHubHeader() {
             ${user ? `<button type="button" class="ah-mobile-logout-btn" id="ahMobileLogout">${icon('arrow')}<span>${label('logout','Odjava')}</span></button>` : ''}
         </div>`;
 
+        host.querySelectorAll('.ah-avatar img').forEach(image => image.addEventListener('error', () => {
+            image.hidden = true;
+            const fallback = image.nextElementSibling;
+            if (fallback) fallback.hidden = false;
+        }, { once: true }));
+
         const navAnchors = [
             { anchor: '#ahListingsAnchor', menu: '#ahListingsMenu', button: '#ahListingsButton' }
         ];
@@ -232,20 +248,49 @@ export function initAutoHubHeader() {
             ['ahMobileButton','ahMobileMenu']
         ];
 
+        const mobileMenu = host.querySelector('#ahMobileMenu');
+        const mobileBackdrop = host.querySelector('#ahMobileBackdrop');
+        let closeAnimation = null;
+        let backdropAnimation = null;
         const syncMobileBackdrop = () => {
             const bd = host.querySelector('#ahMobileBackdrop');
             const mm = host.querySelector('#ahMobileMenu');
             if (bd && mm) bd.hidden = mm.hidden;
         };
 
-        const closeAll = () => {
+        const finishMobileClose = () => {
+            if (!mobileMenu) return;
+            closeAnimation?.cancel();
+            backdropAnimation?.cancel();
+            mobileMenu.hidden = true;
+            mobileMenu.classList.remove('is-interacting');
+            mobileMenu.style.removeProperty('transform');
+            if (mobileBackdrop) { mobileBackdrop.hidden = true; mobileBackdrop.style.removeProperty('opacity'); }
+            closeAnimation = null;
+            backdropAnimation = null;
+        };
+        const closeMobile = (immediate = false) => {
+            if (!mobileMenu || mobileMenu.hidden) return;
+            closeAnimation?.cancel();
+            backdropAnimation?.cancel();
+            if (immediate || !window.matchMedia('(max-width: 599px)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !mobileMenu.animate) {
+                finishMobileClose();
+                return;
+            }
+            const from = getComputedStyle(mobileMenu).transform;
+            mobileMenu.classList.add('is-interacting');
+            closeAnimation = mobileMenu.animate([{ transform: from === 'none' ? 'translateY(0)' : from }, { transform: 'translateY(100%)' }], { duration: 280, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+            if (mobileBackdrop) backdropAnimation = mobileBackdrop.animate([{ opacity: getComputedStyle(mobileBackdrop).opacity }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' });
+            closeAnimation.onfinish = finishMobileClose;
+        };
+        const closeAll = (immediate = false) => {
             clearTimeout(navTimer);
             pairs.forEach(([buttonId, menuId]) => {
                 host.querySelector(`#${buttonId}`)?.setAttribute('aria-expanded','false');
                 const menu = host.querySelector(`#${menuId}`);
-                if (menu) menu.hidden = true;
+                if (menuId === 'ahMobileMenu') closeMobile(immediate);
+                else if (menu) menu.hidden = true;
             });
-            syncMobileBackdrop();
         };
 
         pairs.forEach(([buttonId, menuId]) => {
@@ -264,10 +309,18 @@ export function initAutoHubHeader() {
                     return;
                 }
                 const open = menu.hidden;
-                closeAll();
-                menu.hidden = !open;
-                button.setAttribute('aria-expanded',String(open));
-                syncMobileBackdrop();
+                if (buttonId === 'ahMobileButton') {
+                    if (open || closeAnimation) {
+                        closeAll(true);
+                        menu.hidden = false;
+                        button.setAttribute('aria-expanded', 'true');
+                        syncMobileBackdrop();
+                    } else closeAll();
+                } else {
+                    closeAll(true);
+                    menu.hidden = !open;
+                    button.setAttribute('aria-expanded',String(open));
+                }
             }, options);
         });
 
@@ -276,6 +329,46 @@ export function initAutoHubHeader() {
             closeAll();
             host.querySelector('#ahMobileButton')?.focus();
         }, options);
+
+        let drag = null;
+        mobileMenu?.addEventListener('touchstart', event => {
+            if (!window.matchMedia('(max-width: 599px)').matches || event.touches.length !== 1 || closeAnimation) return;
+            const header = event.target.closest('.ah-mobile-sheet-head');
+            if (!header && mobileMenu.scrollTop > 0) return;
+            drag = { x: event.touches[0].clientX, y: event.touches[0].clientY, time: performance.now(), dy: 0, active: false, header: Boolean(header) };
+        }, { ...options, passive: true });
+        mobileMenu?.addEventListener('touchmove', event => {
+            if (!drag || event.touches.length !== 1) return;
+            const dy = event.touches[0].clientY - drag.y;
+            const dx = event.touches[0].clientX - drag.x;
+            if (!drag.active && (dy < 8 || dy < Math.abs(dx) * 1.2 || (!drag.header && mobileMenu.scrollTop > 0))) return;
+            drag.active = true;
+            drag.dy = Math.max(0, dy);
+            mobileMenu.classList.add('is-interacting');
+            mobileMenu.style.transform = `translateY(${drag.dy}px)`;
+            if (mobileBackdrop) mobileBackdrop.style.opacity = String(Math.max(0, 1 - drag.dy / mobileMenu.offsetHeight));
+            event.preventDefault();
+        }, { ...options, passive: false });
+        const endDrag = () => {
+            if (!drag) return;
+            const { active, dy, time } = drag;
+            drag = null;
+            if (!active) return;
+            if (dy > 90 || (dy > 30 && dy / Math.max(1, performance.now() - time) > 0.45)) {
+                closeAll();
+            } else {
+                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    mobileMenu.style.removeProperty('transform');
+                    if (mobileBackdrop) mobileBackdrop.style.removeProperty('opacity');
+                    return;
+                }
+                mobileMenu.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration: 240, easing: 'cubic-bezier(.16,1,.3,1)' });
+                mobileMenu.style.removeProperty('transform');
+                if (mobileBackdrop) mobileBackdrop.style.removeProperty('opacity');
+            }
+        };
+        mobileMenu?.addEventListener('touchend', endDrag, { ...options, passive: true });
+        mobileMenu?.addEventListener('touchcancel', endDrag, { ...options, passive: true });
 
         host.querySelectorAll('.ah-submenu-trigger').forEach(trigger => {
             trigger.addEventListener('click', (e) => {

@@ -1,0 +1,559 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<symbol id="vrsta-vozila" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M5 16.5H3.5a1 1 0 0 1-1-1v-2.3a1.6 1.6 0 0 1 1.12-1.52L5.2 11.2l1.65-3.15A2 2 0 0 1 8.62 7h5.66a2 2 0 0 1 1.66.88L18.1 11l2.22.64a1.6 1.6 0 0 1 1.18 1.54v2.32a1 1 0 0 1-1 1H19"/>
+              <line x1="9" y1="16.5" x2="15" y2="16.5"/>
+              <circle cx="7" cy="16.5" r="2"/>
+              <circle cx="17" cy="16.5" r="2"/>
+              <line x1="5.4" y1="11.2" x2="18" y2="11.2"/>
+            </symbol>
+<symbol id="znamka-in-model" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle fill="currentColor" fill-opacity="0.16" cx="10.5" cy="10.5" r="7"/>
+              <path d="m15.7 15.7 4.8 4.8"/>
+              <path d="M7.5 11.8 10.5 8l3 3.8"/>
+              <line x1="8.3" y1="13.5" x2="12.7" y2="13.5"/>
+            </symbol>
+<symbol id="stanje-vozila" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M9 4.5H6.5a2 2 0 0 0-2 2v12.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V6.5a2 2 0 0 0-2-2H15"/>
+              <rect x="9" y="2.8" width="6" height="3.2" rx="1.1"/>
+              <path d="m8.8 12.2 2.1 2.1 4.4-4.5"/>
+              <line x1="8.8" y1="17.5" x2="15.2" y2="17.5"/>
+            </symbol>
+<symbol id="poskodovana-in-zalita" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M5 14.5v-2.8a2 2 0 0 1 1.4-1.9l1.3-3.2A1.8 1.8 0 0 1 9.37 5.5h5.26a1.8 1.8 0 0 1 1.67 1.1l1.3 3.2a2 2 0 0 1 1.4 1.9v2.8"/>
+              <line x1="6.4" y1="9.8" x2="17.6" y2="9.8"/>
+              <path d="M12.3 11.4 11.2 13.3h1.8l-1.1 1.9"/>
+              <circle cx="7.8" cy="12.6" r="0.7" fill="currentColor" stroke="none"/>
+              <circle cx="16.2" cy="12.6" r="0.7" fill="currentColor" stroke="none"/>
+              <path d="M3 18.2c1.5-1.1 3-1.1 4.5 0s3 1.1 4.5 0 3-1.1 4.5 0 3 1.1 4.5 0"/>
+            </symbol>
+<symbol id="cena" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M2.8 12 7.4 6.2A2 2 0 0 1 8.96 5.5H19.5a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8.96a2 2 0 0 1-1.56-.75L2.8 12Z"/>
+              <circle cx="7.4" cy="12" r="1"/>
+              <path d="M17.2 9.6a3.2 3.2 0 1 0 0 4.8"/>
+              <line x1="11.2" y1="11" x2="15.2" y2="11"/>
+              <line x1="11.2" y1="13.2" x2="14.6" y2="13.2"/>
+            </symbol>
+<symbol id="prva-registracija" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect fill="currentColor" fill-opacity="0.16" x="3.5" y="5" width="17" height="15.5" rx="2.5"/>
+              <line x1="8" y1="3" x2="8" y2="6.5"/>
+              <line x1="16" y1="3" x2="16" y2="6.5"/>
+              <line x1="3.5" y1="9.5" x2="20.5" y2="9.5"/>
+              <path d="M10.5 13.4 12 12.2v5.4"/>
+              <line x1="10.2" y1="17.6" x2="13.8" y2="17.6"/>
+              <circle cx="16" cy="17.2" r="0.7" fill="currentColor" stroke="none"/>
+            </symbol>
+<symbol id="prevozeni-kilometri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M4.2 16.8a8.6 8.6 0 1 1 15.6 0"/>
+              <line x1="12" y1="6.4" x2="12" y2="8"/>
+              <line x1="6.8" y1="10.2" x2="8" y2="11"/>
+              <line x1="17.2" y1="10.2" x2="16" y2="11"/>
+              <path d="m12 13.8 3.4-3.7"/>
+              <circle cx="12" cy="13.8" r="1.4"/>
+              <rect x="7" y="17.3" width="10" height="3.4" rx="1"/>
+            </symbol>
+<symbol id="motor-in-pogon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M6.5 9.5h2L10 7.5h5l1.5 2H18a1.5 1.5 0 0 1 1.5 1.5v5.2a1.5 1.5 0 0 1-1.5 1.5h-2l-1.5 1.5h-4.8L8.2 17.7H6.5A1.5 1.5 0 0 1 5 16.2V11a1.5 1.5 0 0 1 1.5-1.5Z"/>
+              <line x1="9.5" y1="4.8" x2="15.5" y2="4.8"/>
+              <line x1="12.5" y1="4.8" x2="12.5" y2="7.5"/>
+              <line x1="2.8" y1="10.5" x2="2.8" y2="16"/>
+              <line x1="2.8" y1="13.2" x2="5" y2="13.2"/>
+              <path d="M19.5 11.2H21a1 1 0 0 1 1 1v2.6a1 1 0 0 1-1 1h-1.5"/>
+              <line x1="9.5" y1="12.5" x2="14.5" y2="12.5"/>
+              <line x1="10.2" y1="15.2" x2="13.8" y2="15.2"/>
+            </symbol>
+<symbol id="vrsta-goriva" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M4.5 20V5.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2V20"/>
+              <line x1="3" y1="20" x2="17" y2="20"/>
+              <rect x="7.2" y="6.3" width="5.6" height="4" rx="0.8"/>
+              <path d="M15.5 10h1.4a1.6 1.6 0 0 1 1.6 1.6v4.6a1.5 1.5 0 0 0 3 0V9.5L18.8 6.8"/>
+              <path d="M19 7v2.4h2.5"/>
+              <path d="M10 13.2c1 1.3 1.5 2.1 1.5 2.8a1.5 1.5 0 0 1-3 0c0-.7.5-1.5 1.5-2.8Z"/>
+            </symbol>
+<symbol id="moc-motorja" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M5.2 18.6a8.6 8.6 0 1 1 13.6 0"/>
+              <path fill="currentColor" fill-opacity="0.16" d="M12.8 7 8.8 13h3.2l-1 5.5 4.4-6.3h-3.2L12.8 7Z"/>
+              <line x1="4.8" y1="12.5" x2="6.2" y2="12.5"/>
+              <line x1="17.8" y1="12.5" x2="19.2" y2="12.5"/>
+            </symbol>
+<symbol id="prostornina-motorja" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 4.5h13"/>
+              <path d="M5.5 4.5v13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-13"/>
+              <rect fill="currentColor" fill-opacity="0.16" x="7.5" y="10.2" width="6" height="4.8" rx="0.9"/>
+              <line x1="10.5" y1="15" x2="10.5" y2="19.5"/>
+              <line x1="19.2" y1="6" x2="19.2" y2="18"/>
+              <line x1="17.8" y1="6" x2="20.6" y2="6"/>
+              <line x1="18.4" y1="12" x2="20.6" y2="12"/>
+              <line x1="17.8" y1="18" x2="20.6" y2="18"/>
+            </symbol>
+<symbol id="takt-motorja" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect fill="currentColor" fill-opacity="0.16" x="8.2" y="4.5" width="7.6" height="5.2" rx="1.2"/>
+              <line x1="8.5" y1="7" x2="15.5" y2="7"/>
+              <line x1="12" y1="9.7" x2="12" y2="15"/>
+              <circle fill="currentColor" fill-opacity="0.16" cx="12" cy="17.5" r="2.5"/>
+              <path d="M4.5 14V6.2m0 0-1.7 1.8m1.7-1.8 1.7 1.8"/>
+              <path d="M19.5 6.2V14m0 0-1.7-1.8m1.7 1.8 1.7-1.8"/>
+            </symbol>
+<symbol id="menjalnik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5.5" y1="7" x2="5.5" y2="17"/>
+              <line x1="12" y1="7" x2="12" y2="17"/>
+              <line x1="18.5" y1="7" x2="18.5" y2="14.2"/>
+              <line x1="5.5" y1="12" x2="18.5" y2="12"/>
+              <circle cx="5.5" cy="5.5" r="1.4"/>
+              <circle cx="12" cy="5.5" r="1.4"/>
+              <circle cx="18.5" cy="5.5" r="1.4"/>
+              <circle cx="5.5" cy="18.5" r="1.4"/>
+              <circle cx="12" cy="18.5" r="1.4"/>
+              <circle fill="currentColor" fill-opacity="0.16" cx="18.5" cy="16.8" r="2.4"/>
+            </symbol>
+<symbol id="konfiguracija-vrsta-motorja" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect fill="currentColor" fill-opacity="0.16" x="4" y="5" width="16" height="14" rx="2.5"/>
+              <line x1="4" y1="9.5" x2="20" y2="9.5"/>
+              <rect x="7" y="12" width="3.6" height="4" rx="0.8"/>
+              <rect x="13.4" y="12" width="3.6" height="4" rx="0.8"/>
+              <line x1="8.8" y1="5" x2="8.8" y2="9.5"/>
+              <line x1="15.2" y1="5" x2="15.2" y2="9.5"/>
+              <line x1="8.8" y1="16" x2="8.8" y2="19"/>
+              <line x1="15.2" y1="16" x2="15.2" y2="19"/>
+            </symbol>
+<symbol id="v-motor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M3.8 9.2 7.4 5.6l3 3-3.6 3.6-3-3Z"/>
+              <path fill="currentColor" fill-opacity="0.16" d="M20.2 9.2 16.6 5.6l-3 3 3.6 3.6 3-3Z"/>
+              <line x1="8.6" y1="10.4" x2="10.9" y2="15.3"/>
+              <line x1="15.4" y1="10.4" x2="13.1" y2="15.3"/>
+              <path d="M3.2 12.2 8.8 17.8"/>
+              <path d="M20.8 12.2 15.2 17.8"/>
+              <circle fill="currentColor" fill-opacity="0.16" cx="12" cy="17.6" r="2.5"/>
+            </symbol>
+<symbol id="vrstni-motor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect fill="currentColor" fill-opacity="0.16" x="4" y="4.5" width="4" height="5" rx="1"/>
+              <rect fill="currentColor" fill-opacity="0.16" x="10" y="7.8" width="4" height="5" rx="1"/>
+              <rect fill="currentColor" fill-opacity="0.16" x="16" y="4.5" width="4" height="5" rx="1"/>
+              <line x1="6" y1="9.5" x2="6" y2="16.8"/>
+              <line x1="12" y1="12.8" x2="12" y2="16.8"/>
+              <line x1="18" y1="9.5" x2="18" y2="16.8"/>
+              <circle cx="6" cy="18.2" r="1.4"/>
+              <circle cx="12" cy="18.2" r="1.4"/>
+              <circle cx="18" cy="18.2" r="1.4"/>
+              <line x1="2.8" y1="18.2" x2="4.6" y2="18.2"/>
+              <line x1="7.4" y1="18.2" x2="10.6" y2="18.2"/>
+              <line x1="13.4" y1="18.2" x2="16.6" y2="18.2"/>
+              <line x1="19.4" y1="18.2" x2="21.2" y2="18.2"/>
+            </symbol>
+<symbol id="bokser-motor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect fill="currentColor" fill-opacity="0.16" x="3.2" y="8.5" width="4.3" height="7" rx="1.1"/>
+              <rect fill="currentColor" fill-opacity="0.16" x="16.5" y="8.5" width="4.3" height="7" rx="1.1"/>
+              <line x1="5.3" y1="8.7" x2="5.3" y2="15.3"/>
+              <line x1="18.7" y1="8.7" x2="18.7" y2="15.3"/>
+              <line x1="7.5" y1="12" x2="9.4" y2="12"/>
+              <line x1="14.6" y1="12" x2="16.5" y2="12"/>
+              <circle fill="currentColor" fill-opacity="0.16" cx="12" cy="12" r="2.6"/>
+              <line x1="2.8" y1="6.2" x2="8.8" y2="6.2"/>
+              <line x1="2.8" y1="17.8" x2="8.8" y2="17.8"/>
+              <line x1="15.2" y1="6.2" x2="21.2" y2="6.2"/>
+              <line x1="15.2" y1="17.8" x2="21.2" y2="17.8"/>
+            </symbol>
+<symbol id="w-motor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect fill="currentColor" fill-opacity="0.16" x="10.2" y="3.5" width="3.6" height="4.6" rx="0.9"/>
+              <path fill="currentColor" fill-opacity="0.16" d="M2.6 12.6 4.8 9.5l3.4 2.4-2.2 3.1-3.4-2.4Z"/>
+              <path fill="currentColor" fill-opacity="0.16" d="M21.4 12.6 19.2 9.5l-3.4 2.4 2.2 3.1 3.4-2.4Z"/>
+              <line x1="12" y1="8.1" x2="12" y2="15.8"/>
+              <line x1="7.2" y1="13.5" x2="10.1" y2="16.9"/>
+              <line x1="16.8" y1="13.5" x2="13.9" y2="16.9"/>
+              <circle fill="currentColor" fill-opacity="0.16" cx="12" cy="18.2" r="2.4"/>
+            </symbol>
+<symbol id="wankel-motor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 6c2.2 0 3.6-1.4 5.5-1.2 2.4.2 3.7 3.2 3.7 7.2s-1.3 7-3.7 7.2c-1.9.2-3.3-1.2-5.5-1.2s-3.6 1.4-5.5 1.2C4.1 19 2.8 16 2.8 12s1.3-7 3.7-7.2C8.4 4.6 9.8 6 12 6Z"/>
+              <path fill="currentColor" fill-opacity="0.16" d="M12 6.9a9.2 9.2 0 0 1 4.6 8 9.2 9.2 0 0 1-9.2 0 9.2 9.2 0 0 1 4.6-8Z"/>
+              <circle cx="12" cy="12.2" r="2"/>
+            </symbol>
+<symbol id="pogon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect fill="currentColor" fill-opacity="0.16" x="3.5" y="4" width="3.5" height="6" rx="1.2"/>
+              <rect fill="currentColor" fill-opacity="0.16" x="17" y="4" width="3.5" height="6" rx="1.2"/>
+              <rect fill="currentColor" fill-opacity="0.16" x="3.5" y="14" width="3.5" height="6" rx="1.2"/>
+              <rect fill="currentColor" fill-opacity="0.16" x="17" y="14" width="3.5" height="6" rx="1.2"/>
+              <line x1="7" y1="7" x2="17" y2="7"/>
+              <line x1="7" y1="17" x2="17" y2="17"/>
+              <line x1="12" y1="7" x2="12" y2="10"/>
+              <line x1="12" y1="14" x2="12" y2="17"/>
+              <circle fill="currentColor" fill-opacity="0.16" cx="12" cy="12" r="2.1"/>
+            </symbol>
+<symbol id="gorivo-bencin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M3.2 17.6 5.6 8.3A1.8 1.8 0 0 1 7.3 7h6.4a1.3 1.3 0 0 1 1.3 1.3v2.2a1.3 1.3 0 0 1-1.3 1.3H8.6l-1.5 6a1.4 1.4 0 0 1-1.3 1H4.5a1.3 1.3 0 0 1-1.3-1.2Z"/>
+              <path d="M12.6 11.8 11.4 15.2a1.2 1.2 0 0 1-1.1.8H7.6"/>
+              <line x1="9.9" y1="11.8" x2="9.3" y2="14"/>
+              <path d="M15 8.8h2.6a2.2 2.2 0 0 1 2 1.4l.4 1.1"/>
+              <path fill="currentColor" fill-opacity="0.16" d="M19.2 13.8s-2.1 2.4-2.1 3.7a2.1 2.1 0 0 0 4.2 0c0-1.3-2.1-3.7-2.1-3.7Z"/>
+            </symbol>
+<symbol id="gorivo-dizel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M5 8.5a2 2 0 0 1 2-2h7.6a2 2 0 0 1 1.4.6l2.4 2.4a2 2 0 0 1 .6 1.4v7.6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-10Z"/>
+              <path d="M7.5 6.5V4.8a1.3 1.3 0 0 1 1.3-1.3h3.4a1.3 1.3 0 0 1 1.3 1.3v1.7"/>
+              <line x1="16.4" y1="6.8" x2="18.2" y2="5"/>
+              <line x1="17" y1="3.8" x2="19.4" y2="6.2"/>
+              <path d="M9.6 10.6h2.2a2.9 2.9 0 0 1 0 5.8H9.6v-5.8Z"/>
+            </symbol>
+<symbol id="gorivo-phev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M7.5 4.2S3.5 9.1 3.5 12.2a4 4 0 0 0 8 0c0-3.1-4-8-4-8Z"/>
+              <path d="M6.1 12.4a1.7 1.7 0 0 0 1.5 1.5"/>
+              <line x1="15.4" y1="5" x2="15.4" y2="8"/>
+              <line x1="18.8" y1="5" x2="18.8" y2="8"/>
+              <path fill="currentColor" fill-opacity="0.16" d="M13.9 8h6.4v2.6a3.2 3.2 0 0 1-6.4 0V8Z"/>
+              <path d="M17.1 13.8v2.7a3 3 0 0 1-3 3H9.5a2 2 0 0 1-2-2v-1.3"/>
+            </symbol>
+<symbol id="gorivo-hev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M7.8 4.2S4.8 7.8 4.8 9.8a3 3 0 0 0 6 0c0-2-3-5.6-3-5.6Z"/>
+              <path fill="currentColor" fill-opacity="0.16" d="M16.8 11.4 13.6 15.8h2.5l-.8 3.8 3.3-4.6H16l.8-3.6Z"/>
+              <path d="M13.2 5a7.4 7.4 0 0 1 6.2 5.4"/>
+              <path d="M17.4 9.2 19.4 10.4 20.4 8.3"/>
+              <path d="M10.8 19a7.4 7.4 0 0 1-6.2-5.4"/>
+              <path d="M6.6 14.8 4.6 13.6 3.6 15.7"/>
+            </symbol>
+<symbol id="gorivo-mhev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M9.5 4.2S4.3 10.4 4.3 14.6a5.2 5.2 0 0 0 10.4 0c0-4.2-5.2-10.4-5.2-10.4Z"/>
+              <path d="M10.2 11 8 14.3h2.8l-1.9 3.3"/>
+              <path fill="currentColor" fill-opacity="0.16" d="M15.2 9.6c0-3.3 2.1-5.4 5.4-5.4 0 3.3-2.1 5.4-5.4 5.4Z"/>
+              <line x1="15.2" y1="9.6" x2="17.8" y2="7"/>
+            </symbol>
+<symbol id="gorivo-elektrika" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M4.5 20V5.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2V20"/>
+              <line x1="3" y1="20" x2="17" y2="20"/>
+              <path d="M10.6 7.4 7.6 12h2.8l-1 4.2 3-4.6H9.6l1-4.2Z"/>
+              <path d="M15.5 11.2h.9a1.4 1.4 0 0 1 1.4 1.4v3.8a1.4 1.4 0 0 0 2.8 0v-6"/>
+              <path fill="currentColor" fill-opacity="0.16" d="M19 7.6h3.2v1.2a1.6 1.6 0 0 1-3.2 0V7.6Z"/>
+              <line x1="19.8" y1="5.8" x2="19.8" y2="7.6"/>
+              <line x1="21.4" y1="5.8" x2="21.4" y2="7.6"/>
+            </symbol>
+<symbol id="gorivo-erev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect fill="currentColor" fill-opacity="0.16" x="3.5" y="3.8" width="15" height="7.4" rx="2"/>
+              <path d="M18.5 6.2h1.3a.8.8 0 0 1 .8.8v1a.8.8 0 0 1-.8.8h-1.3"/>
+              <path d="M11.6 5.5 9.7 7.6h2.4l-1.7 2"/>
+              <path fill="currentColor" fill-opacity="0.16" d="M6.8 13.6s-2.6 2.9-2.6 4.4a2.6 2.6 0 0 0 5.2 0c0-1.5-2.6-4.4-2.6-4.4Z"/>
+              <path d="M12 18h3.5a2 2 0 0 0 2-2v-2.2"/>
+              <path d="m15.6 15.6 1.9-1.9 1.9 1.9"/>
+            </symbol>
+<symbol id="gorivo-lpg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8.5 6V4.3A1.3 1.3 0 0 1 9.8 3h4.4a1.3 1.3 0 0 1 1.3 1.3V6"/>
+              <line x1="12" y1="4.4" x2="12" y2="6"/>
+              <path fill="currentColor" fill-opacity="0.16" d="M6 10a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v7.5a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V10Z"/>
+              <path d="M8 19.5V21h8v-1.5"/>
+              <path d="M12.2 9.4s2.6 2.3 2.6 4.5a2.8 2.8 0 0 1-5.6 0c0-1.2.6-2.1 1.3-2.8 0 .8.5 1.3 1 1.3-.1-1.1.2-2.1.7-3Z"/>
+            </symbol>
+<symbol id="gorivo-cng" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle fill="currentColor" fill-opacity="0.16" cx="12" cy="6.2" r="3.3"/>
+              <path d="m12 6.2 1.6-1.5"/>
+              <circle cx="12" cy="6.2" r="0.6" fill="currentColor" stroke="none"/>
+              <line x1="12" y1="9.5" x2="12" y2="12"/>
+              <rect fill="currentColor" fill-opacity="0.16" x="3" y="12" width="18" height="8.6" rx="4.3"/>
+              <line x1="7.4" y1="12" x2="7.4" y2="20.6"/>
+              <line x1="16.6" y1="12" x2="16.6" y2="20.6"/>
+              <path d="M12 14.1s1.9 1.6 1.9 2.9a1.9 1.9 0 0 1-3.8 0c0-1.3 1.9-2.9 1.9-2.9Z"/>
+            </symbol>
+<symbol id="gorivo-vodik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M11 2.8a2 2 0 0 1 2 0l6.5 3.75a2 2 0 0 1 1 1.73v7.44a2 2 0 0 1-1 1.73L13 21.2a2 2 0 0 1-2 0l-6.5-3.75a2 2 0 0 1-1-1.73V8.28a2 2 0 0 1 1-1.73L11 2.8Z"/>
+              <line x1="7.4" y1="8.2" x2="7.4" y2="15.2"/>
+              <line x1="12.1" y1="8.2" x2="12.1" y2="15.2"/>
+              <line x1="7.4" y1="11.7" x2="12.1" y2="11.7"/>
+              <path d="M14.4 13.4a1.25 1.25 0 0 1 2.45.4c0 .85-1 1.45-2.45 2.5h2.55"/>
+            </symbol>
+<symbol id="gorivo-etanol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M12 3.4S5.7 10.2 5.7 14.1a6.3 6.3 0 0 0 12.6 0c0-3.9-6.3-10.7-6.3-10.7Z"/>
+              <path d="M9.4 16.2c-.3-3.1 1.8-5.1 5.4-5 .1 3.4-2 5.4-5.4 5Z"/>
+              <line x1="8.5" y1="17.1" x2="12.2" y2="13.6"/>
+            </symbol>
+<symbol id="elektricno-vozilo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4.9" y1="3.9" x2="7.2" y2="3.9"/>
+              <line x1="4.9" y1="6.3" x2="7.2" y2="6.3"/>
+              <path fill="currentColor" fill-opacity="0.16" d="M7.2 2.3h2.9a2.8 2.8 0 0 1 0 5.6H7.2V2.3Z"/>
+              <path d="M10.4 3.7 8.9 5.3h1l-.4 1.4 1.5-1.6h-1l.4-1.4Z" fill="currentColor" stroke="none"/>
+              <path d="M12.9 5.1h2.9c7 0 7 10.6 1 11.6"/>
+              <path fill="currentColor" fill-opacity="0.16" d="M4.6 14.3 5.8 11.6a1.7 1.7 0 0 1 1.6-1h5.2a1.7 1.7 0 0 1 1.6 1l1.2 2.7a1.6 1.6 0 0 1 1.4 1.6v2.4a1 1 0 0 1-1 1H4.2a1 1 0 0 1-1-1v-2.4a1.6 1.6 0 0 1 1.4-1.6Z"/>
+              <line x1="4.6" y1="14.3" x2="15.4" y2="14.3"/>
+              <line x1="2.4" y1="13.5" x2="4.6" y2="13.9"/>
+              <line x1="15.4" y1="13.9" x2="17.6" y2="13.5"/>
+              <circle cx="5.7" cy="16.8" r="0.9" fill="currentColor" stroke="none"/>
+              <circle cx="14.3" cy="16.8" r="0.9" fill="currentColor" stroke="none"/>
+              <line x1="8.6" y1="17" x2="11.4" y2="17"/>
+              <path d="M4.4 19.3v1.2a.8.8 0 0 0 .8.8h1.1a.8.8 0 0 0 .8-.8v-1.2"/>
+              <path d="M12.9 19.3v1.2a.8.8 0 0 0 .8.8h1.1a.8.8 0 0 0 .8-.8v-1.2"/>
+            </symbol>
+<symbol id="zdravje-baterije" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect fill="currentColor" fill-opacity="0.16" x="6" y="5" width="12" height="16" rx="2.2"/>
+              <path d="M9.5 5V3.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V5"/>
+              <path d="M12 16.5s-3.4-2.1-3.4-4.3a1.85 1.85 0 0 1 3.4-1 1.85 1.85 0 0 1 3.4 1c0 2.2-3.4 4.3-3.4 4.3Z"/>
+            </symbol>
+<symbol id="domet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle fill="currentColor" fill-opacity="0.16" cx="5.5" cy="18.5" r="2"/>
+              <path d="M7.5 18.5h7a2.5 2.5 0 0 0 0-5h-6a2.5 2.5 0 0 1 0-5H12"/>
+              <path d="m10.5 6.8 1.8 1.7-1.8 1.7"/>
+              <path fill="currentColor" fill-opacity="0.16" d="M18 11.8s3.2-2.7 3.2-5a3.2 3.2 0 1 0-6.4 0c0 2.3 3.2 5 3.2 5Z"/>
+              <circle cx="18" cy="6.8" r="1"/>
+            </symbol>
+<symbol id="kwh-baterije" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect fill="currentColor" fill-opacity="0.16" x="2.8" y="6.5" width="16.4" height="11" rx="2.2"/>
+              <path d="M19.2 9.8h1.3a1 1 0 0 1 1 1v2.4a1 1 0 0 1-1 1h-1.3"/>
+              <line x1="6" y1="9.5" x2="6" y2="14.5"/>
+              <line x1="9" y1="9.5" x2="9" y2="14.5"/>
+              <path d="M14.5 8.8 12.2 12.2h2.3l-.9 3 2.5-3.6h-2.2l.6-2.8Z"/>
+            </symbol>
+<symbol id="barva" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M12 3.5a8.5 8.5 0 0 0 0 17h1.3a2.2 2.2 0 0 0 1.6-3.7 1.9 1.9 0 0 1 1.4-3.2h1.8A2.4 2.4 0 0 0 20.5 11 8.5 8.5 0 0 0 12 3.5Z"/>
+              <circle cx="8" cy="10.5" r="1" fill="currentColor" stroke="none"/>
+              <circle cx="11.2" cy="7.6" r="1" fill="currentColor" stroke="none"/>
+              <circle cx="15.4" cy="8.5" r="1" fill="currentColor" stroke="none"/>
+              <circle cx="8.8" cy="14.8" r="1" fill="currentColor" stroke="none"/>
+            </symbol>
+<symbol id="barva-zunanjosti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M12 3.5S5.8 10.4 5.8 14.6a6.2 6.2 0 0 0 12.4 0C18.2 10.4 12 3.5 12 3.5Z"/>
+              <path d="M9.3 15.2a2.7 2.7 0 0 0 2.7 2.7"/>
+            </symbol>
+<symbol id="vrsta-barve" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect fill="currentColor" fill-opacity="0.16" x="3.5" y="6.8" width="13.5" height="13.5" rx="2.8"/>
+              <line x1="6.5" y1="15.2" x2="12.2" y2="9.5"/>
+              <line x1="9.5" y1="17.4" x2="14.2" y2="12.7"/>
+              <path d="M18.5 3.2v4.6M16.2 5.5h4.6"/>
+            </symbol>
+<symbol id="zunanjost" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M5 17.5H3.5a1 1 0 0 1-1-1v-2a1.5 1.5 0 0 1 1.1-1.45L5.2 12.5l1.5-2.8A2 2 0 0 1 8.46 8.7h5.4a2 2 0 0 1 1.62.82l2.1 2.9 2.2.62a1.5 1.5 0 0 1 1.1 1.44v2a1 1 0 0 1-1 1H18.5"/>
+              <line x1="9" y1="17.5" x2="14.5" y2="17.5"/>
+              <circle cx="7" cy="17.5" r="2"/>
+              <circle cx="16.5" cy="17.5" r="2"/>
+              <path d="M19 3.5v3.6M17.2 5.3h3.6"/>
+            </symbol>
+<symbol id="stevilo-vrat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M5 19.8v-8.4l4.5-6.2a1.6 1.6 0 0 1 1.3-.7h6.7a1.5 1.5 0 0 1 1.5 1.5v12.3a1.5 1.5 0 0 1-1.5 1.5H5Z"/>
+              <path d="M8.4 11.4 11 7.3h5.2v4.1H8.4Z"/>
+              <line x1="13.8" y1="14.4" x2="16.4" y2="14.4"/>
+              <line x1="7.5" y1="17.2" x2="16.4" y2="17.2"/>
+            </symbol>
+<symbol id="vrata-2-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M8.5 6.8C8.5 4.8 9.9 3.5 12 3.5s3.5 1.3 3.5 3.3v10.8a2.4 2.4 0 0 1-2.4 2.4h-2.2a2.4 2.4 0 0 1-2.4-2.4V6.8Z"/>
+              <path d="M9.7 8.4a5 5 0 0 1 4.6 0"/>
+              <path d="M10 16.8a5 5 0 0 0 4 0"/>
+              <path d="M8.5 9.2 3.5 12.2"/>
+              <path d="M15.5 9.2 20.5 12.2"/>
+            </symbol>
+<symbol id="vrata-4-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M8.5 6.5C8.5 4.5 9.9 3.2 12 3.2s3.5 1.3 3.5 3.3v11.6a2.4 2.4 0 0 1-2.4 2.4h-2.2a2.4 2.4 0 0 1-2.4-2.4V6.5Z"/>
+              <path d="M9.7 8a5 5 0 0 1 4.6 0"/>
+              <path d="M10 17.5a5 5 0 0 0 4 0"/>
+              <path d="M8.5 8.5 3.6 11.2"/>
+              <path d="M15.5 8.5 20.4 11.2"/>
+              <path d="M8.5 13.8 3.6 16.5"/>
+              <path d="M15.5 13.8 20.4 16.5"/>
+            </symbol>
+<symbol id="vrata-6-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M8.5 5.8C8.5 3.9 9.9 2.6 12 2.6s3.5 1.3 3.5 3.2v10.6a1.4 1.4 0 0 1-1.4 1.4H9.9a1.4 1.4 0 0 1-1.4-1.4V5.8Z"/>
+              <path d="M9.7 7.2a5 5 0 0 1 4.6 0"/>
+              <path d="M8.5 7.6 3.6 10.1"/>
+              <path d="M15.5 7.6 20.4 10.1"/>
+              <path d="M8.5 12.4 3.6 14.9"/>
+              <path d="M15.5 12.4 20.4 14.9"/>
+              <path d="M9.3 17.8 7.2 21.3"/>
+              <path d="M14.7 17.8 16.8 21.3"/>
+            </symbol>
+<symbol id="vlecna-kljuka" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect fill="currentColor" fill-opacity="0.16" x="3.5" y="7" width="3.5" height="10" rx="1"/>
+              <path d="M7 13.5h5.5a4.8 4.8 0 0 0 4.8-4.8v-.3"/>
+              <circle fill="currentColor" fill-opacity="0.16" cx="17.3" cy="6.2" r="2.3"/>
+              <line x1="7" y1="16" x2="11.5" y2="16"/>
+            </symbol>
+<symbol id="notranjost-in-udobje" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle fill="currentColor" fill-opacity="0.16" cx="12" cy="12" r="8.5"/>
+              <circle cx="12" cy="12" r="2.2"/>
+              <line x1="3.8" y1="11.2" x2="9.9" y2="11.2"/>
+              <line x1="14.1" y1="11.2" x2="20.2" y2="11.2"/>
+              <line x1="12" y1="14.2" x2="12" y2="20.5"/>
+            </symbol>
+<symbol id="stevilo-sedezev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect fill="currentColor" fill-opacity="0.16" x="6.5" y="3.5" width="3.5" height="3.6" rx="1.2"/>
+              <path fill="currentColor" fill-opacity="0.16" d="M6.2 9.2 8.4 17a2 2 0 0 0 1.92 1.45h7.18a1.5 1.5 0 0 0 1.5-1.5v-.35a1.5 1.5 0 0 0-1.5-1.5h-5.3L10.4 9.2a1.4 1.4 0 0 0-1.35-1H7.5a1.3 1.3 0 0 0-1.3 1Z"/>
+              <line x1="7.5" y1="20.8" x2="18.5" y2="20.8"/>
+            </symbol>
+<symbol id="material-notranjosti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect fill="currentColor" fill-opacity="0.16" x="4" y="4" width="16" height="16" rx="3"/>
+              <path d="M12 4.5 19.5 12 12 19.5 4.5 12 12 4.5Z"/>
+              <line x1="8.2" y1="8.2" x2="15.8" y2="15.8"/>
+              <line x1="15.8" y1="8.2" x2="8.2" y2="15.8"/>
+            </symbol>
+<symbol id="klimatska-naprava" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="3" x2="12" y2="21"/>
+              <line x1="4.2" y1="7.5" x2="19.8" y2="16.5"/>
+              <line x1="19.8" y1="7.5" x2="4.2" y2="16.5"/>
+              <path d="m9.8 5 2.2 2 2.2-2"/>
+              <path d="m9.8 19 2.2-2 2.2 2"/>
+              <path d="m4.8 10.6 2.8-.6-.8-2.8"/>
+              <path d="m19.2 13.4-2.8.6.8 2.8"/>
+              <path d="m17 7.2-.8 2.8 2.8.6"/>
+              <path d="m7 16.8.8-2.8-2.8-.6"/>
+            </symbol>
+<symbol id="parkirni-senzorji" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M3.5 17.2v-4.6a2 2 0 0 1 1.4-1.9l1.3-2.9A2 2 0 0 1 8 6.6h3.5v10.6H9.6"/>
+              <line x1="3.5" y1="17.2" x2="5.6" y2="17.2"/>
+              <circle cx="7.6" cy="17.2" r="2"/>
+              <path d="M14.8 9.6a3.4 3.4 0 0 1 0 4.8"/>
+              <path d="M17.3 7.6a6.2 6.2 0 0 1 0 8.8"/>
+              <path d="M19.8 5.6a9 9 0 0 1 0 12.8"/>
+            </symbol>
+<symbol id="zracne-blazine" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="16.5" cy="6.2" r="1.9"/>
+              <path d="M17 10.2 14.3 15.8h-4a1.5 1.5 0 0 0-1.4 1l-.9 2.7"/>
+              <path d="M18.8 10.5 16.4 18h-4.6"/>
+              <circle fill="currentColor" fill-opacity="0.16" cx="8.2" cy="10" r="3.6"/>
+            </symbol>
+<symbol id="tempomat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M7.1 19.1a7.5 7.5 0 1 1 12 0"/>
+              <circle cx="13.1" cy="14.6" r="1.5"/>
+              <line x1="12" y1="13.5" x2="9.2" y2="10.7"/>
+              <line x1="13.1" y1="7.1" x2="13.1" y2="8.6"/>
+              <line x1="18.4" y1="9.3" x2="17.3" y2="10.4"/>
+              <line x1="20.6" y1="14.6" x2="19.1" y2="14.6"/>
+              <line x1="5.6" y1="14.6" x2="7.1" y2="14.6"/>
+              <line x1="3.4" y1="4.9" x2="6.7" y2="8.2"/>
+              <path d="M6.7 5.5v2.7H4"/>
+            </symbol>
+<symbol id="oprema" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect fill="currentColor" fill-opacity="0.16" x="3.5" y="3.5" width="7" height="7" rx="2"/>
+              <rect fill="currentColor" fill-opacity="0.16" x="13.5" y="3.5" width="7" height="7" rx="2"/>
+              <rect fill="currentColor" fill-opacity="0.16" x="3.5" y="13.5" width="7" height="7" rx="2"/>
+              <line x1="17" y1="14" x2="17" y2="20"/>
+              <line x1="14" y1="17" x2="20" y2="17"/>
+            </symbol>
+<symbol id="varnost" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M12 3.2 4.8 6v5.6c0 4.8 3.1 8.2 7.2 9.4 4.1-1.2 7.2-4.6 7.2-9.4V6L12 3.2Z"/>
+              <path d="m9 12.1 2.1 2.1 4.2-4.4"/>
+            </symbol>
+<symbol id="osvetlitev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M10.2 6.5a5.5 5.5 0 0 0 0 11H12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-1.8Z"/>
+              <line x1="16.5" y1="8.4" x2="20.5" y2="9.8"/>
+              <line x1="16.5" y1="12" x2="20.5" y2="13.4"/>
+              <line x1="16.5" y1="15.6" x2="20.5" y2="17"/>
+            </symbol>
+<symbol id="udobje" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M6.8 6.2 9 14.2a1.8 1.8 0 0 0 1.74 1.3h6.76a1.4 1.4 0 0 0 1.4-1.4v-.3a1.4 1.4 0 0 0-1.4-1.4h-5.1L10.7 6.2a1.4 1.4 0 0 0-1.35-1H8.1a1.3 1.3 0 0 0-1.3 1Z"/>
+              <path d="M14.2 6.8c1.1 1 1.1 2.4 0 3.4"/>
+              <path d="M17.2 6.8c1.1 1 1.1 2.4 0 3.4"/>
+              <path d="M7.5 19.5h9"/>
+              <path d="M9.5 17.8 7.5 19.5l2 1.7"/>
+              <path d="M14.5 17.8 16.5 19.5l-2 1.7"/>
+            </symbol>
+<symbol id="klima-in-ogrevanje" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M10.5 13.8V5.5a2 2 0 1 0-4 0v8.3a3.5 3.5 0 1 0 4 0Z"/>
+              <circle cx="8.5" cy="16.8" r="1.1" fill="currentColor" stroke="none"/>
+              <line x1="8.5" y1="10" x2="8.5" y2="15.8"/>
+              <path d="M17.5 5v5M15.3 6.2l4.4 2.6M19.7 6.2l-4.4 2.6"/>
+              <path d="M15.5 18.5c0-1.2 1-1.5 1-2.6s-1-1.4-1-2.4"/>
+              <path d="M19 18.5c0-1.2 1-1.5 1-2.6s-1-1.4-1-2.4"/>
+            </symbol>
+<symbol id="parkiranje" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect fill="currentColor" fill-opacity="0.16" x="4" y="4" width="16" height="16" rx="3.5"/>
+              <path d="M9.5 16.5v-9h3.4a2.6 2.6 0 0 1 0 5.2H9.5"/>
+            </symbol>
+<symbol id="multimedija" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect fill="currentColor" fill-opacity="0.16" x="3" y="4.8" width="18" height="12.4" rx="2.4"/>
+              <line x1="12" y1="17.2" x2="12" y2="20"/>
+              <line x1="8.5" y1="20" x2="15.5" y2="20"/>
+              <path d="M9.2 8.8 13.2 11l-4 2.2V8.8Z"/>
+              <path d="M15.8 9.2a2.8 2.8 0 0 1 0 3.6"/>
+            </symbol>
+<symbol id="asistencni-sistemi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="20.5" x2="7.2" y2="8.5"/>
+              <line x1="20" y1="20.5" x2="16.8" y2="8.5"/>
+              <rect fill="currentColor" fill-opacity="0.16" x="9.3" y="10.8" width="5.4" height="9" rx="1.7"/>
+              <line x1="10" y1="13.5" x2="14" y2="13.5"/>
+              <path d="M9.2 7.8a4.2 4.2 0 0 1 5.6 0"/>
+              <path d="M7.5 5.4a6.8 6.8 0 0 1 9 0"/>
+            </symbol>
+<symbol id="prtljaga-in-tovor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect fill="currentColor" fill-opacity="0.16" x="4" y="7.5" width="16" height="12.5" rx="2.4"/>
+              <path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2"/>
+              <line x1="9" y1="7.5" x2="9" y2="20"/>
+              <line x1="15" y1="7.5" x2="15" y2="20"/>
+            </symbol>
+<symbol id="garancija-in-zgodovina" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4.5 12.2a7.5 7.5 0 1 1 2.2 5.3"/>
+              <path d="M4.5 8.5v3.7h3.7"/>
+              <circle fill="currentColor" fill-opacity="0.16" cx="12" cy="12" r="4.8" stroke="none"/>
+              <path d="m9.4 12.2 1.8 1.8 3.6-3.8"/>
+            </symbol>
+<symbol id="drugo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle fill="currentColor" fill-opacity="0.16" cx="7.5" cy="7.5" r="3"/>
+              <rect fill="currentColor" fill-opacity="0.16" x="13.5" y="4.5" width="6" height="6" rx="1.4"/>
+              <path fill="currentColor" fill-opacity="0.16" d="M7.5 13.8 10.7 19.5H4.3l3.2-5.7Z"/>
+              <line x1="16.5" y1="14" x2="16.5" y2="19.6"/>
+              <line x1="13.7" y1="16.8" x2="19.3" y2="16.8"/>
+            </symbol>
+<symbol id="ponudnik-in-lokacija" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M12 14.2s4.5-3.8 4.5-7a4.5 4.5 0 1 0-9 0c0 3.2 4.5 7 4.5 7Z"/>
+              <circle cx="12" cy="7.2" r="1.4"/>
+              <path d="M6.2 15.5 3.5 19.8h17l-2.7-4.3h-2.5"/>
+            </symbol>
+<symbol id="vrsta-prodajalca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M3.5 9.2 5 4.5h14l1.5 4.7"/>
+              <path d="M3.5 9.2a2.8 2.8 0 0 0 5.6 0 2.9 2.9 0 0 0 5.8 0 2.8 2.8 0 0 0 5.6 0"/>
+              <path d="M5 11.8v7.7h14v-7.7"/>
+              <path d="M10 19.5V15h4v4.5"/>
+            </symbol>
+<symbol id="drzava" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle fill="currentColor" fill-opacity="0.16" cx="12" cy="12" r="8.5"/>
+              <ellipse cx="12" cy="12" rx="3.7" ry="8.5"/>
+              <line x1="4.2" y1="9" x2="19.8" y2="9"/>
+              <line x1="4.2" y1="15" x2="19.8" y2="15"/>
+            </symbol>
+<symbol id="radij-iskanja" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="8.5"/>
+              <circle fill="currentColor" fill-opacity="0.16" cx="12" cy="12" r="4.6"/>
+              <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+              <path d="m12 12 5.7-5.7"/>
+              <path d="M14.6 6.3h3.1v3.1"/>
+            </symbol>
+<symbol id="mesto-postna-stevilka" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M4.5 20V6.5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1V20"/>
+              <path fill="currentColor" fill-opacity="0.16" d="M11.5 20v-8.5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1V20"/>
+              <line x1="3" y1="20" x2="21" y2="20"/>
+              <line x1="7.2" y1="9" x2="8.8" y2="9"/>
+              <line x1="7.2" y1="12.2" x2="8.8" y2="12.2"/>
+              <line x1="7.2" y1="15.4" x2="8.8" y2="15.4"/>
+              <line x1="14.5" y1="13.5" x2="16.5" y2="13.5"/>
+              <line x1="14.5" y1="16.5" x2="16.5" y2="16.5"/>
+            </symbol>
+<symbol id="hitra-izbira-lokacije" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="7.5"/>
+              <line x1="12" y1="2.5" x2="12" y2="4.8"/>
+              <line x1="12" y1="19.2" x2="12" y2="21.5"/>
+              <line x1="2.5" y1="12" x2="4.8" y2="12"/>
+              <line x1="19.2" y1="12" x2="21.5" y2="12"/>
+              <path fill="currentColor" fill-opacity="0.16" d="m15 9-1.8 4.2L9 15l1.8-4.2L15 9Z"/>
+            </symbol>
+<symbol id="garancija-in-servis" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M12 3.2 14.3 5l2.9-.2 1.2 2.7 2.4 1.6-.6 2.9.6 2.9-2.4 1.6-1.2 2.7-2.9-.2-2.3 1.8-2.3-1.8-2.9.2-1.2-2.7-2.4-1.6.6-2.9-.6-2.9 2.4-1.6 1.2-2.7 2.9.2L12 3.2Z"/>
+              <path d="m9 12.2 2 2 4.2-4.4"/>
+            </symbol>
+<symbol id="servisna-knjiga-potrjena" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M5.5 18.2V5.3A1.8 1.8 0 0 1 7.3 3.5h10.2A1.5 1.5 0 0 1 19 5v12.8H7.3a1.8 1.8 0 0 0-1.8 1.8v.4a1.5 1.5 0 0 0 1.5 1.5h12"/>
+              <path d="m9.5 10.6 1.8 1.8 3.6-3.8"/>
+            </symbol>
+<symbol id="z-garancijo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle fill="currentColor" fill-opacity="0.16" cx="12" cy="9.4" r="5.6"/>
+              <path d="m9.6 9.4 1.7 1.7 3.2-3.3"/>
+              <path d="M9.1 14.3 8 20.8l4-2 4 2-1.1-6.5"/>
+            </symbol>
+<symbol id="nekadilsko-vozilo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle fill="currentColor" fill-opacity="0.16" cx="12" cy="12" r="9"/>
+              <line x1="5.65" y1="5.65" x2="18.35" y2="18.35"/>
+              <rect x="5.5" y="11.4" width="13" height="3.4" rx="0.8"/>
+              <line x1="8.6" y1="11.4" x2="8.6" y2="14.8"/>
+              <line x1="16.2" y1="11.4" x2="16.2" y2="14.8"/>
+              <path d="M17.4 9.5c0-1.2-1.5-1.2-1.5-2.3 0-.6.5-1.1 1.1-1.2"/>
+            </symbol>
+<symbol id="servisna-zgodovina" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M12.5 19.5H6.5a1.5 1.5 0 0 1-1.5-1.5V5.5A1.5 1.5 0 0 1 6.5 4H14l3.5 3.5v3"/>
+              <path d="M14 4v3.5h3.5"/>
+              <line x1="8" y1="10.2" x2="12.5" y2="10.2"/>
+              <line x1="8" y1="13.8" x2="10.5" y2="13.8"/>
+              <circle fill="currentColor" fill-opacity="0.16" cx="16.5" cy="16.5" r="4"/>
+              <path d="M16.5 14.8v1.9l1.3.9"/>
+            </symbol>
+<symbol id="garancija" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path fill="currentColor" fill-opacity="0.16" d="M12 2.6 4.4 5.6v5.8c0 5.1 3.2 8.7 7.6 10 4.4-1.3 7.6-4.9 7.6-10V5.6L12 2.6Z"/>
+              <path d="m12 7.6 1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8-2.1-1.9 2.8-.3L12 7.6Z"/>
+            </symbol>
+</svg>
