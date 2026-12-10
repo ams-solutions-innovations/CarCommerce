@@ -406,7 +406,7 @@ export async function getListings({strict=false}={}) {
 
 // ── Paginated listings ────────────────────────────────────────────────────────
 // lastDoc is used as an offset cursor (number) for backwards compatibility with callers.
-export async function getListingsPaged({ lastDoc = null, pageSize = 24 } = {}) {
+export async function getListingsPaged({ lastDoc = null, pageSize = 24, strict = false } = {}) {
     const from = typeof lastDoc === 'number' ? lastDoc : 0;
     const to = from + pageSize - 1;
 
@@ -422,6 +422,7 @@ export async function getListingsPaged({ lastDoc = null, pageSize = 24 } = {}) {
         if (error) throw error;
         snapshot = data || [];
     } catch (err) {
+        if (strict && (from > 0 || !SAMPLE_LISTINGS.length)) throw err;
         console.warn('[getListingsPaged] Supabase error, returning sample data fallback.', err);
         return { listings: sortByPromotion(from === 0 ? [...SAMPLE_LISTINGS] : []), lastDoc: null, hasMore: false };
     }

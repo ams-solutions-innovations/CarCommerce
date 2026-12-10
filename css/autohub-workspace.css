@@ -377,6 +377,21 @@ body.dark-mode .platform-avto .ah-banner-card.is-blue .ah-banner-icon,
 .platform-avto .ah-banner-link .ah-icon { width:14px; height:14px; }
 .platform-avto .ah-folder-grid-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
 .platform-avto .ah-folder-grid-title { display:block; font-size:17px; font-weight:800; color:var(--ah-ink); }
+.platform-avto .ah-folders-page .ah-folder-grid-title { margin: 0; }
+.platform-avto .ah-folders-page .ah-folder-tile h3 { overflow-wrap: anywhere; }
+.platform-avto .ah-folder-empty {
+  margin: 0 0 20px;
+  padding: 14px;
+  color: var(--ah-muted);
+  background: var(--ah-surface);
+  border: 1px dashed var(--ah-line);
+  border-radius: 14px;
+}
+.platform-avto .ah-folder-overview { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--ah-line); }
+.platform-avto .ah-folder-overview h2 { margin: 0 0 10px; font-size: 17px; }
+.platform-avto .ah-folder-overview > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.platform-avto .ah-folder-overview [aria-pressed=true] { border-color: var(--ah-link); color: var(--ah-link); }
+.platform-avto .ah-folders-page [data-folder-heading] { scroll-margin-block-start: 100px; }
 .platform-avto .ah-folder-grid-hint { margin:2px 0 0; font-size:12px; color:var(--ah-muted); }
 
 .platform-avto .ah-filter-count { display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; margin-left:4px; font-size:11px; font-weight:700; background:var(--ah-soft); color:var(--ah-muted); border-radius:999px; padding:0 6px; }

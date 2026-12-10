@@ -7,7 +7,7 @@ async function loadInventory() {
     const listings = new Map();
     let cursor = null;
     do {
-        const page = await getListingsPaged({ lastDoc: cursor, pageSize: 200 });
+        const page = await getListingsPaged({ lastDoc: cursor, pageSize: 200, strict: true });
         for (const listing of page.listings) {
             if (!listing.itemType || listing.itemType === 'vehicle') {
                 if (!listings.has(listing.id)) listings.set(listing.id, listing);

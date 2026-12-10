@@ -29,8 +29,56 @@ for(const fail of ['invalid','unconfirmed','rate'])test(`login ${fail} keeps for
 test('session-only login stays out of persistent storage and rejects an external return',async({page})=>{await fixture(page);await page.goto('/prijava?next=https%3A%2F%2Fevil.example');await page.locator('#email').fill('account@example.test');await page.locator('#password').fill('password');await page.locator('[name="remember"]').uncheck();await page.locator('#loginForm [type="submit"]').click();await expect(page).toHaveURL(/dashboard/);expect(await page.evaluate(()=>localStorage.getItem('sb-placeholder-auth-token'))).toBeNull();expect(await page.evaluate(()=>sessionStorage.getItem('sb-placeholder-auth-token'))).toBeTruthy();});
 test('magic login does not create accounts and recovery only reports accepted sending',async({page})=>{const f=await fixture(page);await page.goto('/prijava');await page.locator('#email').fill('account@example.test');await page.locator('[data-email-link]').click();await expect(page.locator('[data-account-status]')).toContainText('povezavo');expect(f.requests.find(r=>r.path.endsWith('/otp')).body.create_user).toBe(false);await page.goto('/pozabljeno-geslo');await page.locator('#email').fill('account@example.test');await page.locator('[type="submit"]').click();await expect(page.locator('[data-account-status]')).toContainText('Če račun obstaja');expect(f.requests.some(r=>r.path.endsWith('/recover'))).toBe(true);});
 test('password reset checks session and confirmation before updating',async({page})=>{const f=await fixture(page,{signed:true});await page.goto('/ponastavi-geslo');await page.locator('#password').fill('NewPassword123!');await page.locator('#confirmPassword').fill('OtherPassword123!');await page.locator('[type="submit"]').click();await expect(page.locator('[data-account-error]')).toContainText('ujemata');expect(f.requests.filter(r=>r.path==='/auth/v1/user'&&r.method==='PUT')).toHaveLength(0);await page.locator('#confirmPassword').fill('NewPassword123!');await page.locator('[type="submit"]').click();await expect(page.locator('[data-account-status]')).toContainText('shranjeno');expect(f.requests.find(r=>r.method==='PUT').body.password).toBe('NewPassword123!');});
-test('private onboarding saves preferences without deleting garage and favourites',async({page})=>{const f=await fixture(page,{signed:true});await page.goto('/zacetek');await expect(page.locator('.ah-onboarding-intents')).toBeVisible();await page.locator('[data-intent="buy"]').click();await page.locator('[type="submit"]').click();await expect(page.locator('[data-intro-category="avto"]')).toBeVisible();await page.locator('[data-intro-brand="Toyota"]').click();await page.locator('[data-intro-category="moto"]').click();await page.locator('[data-intro-brand="Honda"]').click();await page.locator('[data-intro-category="avto"]').click();await expect(page.locator('[data-intro-brand="Toyota"]')).toHaveAttribute('aria-pressed','true');await page.locator('[type="submit"]').click();await page.locator('[name="createSearch"]').check();await page.locator('[name="searchName"]').fill('Moja Toyota');await page.locator('[type="submit"]').click();await expect(page.locator('.ah-onboarding-welcome')).toBeVisible();expect(f.prefs().sentinel).toBe('keep');expect(f.prefs().vehicles).toHaveLength(1);expect(f.prefs().favourites).toHaveLength(1);expect(f.prefs().autohubOnboarding.savedSearch.name).toBe('Moja Toyota');expect(f.prefs().autohubOnboarding.choices.moto.brands).toEqual(['Honda']);await page.reload();await expect(page.locator('.ah-onboarding-welcome')).toBeVisible();await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect?.target?.matches?.('.ah-account-panel,.ah-onboarding-card')).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:'scratch/autohub-qa/onboarding-welcome.png',fullPage:true});});
-test('Google onboarding cannot bypass terms through skip',async({page})=>{const f=await fixture(page,{signed:true,google:true});await page.goto('/zacetek');await page.locator('[data-intro-skip]').click();await expect(page.locator('[name="terms"]')).toBeVisible();expect(f.prefs().autohubOnboarding).toBeUndefined();await page.locator('[name="terms"]').check();await page.locator('[data-intro-skip]').click();await expect(page.locator('.ah-onboarding-welcome')).toBeVisible();expect(f.prefs().autohubOnboarding.termsAcceptedAt).toBeTruthy();});
+test('private onboarding opens results and saves optional choices without dropping profile data', async ({page}) => {
+    const f = await fixture(page, {signed: true});
+    await page.goto('/zacetek');
+    await page.locator('[data-intent="buy"]').click();
+    await expect(page.locator('[data-intro-form] [type="submit"]')).toHaveText('Poglej oglase');
+    await expect(page.locator('.ah-intro-options')).not.toHaveAttribute('open', '');
+    await page.locator('.ah-intro-options summary').click();
+    await page.locator('[data-intro-brand="Toyota"]').click();
+    await page.locator('[data-intro-category="moto"]').click();
+    await page.locator('[data-intro-brand="Honda"]').click();
+    await page.locator('[data-intro-category="avto"]').click();
+    await expect(page.locator('[data-intro-brand="Toyota"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('[name="createSearch"]').check();
+    await page.locator('[name="searchName"]').fill('Moja Toyota');
+    await page.locator('[data-intro-form] [type="submit"]').click();
+    await expect(page).toHaveURL(/\/oglasi\?/);
+    await expect(page.locator('.listing-card')).toHaveAttribute('data-car-id', 'toyota');
+    expect(f.prefs()).toMatchObject({
+        sentinel: 'keep', vehicles: [{id: 'car-keep'}], favourites: [{listingId: 'keep'}],
+        autohubOnboarding: {
+            completed: true, savedSearch: {name: 'Moja Toyota'},
+            choices: {moto: {brands: ['Honda']}},
+        },
+    });
+    const savedSearch = f.prefs().autohubOnboarding.savedSearch;
+    await page.goto('/zacetek');
+    await page.locator('[data-intro-category="moto"]').click();
+    await page.locator('[data-intro-form] [type="submit"]').click();
+    await expect(page).toHaveURL(/\/oglasi\?cat=moto/);
+    expect(f.prefs().autohubOnboarding.savedSearch).toEqual(savedSearch);
+});
+test('Google onboarding requires consent and returns to a safe original destination', async ({page}) => {
+    const f = await fixture(page, {signed: true, google: true});
+    await page.goto('/zacetek?next=%2Fprofil%3Ftab%3Dgarage');
+    const terms = page.locator('[name="terms"]');
+    const buy = page.locator('[data-intent="buy"]');
+    await page.locator('[data-intro-skip]').click();
+    await expect(terms).toBeVisible();
+    expect(f.prefs().autohubOnboarding).toBeUndefined();
+    await terms.check();
+    await buy.press('Space');
+    await expect(terms).toBeChecked();
+    await expect(buy).toBeFocused();
+    await expect(buy).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('[data-intro-form] [type="submit"]').click();
+    await expect(page).toHaveURL(/\/profil\?tab=garage/);
+    expect(f.prefs().autohubOnboarding.termsAcceptedAt).toBeTruthy();
+    await page.goto('/zacetek?next=https%3A%2F%2Fexample.test%2F');
+    await expect(page).toHaveURL(/localhost:4173\/oglasi$/);
+});
 test('failed onboarding write preserves input and does not claim completion',async({page})=>{const f=await fixture(page,{signed:true,failSave:true});await page.goto('/zacetek');await page.locator('[data-intent="sell"]').click();await page.locator('[type="submit"]').click();await expect(page.locator('[data-intro-error]')).toContainText('zavrnjeno');await expect(page.locator('[data-intent="sell"]')).toHaveAttribute('aria-pressed','true');expect(f.prefs().autohubOnboarding).toBeUndefined();});
 async function company(page){await page.goto('/poslovni-uvod');for(const [key,value] of Object.entries({name:'Testno podjetje',taxId:'12345678',address:'Testna ulica 1',city:'Ljubljana',phone:'+38641123456'}))await page.locator(`[name="${key}"]`).fill(value);await page.locator('[name="authority"]').check();await page.locator('[type="submit"]').click();}
 test('enrolled MFA requires a real challenge and verification response',async({page})=>{const f=await fixture(page,{mfa:true});await page.goto('/prijava?next=%2Fprofil');await page.locator('#email').fill('account@example.test');await page.locator('#password').fill('password');await page.locator('#loginForm [type="submit"]').click();await expect(page.locator('[name="code"]')).toBeVisible();expect(f.verified()).toBe(false);await page.locator('[name="code"]').fill('123456');await page.locator('[type="submit"]').click();await expect.poll(()=>f.verified()).toBe(true);await expect(page).toHaveURL(url=>url.pathname==='/profil');expect(f.requests.find(r=>r.path.endsWith('/verify')).body.code).toBe('123456');});
@@ -38,4 +86,28 @@ test('registration supports English and normal-motion entry with no page errors'
 test('business drafts survive reload and creation cannot grant verification',async({page})=>{const f=await fixture(page,{signed:true});await company(page);await expect(page.locator('[data-business-role="dealer"]')).toBeVisible();expect(f.business()).toBeNull();await page.reload();await expect(page.locator('[data-business-role="dealer"]')).toBeVisible();await page.locator('[data-business-role="dealer"]').click();await page.locator('[data-business-role="mechanic"]').click();await page.locator('[name="primaryRole"]').selectOption('mechanic');await page.locator('[type="submit"]').click();await expect(page.locator('.ah-onboarding-card')).toContainText('Podjetje še ni potrjeno');expect(f.prefs().businessRoles).toEqual(['mechanic','dealer']);expect(f.prefs().businessTier).toBe('unverified');expect(f.business().tier).toBeUndefined();expect(f.business().role).toBe('mechanic');await page.locator('[type="submit"]').click();await page.locator('[data-business-step="profile"]').click();await page.locator('[name="tagline"]').fill('Servis v Ljubljani');await expect(page.locator('[data-preview-tagline]')).toHaveText('Servis v Ljubljani');await page.locator('[type="submit"]').click();await expect.poll(()=>f.business().data.tagline).toBe('Servis v Ljubljani');await expect(page.locator('[data-business-step="services"]')).toBeVisible();await page.locator('[data-business-step="services"]').click();await page.locator('[name="template"][value="0"]').check();await page.locator('[name="price_0"]').fill('89');await page.locator('[type="submit"]').click();await expect.poll(()=>f.services().length).toBe(1);await expect(page.locator('[data-business-step="services"]')).toBeVisible();expect(f.services()[0].active).toBe(false);expect(f.services()[0].price).toBe(89);await page.locator('[data-business-step="services"]').click();await expect(page.locator('[name="template"][value="0"]')).toBeDisabled();await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect?.target?.matches?.('.ah-account-panel,.ah-onboarding-card')).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:'scratch/autohub-qa/business-prices.png',fullPage:true});});
 test('account pages fit mobile and respect reduced motion',async({page})=>{await fixture(page);await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/registracija');await expect(page.locator('#registerForm')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(await page.locator('.ah-account-panel').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect?.target?.matches?.('.ah-account-panel,.ah-onboarding-card')).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:'scratch/autohub-qa/account-register-mobile.png',fullPage:true});});
 test('partially saved price templates retry without duplicates',async({page})=>{const f=await fixture(page,{signed:true,partialServices:true});await company(page);await page.locator('[data-business-role="mechanic"]').click();await page.locator('[type="submit"]').click();await expect(page.locator('.ah-onboarding-card')).toContainText('Podjetje še ni potrjeno');await page.locator('[type="submit"]').click();await page.locator('[data-business-step="services"]').click();await page.locator('[name="template"][value="0"]').check();await page.locator('[name="template"][value="1"]').check();await page.locator('[type="submit"]').click();await expect(page.locator('[data-business-error]')).toContainText('zavrnjena');expect(f.services()).toHaveLength(1);await page.locator('[type="submit"]').click();await expect(page.locator('[data-business-step="services"]')).toBeVisible();expect(f.services()).toHaveLength(2);expect(new Set(f.services().map(service=>service.name)).size).toBe(2);});
-test('mobile onboarding supports touch and captures its animated transitions',async({browser})=>{const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,recordVideo:{dir:'scratch/autohub-qa/account-video',size:{width:390,height:844}}});const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));await fixture(page,{signed:true});await page.setViewportSize({width:390,height:844});await page.goto('http://localhost:4173/zacetek');await page.locator('[data-intent="buy"]').tap();await expect(page.locator('[data-intent="buy"]')).toHaveAttribute('aria-pressed','true');await page.locator('[type="submit"]').tap();await expect(page.locator('.ah-onboarding-bodies')).toBeVisible();await page.locator('[data-intro-body="SUV"]').tap();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.evaluate(()=>document.fonts.ready);await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect?.target?.matches?.('.ah-account-panel,.ah-onboarding-card')).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:'scratch/autohub-qa/onboarding-mobile.png',fullPage:true});await page.locator('[type="submit"]').tap();await expect(page.locator('[name="createSearch"]')).toBeVisible();await page.locator('[data-intro-back]').tap();await expect(page.locator('[data-intro-body="SUV"]')).toHaveAttribute('aria-pressed','true');const video=page.video();await context.close();await video.saveAs('scratch/autohub-qa/account-motion.webm');expect(errors).toEqual([]);});
+test('mobile onboarding has a readable dark form and opens results from the first view', async ({browser}) => {
+    const context = await browser.newContext({hasTouch: true, viewport: {width: 390, height: 844}});
+    try {
+        const page = await context.newPage();
+        await fixture(page, {signed: true});
+        await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+            document.body.classList.add('dark-mode');
+        }, {once: true}));
+        await page.setViewportSize({width: 390, height: 844});
+        await page.goto('http://localhost:4173/zacetek');
+        const submit = page.locator('[data-intro-form] [type="submit"]');
+        await expect(submit).toBeInViewport();
+        await expect(page.locator('.ah-onboarding-card')).toHaveCSS('background-color', 'rgb(19, 35, 58)');
+        const buy = page.locator('[data-intent="buy"]');
+        await buy.tap();
+        await expect(buy).toHaveAttribute('aria-pressed', 'true');
+        await page.locator('[data-intro-category="moto"]').tap();
+        await expect(page.locator('.ah-intro-options')).not.toHaveAttribute('open', '');
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        await submit.tap();
+        await expect(page).toHaveURL(/\/oglasi\?cat=moto/);
+    } finally {
+        await context.close();
+    }
+});

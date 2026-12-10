@@ -524,9 +524,11 @@ function renderListings(cars) {
     const container = document.getElementById('carListingsContainer');
     if (!container) return;
     container.innerHTML = cars.length ? cars.map(c => renderCarCard(c)).join('') : isVehicleSearch()
-        ? `<div class="ah-search-empty"><h2>Ni zadetkov za izbrane filtre</h2>
-            <p>Odstranite posamezen filter nad rezultati ali spremenite pogoje.</p>
-            <a class="ah-pill" href="${escHtml(advancedSearchHref())}">Uredi filtre</a></div>`
+        ? `<div class="ah-search-empty"><h2>${escHtml(_allActiveListings.length
+            ? t('vehicle_search_no_matches', 'Ni zadetkov za izbrane filtre')
+            : t('vehicle_search_no_inventory', 'Trenutno ni aktivnih oglasov'))}</h2>
+            ${_allActiveListings.length ? `<p>${escHtml(t('vehicle_search_adjust', 'Odstranite posamezen filter nad rezultati ali spremenite pogoje.'))}</p>` : ''}
+            <a class="ah-pill" href="${escHtml(advancedSearchHref())}">${escHtml(t('vehicle_search_edit_filters', 'Uredi filtre'))}</a></div>`
         : '';
     if (isVehicleSearch()) {
         const from = window.location.pathname + window.location.search;
@@ -1409,6 +1411,7 @@ let _loadingMore = false;
 const VEHICLE_RESULT_PAGE_SIZE = 24;
 let _visibleVehicleResults = VEHICLE_RESULT_PAGE_SIZE;
 let _vehicleResultQuery = '';
+let _vehicleInventoryReady = false;
 
 /**
  * Loads the brands/models JSON appropriate for the given category and repopulates
@@ -1796,13 +1799,26 @@ async function initSidebarFiltering() {
     const _feedContainer = document.getElementById('carListingsContainer');
     if (_feedContainer) renderLoading(_feedContainer, { skeleton: 'cards', rows: 8, viewMode: currentViewMode });
 
+    _vehicleInventoryReady = false;
     populateAndBindSidebarControls();
 
     if (isVehicleSearch()) {
         _allActiveListings = [];
-        const inventory = await getVehicleSearchInventory();
+        let inventory;
+        try {
+            inventory = await getVehicleSearchInventory();
+        } catch {
+            if (!_feedContainer?.isConnected) return;
+            _feedContainer.innerHTML = `<div class="ah-search-empty" role="alert">
+                <h2>${escHtml(t('vehicle_search_unavailable', 'Oglasov trenutno ni mogoče naložiti'))}</h2>
+                <button class="ah-pill" type="button" data-retry-inventory>${escHtml(t('ah_retry', 'Poskusi znova'))}</button>
+            </div>`;
+            _feedContainer.querySelector('[data-retry-inventory]').addEventListener('click', () => location.reload());
+            return;
+        }
         if (!_feedContainer?.isConnected) return;
         _allActiveListings = inventory;
+        _vehicleInventoryReady = true;
         _hasMore = false;
         _visibleVehicleResults = VEHICLE_RESULT_PAGE_SIZE;
         const sort = document.getElementById('sortSelect');
@@ -2338,6 +2354,7 @@ function updateSearchSidebarRelevance(params) {
 }
 
 function applySidebarFilters() {
+    if (isVehicleSearch() && !_vehicleInventoryReady) return;
     const params = parseHashParams();
     const yearFrom = parseInt(document.getElementById("sidebarYearFrom")?.value, 10) || 0;
     const yearTo = parseInt(document.getElementById("sidebarYearTo")?.value, 10) || Infinity;

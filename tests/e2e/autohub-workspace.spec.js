@@ -121,9 +121,13 @@ test('sorting, filter counts, quick compare and rejected column work as designed
     await signedFixture(page,{customRows,customFavourites});
     await page.goto('/mape');
 
-    // 1. Verify notification banners exist
-    await expect(page.locator('.ah-workspace-banners')).toBeVisible();
-    await expect(page.locator('.ah-banner-card.is-teal')).toContainText(/padc/i);
+    // The folder actions and saved listings precede the overview in reading order.
+    const overview = page.locator('.ah-folder-overview');
+    await expect(overview.getByRole('button', {name: /padci cen/i})).toContainText('2');
+    await expect(page.locator('[data-new-folder]')).toHaveCount(1);
+    expect(await overview.evaluate(el =>
+        Boolean(document.querySelector('.ah-collection-cars').compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
+    )).toBe(true);
 
     // 2. Verify filter counts
     await expect(page.locator('[data-filter="all"] .ah-filter-count')).toHaveText('3');

@@ -144,3 +144,73 @@ body.dark-mode.platform-avto .ah-account-types{background:#22334b;border-color:#
 body.dark-mode.platform-avto .ah-account-types button{color:#bfccdc}
 body.dark-mode.platform-avto .ah-account-types button[aria-selected=true]{color:#fff}
 @media(max-width:1050px){.platform-avto .ah-account-car{width:100%;max-width:100%;height:auto;margin:24px 0 0}}
+
+.platform-avto .ah-quick-intro:not(.is-welcome) { max-width: 760px; padding-bottom: 48px; }
+.platform-avto .ah-quick-intro .ah-account-top { justify-content: space-between; }
+.platform-avto .ah-quick-intro .ah-onboarding-card {
+  color: var(--ah-ink);
+  background: var(--ah-surface);
+  border-color: var(--ah-line);
+  box-shadow: var(--ah-card-shadow);
+}
+.platform-avto .ah-quick-intro :is(h1, h3, summary) { color: var(--ah-ink); }
+.platform-avto .ah-quick-intro :is(.ah-onboarding-card > p, .ah-onboarding-note) { color: var(--ah-muted); }
+.platform-avto .ah-quick-intro .ah-onboarding-intents { gap: 8px; margin: 18px 0; }
+.platform-avto .ah-quick-intro .ah-onboarding-intent {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 1px solid var(--ah-line);
+  border-radius: 12px;
+  background: var(--ah-soft);
+  color: var(--ah-ink);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.platform-avto .ah-quick-intro .ah-onboarding-intent > span {
+  display: inline;
+  width: auto;
+  height: auto;
+  background: transparent;
+  color: inherit;
+}
+.platform-avto .ah-quick-intro .ah-intro-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.platform-avto .ah-quick-intro :is([data-intent], [data-intro-category], .ah-onboarding-pills button)[aria-pressed=true] {
+  background: var(--ah-surface);
+  border-color: var(--ah-link);
+  box-shadow: inset 0 0 0 1px var(--ah-link);
+  color: var(--ah-link);
+}
+.platform-avto .ah-quick-intro .ah-onboarding-navigation {
+  gap: 8px;
+  border-color: var(--ah-line);
+  margin-top: 16px;
+  padding-top: 14px;
+  flex-wrap: wrap;
+}
+.platform-avto .ah-quick-intro .ah-text-button { color: var(--ah-link); }
+.platform-avto .ah-quick-intro .ah-intro-options { margin-top: 14px; border-top: 1px solid var(--ah-line); }
+.platform-avto .ah-quick-intro .ah-intro-options summary {
+  cursor: pointer;
+  padding: 14px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.platform-avto .ah-quick-intro .ah-intro-options summary:focus-visible { outline: 2px solid var(--ah-link); }
+.platform-avto .ah-quick-intro .ah-intro-vehicle-fields { margin: 0; padding: 0; border: 0; min-width: 0; }
+.platform-avto .ah-quick-intro [data-intro-error]:not([hidden]) { color: #b91c1c; }
+body.dark-mode.platform-avto .ah-quick-intro [data-intro-error]:not([hidden]) { color: #fca5a5; }
+
+@media (max-width: 700px) {
+  .platform-avto .ah-quick-intro .ah-account-top { margin-bottom: 16px; }
+  .platform-avto .ah-quick-intro .ah-onboarding-card { padding: 18px 16px; }
+  .platform-avto .ah-quick-intro .ah-onboarding-intent { font-size: 12px; }
+}

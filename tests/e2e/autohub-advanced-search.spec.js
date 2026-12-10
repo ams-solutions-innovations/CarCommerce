@@ -6,6 +6,7 @@ const rows=[
  {id:'moto-other',brand:'Yamaha',model:'MT-09',price:9500,title:'Yamaha MT-09',year:2023,data:{category:'moto',bodyType:'NakedBike',condition:'Rabljeno',mileageKm:10000,powerKw:87,displacementCc:890,fuel:'Petrol',transmission:'Ročni',features:['ABS'],a2Eligible:false,stroke:'4T',cylinders:'3',engine_code:'I3',drivetrain:'veriga'}},
 ].map(row=>({...row,platform:'avto',status:'active',item_type:'vehicle',created_at:'2026-10-13T08:00:00Z',data:{...row.data,images:{exterior:['brand/autohub/33fcc153d1461b1858fc0ed2282bfe1d.jpg']},location:{country:'SI',city:'Ljubljana'}}}));
 async function openSection(page, sectionId) {
+ await expect(page.locator('#advancedSearchForm[data-ready="true"]')).toBeVisible();
  const trigger = page.locator(`#${sectionId} .adv-acc-trigger`);
  if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
@@ -68,7 +69,7 @@ test('five included vehicles persist and removing one restores the add action',a
 });
 test('electric filters use recorded range and capacity and clear when hidden',async({page})=>{
  test.setTimeout(30000); // Exercises form, result route and a second form load.
- const ev={...rows[0],id:'electric-match',brand:'Tesla',model:'Model Y',title:'Tesla Model Y',data:{...rows[0].data,fuel:'Elektrika',rangeKm:500,batteryKwh:75,chargeTimeMinutes:25,connector:'CCS2'}};
+ const ev={...rows[0],id:'electric-match',brand:'Hyundai',model:'Kona',title:'Hyundai Kona Electric',data:{...rows[0].data,fuel:'Elektrika',rangeKm:500,batteryKwh:75,chargeTimeMinutes:25,connector:'CCS2'}};
  await page.route(/\/rest\/v1\/listings/,route=>route.fulfill({contentType:'application/json',body:JSON.stringify([...rows,ev])}));
  await page.goto('/iskanje');await expect(page.locator('#searchBtnText')).toContainText('3');await openSection(page, 'acc-engine');await page.locator('[name="fuel"][value="Elektrika"]').check();await expect(page.locator('.ah-electric-filters')).toBeVisible();await page.locator('[name="rangeKmFrom"]').fill('400');await page.locator('[name="batteryKwhFrom"]').fill('60');await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 1');
  await page.locator('#searchBtn').click();await expect(page.locator('.listing-card')).toHaveCount(1);await expect(page.locator('.listing-card')).toHaveAttribute('data-car-id','electric-match');
@@ -78,4 +79,46 @@ test('body type deep links and city radius use the same result rules',async({pag
  await page.goto('/iskanje?vtype=Limuzina');await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 1');await expect(page.locator('#grid-cars [data-value="Limuzina"]')).toHaveClass(/active/);
  const near={...rows[0],id:'near-car',data:{...rows[0].data,location:{country:'SI',city:'Domžale',lat:46.1381,lng:14.5972}}};const far={...rows[0],id:'far-car',data:{...rows[0].data,location:{country:'SI',city:'Koper',lat:45.5481,lng:13.7302}}};
  await page.route(/\/rest\/v1\/listings/,route=>route.fulfill({contentType:'application/json',body:JSON.stringify([...rows,near,far])}));await page.goto('/iskanje?city=Ljubljana&radius=40');await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 3');await page.locator('#searchBtn').click();await expect(page.locator('.listing-card')).toHaveCount(3);await expect(page.locator('.listing-card[data-car-id="near-car"]')).toBeVisible();await expect(page.locator('.listing-card[data-car-id="far-car"]')).toHaveCount(0);
+});
+
+test('mixed search retains electric vehicles and restores the combustion displacement', async ({page}) => {
+ const electric = {...rows[0], id:'bmw-i4', model:'i4', title:'BMW i4', data:{...rows[0].data, fuel:'Electric', displacementCc:0}};
+ const petrol = {...rows[0], id:'bmw-petrol', data:{...rows[0].data, fuel:'Petrol', displacementCc:1998}};
+ const smallPetrol = {...petrol, id:'small-petrol', data:{...petrol.data, displacementCc:1200}};
+ await page.route(/\/rest\/v1\/listings/, route => route.fulfill({json:[electric, petrol, smallPetrol]}));
+ await page.goto('/iskanje?cat=avto');
+ await expect(page.locator('#advancedSearchForm[data-ready="true"]')).toBeVisible();
+ await openSection(page, 'acc-engine');
+ const electricOption = page.locator('[name="fuel"][value="Elektrika"]');
+ const petrolOption = page.locator('[name="fuel"][value="Petrol"]');
+ const displacement = page.locator('#dispFromInput');
+ await electricOption.check();
+ await expect(displacement).toBeHidden();
+ await petrolOption.check();
+ await displacement.fill('1600');
+ await displacement.press('Tab');
+ await petrolOption.uncheck();
+ await expect(displacement).toBeHidden();
+ await petrolOption.check();
+ await expect(displacement).toHaveValue('1600');
+ await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 2');
+ await page.locator('#searchBtn').click();
+ await expect(page.locator('.listing-card')).toHaveCount(2);
+ await expect(page.locator('.listing-card[data-car-id="bmw-i4"]')).toBeVisible();
+ await expect(page.locator('.listing-card[data-car-id="bmw-petrol"]')).toBeVisible();
+});
+
+test('vehicle results distinguish a failed request, empty inventory and no matches', async ({page}) => {
+ let state = 'failed';
+ await page.route(/\/rest\/v1\/listings/, route => state === 'failed'
+  ? route.fulfill({status:403, json:{message:'Test inventory access denied'}})
+  : route.fulfill({json:state === 'empty' ? [] : rows}));
+ await page.goto('/oglasi');
+ await expect(page.getByRole('heading', {name:'Oglasov trenutno ni mogoče naložiti'})).toBeVisible();
+ state = 'empty';
+ await page.getByRole('button', {name:'Poskusi znova'}).click();
+ await expect(page.getByRole('heading', {name:'Trenutno ni aktivnih oglasov'})).toBeVisible();
+ state = 'loaded';
+ await page.goto('/oglasi?cat=avto&priceTo=1');
+ await expect(page.getByRole('heading', {name:'Ni zadetkov za izbrane filtre'})).toBeVisible();
 });

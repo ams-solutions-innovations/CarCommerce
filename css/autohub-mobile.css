@@ -929,8 +929,33 @@
   .platform-avto .ah-compare-car h2 { font-size: 14px; }
   .platform-avto .ah-compare-car .ah-pill { font-size: 11px; padding: 8px; white-space: normal; }
   .platform-avto .ah-compare-table-scroll { border-radius: 16px; }
-  .platform-avto .ah-profile-tabs { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; gap: 4px; padding-inline: 12px; }
-  .platform-avto .ah-profile-tabs button { padding: 14px 12px; font-size: 12.5px; white-space: nowrap; flex-shrink: 0; }
+  .platform-avto .ah-profile-tabs,
+  .platform-avto .ah-profile-settings-layout > nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 10px 12px;
+    overflow: visible;
+    white-space: normal;
+  }
+  .platform-avto .ah-profile-tabs .ah-tab-glider { display: none; }
+  .platform-avto .ah-profile-tabs button,
+  .platform-avto .ah-profile-settings-layout > nav button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px;
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 1.35;
+    white-space: normal;
+    text-align: left;
+  }
+  .platform-avto .ah-profile-tabs[data-has-glider] button[aria-pressed=true],
+  .platform-avto .ah-profile-tabs button[aria-pressed=true] {
+    background: var(--ah-soft);
+    border-color: transparent;
+    color: var(--ah-link);
+  }
   .platform-avto .map-page { position: relative; height: calc(100dvh - var(--ah-header-offset) - var(--ah-bottom-height)); }
   .platform-avto .map-right-panel { position: absolute; inset: 0; }
   .platform-avto .map-left-panel { position: relative; margin: 0; width: 100%; height: 100%; background: transparent; pointer-events: none; z-index: 500; }
@@ -1725,6 +1750,12 @@
     padding: 0 12px !important;
     font-size: 13.5px !important;
     justify-content: center !important;
+  }
+  .platform-avto .ah-folders-page .ah-workspace-heading .ah-actions {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .platform-avto .ah-folders-page .ah-folder-nav-list [data-folder]:not([data-folder="all"]) {
+    display: none;
   }
 
   /* Compact horizontal swipeable summary banners instead of 3 stacked full-width cards */

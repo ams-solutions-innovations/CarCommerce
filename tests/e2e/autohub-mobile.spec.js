@@ -135,6 +135,20 @@ test('folder dialog fits a short phone and returns focus without losing input',a
     await expect(trigger).toBeFocused();
 });
 
+test('mobile profile exposes all account sections without horizontal scrolling', async ({page}) => {
+    await page.setViewportSize({width: 390, height: 844});
+    await page.goto('/profil?tab=settings');
+    const primary = page.locator('.ah-profile-tabs');
+    const settings = page.locator('.ah-profile-settings-layout > nav');
+    await expect(primary.getByRole('button', {name: 'Uredi profil'})).toHaveAttribute('aria-pressed', 'true');
+    for (const menu of [primary, settings]) {
+        await expect(menu).toBeVisible();
+        expect(await menu.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+    await settings.getByRole('button', {name: 'Varnost'}).tap();
+    await expect(page.getByRole('heading', {name: 'Varnost'})).toBeInViewport();
+});
+
 test('listing gallery, contact and tablet summary remain usable',async ({page}) => {
     const interiorPhoto = 'brand/autohub/a7a22b55201368869702d79fce33956d.jpg';
     const otherPhoto = 'brand/autohub/33fcc153d1461b1858fc0ed2282bfe1d.jpg';
