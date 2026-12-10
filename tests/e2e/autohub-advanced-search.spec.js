@@ -5,6 +5,11 @@ const rows=[
  {id:'moto-match',brand:'Honda',model:'CB500F',price:6500,title:'Honda CB500F',year:2023,data:{category:'moto',bodyType:'NakedBike',condition:'Rabljeno',mileageKm:5000,powerKw:35,displacementCc:471,fuel:'Petrol',transmission:'Ročni',features:['ABS'],a2Eligible:true,stroke:'4T',cylinders:'2',engine_code:'I2 180°',drivetrain:'veriga'}},
  {id:'moto-other',brand:'Yamaha',model:'MT-09',price:9500,title:'Yamaha MT-09',year:2023,data:{category:'moto',bodyType:'NakedBike',condition:'Rabljeno',mileageKm:10000,powerKw:87,displacementCc:890,fuel:'Petrol',transmission:'Ročni',features:['ABS'],a2Eligible:false,stroke:'4T',cylinders:'3',engine_code:'I3',drivetrain:'veriga'}},
 ].map(row=>({...row,platform:'avto',status:'active',item_type:'vehicle',created_at:'2026-10-13T08:00:00Z',data:{...row.data,images:{exterior:['brand/autohub/33fcc153d1461b1858fc0ed2282bfe1d.jpg']},location:{country:'SI',city:'Ljubljana'}}}));
+async function openSection(page, sectionId) {
+ const trigger = page.locator(`#${sectionId} .adv-acc-trigger`);
+ if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
+ await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+}
 test.beforeEach(async({page})=>{
  page.on('pageerror',error=>console.error('Page error:',error.message));
  page.on('console',message=>{if(message.type()==='error'||message.text().includes('Live count error')||message.text().includes('Brand data unavailable'))console.error(message.text());});
@@ -13,14 +18,14 @@ test.beforeEach(async({page})=>{
 });
 test('advanced car filters agree with the result count and survive navigation',async({page})=>{
  await page.goto('/iskanje');await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 2');
- await page.locator('#grid-cars [data-value="Limuzina"]').click();await page.locator('[name="priceFrom"]').fill('20000');await page.locator('[name="priceTo"]').fill('30000');await page.locator('[name="powerFrom"]').fill('100');
- await page.locator('[name="condition"][value="Rabljeno"]').check();await page.locator('[name="features"][value="ESP"]').check();
+ await page.locator('#grid-cars [data-value="Limuzina"]').click();await page.locator('[name="priceFrom"]').fill('20000');await page.locator('[name="priceTo"]').fill('30000');await openSection(page, 'acc-engine');await page.locator('[name="powerFrom"]').fill('100');
+ await page.locator('[name="condition"][value="Rabljeno"]').check();await openSection(page, 'acc-equipment');await page.locator('[name="features"][value="ESP"]').check();
  await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 1');await page.locator('#searchBtn').click();
  await expect(page).toHaveURL(/\/oglasi\?/);const params=new URL(page.url()).searchParams;expect(params.get('features')).toContain('ESP');expect(params.get('condition')).toBe('Rabljeno');expect(params.get('powerFrom')).toBe('100');
  await expect(page.locator('.listing-card')).toHaveCount(1);await expect(page.locator('.listing-card')).toHaveAttribute('data-car-id','car-match');
 });
 test('remember saves each section independently and reset clears it',async({page})=>{
- await page.goto('/iskanje');await expect(page.locator('#searchBtnText')).toContainText('2');await page.locator('[name="priceTo"]').fill('30000');await page.locator('[name="powerFrom"]').fill('100');await page.locator('[data-category="osnovni"]').locator('..').click();
+ await page.goto('/iskanje');await expect(page.locator('#searchBtnText')).toContainText('2');await page.locator('[name="priceTo"]').fill('30000');await openSection(page, 'acc-engine');await page.locator('[name="powerFrom"]').fill('100');await page.locator('[data-category="osnovni"]').locator('..').click();
  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('avto_advanced_avto_osnovni'))).toContain('priceTo=30000');
  const brand=page.locator('.custom-select-container:has(+ #make)');await brand.locator('.custom-select-trigger').click();await brand.locator('.custom-select-option').filter({hasText:'BMW'}).first().click();await expect.poll(()=>page.evaluate(()=>localStorage.getItem('avto_advanced_avto_osnovni'))).toContain('make=BMW');
  await page.reload();await expect(page.locator('[name="priceTo"]')).toHaveValue('30000');await expect(page.locator('#make')).toHaveValue('BMW');await expect(page.locator('[name="powerFrom"]')).toHaveValue('');await expect(page.locator('[data-category="osnovni"]')).toBeChecked();
@@ -29,7 +34,7 @@ test('remember saves each section independently and reset clears it',async({page
 test('motorcycle A2, stroke and drivetrain reach the results',async({page})=>{
  await page.goto('/iskanje?cat=motor');await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 2');await expect(page.locator('#motoMainGrid')).toBeVisible();
  await page.setViewportSize({width:1440,height:1000});await expect(page.locator('#motoMainGrid [data-value="NakedBike"]')).toBeVisible();
- await page.locator('#motoMainGrid [data-value="NakedBike"]').click();await page.locator('#advA2Toggle [data-a2="yes"]').click();await page.locator('[name="powerTo"]').fill('35');await page.locator('[name="motoDrivetrain"][value="veriga"]').check();
+ await page.locator('#motoMainGrid [data-value="NakedBike"]').click();await openSection(page, 'acc-engine');await page.locator('#advA2Toggle [data-a2="yes"]').click();await page.locator('[name="powerTo"]').fill('35');await page.locator('[name="motoDrivetrain"][value="veriga"]').check();
  await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 1');await page.locator('#searchBtn').click();await expect(page.locator('.listing-card')).toHaveCount(1);await expect(page.locator('.listing-card')).toHaveAttribute('data-car-id','moto-match');expect(new URL(page.url()).searchParams.get('a2Eligible')).toBe('yes');
 });
 test('keyboard accordion, range validation and reduced motion stay usable',async({page})=>{
@@ -65,9 +70,9 @@ test('electric filters use recorded range and capacity and clear when hidden',as
  test.setTimeout(30000); // Exercises form, result route and a second form load.
  const ev={...rows[0],id:'electric-match',brand:'Tesla',model:'Model Y',title:'Tesla Model Y',data:{...rows[0].data,fuel:'Elektrika',rangeKm:500,batteryKwh:75,chargeTimeMinutes:25,connector:'CCS2'}};
  await page.route(/\/rest\/v1\/listings/,route=>route.fulfill({contentType:'application/json',body:JSON.stringify([...rows,ev])}));
- await page.goto('/iskanje');await expect(page.locator('#searchBtnText')).toContainText('3');await page.locator('[name="fuel"][value="Elektrika"]').check();await expect(page.locator('.ah-electric-filters')).toBeVisible();await page.locator('[name="rangeKmFrom"]').fill('400');await page.locator('[name="batteryKwhFrom"]').fill('60');await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 1');
+ await page.goto('/iskanje');await expect(page.locator('#searchBtnText')).toContainText('3');await openSection(page, 'acc-engine');await page.locator('[name="fuel"][value="Elektrika"]').check();await expect(page.locator('.ah-electric-filters')).toBeVisible();await page.locator('[name="rangeKmFrom"]').fill('400');await page.locator('[name="batteryKwhFrom"]').fill('60');await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 1');
  await page.locator('#searchBtn').click();await expect(page.locator('.listing-card')).toHaveCount(1);await expect(page.locator('.listing-card')).toHaveAttribute('data-car-id','electric-match');
- await page.goto('/iskanje?fuel=Elektrika&rangeKmFrom=400');await expect(page.locator('.ah-electric-filters')).toBeVisible();await page.locator('[name="fuel"][value="Elektrika"]').uncheck();await expect(page.locator('.ah-electric-filters')).toBeHidden();await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 3');
+ await page.goto('/iskanje?fuel=Elektrika&rangeKmFrom=400');await openSection(page, 'acc-engine');await expect(page.locator('.ah-electric-filters')).toBeVisible();await page.locator('[name="fuel"][value="Elektrika"]').uncheck();await expect(page.locator('.ah-electric-filters')).toBeHidden();await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 3');
 });
 test('body type deep links and city radius use the same result rules',async({page})=>{
  await page.goto('/iskanje?vtype=Limuzina');await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 1');await expect(page.locator('#grid-cars [data-value="Limuzina"]')).toHaveClass(/active/);

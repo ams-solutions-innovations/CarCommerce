@@ -2,11 +2,11 @@ import { test, expect } from '@playwright/test';
 
 test.use({ viewport: { width: 320, height: 844 }, isMobile: true, hasTouch: true });
 
-test('guests have sign-in in the menu without a profile shortcut', async ({ page }) => {
+test('guests can sign in from the menu and the account tab', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('#ahMobileButton')).toBeVisible();
     await expect(page.locator('#ahAccountButton')).toBeHidden();
-    await expect(page.locator('[data-bottom-tab="profile"]')).toHaveCount(0);
+    await expect(page.locator('[data-bottom-tab="profile"]')).toHaveAttribute('href', '/prijava');
     await page.locator('#ahMobileButton').click();
     await expect(page.locator('.ah-mobile-guest-actions a[href="/prijava"]')).toBeVisible();
 });

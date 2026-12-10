@@ -2758,7 +2758,12 @@ bindCardDrag(excludedVehicleCardsEl);
                 field.closest('.chip')?.classList.toggle('on', field.checked);
                 field.closest('.chip')?.classList.toggle('active', field.checked);
             } else {
-                field.value = initialParams.get(keyInUrl);
+                const value = initialParams.get(keyInUrl);
+                if (key === 'radius' && /^\d+$/.test(value) && Number(value) > 0
+                    && !Array.from(field.options).some(option => option.value === value)) {
+                    field.add(new Option(`Do ${value} km`, value));
+                }
+                field.value = value;
                 if (field.matches('.js-format-number')) field.dispatchEvent(new Event('input'));
             }
             field._syncCustomSelect?.();

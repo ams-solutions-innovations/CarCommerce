@@ -77,7 +77,7 @@ test('advanced search moto category selection and 4/3-wheel drill-down', async (
 
 test('mobile vehicle categories show only their own vehicle types', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/iskanje?cat=avto');
+    await page.goto('/iskanje?cat=avto', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#advancedSearchForm[data-ready="true"]')).toBeVisible();
     const category = page.locator('#advMobileCategorySelect');
     const trigger = category.locator('xpath=preceding-sibling::div[1]').locator('.custom-select-trigger');
@@ -101,7 +101,7 @@ test('mobile vehicle categories show only their own vehicle types', async ({ pag
         }
     }
     for (const [value, visibleGrid] of Object.entries(grids)) {
-        await page.goto(`/iskanje?cat=${value}`);
+        await page.goto(`/iskanje?cat=${value}`, { waitUntil: 'domcontentloaded' });
         await expect(page.locator('#advancedSearchForm[data-ready="true"]')).toBeVisible();
         for (const [key, selector] of Object.entries(grids)) {
             if (key === value) await expect(page.locator(selector)).toBeVisible();
