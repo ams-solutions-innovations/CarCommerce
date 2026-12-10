@@ -92,15 +92,21 @@ let sloveniaLayer = null;
 let radiusCircleLayer = null;
 let markerLayer = null;
 let isUpdating = false;
+let mapResizeObserver = null;
 
 export function initLocationRadiusMap() {
     const mapEl = document.getElementById('locationRadiusMap');
     if (!mapEl || !window.L) return;
 
-    if (mapInstance) {
+    if (mapInstance?.getContainer() === mapEl) {
         mapInstance.invalidateSize();
         return;
     }
+    mapResizeObserver?.disconnect();
+    mapInstance?.remove();
+    radiusCircleLayer = null;
+    markerLayer = null;
+    isUpdating = false;
 
     const L = window.L;
 
@@ -149,9 +155,9 @@ export function initLocationRadiusMap() {
 
     function syncLocationSummary() {
         if (!locSummary) return;
-        const cVal = countrySelect?.value || 'SI';
+        const cVal = countrySelect?.value || '';
         const city = cityInput?.value?.trim() || '';
-        const rad = radiusSelect?.value || '80';
+        const rad = radiusSelect?.value || '';
         const isTraderChecked = document.querySelector('input[name="vendor"][value="Dealer"]')?.checked;
         const isPrivateChecked = document.querySelector('input[name="vendor"][value="Private"]')?.checked;
         let vendorPart = '';
@@ -164,7 +170,7 @@ export function initLocationRadiusMap() {
             locPart = COUNTRY_VIEWS[cVal]?.title || cVal;
         } else if (city) {
             locPart = rad ? `${city}, do ${rad} km` : city;
-        } else {
+        } else if (cVal === 'SI') {
             locPart = 'Celotna Slovenija';
         }
 
@@ -174,6 +180,8 @@ export function initLocationRadiusMap() {
 
     function renderMapState(opts = {}) {
         if (!mapInstance || isUpdating) return;
+        syncLocationSummary();
+        if (mapInstance.getContainer() !== mapEl || !mapEl.isConnected || !mapEl.clientWidth || !mapEl.clientHeight) return;
         isUpdating = true;
 
         const cVal = countrySelect?.value || 'SI';
@@ -223,9 +231,7 @@ export function initLocationRadiusMap() {
                 });
             }
 
-            if (statusText) {
-                statusText.innerHTML = `<span class="badge-flag-wrap"><img src="/images/flags/si.svg" class="badge-flag-img" alt="SI"></span> <span>Celotna Slovenija (brez omejitev)</span>`;
-            }
+            if (statusText) statusText.textContent = countrySelect?.value === 'SI' ? 'Celotna Slovenija' : 'Vse lokacije';
             
             // Highlight "Vsa Slovenija" chip if present
             if (quickCityChips) {
@@ -390,7 +396,7 @@ export function initLocationRadiusMap() {
         const trigger = accLocation.querySelector('.adv-acc-trigger');
         const onOpen = () => {
             setTimeout(() => {
-                if (mapInstance) {
+                if (mapEl.isConnected && mapInstance?.getContainer() === mapEl && mapEl.clientWidth && mapEl.clientHeight) {
                     mapInstance.invalidateSize();
                     renderMapState({ immediate: true });
                 }
@@ -405,7 +411,7 @@ export function initLocationRadiusMap() {
     // ResizeObserver on map element to reliably catch accordion transitions
     let hasInitiallyFitted = false;
     if (window.ResizeObserver) {
-        const ro = new ResizeObserver(() => {
+        mapResizeObserver = new ResizeObserver(() => {
             if (mapInstance && mapEl.offsetWidth > 50 && mapEl.offsetHeight > 50) {
                 mapInstance.invalidateSize();
                 if (!hasInitiallyFitted) {
@@ -416,7 +422,7 @@ export function initLocationRadiusMap() {
                 }
             }
         });
-        ro.observe(mapEl);
+        mapResizeObserver.observe(mapEl);
     }
 
     // Initial render

@@ -180,6 +180,9 @@ export function renderAutoHubListing(page, listing, allListings = []) {
     document.addEventListener('routeChanged', () => document.body.classList.remove('ah-listing-detail-page'), { once: true });
 
     const l = listing;
+    const returnTo = new URLSearchParams(window.location.search).get('from');
+    const searchHref = returnTo === '/oglasi' || returnTo?.startsWith('/oglasi?')
+        ? returnTo : `/oglasi?cat=${encodeURIComponent(l.category || 'avto')}`;
     const fmtNum = n => new Intl.NumberFormat('sl-SI').format(n);
     const make = l.make || l.brand || '';
     const model = l.model || '';
@@ -339,7 +342,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                     <svg class="i" style="width:14px;height:14px"><use href="#i-right"></use></svg>
                     <span class="lp-bc-current">${escHtml(model)} ${escHtml(variant)}</span>
                 ` : ''}
-                <a class="pill ah-back-to-results" href="#/oglasi">
+                <a class="pill ah-back-to-results" href="${escHtml(searchHref)}">
                     <svg class="i" style="width:15px;height:15px"><use href="#i-left"></use></svg>Nazaj na rezultate
                 </a>
             </nav>

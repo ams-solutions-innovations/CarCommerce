@@ -710,7 +710,7 @@ export const sampleCars = [
         status: 'active'
     },
     {
-        id: 'moto-2',
+        id: 'moto-honda-cb650r',
         title: 'Honda CB 650R Neo Sports Café',
         subtitle: '649 ccm (95 KM) - ABS, Traction Control, Quickshifter',
         price: '8.490 €',

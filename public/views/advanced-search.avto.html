@@ -557,17 +557,19 @@
                         </div>
                     </div>
 
+                </div>
+
                     <!-- Electric Sub-section -->
-                    <div class="sub ev ah-electric-filters" id="electricSubSection" style="display:none;">
+                    <div class="sub ev ah-electric-filters" id="electricSubSection" hidden>
                         <div class="sub-t">
                             <svg class="i"><use href="#i-zap"></use></svg>
-                            <span>Električni pogon · vidno ob izbiri Elektrika ali Plug-in</span>
+                            <span>Električni doseg in polnjenje</span>
                         </div>
                         <div class="g2">
-                            <div class="fg">
+                            <div class="fg" id="evRangeGroup">
                                 <div class="fl">
                                     <svg class="i"><use href="#i-gauge"></use></svg>
-                                    <span>Domet (WLTP)</span>
+                                    <label for="rangeKmFromInput">Električni avto · doseg (WLTP)</label>
                                     <small id="wltpSummary">Vse</small>
                                 </div>
                                 <div class="sl adv-slider" id="wltpSlider" data-single="1">
@@ -581,10 +583,20 @@
                                     <div style="flex:1">
                                         <div class="lbl">Domet od</div>
                                         <div class="fld num sm">
-                                            <input type="number" name="rangeKmFrom" id="rangeKmFromInput" placeholder="0" value="" class="fld-raw">
+                                            <input type="number" name="rangeKmFrom" id="rangeKmFromInput" min="0" placeholder="Brez omejitve" value="" class="fld-raw">
                                             <span style="margin-left:auto;color:#5a6b83">km</span>
                                         </div>
                                     </div>
+                                </div>
+                            </div>
+                            <div class="fg" id="phevRangeGroup" hidden>
+                                <div class="fl">
+                                    <svg class="i"><use href="#domet"></use></svg>
+                                    <label for="phevRangeKmFromInput">Priključni hibrid · električni doseg (WLTP) od</label>
+                                </div>
+                                <div class="fld num sm">
+                                    <input type="number" name="phevRangeKmFrom" id="phevRangeKmFromInput" min="0" placeholder="Brez omejitve" class="fld-raw">
+                                    <span>km</span>
                                 </div>
                             </div>
                             <div class="fg">
@@ -639,7 +651,6 @@
                             </div>
                         </div>
                     </div>
-                </div>
 
                 <div class="car-only-field dv"></div>
 
@@ -654,7 +665,7 @@
                                 <button type="button" class="unit-btn on active" data-unit="kw">kW</button>
                                 <button type="button" class="unit-btn" data-unit="km">KM</button>
                             </div>
-                            <small id="powerNote">od 35 kW (48 KM)</small>
+                            <small id="powerNote">Vse moči</small>
                             <small id="powerSummary" style="display:none;">od 100 kW (136 KM)</small>
                         </div>
                         <div class="sl adv-slider" id="powerSlider">
@@ -683,10 +694,11 @@
                     </div>
 
                     <!-- Prostornina motorja -->
-                    <div class="fg">
+                    <div class="fg" data-combustion-filter>
                         <div class="fl tall">
                             <svg class="i"><use href="#i-engine"></use></svg>
                             <span>Prostornina motorja</span>
+                            <small id="displacementScope" hidden>Velja za motorje z notranjim zgorevanjem</small>
                             <small id="dispNote">Vse prostornine</small>
                             <small id="displacementSummary" style="display:none;">Vse prostornine</small>
                         </div>
@@ -701,22 +713,22 @@
                             <div style="flex:1">
                                 <div class="lbl">Od</div>
                                 <div class="fld num sm" style="display:flex;align-items:center;padding:0 14px;height:44px;border-radius:9999px;border:1px solid #d5e0ee;background:#fff;">
-                                    <input type="number" name="displacementFrom" id="dispFromInput" value="" placeholder="0" class="adv-input fld-raw" style="border:0;background:transparent;width:100%;font-size:14px;font-weight:600;outline:none;">
+                                    <input type="number" name="displacementFrom" id="dispFromInput" aria-label="Prostornina motorja od" value="" placeholder="0" class="adv-input fld-raw" style="border:0;background:transparent;width:100%;font-size:14px;font-weight:600;outline:none;">
                                     <span style="margin-left:auto;color:#5a6b83;font-size:13px;font-weight:600;">ccm</span>
                                 </div>
                             </div>
                             <div style="flex:1">
                                 <div class="lbl">Do</div>
                                 <div class="fld num sm" style="display:flex;align-items:center;padding:0 14px;height:44px;border-radius:9999px;border:1px solid #d5e0ee;background:#fff;">
-                                    <input type="number" name="displacementTo" id="dispToInput" value="" placeholder="Brez omejitve" class="adv-input fld-raw" style="border:0;background:transparent;width:100%;font-size:14px;font-weight:600;outline:none;">
+                                    <input type="number" name="displacementTo" id="dispToInput" aria-label="Prostornina motorja do" value="" placeholder="Brez omejitve" class="adv-input fld-raw" style="border:0;background:transparent;width:100%;font-size:14px;font-weight:600;outline:none;">
                                     <span style="margin-left:auto;color:#5a6b83;font-size:13px;font-weight:600;">ccm</span>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Menjalnik (Shared segmented control & select) -->
-                    <div class="fg">
+                    <!-- Menjalnik -->
+                    <div class="fg" data-combustion-filter>
                         <div class="fl">
                             <svg class="i"><use href="#i-gear"></use></svg>
                             <span>Menjalnik</span>
@@ -755,9 +767,9 @@
                 </div>
 
                 <!-- ── MOTO-ONLY: Takt motorja & Valji & Postavitev & Prenos moči ── -->
-                <div class="moto-only-field" style="display:none; width:100%;">
+                <div class="moto-only-field" style="display:none; width:100%;" data-moto-engine>
                     <div class="dv" style="margin:20px 0;"></div>
-                    <div class="g2">
+                    <div class="g2" data-moto-combustion data-combustion-filter>
                         <!-- Takt motorja -->
                         <div class="fg">
                             <div class="fl">
@@ -804,7 +816,7 @@
                     </div>
 
                     <!-- Vrsta motorja · postavitev valjev -->
-                    <div class="sub" id="motoLayoutSub" style="display:none; margin-top:16px;">
+                    <div class="sub" id="motoLayoutSub" data-combustion-filter style="display:none; margin-top:16px;">
                         <div style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6b7b93">
                             Vrsta motorja · postavitev valjev (<span id="motoLayoutCylLabel">2 valja</span>)
                             <b id="motoLayoutChosenBadge" style="color:#1d4ed8;letter-spacing:0;text-transform:none;font-size:12.5px;margin-left:6px"></b>
@@ -851,7 +863,7 @@
 
                 <!-- ── CAR-ONLY: Konfiguracija motorja & Pogon ── -->
                 <div class="car-only-field dv"></div>
-                <div class="car-only-field fg" id="carEngineConfigSection">
+                <div class="car-only-field fg" id="carEngineConfigSection" data-combustion-filter>
                     <div class="fl">
                         <svg class="i"><use href="#i-engine"></use></svg>
                         <span>Konfiguracija in vrsta motorja</span>
@@ -1350,7 +1362,7 @@
                                 <div class="pill-select-wrapper">
                                     <select id="vendor-country" name="country" class="pill-input" data-no-search="true">
                                         <option value="">Vse države</option>
-                                        <option value="SI" selected>Slovenija</option>
+                                        <option value="SI">Slovenija</option>
                                         <option value="DE">Nemčija</option>
                                         <option value="AT">Avstrija</option>
                                         <option value="IT">Italija</option>
