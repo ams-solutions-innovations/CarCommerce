@@ -72,7 +72,9 @@ export function repairAdvancedSearchView(host) {
         if (!brandSummary) return;
         const added = scope.querySelectorAll('#vehicleCards .vehicle-entry-card').length;
         const excluded = scope.querySelectorAll('#excludedVehicleCards .vehicle-entry-card').length;
-        brandSummary.textContent = `${added} dodano${excluded ? ` · ${excluded} izločeno` : ''} · največ 5`;
+        const make = scope.querySelector('#make')?.value;
+        const selected = added ? `${added}/5 v izboru` : make ? 'Izbira je aktivna' : '';
+        brandSummary.textContent = [selected, excluded ? `${excluded} izločeno` : ''].filter(Boolean).join(' · ');
     };
     const watch = (selector, options, fn) => {
         const el = scope.querySelector(selector);
@@ -92,6 +94,7 @@ export function repairAdvancedSearchView(host) {
     checkedSummary('#colorSummary', 'input[name="color"]');
     watch('#group-bodyType', { attributes: true, attributeFilter: ['class'], subtree: true }, syncBody);
     watch('#vehicleCards', { childList: true }, syncBrand);
+    scope.querySelector('#make')?.addEventListener('change', syncBrand);
     watch('#excludedVehicleCards', { childList: true }, syncBrand);
     syncBody();
     syncBrand();

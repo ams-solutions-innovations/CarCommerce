@@ -6,7 +6,8 @@ import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputForma
 import { brandsFileFor } from '../data/brandFiles.js';
 import { popularBrandsFor, getBrandCount } from '../data/popularBrands.js';
 import { COUNTRIES, getRegions } from '../data/locationData.js';
-import { getListings } from '../services/listingService.js';
+import { getVehicleSearchInventory } from '../services/vehicleSearchInventory.js';
+import { matchesVehicleOffer } from '../services/advancedSearchFilters.js';
 import { getSiteSettings } from '../services/adminService.js';
 import { recentVehicles, clearRecentVehicles } from '../services/vehicleWorkspaceService.js';
 import { renderCarCard, bindCardEvents } from './oglasi.js';
@@ -82,7 +83,7 @@ export async function initAutoHubHomePage() {
             ${field('home-region','cl_label_region','Regija',text('cl_sel_region','Vse regije'))}
             <div class="ah-search-actions"><button type="reset" class="ah-pill">${icon('reset')}${text('sidebar_reset','Ponastavi')}</button><a id="homeAdvancedSearchLink" href="/iskanje?cat=avto" class="ah-pill">${icon('sliders')}${text('filter_more','Več filtrov')}</a><button type="submit" class="ah-cta">${icon('search')}<span id="offer-count-text">${text('ah_show_listings','Prikaži oglase')}</span></button></div>
         </div>
-        <div class="ah-quick-searches"><a class="ah-chip" href="/oglasi?cat=avto&fuel=Electric">${text('ah_electric','Električna vozila')}</a><a class="ah-chip" href="/iskanje?cat=avto&bodyType=SUV">SUV</a><a class="ah-chip" href="/oglasi?cat=avto&priceTo=10000">${text('ah_under_10k','Do 10.000 €')}</a><a class="ah-chip" href="/najem">${icon('calendar')}${text('nav_rentals','Najem vozil')}</a><a class="ah-chip" href="/drazbe">${icon('gavel')}${text('ah_auctions_title','Dražbe')}</a><a class="ah-chip" href="/primerjava">${icon('scale')}${text('ah_compare_title','Primerjava')}</a></div>
+        <div class="ah-quick-searches"><a class="ah-chip" id="homeElectricShortcut" href="/oglasi?cat=avto&fuel=Elektrika">${text('ah_electric','Električna vozila')}</a><a class="ah-chip" id="homeSuvShortcut" href="/oglasi?cat=avto&bodyType=SUV">SUV</a><a class="ah-chip" id="homeBudgetShortcut" href="/oglasi?cat=avto&priceTo=10000">${text('ah_under_10k','Do 10.000 €')}</a><a class="ah-chip" href="/najem">${icon('calendar')}${text('nav_rentals','Najem vozil')}</a><a class="ah-chip" href="/drazbe">${icon('gavel')}${text('ah_auctions_title','Dražbe')}</a><a class="ah-chip" href="/primerjava">${icon('scale')}${text('ah_compare_title','Primerjava')}</a></div>
     </form></section>
     <section class="ah-recent-section ah-mobile-recent ah-container" id="ahRecentSection" hidden>
         <div class="ah-section-heading ah-recent-heading">
@@ -292,34 +293,20 @@ export async function initAutoHubHomePage() {
     country.addEventListener('change',() => { populateRegions(); localStorage.setItem(lsKey('filterCountry'),country.value); localStorage.removeItem(lsKey('filterRegion')); },options);
     region.addEventListener('change',()=>localStorage.setItem(lsKey('filterRegion'),region.value),options);
     [country,region].forEach(el=>el.addEventListener('change',()=>{ if (recommendMode === 'nearby') { recommendOffset=0; renderCards(); } },options));
-    const matches = listing => {
-        const categoryMatch = category === 'motor' ? ['motor','moto'].includes(listing.category) : listing.category === category;
-        const price = Number(listing.salePriceEur || listing.priceEur || listing.priceRaw || listing.price);
-        const maxPrice = parseFormattedNumber(select('home-price-to').value);
-        const compact = isTabletDown();
-        const maxKm = compact ? 0 : Number(select('home-mileage-to').value);
-        const minYear = Number(year.value);
-        const location = listing.location;
-        return categoryMatch && (!make.value || listing.make === make.value) && (!model.value || listing.model === model.value)
-            && (!maxPrice || price <= maxPrice) && (!maxKm || Number(listing.mileageKm) <= maxKm)
-            && (!minYear || parseInt(listing.year,10) >= minYear)
-            && (compact || !country.value || location?.country === country.value) && (compact || !region.value || location?.region === region.value);
-    };
     const catGlider = attachTabGlider(host.querySelector('.ah-category-tabs'), { activeSelector: '.active', variant: 'surface-pill', signal: controller.signal });
     const modeGlider = attachTabGlider(select('homeSearchMode'), { activeSelector: '.active', variant: 'surface-pill', signal: controller.signal });
     const recGlider = attachTabGlider(host.querySelector('.ah-recommend-desktop'), { activeSelector: '.active', variant: 'surface-pill', signal: controller.signal });
 
     function updateCount() {
-        const count = listings.length ? listings.filter(matches).length : null;
+        const params = searchParams();
+        const target = searchMode === 'drazbe' ? '/iskanje-drazbe' : searchMode === 'najem' ? '/iskanje-najem' : '/iskanje';
+        select('homeAdvancedSearchLink').href = `${target}?${params}`;
+        const count = searchMode === 'oglasi' && listings.length
+            ? listings.filter(listing => matchesVehicleOffer(listing, params)).length : null;
         if (count !== null) {
             const fmt = money(count);
-            select('offer-count-text').textContent = getCurrentLang() === 'en'
-                ? (searchMode === 'drazbe' ? `Show auctions · ${fmt}` : searchMode === 'najem' ? `Show rentals · ${fmt}` : `Show listings · ${fmt}`)
-                : searchMode === 'drazbe'
-                ? `Prikaži ${fmt} dražb`
-                : (searchMode === 'najem'
-                    ? `Prikaži ${fmt} ponudb`
-                    : `Prikaži ${fmt} oglasov`);
+            const noun = { 1: 'oglas', 2: 'oglasa', 3: 'oglase', 4: 'oglase' }[count % 100] || 'oglasov';
+            select('offer-count-text').textContent = getCurrentLang() === 'en' ? `Show listings · ${fmt}` : `Prikaži ${fmt} ${noun}`;
         } else {
             select('offer-count-text').textContent = searchMode === 'drazbe' ? t('ah_show_auctions','Prikaži dražbe') : (searchMode === 'najem' ? t('ah_show_rentals','Prikaži najem') : t('ah_show_listings','Prikaži oglase'));
         }
@@ -328,6 +315,13 @@ export async function initAutoHubHomePage() {
     const categorySelect = select('homeCategorySelect');
     function setCategory(newCategory) {
         category = newCategory;
+        const moto = ['motor', 'moto'].includes(category);
+        const electric = select('homeElectricShortcut');
+        electric.hidden = !moto && category !== 'avto';
+        electric.href = moto ? '/oglasi?cat=moto&bodyType=EVozila' : '/oglasi?cat=avto&fuel=Elektrika';
+        electric.textContent = moto ? 'Električna motorna kolesa' : text('ah_electric', 'Električna vozila');
+        select('homeSuvShortcut').hidden = category !== 'avto';
+        select('homeBudgetShortcut').href = `/oglasi?${new URLSearchParams({ cat: moto ? 'moto' : category, priceTo: '10000' })}`;
         recommendOffset = 0;
         host.querySelectorAll('[data-category]').forEach(other => {
             const active = other.dataset.category === category;
@@ -452,7 +446,7 @@ export async function initAutoHubHomePage() {
         navigateTo(`${searchMode === 'drazbe' ? '/drazbe' : (searchMode === 'najem' ? '/najem' : '/oglasi')}?${params}`);
     },options);
     function renderCards() {
-        let available = listings.filter(l=>category === 'motor' ? ['motor','moto'].includes(l.category) : l.category === category).filter(l=>l.entryType !== 'auction');
+        let available = listings.filter(l=>category === 'motor' ? ['motor','moto'].includes(l.category) : l.category === category).filter(l=>l.entryType !== 'auction' && !l.isRental && l.listingType !== 'rental');
         if (recommendMode === 'discount') available = available.filter(l=>l.salePriceEur > 0 && l.salePriceEur < Number(l.priceEur || l.priceRaw || l.price));
         if (recommendMode === 'today') available = available.filter(l=>{
             const created = l.createdAt?.toMillis?.() || (typeof l.createdAt === 'string' ? new Date(l.createdAt).getTime() : l.createdAt) || 0;
@@ -539,7 +533,7 @@ export async function initAutoHubHomePage() {
 
     loadBrands();
     renderRecent();
-    getListings().then(data=>{
+    getVehicleSearchInventory().then(data=>{
         if (controller.signal.aborted) return;
         listings = data;
         renderCards();

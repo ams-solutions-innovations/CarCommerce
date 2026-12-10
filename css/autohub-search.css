@@ -1999,3 +1999,87 @@ body.dark-mode .platform-avto .map-hint-text {
 body.dark-mode .platform-avto .location-radius-map .leaflet-tile {
     filter: brightness(0.75) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.85);
 }
+.platform-avto :is(.ah-advanced-search, .ah-search-layout, .ah-quick-searches) [hidden] {
+    display: none !important;
+}
+
+.platform-avto .ah-advanced-search .vgrid {
+    align-items: stretch;
+}
+
+.platform-avto .ah-advanced-search .vgrid .vn {
+    display: grid;
+    align-items: center;
+    min-height: 2.4em !important;
+}
+
+.platform-avto .ah-advanced-search #acc-basic .adv-acc-body {
+    gap: 18px;
+}
+
+.platform-avto .ah-advanced-search #displacementScope {
+    margin-left: 0;
+    color: var(--ah-muted);
+}
+
+.platform-avto .ah-advanced-search [data-combustion-filter] .fl {
+    flex-wrap: wrap;
+}
+
+.platform-avto .ah-search-empty {
+    grid-column: 1 / -1;
+    padding: 32px 20px;
+    text-align: center;
+    color: var(--ah-ink);
+    background: var(--ah-surface);
+    border: 1px solid var(--ah-line);
+    border-radius: 20px;
+}
+
+.platform-avto .ah-search-empty p {
+    margin: 8px 0 16px;
+    color: var(--ah-muted);
+}
+
+.platform-avto #sidebarAllVehicleFilters {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+}
+
+.platform-avto .ah-sidebar-search-actions {
+    padding: 8px 16px 14px;
+}
+
+.platform-avto #vehicleResultsMore {
+    display: flex;
+    margin: 24px auto;
+}
+
+@media (min-width: 1024px) {
+    .platform-avto .ah-advanced-search .actions {
+        position: sticky;
+        bottom: 12px;
+        z-index: 20;
+        margin-top: 16px;
+        padding: 8px;
+        border-radius: 999px;
+        background: var(--ah-surface);
+        box-shadow: 0 6px 24px rgba(15, 23, 42, .12);
+    }
+}
+
+@media (max-width: 1023px) {
+    .platform-avto .ah-advanced-search .adv-acc-body {
+        gap: 16px;
+    }
+
+    .platform-avto .ah-advanced-search .actions {
+        padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+    }
+
+    .platform-avto .ah-advanced-search :is(input, select, button, .custom-select-trigger) {
+        scroll-margin-bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+}

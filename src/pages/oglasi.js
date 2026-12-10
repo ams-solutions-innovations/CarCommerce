@@ -15,7 +15,9 @@ import { showAuthGate } from '../utils/authGate.js';
 import { addToFavourites, removeFromFavourites, isFavourite, getFavourites } from '../services/garageService.js';
 import { getListings, getListingsPaged } from '../services/listingService.js';
 import { buildCountFilter } from '../lib/searchFilter.js';
-import { matchesAdvancedSearch } from '../services/advancedSearchFilters.js';
+import { getEquivalentModels, makesMatch, matchesAdvancedSearch, matchesSearchBodyType, matchesVehicleOffer, modelsMatch, normalizeSearchFuel, normalizeSearchParams, variantsMatch } from '../services/advancedSearchFilters.js';
+import { getVehicleSearchInventory } from '../services/vehicleSearchInventory.js';
+import { getAvtoVariants } from '../data/searchRelevance.js';
 import { renderLoading } from '../utils/uiState.js';
 import { initCustomSelects } from '../utils/customSelect.js';
 import { getCurrentLang, t } from '../core/i18n.js';
@@ -30,7 +32,6 @@ const MAX_COMPARE = PLATFORM.id === 'avto' ? 4 : 3;
 const PRIMARY_ITEM_TYPES = PLATFORM.id === 'navtika' ? ['plovilo', 'motor'] : ['vehicle'];
 const isPrimaryItem = l => PRIMARY_ITEM_TYPES.includes(l.itemType) || (PLATFORM.id !== 'navtika' && !l.itemType);
 import { getBrandLogo } from '../data/brandLogos.js';
-import { COMMERCIAL_BY_KEY } from '../data/commercialTaxonomy.js';
 import { showToast } from '../utils/toast.js';
 
 import {
@@ -508,14 +509,33 @@ window.showContactPopup = function (carId, sourceCar = null) {
 
 // ── Render All Listings ──────────────────────────────────────
 function renderListings(cars) {
-    if(PLATFORM.id==='avto')updateSearchPriceDistribution(_allActiveListings);
+    if (PLATFORM.id === 'avto') {
+        const priceScope = new URLSearchParams();
+        const cat = parseHashParams().get('cat');
+        if (cat) priceScope.set('cat', cat);
+        updateSearchPriceDistribution(isVehicleSearch()
+            ? _allActiveListings.filter(listing => matchesVehicleOffer(listing, priceScope))
+            : _allActiveListings);
+    }
     if (_drazbeRenderOverride) {
         _drazbeRenderOverride(cars);
         return;
     }
     const container = document.getElementById('carListingsContainer');
     if (!container) return;
-    container.innerHTML = cars.map(c => renderCarCard(c)).join('');
+    container.innerHTML = cars.length ? cars.map(c => renderCarCard(c)).join('') : isVehicleSearch()
+        ? `<div class="ah-search-empty"><h2>Ni zadetkov za izbrane filtre</h2>
+            <p>Odstranite posamezen filter nad rezultati ali spremenite pogoje.</p>
+            <a class="ah-pill" href="${escHtml(advancedSearchHref())}">Uredi filtre</a></div>`
+        : '';
+    if (isVehicleSearch()) {
+        const from = window.location.pathname + window.location.search;
+        container.querySelectorAll('a[href^="/oglas?"]').forEach(link => {
+            const url = new URL(link.href);
+            url.searchParams.set('from', from);
+            link.href = url.pathname + url.search;
+        });
+    }
     bindCardEvents(container, cars);
     renderActiveFilterChips();
 }
@@ -524,6 +544,18 @@ const _containerCarsMap = new WeakMap();
 
 // UX Enhancement: Active Filter Chips
 function formatFilterChipLabel(key, val) {
+    if (key === 'fuel') return normalizeSearchFuel(val);
+    if (key === 'hybridType' && val === 'Plug-in hibrid') return 'Priključni hibrid';
+    if (key === 'bodyType' && val === 'EVozila') return 'Električna motorna kolesa';
+    if (key === 'radius') return `Radij ${val} km`;
+    if (key === 'displacementFrom' || key === 'displacementTo') {
+        return `Prostornina ${key === 'displacementFrom' ? 'od' : 'do'} ${Number(val).toLocaleString('sl-SI')} cm³`;
+    }
+    if (key === 'rangeKmFrom') return `Električni avto · doseg od ${val} km`;
+    if (key === 'phevRangeKmFrom') return `Priključni hibrid · doseg od ${val} km`;
+    if (key === 'batteryKwhFrom') return `Baterija od ${val} kWh`;
+    if (key === 'connector') return `Polnilni priključek ${val}`;
+    if (key === 'includeCallForPrice') return 'Tudi oglasi brez cene';
     if (key === 'priceFrom') {
         const num = Number(val);
         return !isNaN(num) && num > 0 ? `Od ${num.toLocaleString('sl-SI')} €` : `Od ${val} €`;
@@ -554,7 +586,9 @@ function renderActiveFilterChips() {
     let chipsHtml = '';
     
     // We can show chips for interesting parameters
-    const ignoreParams = ['id', 'cat', 'sort', 'mode', 'showNoPrice', 'advanced', 'vehicles', 'excludedVehicles'];
+    const ignoreParams = ['id', 'cat', 'sort', 'mode', 'showNoPrice', 'advanced', 'vehicles', 'excludedVehicles', 'cylFilters', 'cylinderLayout', 'vtype', 'sub', 'searchType'];
+    const cylinderFilters = readCylinderFilters(params);
+    if (cylinderFilters.length) ignoreParams.push('cylinders');
     let activeFilterCount = 0;
 
     // Render chips for pinned vehicles (+ Dodaj) and excluded vehicles (Izloči)
@@ -578,6 +612,14 @@ function renderActiveFilterChips() {
         chipsHtml += `<button type="button" class="active-filter-chip active-filter-chip--excluded" data-key="excludedVehicles" data-val="${idx}" aria-label="Odstrani filter">
             ⊘ ${logoHtml}<span>${escHtml(parts.join(' › '))}</span> <i class="close" aria-hidden="true"></i>
         </button>`;
+    });
+
+    cylinderFilters.forEach((filter, index) => {
+        const cylinders = filter.cylinders === 'Wankel' ? 'Wankel' : `Valji: ${filter.cylinders}`;
+        const label = [filter.exclude ? 'Izloči' : '', cylinders, filter.layout].filter(Boolean).join(' · ');
+        activeFilterCount++;
+        chipsHtml += `<button type="button" class="active-filter-chip" data-key="cylFilters" data-val="${index}" aria-label="Odstrani filter ${escHtml(label)}">
+            <span>${escHtml(label)}</span><i class="close" aria-hidden="true"></i></button>`;
     });
 
     for (const [key, value] of params.entries()) {
@@ -640,7 +682,25 @@ function renderActiveFilterChips() {
     };
 }
 
+function readCylinderFilters(params) {
+    try {
+        const value = JSON.parse(params.get('cylFilters') || '[]');
+        return Array.isArray(value) ? value.filter(filter => filter?.cylinders).slice(0, 20) : [];
+    } catch { return []; }
+}
+
 function removeSidebarFilter(key, val) {
+    if (key === 'cylFilters') {
+        const params = parseHashParams();
+        const filters = readCylinderFilters(params).filter((_, index) => index !== Number(val));
+        if (filters.length) params.set(key, JSON.stringify(filters));
+        else params.delete(key);
+        params.delete('cylinders');
+        params.delete('cylinderLayout');
+        window.history.replaceState(window.history.state, '', `${window.location.pathname}?${params}`);
+        applySidebarFilters();
+        return;
+    }
     if (key === 'vehicles') {
         const idx = parseInt(val, 10);
         window._sidebarVehicles = getSidebarVehicles().filter((_, i) => i !== idx);
@@ -885,7 +945,8 @@ export function bindCardEvents(container, cars) {
         if (car && car.entryType === 'auction') {
             navigateTo(`/drazba?id=${carId}`);
         } else {
-            navigateTo(`/oglas?id=${carId}`);
+            const link = card.querySelector('a[href^="/oglas?"]');
+            navigateTo(link?.getAttribute('href') || `/oglas?id=${encodeURIComponent(carId)}`);
         }
     });
 
@@ -1003,8 +1064,17 @@ export function initLegendPopup() {
 }
 
 
+function isVehicleSearch() {
+    return PLATFORM.id === 'avto' && window.location.pathname.replace(/\/$/, '') === '/oglasi';
+}
+
 function parseHashParams() {
-    return new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(window.location.search);
+    return isVehicleSearch() ? normalizeSearchParams(params) : params;
+}
+
+function advancedSearchHref(params = parseHashParams()) {
+    return `/iskanje?${params}`;
 }
 
 function applyUrlFilters(params) {
@@ -1086,6 +1156,20 @@ function initViewToggle() {
 // ── Page Init ────────────────────────────────────────────────
 export function initOglasiPage() {
     if(PLATFORM.id==='avto')enhanceSearchLayout();
+    if (isVehicleSearch()) {
+        const form = document.getElementById('sidebarFiltersForm');
+        if (form) {
+            const link = document.createElement('a');
+            link.id = 'sidebarAllVehicleFilters';
+            link.className = 'ah-sidebar-adv-btn';
+            link.href = advancedSearchHref();
+            link.textContent = 'Vsi filtri';
+            const actions = document.createElement('div');
+            actions.className = 'ah-sidebar-search-actions';
+            actions.append(link);
+            form.prepend(actions);
+        }
+    }
     if(PLATFORM.id==='avto')compareList=readVehicleComparison();
     console.log('[OglasiPage] init, SAMPLE_LISTINGS count:', SAMPLE_LISTINGS?.length);
 
@@ -1143,6 +1227,12 @@ export function initOglasiPage() {
     const sortSelect = document.getElementById('sortSelect');
     if (sortSelect) {
         sortSelect.addEventListener('change', () => {
+            if (isVehicleSearch()) {
+                const params = parseHashParams();
+                if (sortSelect.value) params.set('sort', sortSelect.value);
+                else params.delete('sort');
+                window.history.replaceState(window.history.state, '', `${window.location.pathname}?${params}`);
+            }
             applySidebarFilters();
         });
     }
@@ -1316,109 +1406,15 @@ let _sidebarBrandFile = null; // currently loaded brands JSON path (avoids redun
 let _lastDoc = null;
 let _hasMore = false;
 let _loadingMore = false;
+const VEHICLE_RESULT_PAGE_SIZE = 24;
+let _visibleVehicleResults = VEHICLE_RESULT_PAGE_SIZE;
+let _vehicleResultQuery = '';
 
 /**
  * Loads the brands/models JSON appropriate for the given category and repopulates
  * the make select. avto→global, motor/moto→moto, gospodarska→gospodarska — resolved
  * centrally via brandsFileFor() so the home search, create-listing and board agree.
  */
-// Canonical model alias equivalences between catalog (English) and listings (Slovenian)
-const MODEL_ALIAS_GROUPS = [
-    ['Series 1', 'Serija 1', '1 Series'],
-    ['Series 2', 'Serija 2', '2 Series'],
-    ['Series 3', 'Serija 3', '3 Series'],
-    ['Series 4', 'Serija 4', '4 Series'],
-    ['Series 5', 'Serija 5', '5 Series'],
-    ['Series 6', 'Serija 6', '6 Series'],
-    ['Series 7', 'Serija 7', '7 Series'],
-    ['Series 8', 'Serija 8', '8 Series'],
-    ['A-Class', 'A-Razred', 'Razred A'],
-    ['B-Class', 'B-Razred', 'Razred B'],
-    ['C-Class', 'C-Razred', 'Razred C'],
-    ['E-Class', 'E-Razred', 'Razred E'],
-    ['S-Class', 'S-Razred', 'Razred S'],
-    ['G-Class', 'G-Razred', 'Razred G'],
-    ['V-Class', 'V-Razred', 'Razred V'],
-    ['RS 3', 'RS3'],
-    ['RS 4', 'RS4'],
-    ['RS 5', 'RS5'],
-    ['RS 6', 'RS6'],
-    ['RS 7', 'RS7'],
-];
-
-function getEquivalentModels(modelName) {
-    if (!modelName) return [];
-    const norm = modelName.trim().toLowerCase();
-    for (const group of MODEL_ALIAS_GROUPS) {
-        if (group.some(m => m.toLowerCase() === norm)) {
-            return group;
-        }
-    }
-    return [modelName.trim()];
-}
-
-function modelsMatch(carModel, filterModel) {
-    if (!carModel || !filterModel) return false;
-    if (carModel === filterModel) return true;
-    const eq = getEquivalentModels(filterModel).map(m => m.toLowerCase());
-    return eq.includes(carModel.trim().toLowerCase());
-}
-
-function makesMatch(carMake, filterMake) {
-    if (!carMake || !filterMake) return false;
-    if (carMake === filterMake) return true;
-    const c = carMake.trim().toLowerCase();
-    const f = filterMake.trim().toLowerCase();
-    if (c === f) return true;
-    if ((c === 'bmw motorrad' && f === 'bmw') || (c === 'bmw' && f === 'bmw motorrad')) return true;
-    if ((c === 'vw' && f === 'volkswagen') || (c === 'volkswagen' && f === 'vw')) return true;
-    return false;
-}
-
-function variantsMatch(car, filterVariant) {
-    if (!filterVariant) return true;
-    const vLower = filterVariant.trim().toLowerCase();
-    const carVariant = (car.variant || '').toLowerCase();
-    const titleStr = (car.title || '').toLowerCase();
-    const subtitleStr = (car.subtitle || '').toLowerCase();
-    const bodyStr = (car.bodyType || '').toLowerCase();
-    const segStr = (car.segment || '').toLowerCase();
-
-    if (carVariant && (carVariant === vLower || carVariant.includes(vLower) || vLower.includes(carVariant))) {
-        return true;
-    }
-    if (titleStr.includes(vLower) || subtitleStr.includes(vLower)) {
-        return true;
-    }
-    // Check body-style variant synonyms (e.g. "Astra Karavan" <-> "Sports Tourer", "Hatchback" <-> "Kombilimuzina")
-    if (vLower.includes('karavan') || vLower.includes('sports tourer') || vLower.includes('touring') || vLower.includes('avant') || vLower.includes('variant') || vLower.includes('combi')) {
-        if (bodyStr === 'karavan' || segStr.includes('wagon') || segStr.includes('karavan') || titleStr.includes('sports tourer') || titleStr.includes('touring') || titleStr.includes('avant') || subtitleStr.includes('sports tourer') || subtitleStr.includes('touring') || subtitleStr.includes('avant')) {
-            return true;
-        }
-    }
-    if (vLower.includes('hatchback') || vLower.includes('kombilimuzina')) {
-        if (bodyStr === 'kombilimuzina' || segStr.includes('hatchback') || segStr.includes('kombilimuzina')) {
-            return true;
-        }
-    }
-    if (vLower.includes('limuzina') || vLower.includes('sedan') || vLower.includes('grand sport') || vLower.includes('limousine')) {
-        if (bodyStr === 'limuzina' || segStr.includes('sedan') || segStr.includes('limuzina') || titleStr.includes('grand sport') || subtitleStr.includes('grand sport')) {
-            return true;
-        }
-    }
-    if (vLower.includes('cabrio') || vLower.includes('kabriolet')) {
-        if (bodyStr === 'kabriolet' || segStr.includes('convertible') || segStr.includes('cabrio')) {
-            return true;
-        }
-    }
-    if (vLower.includes('coupe') || vLower.includes('gtc')) {
-        if (bodyStr === 'coupe' || segStr.includes('coupe')) {
-            return true;
-        }
-    }
-    return false;
-}
-
 function parseJsonVehicleList(raw) {
     if (!raw) return [];
     try {
@@ -1801,6 +1797,22 @@ async function initSidebarFiltering() {
     if (_feedContainer) renderLoading(_feedContainer, { skeleton: 'cards', rows: 8, viewMode: currentViewMode });
 
     populateAndBindSidebarControls();
+
+    if (isVehicleSearch()) {
+        _allActiveListings = [];
+        const inventory = await getVehicleSearchInventory();
+        if (!_feedContainer?.isConnected) return;
+        _allActiveListings = inventory;
+        _hasMore = false;
+        _visibleVehicleResults = VEHICLE_RESULT_PAGE_SIZE;
+        const sort = document.getElementById('sortSelect');
+        if (sort) {
+            sort.value = parseHashParams().get('sort') || '';
+            sort._syncCustomSelect?.();
+        }
+        applySidebarFilters();
+        return;
+    }
 
     // 1. Fetch first page of listings
     try {
@@ -2289,6 +2301,42 @@ function bindSidebarAccordions() {
     syncCollapseAllButton();
 }
 
+function updateSearchSidebarRelevance(params) {
+    const form = document.getElementById('sidebarFiltersForm');
+    if (!form) return;
+    const cat = params.get('cat');
+    const moto = cat === 'moto' || cat === 'motor';
+    const chosen = getSidebarVehicles();
+    const make = params.get('make');
+    const model = params.get('model');
+    const selections = chosen.length ? chosen : make && !make.includes(',') ? [{ make, model }] : [];
+    const catalog = window._sidebarRawBrandModelData;
+    const catalogElectric = !moto && selections.length && selections.every(selection => {
+        const variants = getAvtoVariants(catalog, [selection]);
+        return variants.length && variants.every(variant => normalizeSearchFuel(variant.fuel_type) === 'Elektrika');
+    });
+    const fuel = params.get('fuel');
+    const electricOnly = fuel === 'Elektrika' || catalogElectric;
+    const fuelGroup = form.querySelector('input[name="fuel"]')?.closest('.form-group');
+    fuelGroup?.querySelectorAll('input[name="fuel"]').forEach(input => {
+        const chip = input.closest('label');
+        if (chip) chip.hidden = Boolean(catalogElectric && normalizeSearchFuel(input.value) !== 'Elektrika');
+    });
+    if (fuelGroup) fuelGroup.hidden = moto;
+    for (const id of ['sidebarDriveType', 'sidebarEngineConfig', 'sidebarEngineType', 'sidebarEngineStroke', 'sidebarTransmission']) {
+        const group = document.getElementById(id)?.closest('.form-group');
+        if (group) group.hidden = Boolean(
+            ['sidebarEngineType', 'sidebarEngineStroke'].includes(id) ? !moto :
+                (moto && id !== 'sidebarTransmission') || (electricOnly && id !== 'sidebarDriveType'),
+        );
+    }
+    form.querySelectorAll('.adv-accordion').forEach(section => {
+        const body = section.querySelector('.adv-acc-body-inner');
+        const groups = Array.from(body?.querySelectorAll('.form-group') || []);
+        section.hidden = groups.length > 0 && groups.every(group => group.hidden);
+    });
+}
+
 function applySidebarFilters() {
     const params = parseHashParams();
     const yearFrom = parseInt(document.getElementById("sidebarYearFrom")?.value, 10) || 0;
@@ -2379,7 +2427,14 @@ function applySidebarFilters() {
 
     const hasCurrentDropdownFilter = selectedMakes.length > 0 || selectedModels.length > 0 || selectedVariants.length > 0 || selectedLines.length > 0;
 
+    const vehicleSearch = isVehicleSearch();
+    if (vehicleSearch) {
+        const link = document.getElementById('sidebarAllVehicleFilters');
+        if (link) link.href = advancedSearchHref(params);
+        updateSearchSidebarRelevance(params);
+    }
     const filtered = _allActiveListings.filter(car => {
+        if (vehicleSearch) return matchesVehicleOffer(car, params);
         if (params.get('advanced') === '1') {
             const advParams = new URLSearchParams(params);
             ['make', 'model', 'variant', 'line', 'linija', 'vehicles', 'excludedVehicles', 'bodyType', 'bodyTypes'].forEach(k => advParams.delete(k));
@@ -2470,81 +2525,7 @@ function applySidebarFilters() {
             if (!transmissions.includes(normalizedCarTrans)) return false;
         }
 
-        if (bodyType) {
-            const selectedBodyTypes = bodyType.split(',').map(t => t.trim());
-            const isMatch = selectedBodyTypes.some(type => {
-                if (type === 'Damaged') return car.isDamaged || car.condition === 'Poškodovano' || car.damaged === 'only';
-                if (type === 'Oldtimer') return car.condition === 'Starodobnik' || (car.year && parseInt(car.year, 10) < 1995);
-                if (type === 'EVozila') return ['EMoto', 'ESkiro', 'EKolo'].includes(car.bodyType) || ['EMoto', 'ESkiro', 'EKolo'].includes(car.vehicleType);
-
-                // Exact matching for bodyType or vehicleType
-                if (car.bodyType === type || car.vehicleType === type) return true;
-
-                // Heuristic matching for cars (only if cat is avto/car or empty)
-                if (cat === 'avto' || cat === 'car' || !cat) {
-                    const seg = (car.segment || '').toLowerCase();
-                    const title = (car.title || '').toLowerCase();
-                    const typeLower = type.toLowerCase();
-                    if (typeLower === 'limuzina') {
-                        return seg.includes('sedan') || seg.includes('limuzina');
-                    } else if (typeLower === 'kombilimuzina') {
-                        return seg.includes('hatchback') || seg.includes('kombilimuzina');
-                    } else if (typeLower === 'karavan') {
-                        return seg.includes('wagon') || seg.includes('karavan') || title.includes('avant') || title.includes('touring') || title.includes('sports tourer') || title.includes('karavan');
-                    } else if (typeLower === 'terensko' || typeLower === 'suv') {
-                        return seg.includes('suv') || seg.includes('terensko') || seg.includes('crossover');
-                    } else if (typeLower === 'enoprostorec') {
-                        return seg.includes('minivan') || seg.includes('enoprostorec') || seg.includes('mpv');
-                    } else if (typeLower === 'coupe') {
-                        return seg.includes('coupe') || title.includes('coupe');
-                    } else if (typeLower === 'kabriolet') {
-                        return seg.includes('convertible') || seg.includes('cabriolet') || seg.includes('kabriolet') || title.includes('cabrio') || title.includes('kabriolet');
-                    } else if (typeLower === 'sportni' || typeLower === 'športni') {
-                        return seg.includes('sport') || seg.includes('coupe') || title.includes('sport');
-                    } else if (typeLower === 'pick-up') {
-                        return seg.includes('pick') || seg.includes('pickup') || title.includes('pick') || title.includes('pickup');
-                    } else if (typeLower === 'kombi' || typeLower === 'dostavnik') {
-                        return seg.includes('kombi') || seg.includes('dostav') || seg.includes('van');
-                    } else if (typeLower === 'drugo') {
-                        const commonSegs = ['sedan', 'limuzina', 'hatchback', 'kombilimuzina', 'wagon', 'karavan', 'minivan', 'enoprostorec', 'mpv', 'suv', 'terensko', 'crossover', 'coupe', 'convertible', 'cabriolet', 'kabriolet', 'sport', 'pick', 'kombi', 'dostav', 'van'];
-                        return !commonSegs.some(s => seg.includes(s));
-                    }
-                }
-
-                // Heuristic matching for commercial vehicles (gospodarska)
-                if (cat === 'gospodarska') {
-                    const seg = (car.segment || '').toLowerCase();
-                    const typeLower = type.toLowerCase();
-                    
-                    // Match main Vrste
-                    if (typeLower === 'dostavna' && (seg.includes('dostav') || seg.includes('van'))) return true;
-                    if (typeLower === 'tovorna' && (seg.includes('tovorn') || seg.includes('truck') || seg.includes('lorry'))) return true;
-                    if (typeLower === 'tovorneprikolice' && (seg.includes('prikolic') || seg.includes('trailer'))) return true;
-                    if (typeLower === 'avtobus' && (seg.includes('avtobus') || seg.includes('bus') || seg.includes('coach'))) return true;
-                    if (typeLower === 'gradbena' && seg.includes('gradben')) return true;
-                    if (typeLower === 'kmetijska' && seg.includes('kmetijsk')) return true;
-                    if (typeLower === 'gozdarska' && seg.includes('gozdarsk')) return true;
-                    if (typeLower === 'komunalna' && seg.includes('komunaln')) return true;
-                    if (typeLower === 'vilicarji' && (seg.includes('viličar') || seg.includes('forklift'))) return true;
-                    if (typeLower === 'interventna' && seg.includes('interventn')) return true;
-                    if (typeLower === 'letaliska' && seg.includes('letališk')) return true;
-                    if (typeLower === 'kamnolom' && seg.includes('kamnolom')) return true;
-                    if (typeLower === 'zimska' && seg.includes('zimsk')) return true;
-
-                    // Commercial parent-child taxonomy expansion
-                    const commVrsta = COMMERCIAL_BY_KEY[type];
-                    if (commVrsta) {
-                        return commVrsta.categories.some(catObj => {
-                            const catVal = typeof catObj === 'object' ? catObj.value : catObj;
-                            return car.bodyType === catVal || car.vehicleType === catVal;
-                        });
-                    }
-                }
-
-                return false;
-            });
-            if (!isMatch) return false;
-        }
+        if (bodyType && !bodyType.split(',').some(type => matchesSearchBodyType(car, type.trim()))) return false;
 
         if (cat !== 'moto' && cat !== 'motor') {
             const carPower = car.powerKw || 0;
@@ -2655,14 +2636,39 @@ function applySidebarFilters() {
         else if (sortVal === 'power-desc') filtered.sort((a, b) => (b.powerKw ?? 0) - (a.powerKw ?? 0));
     }
 
-    renderListings(filtered);
+    if (vehicleSearch) renderVehicleResultPage(filtered, params);
+    else renderListings(filtered);
     const countEl = document.querySelector(".results-header h1 .ah-results-count, .results-header h1 > span:not(.ah-results-title)");
     if (countEl) countEl.textContent = `(${filtered.length} vozil)`;
-    refreshResultCountFromIndex(filtered.length);
+    if (!vehicleSearch) refreshResultCountFromIndex(filtered.length);
     const mobileCount = document.getElementById('mobileFilterCountBadge');
     if (mobileCount) mobileCount.textContent = filtered.length;
     updateAccordionSummaries();
     updateFiltersUI();
+}
+
+function renderVehicleResultPage(filtered, params) {
+    const query = params.toString();
+    if (_vehicleResultQuery !== query) _visibleVehicleResults = VEHICLE_RESULT_PAGE_SIZE;
+    _vehicleResultQuery = query;
+    renderListings(filtered.slice(0, _visibleVehicleResults));
+
+    let more = document.getElementById('vehicleResultsMore');
+    if (!more && filtered.length > _visibleVehicleResults) {
+        more = document.createElement('button');
+        more.id = 'vehicleResultsMore';
+        more.type = 'button';
+        more.className = 'ah-pill';
+        more.textContent = 'Naloži več oglasov';
+        document.getElementById('carListingsContainer')?.after(more);
+    }
+    if (more) {
+        more.hidden = filtered.length <= _visibleVehicleResults;
+        more.onclick = () => {
+            _visibleVehicleResults += VEHICLE_RESULT_PAGE_SIZE;
+            renderVehicleResultPage(filtered, params);
+        };
+    }
 }
 
 // Total result count from the search index (Typesense, per_page:0) instead of the number of
@@ -2705,7 +2711,9 @@ function getSidebarFormState() {
     ];
     
     fields.forEach(f => {
-        const val = document.getElementById(`sidebar${f.charAt(0).toUpperCase() + f.slice(1)}`)?.value;
+        const field = document.getElementById(`sidebar${f.charAt(0).toUpperCase() + f.slice(1)}`);
+        if (isVehicleSearch() && (!field || field.closest('[hidden]'))) return;
+        const val = field?.value;
         if (val) params.set(f, PLATFORM.id==='avto'&&(f==='priceTo'||f==='priceFrom')?String(parseFormattedNumber(val)):val); else params.delete(f);
     });
 
@@ -2741,7 +2749,14 @@ function getSidebarFormState() {
         const fuels = fd.getAll("fuel").filter(Boolean);
         const trans = fd.getAll("transmission").filter(Boolean);
         const conds = fd.getAll("condition").filter(Boolean);
-        if (fuels.length > 0) params.set('fuel', fuels.join(',')); else params.delete('fuel');
+        const previousFuels = (params.get('fuel') || '').split(',').map(normalizeSearchFuel);
+        const normalizedFuels = fuels.map(normalizeSearchFuel);
+        if (normalizedFuels.length) params.set('fuel', normalizedFuels.join(','));
+        else if (!isVehicleSearch() || !previousFuels.some(fuel => ['Priključni hibrid', 'Blagi hibrid'].includes(fuel))) params.delete('fuel');
+        if (isVehicleSearch() && previousFuels.includes('Hibrid') && !normalizedFuels.includes('Hibrid')) {
+            params.delete('hybridType');
+            params.delete('hybridEngine');
+        }
         if (trans.length > 0) params.set('transmission', trans.join(',')); else params.delete('transmission');
         if (conds.length > 0) params.set('condition', conds.join(',')); else params.delete('condition');
     }
@@ -3548,9 +3563,9 @@ function prefillSidebarFromUrl() {
     if (showNoPrice && document.getElementById("sidebarShowNoPrice")) document.getElementById("sidebarShowNoPrice").checked = showNoPrice !== 'false';
 
     const fuel = params.get("fuel");
-    if (fuel) {
-        const fList = fuel.split(',');
-        document.querySelectorAll('#sidebarFiltersForm input[name="fuel"]').forEach(cb => cb.checked = fList.includes(cb.value));
+    if (fuel || isVehicleSearch()) {
+        const fList = (fuel || '').split(',').map(normalizeSearchFuel);
+        document.querySelectorAll('#sidebarFiltersForm input[name="fuel"]').forEach(cb => cb.checked = fList.includes(normalizeSearchFuel(cb.value)));
     }
 
     const trans = params.get("transmission");
