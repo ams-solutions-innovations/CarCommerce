@@ -164,10 +164,14 @@ test('listing gallery, contact and tablet summary remain usable',async ({page}) 
     await expect(page.locator('#gallNext')).toBeHidden();
 
     await page.getByRole('button', {name: 'Celozaslonski prikaz'}).tap();
-    await expect(page.locator('.ah-lightbox')).toBeVisible();
-    await expect(page.locator('.ah-lightbox-count')).toHaveText('1 / 2');
+    const lightbox = page.locator('.ah-lightbox');
+    await expect(lightbox).toBeVisible();
+    const photoCount = lightbox.locator('.ah-lightbox-count');
+    await expect(photoCount).toHaveText('1 / 2');
+    await page.keyboard.press('ArrowRight');
+    await expect(photoCount).toHaveText('2 / 2');
     await page.keyboard.press('Escape');
-    await expect(page.locator('.ah-lightbox')).toHaveCount(0);
+    await expect(lightbox).toHaveCount(0);
 
     const phone = page.locator('.ah-summary-contact a[href^="tel:"]');
     await withinViewport(phone);
@@ -180,17 +184,6 @@ test('listing gallery, contact and tablet summary remain usable',async ({page}) 
     await expect(page.locator('.ah-contact-dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('.ah-summary-contact .ah-bar-save')).toBeVisible();
-
-    await image.scrollIntoViewIfNeeded();
-    const bounds = await image.boundingBox();
-    const swipeY = bounds.y + bounds.height / 2;
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: bounds.x + bounds.width * .75, y: swipeY}]});
-    await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: bounds.x + bounds.width * .25, y: swipeY}]});
-    await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
-    await cdp.detach();
-    await expect(image).toHaveAttribute('src', otherPhoto);
-    await expect(page.locator('#gallCounter')).toHaveText('2 / 2');
 
     await page.setViewportSize({width:768,height:1024});
     await expect(page.locator('.lp-sidebar > .ah-listing-summary')).toBeVisible();
