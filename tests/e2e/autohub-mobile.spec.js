@@ -163,15 +163,9 @@ test('listing gallery, contact and tablet summary remain usable',async ({page}) 
     await expect(image).toHaveAttribute('src', interiorPhoto);
     await expect(page.locator('#gallNext')).toBeHidden();
 
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: 310, y: 170}]});
-    await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: 95, y: 170}]});
-    await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
-    await expect(image).toHaveAttribute('src', otherPhoto);
-    await expect(page.locator('#gallCounter')).toHaveText('2 / 2');
-    await page.locator('#gallFullscreen').tap();
+    await page.getByRole('button', {name: 'Celozaslonski prikaz'}).tap();
     await expect(page.locator('.ah-lightbox')).toBeVisible();
-    await expect(page.locator('.ah-lightbox-count')).toHaveText('2 / 2');
+    await expect(page.locator('.ah-lightbox-count')).toHaveText('1 / 2');
     await page.keyboard.press('Escape');
     await expect(page.locator('.ah-lightbox')).toHaveCount(0);
 
@@ -186,6 +180,18 @@ test('listing gallery, contact and tablet summary remain usable',async ({page}) 
     await expect(page.locator('.ah-contact-dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('.ah-summary-contact .ah-bar-save')).toBeVisible();
+
+    await image.scrollIntoViewIfNeeded();
+    const bounds = await image.boundingBox();
+    const swipeY = bounds.y + bounds.height / 2;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: bounds.x + bounds.width * .75, y: swipeY}]});
+    await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: bounds.x + bounds.width * .25, y: swipeY}]});
+    await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+    await cdp.detach();
+    await expect(image).toHaveAttribute('src', otherPhoto);
+    await expect(page.locator('#gallCounter')).toHaveText('2 / 2');
+
     await page.setViewportSize({width:768,height:1024});
     await expect(page.locator('.lp-sidebar > .ah-listing-summary')).toBeVisible();
     const gallery = await page.locator('.lp-gallery-main').boundingBox();
@@ -275,7 +281,7 @@ test('advanced search preserves the home price and opens a requested filter sect
 for (const width of [390,820]) test(`seller contact supports quick questions and phone reveal at ${width}px`,async ({page}) => {
     await page.setViewportSize({width,height:1000});
     await page.goto('/oglas?id=mobile-car');
-    await (width < 600 ? page.locator('[data-seller-msg]') : page.locator('.ah-summary-contact [href^="mailto:"]')).click();
+    await page.locator('.ah-summary-contact').getByRole('button', {name: 'Kontakt'}).tap();
     const dialog=page.locator('.ah-contact-dialog');
     await expect(dialog).toBeVisible();
     await dialog.locator('[data-question="0"]').click();

@@ -55,7 +55,12 @@ test.describe('Advanced Search — Passenger Cars Prototype & Filter Icons', () 
 
     test('every filter parameter (.fl) has an icon directly to the left of the title', async ({ page }) => {
         await page.goto('/iskanje?cat=avto');
-        await expect(page.locator('#advancedSearchForm')).toBeVisible();
+        await expect(page.locator('#advancedSearchForm[data-ready="true"]')).toBeVisible();
+        const sections = await page.locator('.adv-acc-trigger:visible').all();
+        for (const trigger of sections) {
+            if (await trigger.getAttribute('aria-expanded') === 'false') await trigger.click();
+            await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+        }
 
         const filterLabels = page.locator('.platform-avto .fl');
         const count = await filterLabels.count();
@@ -136,6 +141,9 @@ test.describe('Advanced Search — Passenger Cars Prototype & Filter Icons', () 
 
         // Initially both cars match
         await expect(page.locator('#searchBtnText')).toContainText('2');
+        const engine = page.locator('#acc-engine .adv-acc-trigger');
+        await expect(engine).toHaveAttribute('aria-expanded', 'false');
+        await engine.click();
 
         // Filter by fuel Dizel (only car-1 matches)
         const dieselChip = page.locator('.chip:has(input[name="fuel"][value="Dizel"])');
