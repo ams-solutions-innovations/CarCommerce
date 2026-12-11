@@ -145,7 +145,7 @@ test('sorting, filter counts, quick compare and rejected column work as designed
     await page.locator('[data-compare-toggle]').first().click();
     await page.locator('[data-compare-toggle]').nth(1).click();
     await expect(page.locator('.ah-compare-floating-bar')).toBeVisible();
-    await expect(page.locator('.ah-compare-bar-info strong')).toContainText('2 oglasov izbranih');
+    await expect(page.locator('.ah-compare-bar-info strong')).toContainText('2 izbrana oglasa');
 
     // 6. Run Compare view
     await page.locator('[data-run-compare]').click();

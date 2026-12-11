@@ -4,6 +4,7 @@ import { openAutoHubDialog } from '../components/autohub/dialog.js';
 import { icon } from '../components/autohub/icons.js';
 import { escHtml } from '../utils/escHtml.js';
 import { renderCarCard, bindCardEvents } from './oglasi.js';
+import { countLabel } from '../utils/countLabels.js';
 import { getBrandRgb } from '../data/brandColors.js';
 
 export async function initCollectionsPage() {
@@ -258,7 +259,7 @@ export async function initCollectionsPage() {
                         ${selectedCars.map(c => image(c)).join('')}
                     </div>
                     <div class="ah-compare-bar-info">
-                        <strong>${selectedForCompare.size} ${text('ah_cars_selected', 'oglasov izbranih')}</strong>
+                        <strong>${countLabel(selectedForCompare.size, 'selectedListings')}</strong>
                         <span>Skupaj ${money(totalEur)}. Primerjate lahko do 4 oglase.</span>
                     </div>
                     <div class="ah-compare-bar-actions">
@@ -277,7 +278,7 @@ export async function initCollectionsPage() {
                 <div class="ah-workspace-heading">
                     <div>
                         <h1>${text('ah_my_folders', 'Moje mape')}</h1>
-                        <p>${savedIds().length} ${text('ah_saved_listings', 'shranjenih oglasov')} · ${context.data.folders.length} ${text('ah_folders', 'map')}</p>
+                        <p>${countLabel(savedIds().length, 'savedListings')} · ${countLabel(context.data.folders.length, 'folders')}</p>
                     </div>
                     <div class="ah-actions">
                         <button class="ah-blue-button" data-new-folder>${icon('plus')}${text('ah_new_folder', 'Nova mapa')}</button>
@@ -333,7 +334,7 @@ export async function initCollectionsPage() {
                                         </div>
                                         <div class="ah-folder-tile-body">
                                             <h3>${icon('folder')}${escHtml(item.name)}</h3>
-                                            <p>${vehicles.length} ${text('ah_listings', 'oglasov')}${prices.length ? ` · ${money(Math.min(...prices))}–${money(Math.max(...prices))}` : ''}</p>
+                                            <p>${countLabel(vehicles.length, 'listings')}${prices.length ? ` · ${money(Math.min(...prices))}–${money(Math.max(...prices))}` : ''}</p>
                                             <small>${icon('lock')}${text('ah_private_folder', 'Zasebna mapa')}</small>
                                         </div>
                                     </button>
@@ -344,7 +345,7 @@ export async function initCollectionsPage() {
                         <div class="ah-section-heading">
                             <div>
                                 <h2 tabindex="-1" data-folder-heading>${folder ? escHtml(heading) : heading}</h2>
-                                <p>${sortedCars.length} ${text('ah_listings', 'oglasov')}</p>
+                                <p>${countLabel(sortedCars.length, 'listings')}</p>
                             </div>
                             <div class="ah-actions">
                                 ${folder ? `

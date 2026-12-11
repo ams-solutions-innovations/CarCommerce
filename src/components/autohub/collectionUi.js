@@ -1,3 +1,4 @@
+import { countLabel } from '../../utils/countLabels.js';
 import { getCollections } from '../../services/collectionsService.js';
 import { getListings, getListingById } from '../../services/listingService.js';
 import { navigateTo } from '../../router.js';
@@ -74,7 +75,7 @@ export async function openFolderPickerForListing(listing) {
     try {
         const data=await getCollections(user.id);
         const folders=data.folders||[];
-        const content=folders.length?`<p>${text('ah_choose_folder_prompt','Izberite mapo, v katero želite shraniti ta oglas:')}</p><div class="ah-picker-list" style="margin-top:14px">${folders.map(f=>`<button type="button" class="ah-picker-item" data-folder-add="${escHtml(f.id)}"><span class="ah-icon" style="color:${f.color||'#2563eb'}">${icon('folder')}</span><span><strong>${escHtml(f.name)}</strong><small>${(f.listingIds||[]).length} ${text('ah_listings','oglasov')}</small></span>${(f.listingIds||[]).includes(String(listing.id))?`<span class="ah-filter-count" style="background:#e3f5f2;color:#0f766e">✓ V mapi</span>`:icon('plus')}</button>`).join('')}</div>`:`<p>${text('ah_no_folders_yet','Trenutno še nimate ustvarjenih map.')}</p><div style="margin-top:14px"><a class="ah-blue-button" href="/mape">${text('ah_open_folders','Odpri Moje mape')}</a></div>`;
+        const content=folders.length?`<p>${text('ah_choose_folder_prompt','Izberite mapo, v katero želite shraniti ta oglas:')}</p><div class="ah-picker-list" style="margin-top:14px">${folders.map(f=>`<button type="button" class="ah-picker-item" data-folder-add="${escHtml(f.id)}"><span class="ah-icon" style="color:${f.color||'#2563eb'}">${icon('folder')}</span><span><strong>${escHtml(f.name)}</strong><small>${countLabel((f.listingIds||[]).length, 'listings')}</small></span>${(f.listingIds||[]).includes(String(listing.id))?`<span class="ah-filter-count" style="background:#e3f5f2;color:#0f766e">✓ V mapi</span>`:icon('plus')}</button>`).join('')}</div>`:`<p>${text('ah_no_folders_yet','Trenutno še nimate ustvarjenih map.')}</p><div style="margin-top:14px"><a class="ah-blue-button" href="/mape">${text('ah_open_folders','Odpri Moje mape')}</a></div>`;
         const {dialog,close}=openAutoHubDialog({title:text('ah_add_to_folder','Dodaj v mapo'),body:content});
         dialog.addEventListener('click',async event=>{
             const btn=event.target.closest('[data-folder-add]');

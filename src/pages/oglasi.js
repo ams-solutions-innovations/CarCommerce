@@ -1,6 +1,7 @@
 // Oglasi (Listings Board) page — Carcommerce
 // Renders car listing cards + comparison tray logic
 
+import { countLabel } from '../utils/countLabels.js';
 import { PLATFORM } from '../config/platform.js';
 import { vehicleSnapshot, readVehicleComparison } from '../services/vehicleWorkspaceService.js';
 import { escHtml } from '../utils/escHtml.js';
@@ -2656,7 +2657,7 @@ function applySidebarFilters() {
     if (vehicleSearch) renderVehicleResultPage(filtered, params);
     else renderListings(filtered);
     const countEl = document.querySelector(".results-header h1 .ah-results-count, .results-header h1 > span:not(.ah-results-title)");
-    if (countEl) countEl.textContent = `(${filtered.length} vozil)`;
+    if (countEl) countEl.textContent = `(${PLATFORM.id === 'avto' ? countLabel(filtered.length, 'vehicles') : `${filtered.length} vozil`})`;
     if (!vehicleSearch) refreshResultCountFromIndex(filtered.length);
     const mobileCount = document.getElementById('mobileFilterCountBadge');
     if (mobileCount) mobileCount.textContent = filtered.length;
@@ -2715,7 +2716,7 @@ async function refreshResultCountFromIndex() {
         const total = await countListings({ filterBy });
         if (total === null || seq !== _countSeq) return;
         const countEl = document.querySelector('.results-header h1 .ah-results-count, .results-header h1 > span:not(.ah-results-title)');
-        if (countEl) countEl.textContent = `(${total} vozil)`;
+        if (countEl) countEl.textContent = `(${PLATFORM.id === 'avto' ? countLabel(total, 'vehicles') : `${total} vozil`})`;
     } catch { /* keep the client-side count */ }
 }
 
