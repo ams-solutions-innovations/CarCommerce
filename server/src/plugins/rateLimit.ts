@@ -62,9 +62,11 @@ export const ipUploadLimiter = new Ratelimit({
  * Always on (even in dev) so the IP throttle is testable; callers gate per-env.
  */
 export async function enforceIpLimit(limiter: Ratelimit, ip: string) {
-  const { success } = await limiter.limit(`ip:${ip}`);
+  const { success, reset } = await limiter.limit(`ip:${ip}`);
   if (!success) {
-    throw Object.assign(new Error('Preveč zahtevkov, poskusite kasneje'), { statusCode: 429 });
+    throw Object.assign(new Error('Preveč zahtevkov, poskusite kasneje'), {
+      statusCode: 429, retryAfter: Math.max(1, Math.ceil((reset - Date.now()) / 1000)),
+    });
   }
 }
 

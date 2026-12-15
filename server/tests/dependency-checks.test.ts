@@ -6,19 +6,19 @@ Object.assign(process.env, { NODE_ENV: 'test', SUPABASE_URL: 'https://fixture.su
 const { internalRoutes, dependencyChecks } = await import('../src/routes/internal.js');
 const app = Fastify();
 await app.register(internalRoutes, { prefix: '/internal' });
-for (const key of ['redis', 'supabase', 'r2', 'brevo'] as const) dependencyChecks[key] = async () => true;
+for (const key of ['redis', 'supabase', 'r2'] as const) dependencyChecks[key] = async () => true;
 
 test('diagnostic is protected and reports healthy services', async () => {
   assert.equal((await app.inject({ method: 'GET', url: '/internal/dependencies' })).statusCode, 401);
   const res = await app.inject({ method: 'GET', url: '/internal/dependencies', headers: { 'x-cron-secret': 'test-cron-secret' } });
   assert.equal(res.statusCode, 200);
-  assert.equal(res.json().checks.resendConfigured, true);
+  assert.equal(res.json().checks.navtikaMailConfigured, true);
 });
 test('a failed dependency produces a clear degraded response', async () => {
   dependencyChecks.r2 = async () => false;
   const res = await app.inject({ method: 'GET', url: '/internal/dependencies', headers: { 'x-cron-secret': 'test-cron-secret' } });
   assert.equal(res.statusCode, 503);
-  assert.deepEqual(res.json().checks, { redis: true, supabase: true, r2: false, brevo: true, resendConfigured: true });
+  assert.deepEqual(res.json().checks, { redis: true, supabase: true, r2: false, avtoMailConfigured: true, navtikaMailConfigured: true });
   assert.doesNotMatch(res.body, /test-cron-secret|fixture-service/);
 });
 test.after(async () => { await app.close(); });

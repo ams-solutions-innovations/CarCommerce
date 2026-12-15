@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import Fastify from 'fastify';
 
 Object.assign(process.env, { NODE_ENV: 'test', SUPABASE_URL: 'https://fixture.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'fixture', SUPABASE_ANON_KEY: 'fixture', UPSTASH_REDIS_REST_URL: 'https://redis.example.test', UPSTASH_REDIS_REST_TOKEN: 'fixture', R2_ACCOUNT_ID: 'fixture', R2_ACCESS_KEY_ID: 'fixture', R2_SECRET_ACCESS_KEY: 'fixture', R2_BUCKET: 'fixture', R2_PUBLIC_BASE_URL: 'https://assets.example.test', BREVO_API_KEY: 'fixture', TURNSTILE_SECRET_KEY: 'fixture', TURNSTILE_HOSTNAMES: 'fixture.example.test' });
+process.env.NAVTIKA_EMAIL_PROVIDER = 'brevo';
 const sender = '11111111-2222-4333-a444-555555555555';
 const ownerId = '11111111-2222-4333-a444-666666666666';
 const id = '33333333-2222-4333-a444-555555555555';
@@ -45,9 +46,19 @@ test('resolves confirmed owner and platform from listing and ignores supplied re
   const res = await send({ toEmail: 'attacker@example.test', platform: 'navtika' });
   assert.equal(res.statusCode, 200);
   assert.equal(deliveries.length, 1);
+  assert.deepEqual(deliveries[0].sender, { name: 'CarCommerce', email: 'info@carcommerce.net' });
   assert.deepEqual(deliveries[0].to, [{ email: 'seller@example.test' }]);
   assert.match(deliveries[0].htmlContent, /&lt;seller&gt;/);
   assert.doesNotMatch(res.body, /seller@example/);
+});
+test('Navtika uses the verified Brevo address and a distinct sender name', async () => {
+  deliveries = [];
+  listing.platform = 'navtika';
+  try {
+    assert.equal((await send({ platform: 'avto' })).statusCode, 200);
+    assert.deepEqual(deliveries[0].sender, { name: 'MojaNavtika.si', email: 'info@carcommerce.net' });
+    assert.deepEqual(deliveries[0].replyTo, { email: 'sender@example.test' });
+  } finally { listing.platform = 'avto'; }
 });
 test('rejects missing and inactive listings, unconfirmed owners, and own listings', async () => {
   deliveries = [];

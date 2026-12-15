@@ -23,6 +23,7 @@ async function request(path, { method = 'GET', body, auth = true, headers = {} }
   if (!res.ok) {
     const err = new Error(data?.error || `API ${res.status}`);
     err.status = res.status;
+    if (res.status === 429) err.retryAfter = Number(res.headers.get('Retry-After'));
     err.data = data;
     throw err;
   }

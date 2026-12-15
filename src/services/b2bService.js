@@ -174,7 +174,9 @@ export function profileCompleteness(biz, servicesCount = 0) {
 
 export async function uploadBusinessAsset(file, kind /* 'logo'|'cover'|'gallery' */) {
     const uid = await requireProvider();
-    return await uploadImage(file, { scope: kind === 'gallery' ? 'business-gallery' : 'business', ownerId: uid, kind });
+    const business = must(await supabase.from('businesses').select('id').eq('owner_id', uid).maybeSingle());
+    if (!business) throw new Error('Najprej shranite profil podjetja.');
+    return uploadImage(file, { scope: 'business', ownerId: business.id, kind });
 }
 
 // ════════════════════════════════════════════════════════════════════════════

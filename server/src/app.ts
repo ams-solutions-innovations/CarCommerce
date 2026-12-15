@@ -81,7 +81,7 @@ export async function buildApp() {
     crossOriginResourcePolicy: { policy: 'same-site' },
     referrerPolicy: { policy: 'no-referrer' },
   });
-  await app.register(cors, { origin: corsOrigins, credentials: true });
+  await app.register(cors, { origin: corsOrigins, credentials: true, exposedHeaders: ['Retry-After'] });
   await app.register(cookie, { parseOptions: SECURE_COOKIE });
 
   // (#15) Raw body (opt-in per route) so webhook signatures verify over the exact
@@ -129,6 +129,8 @@ export async function buildApp() {
     const status = (error as { statusCode?: number }).statusCode ?? 500;
     const message = error instanceof Error ? error.message : 'Napaka';
     if (status < 500) {
+      const retryAfter = (error as { retryAfter?: number }).retryAfter;
+      if (status === 429 && retryAfter) reply.header('Retry-After', retryAfter);
       // Expected client errors (401/403/404/429): safe message, no UUID noise.
       return reply.code(status).send({ error: message, statusCode: status });
     }
