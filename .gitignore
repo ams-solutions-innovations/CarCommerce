@@ -4,6 +4,11 @@ node_modules/
 # Build output
 scratch/autohub-references/
 scratch/autohub-qa/
+scratch/playwright-*/
+scratch/email-config-preview/
+scratch/auth-email-*.png
+test-results/
+.codex-attachments/
 dist/
 dist-avto/
 dist-navtika/

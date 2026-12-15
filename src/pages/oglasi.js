@@ -26,6 +26,7 @@ import { showCompareLimitToast } from '../utils/listingUtils.js';
 import { key as lsKey } from '../config/storageKeys.js';
 import { brandsFileFor } from '../data/brandFiles.js';
 import { popularBrandsFor } from '../data/popularBrands.js';
+import { getPopularModelsForBrand, compareModelsAlphabetical } from '../data/popularModels.js';
 
 const MAX_COMPARE = PLATFORM.id === 'avto' ? 4 : 3;
 
@@ -1795,13 +1796,13 @@ async function loadMoreListings() {
     }
 }
 
-async function initSidebarFiltering() {
+async function initSidebarFiltering({ retry = false } = {}) {
     // Show skeleton placeholders while the first page loads.
     const _feedContainer = document.getElementById('carListingsContainer');
     if (_feedContainer) renderLoading(_feedContainer, { skeleton: 'cards', rows: 8, viewMode: currentViewMode });
 
     _vehicleInventoryReady = false;
-    populateAndBindSidebarControls();
+    if (!retry) populateAndBindSidebarControls();
 
     if (isVehicleSearch()) {
         _allActiveListings = [];
@@ -1814,7 +1815,7 @@ async function initSidebarFiltering() {
                 <h2>${escHtml(t('vehicle_search_unavailable', 'Oglasov trenutno ni mogoče naložiti'))}</h2>
                 <button class="ah-pill" type="button" data-retry-inventory>${escHtml(t('ah_retry', 'Poskusi znova'))}</button>
             </div>`;
-            _feedContainer.querySelector('[data-retry-inventory]').addEventListener('click', () => location.reload());
+            _feedContainer.querySelector('[data-retry-inventory]').addEventListener('click', () => initSidebarFiltering({ retry: true }), { once: true });
             return;
         }
         if (!_feedContainer?.isConnected) return;
@@ -3323,9 +3324,20 @@ function updateFiltersUI() {
                 }
             });
 
-            const sortedModels = Array.from(allModels).sort();
-            const recommended = sortedModels.filter(m => modelCounts[m] > 0 || bodyMatchingModels.has(m));
-            const rest = sortedModels.filter(m => !recommended.includes(m));
+            const popularModelsSet = new Set();
+            selectedMakes.forEach(mk => {
+                getPopularModelsForBrand(mk).forEach(pm => {
+                    const matched = Array.from(allModels).find(m => m.toLowerCase() === pm.toLowerCase());
+                    if (matched) popularModelsSet.add(matched);
+                });
+            });
+
+            const sortedModels = Array.from(allModels).sort(compareModelsAlphabetical);
+            const recommended = selectedBodyTypes.length > 0
+                ? sortedModels.filter(m => modelCounts[m] > 0 || bodyMatchingModels.has(m))
+                : sortedModels.filter(m => modelCounts[m] > 0 || popularModelsSet.has(m));
+            const recommendedSet = new Set(recommended);
+            const rest = sortedModels.filter(m => !recommendedSet.has(m));
 
             const formatModelLabel = (m) => {
                 const cnt = modelCounts[m] || 0;
@@ -3341,7 +3353,7 @@ function updateFiltersUI() {
                 recHeader.dataset.popularLabel = 'true';
                 recHeader.textContent = selectedBodyTypes.length > 0
                     ? `Priporočeni modeli (${bodyLabelStr})`
-                    : 'Modeli v oglasih';
+                    : t('ah_popular_models', 'Priljubljeni in najnovejši modeli');
                 modelSelect.appendChild(recHeader);
 
                 recommended.forEach(m => {
@@ -3357,7 +3369,7 @@ function updateFiltersUI() {
                 allHeader.value = '';
                 allHeader.disabled = true;
                 allHeader.dataset.popularLabel = 'true';
-                allHeader.textContent = 'Vsi modeli znamke';
+                allHeader.textContent = t('ah_other_models', 'Ostali modeli (A–Ž)');
                 modelSelect.appendChild(allHeader);
 
                 rest.forEach(m => {

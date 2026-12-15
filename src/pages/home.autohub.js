@@ -5,6 +5,7 @@ import { createCustomSelect } from '../utils/customSelect.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
 import { brandsFileFor } from '../data/brandFiles.js';
 import { popularBrandsFor, getBrandCount } from '../data/popularBrands.js';
+import { appendModelOptions } from '../data/popularModels.js';
 import { COUNTRIES, getRegions } from '../data/locationData.js';
 import { getVehicleSearchInventory } from '../services/vehicleSearchInventory.js';
 import { matchesVehicleOffer } from '../services/advancedSearchFilters.js';
@@ -287,7 +288,12 @@ export async function initAutoHubHomePage() {
         model.value = '';
         const models = catalog[make.value];
         model.disabled = !models;
-        (Array.isArray(models) ? models : Object.keys(models || {})).forEach(name=>addOption(model,name,name));
+        if (models) {
+            appendModelOptions(model, make.value, models, {
+                popularLabel: t('ah_popular_models', 'Priljubljeni in najnovejši modeli'),
+                restLabel: t('ah_other_models', 'Ostali modeli (A–Ž)'),
+            });
+        }
         updateCount();
     },options);
     country.addEventListener('change',() => { populateRegions(); localStorage.setItem(lsKey('filterCountry'),country.value); localStorage.removeItem(lsKey('filterRegion')); },options);

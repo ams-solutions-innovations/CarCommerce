@@ -27,7 +27,7 @@ export const leadRoutes: FastifyPluginAsync = async (app) => {
   // Submit a lead to a business. Auth required + full anti-abuse stack.
   app.post(
     '/leads',
-    { preHandler: [app.requireAuth, honeypotGuard, requireTurnstile, requireIdempotency()] },
+    { preHandler: [app.requireAuth, honeypotGuard, requireTurnstile('lead'), requireIdempotency()] },
     async (req) => {
       await enforceIpLimit(ipEmailLimiter, req.ip); // throws 429
       const body = leadBody.parse(req.body);
@@ -65,14 +65,14 @@ export const leadRoutes: FastifyPluginAsync = async (app) => {
   // Turnstile + a strict per-IP limit so it can't be harvested in bulk.
   app.post(
     '/listings/:id/contact',
-    { preHandler: [app.requireAuth, requireTurnstile] },
+    { preHandler: [app.requireAuth, requireTurnstile('reveal_contact')] },
     async (req) => {
       await enforceIpLimit(ipUploadLimiter, req.ip); // reuse the very-low limiter
       const { id } = z.object({ id: z.string().uuid() }).strip().parse(req.params);
 
       const { data: listing } = await supabaseAdmin
         .from('listings')
-        .select('owner_id, status')
+        .select('owner_id, status, data')
         .eq('id', id)
         .maybeSingle();
       if (!listing || listing.status !== 'active') {
@@ -86,9 +86,10 @@ export const leadRoutes: FastifyPluginAsync = async (app) => {
 
       // Respect the seller's choice of what to expose.
       const prefs = (owner?.prefs ?? {}) as { hideEmail?: boolean; hidePhone?: boolean };
+      const listingData = listing.data as { contact?: { showEmail?: boolean; showPhone?: boolean } } | null;
       return {
-        phone: prefs.hidePhone ? null : owner?.phone ?? null,
-        email: prefs.hideEmail ? null : owner?.email ?? null,
+        phone: prefs.hidePhone || listingData?.contact?.showPhone === false ? null : owner?.phone ?? null,
+        email: prefs.hideEmail || listingData?.contact?.showEmail === false ? null : owner?.email ?? null,
       };
     },
   );

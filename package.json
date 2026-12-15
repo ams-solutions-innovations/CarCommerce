@@ -14,6 +14,7 @@
     "preview:navtika": "vite preview --outDir dist-navtika",
     "lint": "eslint src main.js",
     "test:e2e": "playwright test",
+    "test:turnstile": "playwright test -c playwright.turnstile.config.js && playwright test -c playwright.turnstile-navtika.config.js",
     "db:link:dev": "supabase link --project-ref gakuvazmltztpevmbmih",
     "db:link:prod": "supabase link --project-ref zaxfcooxzbgpfkigpfee",
     "db:push": "supabase db push",

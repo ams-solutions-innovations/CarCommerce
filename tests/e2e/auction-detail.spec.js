@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { mockAuctions } from './auctionFixtures.js';
 
-test.describe('Auction Detail Page (/drazba) — AutoHub Reference & 9 States', () => {
+test.describe('Auction Detail Page (/drazba) — read-only bidding', () => {
     test.beforeEach(async ({ page }) => {
         await mockAuctions(page);
     });
@@ -59,46 +59,21 @@ test.describe('Auction Detail Page (/drazba) — AutoHub Reference & 9 States', 
         expect(feePremium).toContain('€');
     });
 
-    test('bidding commitment modal opens on submit and digital signature canvas allows drawing', async ({ page }) => {
+    test('changing a proposed amount cannot open a binding commitment', async ({ page }) => {
         await page.goto('/drazba?id=auction-car-porsche-gt3');
-        await page.waitForSelector('.auction-detail-page');
-
-        // Click submit bid button to open modal
-        const submitBtn = page.locator('#aucSubmitBidBtn');
-        await submitBtn.click();
-
-        const modal = page.locator('#aucCommitmentBackdrop');
-        await expect(modal).toBeVisible();
-        await expect(page.locator('#signatureCanvas')).toBeVisible();
-
-        // Signature agreement checkbox
-        const checkbox = page.locator('#commitmentAgreementCheck');
-        const confirmBtn = page.locator('#confirmCommitmentBtn');
-        await expect(confirmBtn).toBeDisabled();
-
-        await checkbox.check();
-        await expect(confirmBtn).toBeEnabled();
-
-        // Close modal
-        await page.locator('#closeCommitmentModalBtn').click();
-        await expect(modal).toBeHidden();
+        await page.locator('#aucQuickSteps button[data-step="500"]').click();
+        await expect(page.locator('#aucSubmitBidBtn')).toBeDisabled();
+        await expect(page.locator('#aucProxySwitch')).toBeDisabled();
+        await expect(page.locator('#aucCommitmentBackdrop')).toBeHidden();
+        await expect(page.locator('#aucCurrentPriceText')).toContainText('187.500');
     });
 
-    test('supports auction states (e.g. state 1 - Vodite dražbo & state 2 - Prehiteni ste)', async ({ page }) => {
-        // State 1: Vodite dražbo
-        await page.goto('/drazba?id=auction-car-porsche-gt3&state=1');
-        await page.waitForSelector('.auction-detail-page');
-
-        const banner1 = page.locator('#aucStateBannerContainer .az-st.ok');
-        await expect(banner1).toBeVisible();
-        await expect(banner1).toContainText('Vodite dražbo');
-
-        // State 2: Prehiteni ste
-        await page.goto('/drazba?id=auction-car-porsche-gt3&state=2');
-        await page.waitForSelector('.auction-detail-page');
-
-        const banner2 = page.locator('#aucStateBannerContainer .az-st.bad');
-        await expect(banner2).toBeVisible();
-        await expect(banner2).toContainText('Prehiteni ste');
+    test('URL state cannot simulate a leading or outbid notification', async ({ page }) => {
+        for (const state of [1, 2]) {
+            await page.goto('/drazba?id=auction-car-porsche-gt3&state=' + state);
+            await expect(page.locator('#aucCurrentPriceText')).toContainText('187.500');
+            await expect(page.locator('#aucStateBannerContainer')).toBeHidden();
+            await expect(page.locator('#aucSubmitBidBtn')).toBeDisabled();
+        }
     });
 });

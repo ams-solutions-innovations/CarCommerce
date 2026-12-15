@@ -191,6 +191,9 @@ function localBookings(userId) {
 export async function saveBooking(bookingData) {
     const userId = bookingData.userId || 'mock-user';
     const { businessId, date, time, notes, totalPrice, ...rest } = bookingData;
+    if (!UUID_RE.test(userId) || !UUID_RE.test(String(businessId || ''))) {
+        throw new Error('Spletno naročanje pri izbranem podjetju trenutno ni na voljo.');
+    }
     // Identity / column fields are stored in real columns, not in the data blob.
     delete rest.userId;
     delete rest.total_price;
@@ -210,11 +213,13 @@ export async function saveBooking(bookingData) {
         createdAt: new Date().toISOString(),
     };
 
-    // Only real accounts booking with a real (uuid) provider can be persisted;
-    // demo users and the mock business directory stay local.
-    if (userId !== 'mock-user' && UUID_RE.test(userId) && UUID_RE.test(String(businessId || ''))) {
+    {
+        const { data: business, error: businessError } = await supabase.from('businesses')
+            .select('owner_id').eq('id', businessId).maybeSingle();
+        if (businessError) throw businessError;
+        if (!business?.owner_id) throw new Error('Spletno naročanje pri izbranem podjetju trenutno ni na voljo.');
         const { data: row, error } = await supabase.from('bookings').insert({
-            provider_id: businessId,
+            provider_id: business.owner_id,
             customer_id: userId,
             date: date || null,
             time: time || null,
@@ -228,16 +233,9 @@ export async function saveBooking(bookingData) {
             throw new Error(error.message);
         }
         booking.id = row.id;
+        booking.providerId = business.owner_id;
         return booking;
     }
-
-    // Local-only fallback (demo user / mock business)
-    try {
-        const stored = localStorage.getItem(lsKey('bookings', userId));
-        const existing = stored ? JSON.parse(stored) : [];
-        localStorage.setItem(lsKey('bookings', userId), JSON.stringify([...existing, booking]));
-    } catch { /* storage unavailable — booking is returned but not persisted */ }
-    return booking;
 }
 
 /**

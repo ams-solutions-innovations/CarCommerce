@@ -7,6 +7,9 @@ import { z } from 'zod';
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  // Railway's dev container also runs with NODE_ENV=production. Explicitly
+  // distinguish it from a production deployment without relaxing runtime mode.
+  APP_ENV: z.enum(['development', 'production']).optional(),
   PORT: z.coerce.number().default(8080),
   // Comma-separated list of allowed browser origins (the two portals + localhost).
   CORS_ORIGINS: z
@@ -59,7 +62,8 @@ const schema = z.object({
 
   // ── Cloudflare Turnstile (anti-bot) ───────────────────────────────────
   // Secret key for server-side siteverify. Unset → verification disabled (dev).
-  TURNSTILE_SECRET_KEY: z.string().optional(),
+  TURNSTILE_SECRET_KEY: z.string().trim().optional(),
+  TURNSTILE_HOSTNAMES: z.string().trim().optional(),
 
   // ── Webhook signing secrets ───────────────────────────────────────────
   RESEND_WEBHOOK_SECRET: z.string().optional(),
@@ -92,6 +96,17 @@ function load() {
       JSON.stringify(parsed.error.flatten().fieldErrors, null, 2),
     );
     process.exit(1);
+  }
+  if (parsed.data.NODE_ENV === 'production' && parsed.data.APP_ENV !== 'development') {
+    const missing: string[] = [];
+    const hostnames = (parsed.data.TURNSTILE_HOSTNAMES ?? '').split(',').map(h => h.trim().toLowerCase()).filter(Boolean);
+    if (!parsed.data.TURNSTILE_SECRET_KEY || /^[123]x0{20,}/.test(parsed.data.TURNSTILE_SECRET_KEY)) missing.push('TURNSTILE_SECRET_KEY');
+    if (!hostnames.length || hostnames.some(h => !/^[a-z0-9.-]+$/.test(h) || h === 'localhost' || h === '127.0.0.1')) missing.push('TURNSTILE_HOSTNAMES');
+    if (!parsed.data.BREVO_API_KEY) missing.push('BREVO_API_KEY');
+    if (missing.length) {
+      console.error(`Invalid production security configuration: ${missing.join(', ')}`);
+      process.exit(1);
+    }
   }
   return parsed.data;
 }

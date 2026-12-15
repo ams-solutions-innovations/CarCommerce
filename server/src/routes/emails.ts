@@ -7,14 +7,14 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { emailAvailable, sendEmail } from '../lib/resend.js';
-import { boundedText, emailField, LIMITS } from '../lib/validation.js';
+import { boundedText, LIMITS } from '../lib/validation.js';
 import { requireTurnstile } from '../lib/turnstile.js';
-import { enforceIpLimit, ipEmailLimiter } from '../plugins/rateLimit.js';
+import { contactListingLimiter, contactOwnerLimiter, contactUserLimiter, enforceContactLimit, enforceIpLimit, ipEmailLimiter } from '../plugins/rateLimit.js';
+import { supabaseAdmin } from '../lib/supabase.js';
 
 const contactBody = z.object({
-  platform: z.enum(['avto', 'navtika']),
-  listingId: z.string().max(64),
-  toEmail: emailField,
+  // Legacy platform and toEmail are stripped and never used for routing.
+  listingId: z.string().uuid(),
   message: boundedText(1, LIMITS.message),
   turnstileToken: z.string().max(2048).optional(),
 });
@@ -23,24 +23,42 @@ export const emailRoutes: FastifyPluginAsync = async (app) => {
   // Contact the seller of a listing. Auth + Turnstile + per-IP throttle.
   app.post(
     '/emails/contact-seller',
-    { preHandler: [app.requireAuth, requireTurnstile] },
+    { preHandler: [app.requireAuth, requireTurnstile('contact_seller')] },
     async (req, reply) => {
+      if (req.user!.isAnonymous) return reply.code(401).send({ error: 'Authentication required', statusCode: 401 });
       await enforceIpLimit(ipEmailLimiter, req.ip); // throws 429 on limit
       const body = contactBody.parse(req.body);
-      if (!emailAvailable(body.platform)) return reply.code(503).send({ error: 'Transactional email is not configured' });
-      const result = await sendEmail({
-        platform: body.platform,
-        to: body.toEmail,
-        replyTo: req.user!.email ?? undefined,
-        subject: `Novo povpraševanje za oglas ${body.listingId}`,
-        html: `<p>${body.message.replace(/</g, '&lt;')}</p>
-               <p>— Pošiljatelj: ${req.user!.email ?? 'neznan'}</p>`,
-      });
-      if (result.error) {
-        req.log.warn({ providerError: result.error.name }, 'Transactional email was rejected');
+      await enforceContactLimit(contactUserLimiter, req.user!.id);
+      const { data: listing, error: listingError } = await supabaseAdmin.from('listings')
+        .select('owner_id,status,platform').eq('id', body.listingId).maybeSingle();
+      if (listingError) return reply.code(503).send({ error: 'Contact service unavailable' });
+      if (!listing || listing.status !== 'active' || !listing.owner_id || !['avto', 'navtika'].includes(listing.platform)) {
+        return reply.code(404).send({ error: 'Oglas ni na voljo' });
+      }
+      if (listing.owner_id === req.user!.id) return reply.code(403).send({ error: 'Lastnega oglasa ni mogoče kontaktirati' });
+      await enforceContactLimit(contactListingLimiter, body.listingId);
+      await enforceContactLimit(contactOwnerLimiter, listing.owner_id);
+      const { data: owner, error: ownerError } = await supabaseAdmin.auth.admin.getUserById(listing.owner_id);
+      if (ownerError || !owner.user?.email || !owner.user.email_confirmed_at) {
+        return reply.code(404).send({ error: 'Oglas ni na voljo' });
+      }
+      if (!emailAvailable(listing.platform)) return reply.code(503).send({ error: 'Transactional email is not configured' });
+      const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+      try {
+        const result = await sendEmail({
+          platform: listing.platform,
+          to: owner.user.email,
+          replyTo: req.user!.email ?? undefined,
+          subject: `Novo povpraševanje za oglas ${body.listingId}`,
+          html: `<p>${escapeHtml(body.message)}</p><p>— Pošiljatelj: ${escapeHtml(req.user!.email ?? 'neznan')}</p>`,
+        });
+        if (result.error || !result.data?.id) throw new Error('Email provider rejected the request');
+        return { id: result.data.id };
+      } catch {
+        // Do not log provider exceptions: they may contain request payloads or credentials.
+        req.log.warn('Transactional email could not be sent');
         return reply.code(502).send({ error: 'Could not send transactional email' });
       }
-      return { id: result.data.id };
     },
   );
 };

@@ -32,6 +32,17 @@ export const ipEmailLimiter = new Ratelimit({
   prefix: 'rl:email-ip',
 });
 
+// Independent distributed caps prevent rotating IPs or listing IDs from
+// bypassing the contact endpoint's hourly quota.
+export const contactUserLimiter = new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(10, '1 h'), prefix: 'rl:contact-user' });
+export const contactListingLimiter = new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(20, '1 h'), prefix: 'rl:contact-listing' });
+export const contactOwnerLimiter = new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(30, '1 h'), prefix: 'rl:contact-owner' });
+
+export async function enforceContactLimit(limiter: Ratelimit, key: string) {
+  const { success } = await limiter.limit(key);
+  if (!success) throw Object.assign(new Error('Preveč zahtevkov, poskusite kasneje'), { statusCode: 429 });
+}
+
 export const ipAuthLimiter = new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(10, '15 m'), // 10 auth-ish attempts / 15 min / IP

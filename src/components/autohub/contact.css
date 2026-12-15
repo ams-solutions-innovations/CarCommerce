@@ -1,0 +1,13 @@
+/* Shared contact form styling for the MojaNavtika listing page. */
+.platform-navtika .ah-contact-dialog { width: min(500px, calc(100vw - 32px)); max-height: 85vh; overflow: auto; border: 0; border-radius: 20px; padding: 24px; background: #fff; color: #172033; box-shadow: 0 24px 80px #0c1b3050; }
+.platform-navtika .ah-contact-dialog::backdrop { background: #07162a99; }
+.platform-navtika .ah-contact-dialog .ah-dialog-heading, .platform-navtika .ah-contact-dialog .ah-dialog-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.platform-navtika .ah-contact-dialog .ah-dialog-heading h2 { margin: 0; font-size: 1.25rem; }
+.platform-navtika .ah-contact-dialog .ah-icon-button { border: 0; background: transparent; padding: 8px; cursor: pointer; }
+.platform-navtika .ah-contact-dialog svg { width: 20px; height: 20px; }
+.platform-navtika .ah-contact-dialog .ah-contact-questions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.platform-navtika .ah-contact-dialog .ah-pill { border: 1px solid #cbd5e1; border-radius: 999px; padding: 9px 13px; background: #fff; color: #172033; cursor: pointer; }
+.platform-navtika .ah-contact-dialog .ah-form-field { display: grid; gap: 8px; margin: 16px 0; }
+.platform-navtika .ah-contact-dialog textarea { box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; font: inherit; }
+.platform-navtika .ah-contact-dialog .ah-blue-button { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 10px; padding: 10px 16px; background: #0867b2; color: #fff; cursor: pointer; }
+.platform-navtika .ah-contact-dialog .ah-dialog-error { color: #b91c1c; }

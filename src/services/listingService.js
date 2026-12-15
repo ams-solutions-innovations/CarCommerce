@@ -422,7 +422,7 @@ export async function getListingsPaged({ lastDoc = null, pageSize = 24, strict =
         if (error) throw error;
         snapshot = data || [];
     } catch (err) {
-        if (strict && (from > 0 || !SAMPLE_LISTINGS.length)) throw err;
+        if (strict) throw err;
         console.warn('[getListingsPaged] Supabase error, returning sample data fallback.', err);
         return { listings: sortByPromotion(from === 0 ? [...SAMPLE_LISTINGS] : []), lastDoc: null, hasMore: false };
     }
@@ -471,7 +471,7 @@ export async function getListingById(listingId) {
         const sample = SAMPLE_LISTINGS.find(c => c.id === listingId);
         if (sample) return sample;
     }
-    const row = await api.get(`/api/listings/${listingId}`, { auth: false });
+    const row = await api.get(`/api/listings/${listingId}`);
     return normalizeListingRow(row);
 }
 

@@ -4,7 +4,7 @@
 // existing client-side logic during migration.
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { supabaseAdmin, supabaseForUser } from '../lib/supabase.js';
+import { supabaseAdmin, supabaseForUser, supabasePublic } from '../lib/supabase.js';
 import { indexListing, removeListingFromIndex } from '../lib/typesense.js';
 import { enforceIpLimit, ipUploadLimiter, writeLimiter } from '../plugins/rateLimit.js';
 import { assertOwner } from '../lib/ownership.js';
@@ -90,7 +90,10 @@ export const listingRoutes: FastifyPluginAsync = async (app) => {
   // Public: single listing.
   app.get('/listings/:id', async (req, reply) => {
     const { id } = z.object({ id: z.string() }).parse(req.params);
-    const { data, error } = await supabaseAdmin
+    // RLS allows active listings publicly and inactive listings only to the
+    // owner or an administrator. The service-role client would bypass that.
+    const db = req.accessToken ? supabaseForUser(req.accessToken) : supabasePublic;
+    const { data, error } = await db
       .from('listings')
       .select('*')
       .eq('id', id)
@@ -188,7 +191,7 @@ Pravila:
 
   app.post(
     '/listings/ai-parse',
-    { preHandler: [app.requireAuth, requireTurnstile] },
+    { preHandler: [app.requireAuth, requireTurnstile('ai_import')] },
     async (req, reply) => {
       await enforceIpLimit(ipUploadLimiter, req.ip);
       if (!env.GEMINI_API_KEY) {

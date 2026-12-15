@@ -1,41 +1,57 @@
-// Cloudflare Turnstile widget helper (browser). Renders the invisible/managed
-// widget and resolves a one-time token to send with sensitive requests
-// (contact-seller, lead forms) or to pass to Supabase Auth as `captchaToken`.
-//
-// No-op (resolves null) when VITE_TURNSTILE_SITE_KEY is unset, so dev works.
+// Each request gets a fresh token. Keep its widget until the protected request
+// completes, then remove it so a retry cannot reuse the previous response.
 import { ENV } from './env.js';
 
-const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
-let scriptPromise = null;
+const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+let scriptPromise;
+
+function captchaError() {
+  return Object.assign(new Error('Varnostno preverjanje ni uspelo. Poskusite znova.'), { code: 'captcha_failed' });
+}
 
 function loadScript() {
-  if (scriptPromise) return scriptPromise;
-  scriptPromise = new Promise((resolve, reject) => {
-    if (window.turnstile) return resolve(window.turnstile);
-    const s = document.createElement('script');
-    s.src = SCRIPT_SRC;
-    s.async = true;
-    s.defer = true;
-    s.onload = () => resolve(window.turnstile);
-    s.onerror = reject;
-    document.head.appendChild(s);
-  });
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  if (!scriptPromise) {
+    scriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      const timeout = window.setTimeout(() => { script.remove(); reject(captchaError()); }, 15000);
+      script.src = SCRIPT_SRC;
+      script.async = true;
+      script.onload = () => { window.clearTimeout(timeout); window.turnstile ? resolve(window.turnstile) : reject(captchaError()); };
+      script.onerror = () => { window.clearTimeout(timeout); script.remove(); reject(captchaError()); };
+      document.head.appendChild(script);
+    }).catch(error => { scriptPromise = undefined; throw error; });
+  }
   return scriptPromise;
 }
 
-/**
- * Render Turnstile into an element and resolve the token once solved.
- * @param {HTMLElement} el  container element
- * @returns {Promise<string|null>} token, or null if Turnstile is disabled
- */
-export async function getTurnstileToken(el) {
-  if (!ENV.turnstileSiteKey) return null;
+/** Execute an existing request with a fresh Turnstile token, when configured. */
+export async function withTurnstile(container, action, send) {
+  if (!ENV.turnstileSiteKey) return send(undefined);
+  if (!container || !/^[a-zA-Z0-9_-]{1,32}$/.test(action)) throw captchaError();
   const turnstile = await loadScript();
-  return new Promise((resolve) => {
-    turnstile.render(el, {
-      sitekey: ENV.turnstileSiteKey,
-      callback: (token) => resolve(token),
-      'error-callback': () => resolve(null),
+  const mount = document.createElement('div');
+  mount.className = 'turnstile-challenge';
+  container.appendChild(mount);
+  let widgetId;
+  let timeout;
+  try {
+    const token = await new Promise((resolve, reject) => {
+      timeout = window.setTimeout(() => reject(captchaError()), 120000);
+      widgetId = turnstile.render(mount, {
+        sitekey: ENV.turnstileSiteKey,
+        action,
+        callback: value => value ? resolve(value) : reject(captchaError()),
+        'error-callback': () => { reject(captchaError()); return true; },
+        'expired-callback': () => reject(captchaError()),
+        'timeout-callback': () => reject(captchaError()),
+      });
     });
-  });
+    return await send(token);
+  } finally {
+    window.clearTimeout(timeout);
+    // The form may have disappeared while a challenge was pending.
+    try { if (widgetId !== undefined) turnstile.remove(widgetId); } catch { /* already removed */ }
+    mount.remove();
+  }
 }

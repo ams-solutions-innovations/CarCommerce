@@ -20,6 +20,7 @@ import { getServiceHistoryByVin } from '../services/serviceBookService.js';
 import { t, getCurrentLang } from '../core/i18n.js';
 import { getBrandLogo } from '../data/brandLogos.js';
 import { getBrandRgb } from '../data/brandColors.js';
+import { openSellerContact } from '../components/autohub/contact.js';
 
 export async function initNavtikaListingPage() {
     console.log('[ListingPage] init');
@@ -528,6 +529,7 @@ function renderListing(l, preloadedAll = []) {
 
     // Report listing button (DSA Notice & Action)
     document.getElementById('lpReportBtn')?.addEventListener('click', () => showReportModal(l.id));
+    page.querySelectorAll('[data-seller-message]').forEach(button => button.addEventListener('click', () => openSellerContact(l)));
 
     // Phone reveal
     document.getElementById('btnShowPhone')?.addEventListener('click', () => {
@@ -1013,10 +1015,10 @@ function renderSellerCardHtml(l) {
         ? `<span class="lp-seller-pill-badge lp-seller-pill-badge--dealer"><i data-lucide="anchor"></i> ${t('dealer', 'Navtični center')}</span>`
         : `<span class="lp-seller-pill-badge lp-seller-pill-badge--private"><i data-lucide="user"></i> ${t('private_seller', 'Zasebni prodajalec')}</span>`;
 
-    const hasContacts = Boolean(phone || email || city);
-    const contactsHtml = hasContacts ? `
+    const contactsHtml = `
         <div class="lp-seller-contacts-bar">
             <div class="lp-seller-pill-contacts">
+                <button type="button" class="lp-seller-pill-link" data-seller-message><i data-lucide="mail"></i> <span>Pošlji sporočilo</span></button>
                 ${phone ? `
                 <a href="tel:${escHtml(phone)}" class="lp-seller-pill-link" onclick="event.stopPropagation()" title="${t('call', 'Pokliči')}">
                     <i data-lucide="phone"></i> <span>${escHtml(phone)}</span>
@@ -1031,7 +1033,7 @@ function renderSellerCardHtml(l) {
                 </span>` : ''}
             </div>
         </div>
-    ` : '';
+    `;
 
     // If private seller: clean card matching glass design
     if (!isBusiness) {

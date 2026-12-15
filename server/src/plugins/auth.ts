@@ -19,6 +19,7 @@ export interface AuthUser {
   id: string;
   email: string | null;
   isAdmin: boolean;
+  isAnonymous: boolean;
 }
 
 declare module 'fastify' {
@@ -39,6 +40,7 @@ const jwtSecret = env.SUPABASE_JWT_SECRET
 interface SupabaseClaims {
   sub: string;
   email?: string;
+  is_anonymous?: boolean;
   app_metadata?: { role?: string; is_admin?: boolean };
 }
 
@@ -46,6 +48,7 @@ function claimsToUser(c: SupabaseClaims): AuthUser {
   return {
     id: c.sub,
     email: c.email ?? null,
+    isAnonymous: c.is_anonymous === true,
     isAdmin: c.app_metadata?.role === 'admin' || c.app_metadata?.is_admin === true,
   };
 }
@@ -68,6 +71,7 @@ async function verifyToken(token: string): Promise<AuthUser | null> {
   return {
     id: data.user.id,
     email: data.user.email ?? null,
+    isAnonymous: data.user.is_anonymous === true,
     isAdmin:
       data.user.app_metadata?.role === 'admin' ||
       data.user.app_metadata?.is_admin === true,

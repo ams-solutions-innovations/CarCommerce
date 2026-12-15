@@ -23,7 +23,7 @@ import { EQUIPMENT_GROUPS, ALL_EQUIPMENT_VALUES } from '../data/equipment.js';
 import { t } from '../core/i18n.js';
 import { api } from '../lib/apiClient.js';
 import { currentUser } from '../lib/currentUser.js';
-import { getTurnstileToken } from '../lib/turnstile.js';
+import { withTurnstile } from '../lib/turnstile.js';
 import { showAuthGate } from './authGate.js';
 
 // ── The import contract: enums (must mirror create-listing select options) ──────
@@ -682,8 +682,7 @@ Cena: 18.900 €" spellcheck="false"></textarea>
 
         try {
             const turnstileEl = overlay.querySelector('#aiiTurnstile');
-            const turnstileToken = turnstileEl ? await getTurnstileToken(turnstileEl).catch(() => null) : null;
-            const res = await extractListingWithGemini(rawText, { turnstileToken });
+            const res = await withTurnstile(turnstileEl, 'ai_import', turnstileToken => extractListingWithGemini(rawText, { turnstileToken }));
 
             if (!res.ok) {
                 applyBtn.disabled = false;

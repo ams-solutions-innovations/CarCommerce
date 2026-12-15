@@ -3,6 +3,7 @@ import { registerWithEmail, loginWithGoogle } from '../auth/auth.js';
 import { navigateTo } from '../router.js';
 import { t } from '../core/i18n.js';
 import { PLATFORM } from '../config/platform.js';
+import { withTurnstile } from '../lib/turnstile.js';
 
 export function initRegisterPage() {
     if (PLATFORM.id === 'avto') return import('../pages/accounts.autohub.js').then(m => m.initAutoHubAccountsPage('register'));
@@ -71,7 +72,7 @@ export function initRegisterPage() {
         submitBtn.textContent = t('register_btn_loading', 'Registriram...');
 
         try {
-            await registerWithEmail({ fullname, email, password, region });
+            await withTurnstile(form, 'signup', token => registerWithEmail({ fullname, email, password, region, captchaToken: token }));
             navigateTo('/dashboard');
         } catch (err) {
             const msgs = {
@@ -181,7 +182,7 @@ export function initRegisterPage() {
         };
 
         try {
-            await registerWithEmail(payload);
+            await withTurnstile(document.getElementById('biz-step-2'), 'signup', token => registerWithEmail({ ...payload, captchaToken: token }));
             renderUnlockedFeatures(selectedRoles);
             setWizardStep(3);
             // Business users default to the B2B app once they leave the success step.

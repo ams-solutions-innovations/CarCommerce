@@ -18,6 +18,7 @@ import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputForma
 import { MAIN_CATEGORIES } from '../data/categories.js';
 import { brandsFileFor } from '../data/brandFiles.js';
 import { popularBrandsFor } from '../data/popularBrands.js';
+import { appendModelOptions } from '../data/popularModels.js';
 import { PLATFORM } from '../config/platform.js';
 import { navigateTo } from '../router.js';
 import { getSiteSettings } from '../services/adminService.js';
@@ -411,13 +412,9 @@ function reloadBrands(category) {
             resetVariants();
 
             if (selectedMake && brandModelData[selectedMake]) {
-                const models = brandModelData[selectedMake];
-                const modelKeys = Array.isArray(models) ? models : Object.keys(models);
-                modelKeys.forEach(model => {
-                    const option = document.createElement("option");
-                    option.value = model;
-                    option.textContent = model;
-                    modelSelect.appendChild(option);
+                appendModelOptions(modelSelect, selectedMake, brandModelData[selectedMake], {
+                    popularLabel: t('ah_popular_models', 'Priljubljeni in najnovejši modeli'),
+                    restLabel: t('ah_other_models', 'Ostali modeli (A–Ž)'),
                 });
                 modelSelect.disabled = false;
             }

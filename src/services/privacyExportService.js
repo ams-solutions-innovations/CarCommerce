@@ -4,32 +4,44 @@ import { PLATFORM } from '../config/platform.js';
 import { getConsent } from '../lib/consent.js';
 import { recentVehicles, readVehicleComparison } from './vehicleWorkspaceService.js';
 
+export function incompleteExportMessage(failedRecords) {
+  const labels = {
+    profile: 'profil', listings: 'oglasi', businesses: 'podjetja', leads: 'povpraševanja',
+    bookings: 'rezervacije', reviews: 'ocene', tireOrders: 'naročila gum',
+  };
+  return `Izvoz je nepopoln. Podatkov za naslednje sklope ni bilo mogoče pridobiti: ${failedRecords.map(name => labels[name] || name).join(', ')}. Poskusite znova.`;
+}
+
 /** Collects the signed-in user's accessible records (via RLS) and downloads JSON. */
 export async function downloadMyGdprExport(user) {
   const uid = user?.id || user?.uid;
   if (!uid) throw new Error('Prijava je obvezna za izvoz podatkov.');
 
-  const safeQuery = async (promise) => {
+  const failedRecords = [];
+  const safeQuery = async (name, promise, emptyValue = []) => {
     try {
       const { data, error } = await promise;
-      return error ? [] : (data ?? null);
+      if (error) throw error;
+      return data ?? emptyValue;
     } catch {
+      failedRecords.push(name);
       return null;
     }
   };
 
   const [profile, listings, businesses, leads, bookings, reviews, tireOrders] = await Promise.all([
-    safeQuery(supabase.from('profiles').select('*').eq('id', uid).maybeSingle()),
-    safeQuery(supabase.from('listings').select('*').eq('owner_id', uid)),
-    safeQuery(supabase.from('businesses').select('*').eq('owner_id', uid)),
-    safeQuery(supabase.from('leads').select('*').or(`from_user.eq.${uid},provider_id.eq.${uid}`)),
-    safeQuery(supabase.from('bookings').select('*').or(`customer_id.eq.${uid},provider_id.eq.${uid}`)),
-    safeQuery(supabase.from('reviews').select('*').eq('author_id', uid)),
-    safeQuery(supabase.from('tire_orders').select('*').or(`buyer_id.eq.${uid},vulcanizer_id.eq.${uid}`)),
+    safeQuery('profile', supabase.from('profiles').select('*').eq('id', uid).maybeSingle(), null),
+    safeQuery('listings', supabase.from('listings').select('*').eq('owner_id', uid)),
+    safeQuery('businesses', supabase.from('businesses').select('*').eq('owner_id', uid)),
+    safeQuery('leads', supabase.from('leads').select('*').or(`from_user.eq.${uid},provider_id.eq.${uid}`)),
+    safeQuery('bookings', supabase.from('bookings').select('*').or(`customer_id.eq.${uid},provider_id.eq.${uid}`)),
+    safeQuery('reviews', supabase.from('reviews').select('*').eq('author_id', uid)),
+    safeQuery('tireOrders', supabase.from('tire_orders').select('*').or(`buyer_id.eq.${uid},vulcanizer_id.eq.${uid}`)),
   ]);
 
   const payload = {
     exportedAt: new Date().toISOString(),
+    exportStatus: { complete: failedRecords.length === 0, failedRecords },
     platform: {
       id: PLATFORM.id,
       domain: PLATFORM.domain,
@@ -48,12 +60,12 @@ export async function downloadMyGdprExport(user) {
     },
     records: {
       profile,
-      listings: listings || [],
-      businesses: businesses || [],
-      leads: leads || [],
-      bookings: bookings || [],
-      reviews: reviews || [],
-      tireOrders: tireOrders || [],
+      listings,
+      businesses,
+      leads,
+      bookings,
+      reviews,
+      tireOrders,
     },
   };
 

@@ -16,11 +16,10 @@ import { escHtml } from '../utils/escHtml.js';
 import { endsAtMillis } from '../utils/countdown.js';
 import { getListingById } from '../services/listingService.js';
 import {
-    subscribeAuction, subscribeBids, placeBid, minNextBid, isAuctionActive,
+    subscribeAuction, subscribeBids, getAuction, getBids,
     MIN_BID_INCREMENT, calcBuyerPremium, BUYER_PREMIUM_PCT, ANTI_SNIP_WINDOW_MS,
 } from '../services/auctionService.js';
 import { sampleAuctionCars, sampleAuctionState } from '../data/sampleAuctions.js';
-import { currentUser } from '../lib/currentUser.js';
 import { PLATFORM } from '../config/platform.js';
 import { t } from '../core/i18n.js';
 import { navigateTo } from '../router.js';
@@ -43,14 +42,13 @@ function cleanup() {
 document.addEventListener('beforeRouteChange', cleanup);
 
 const fmtEur = n => (Number(n) || 0).toLocaleString('sl-SI') + ' €';
-const parseBid = v => Number(String(v).replace(/[^\d]/g, '')) || 0;
 
 export async function initAuctionListingPage() {
     cleanup();
 
     const params = new URLSearchParams(window.location.search);
     const requestedId = params.get('id') || 'auction-car-porsche-gt3';
-    const stateOverride = params.get('state');
+    const stateOverride = import.meta.env.DEV ? params.get('state') : null;
 
     // 1. Resolve listing data from the API or development samples
     let listing = null;
@@ -64,7 +62,7 @@ export async function initAuctionListingPage() {
     }
 
     if (!listing) {
-        listing = sampleAuctionCars.find(c => c.id === requestedId) || sampleAuctionCars[1] || sampleAuctionCars[0];
+        listing = sampleAuctionCars.find(c => c.id === requestedId);
     }
 
     if (!listing) {
@@ -75,30 +73,21 @@ export async function initAuctionListingPage() {
         return;
     }
 
-    const sampleState = sampleAuctionState[listing.id] || sampleAuctionState['auction-car-porsche-gt3'];
-    if (sampleState) {
-        auctionData = { ...sampleState.auction };
-        bidsData = [...sampleState.bids];
-    } else {
-        auctionData = {
-            id: listing.id,
-            startPriceEur: listing.price || 160000,
-            currentBidEur: listing.price || 187500,
-            reservePriceEur: listing.reservePriceEur || listing.price || 160000,
-            reserveMet: true,
-            bidCount: 5,
-            bidderCount: 3,
-            watchersCount: 158,
-            auctionType: listing.auctionType || 'live',
-            bindingContract: true,
-            cashAllowed: false,
-            endsAt: new Date(Date.now() + 2 * 86400000 + 18 * 3600000).toISOString(),
-        };
+    auctionData = await getAuction(listing.id);
+    if (!auctionData) {
+        const page = document.querySelector('.auction-detail-page');
+        if (page) page.innerHTML = '<div role="alert"><h1>Dražbe ni mogoče prikazati</h1><p>Preverite povezavo ali poskusite znova pozneje.</p><a href="/drazbe">Nazaj na dražbe</a></div>';
+        return;
     }
+    bidsData = await getBids(listing.id);
 
     _currentListing = listing;
     _currentAuction = auctionData;
     _currentBids = bidsData;
+    for (const id of ['aucStatWatchers', 'aucStatViews', 'aucStatBidders']) {
+        const stat = document.getElementById(id);
+        if (stat) stat.textContent = '—';
+    }
 
     // 2. Hydrate UI elements
     hydrateHeaderAndBreadcrumbs(listing, auctionData);
@@ -111,7 +100,7 @@ export async function initAuctionListingPage() {
     hydrateSimilarAndNewsletter(listing);
 
     // 3. Handle state override if requested (e.g. ?state=1..9)
-    if (stateOverride) {
+    if (stateOverride && sampleAuctionState[listing.id]) {
         applyAuctionState(Number(stateOverride), auctionData, listing);
     }
 
@@ -124,7 +113,7 @@ export async function initAuctionListingPage() {
             }
         });
         _unsubBids = subscribeBids(listing.id, (updatedBids) => {
-            if (updatedBids && updatedBids.length > 0) {
+            if (updatedBids) {
                 _currentBids = updatedBids;
                 hydrateBidHistory(_currentBids, _currentAuction);
                 hydratePriceChart(_currentAuction, _currentBids);
@@ -154,9 +143,9 @@ function hydrateHeaderAndBreadcrumbs(listing, auction) {
     const subEl = document.getElementById('aucHeaderSubtitle');
     const logoEl = document.getElementById('aucHeaderBrandLogo');
 
-    const fullTitle = `${listing.make} ${listing.model || ''} ${listing.variant || ''}`.trim();
+    const fullTitle = [listing.make, listing.model, listing.variant].filter(Boolean).join(' ') || listing.title || 'Dražba';
     if (titleEl) titleEl.textContent = fullTitle;
-    if (subEl) subEl.textContent = listing.subtitle || listing.trim || `${listing.year || 2022} · ${listing.engine || '4.0 Boxer'} · ${listing.transmission || 'Avtomatski'}`;
+    if (subEl) subEl.textContent = listing.subtitle || listing.trim || [listing.year, listing.engine, listing.transmission].filter(Boolean).join(' · ');
     if (logoEl && listing.brandLogo) {
         logoEl.src = listing.brandLogo;
         logoEl.alt = listing.make || '';
@@ -183,20 +172,11 @@ function hydrateGallery(listing) {
         photos = [listing.imageUrl || listing.image];
     }
 
-    if (photos.length < 4) {
-        const baseImg = photos[0] || 'assets/33fcc153d1461b1858fc0ed2282bfe1d.jpg';
-        photos = [
-            baseImg,
-            'assets/33fcc153d1461b1858fc0ed2282bfe1d.jpg',
-            'assets/45527f0a5c14414fcd8e75ff183204db.jpg',
-            'assets/ee77c186c4d868edc8887422a733aab0.jpg'
-        ];
-    }
-
     _allPhotos = photos;
     _activePhotoIndex = 0;
 
     const updatePhoto = (idx) => {
+        if (!_allPhotos.length) return;
         _activePhotoIndex = (idx + _allPhotos.length) % _allPhotos.length;
         if (mainImg) mainImg.src = _allPhotos[_activePhotoIndex];
         if (curIdxEl) curIdxEl.textContent = _activePhotoIndex + 1;
@@ -209,9 +189,13 @@ function hydrateGallery(listing) {
         }
     };
 
-    if (curIdxEl) curIdxEl.textContent = 1;
+    if (curIdxEl) curIdxEl.textContent = _allPhotos.length ? 1 : 0;
     if (totalEl) totalEl.textContent = _allPhotos.length;
-    if (mainImg && _allPhotos[0]) mainImg.src = _allPhotos[0];
+    if (mainImg) {
+        mainImg.hidden = !_allPhotos.length;
+        if (_allPhotos[0]) mainImg.src = _allPhotos[0];
+        else mainImg.removeAttribute('src');
+    }
 
     if (prevBtn) prevBtn.onclick = () => updatePhoto(_activePhotoIndex - 1);
     if (nextBtn) nextBtn.onclick = () => updatePhoto(_activePhotoIndex + 1);
@@ -245,15 +229,15 @@ function hydrateFacts(listing) {
     if (!container) return;
 
     const facts = [
-        { label: 'Prevoženi kilometri', value: listing.mileage ? (typeof listing.mileage === 'number' ? `${listing.mileage.toLocaleString('sl-SI')} km` : listing.mileage) : '12.400 km', icon: '#i-gauge' },
-        { label: 'Moč motorja', value: listing.power ? (typeof listing.power === 'number' ? `${listing.power} kW (${Math.round(listing.power * 1.36)} KM)` : listing.power) : '375 kW (510 KM)', icon: '#i-zap' },
-        { label: 'Gorivo', value: listing.fuel || 'Bencin', icon: '#i-fuel' },
-        { label: 'Prva registracija', value: listing.firstRegistration || (listing.year ? `04 / ${listing.year}` : '04 / 2022'), icon: '#i-cal' },
-        { label: 'Menjalnik', value: listing.transmission || 'Avtomatski · PDK', icon: '#i-gear' },
-        { label: 'Motor', value: listing.engineLayout || listing.subtitle || '4.0 Boxer · 6 valjev', icon: '#i-cog' },
-        { label: 'Število lastnikov', value: listing.previousOwnersCount || listing.ownersCount ? `${listing.previousOwnersCount || listing.ownersCount}. lastnik` : '1. lastnik', icon: '#i-usercheck' },
-        { label: 'Pogon', value: listing.driveType || listing.drivetrain || 'Zadnji pogon (RWD)', icon: '#i-wheel' },
-        { label: 'Delovna prostornina', value: listing.engineCc || listing.displacement ? `${(listing.engineCc || listing.displacement).toLocaleString('sl-SI')} ccm` : '3.996 ccm', icon: '#i-box' },
+        { label: 'Prevoženi kilometri', value: (listing.mileageKm ?? listing.mileage) != null ? `${Number(listing.mileageKm ?? listing.mileage).toLocaleString('sl-SI')} km` : '—', icon: '#i-gauge' },
+        { label: 'Moč motorja', value: (listing.powerKw ?? listing.power) != null ? `${listing.powerKw ?? listing.power} kW` : '—', icon: '#i-zap' },
+        { label: 'Gorivo', value: listing.fuel || '—', icon: '#i-fuel' },
+        { label: 'Prva registracija', value: listing.firstRegistration || listing.year || '—', icon: '#i-cal' },
+        { label: 'Menjalnik', value: listing.transmission || '—', icon: '#i-gear' },
+        { label: 'Motor', value: listing.engineLayout || listing.engine || '—', icon: '#i-cog' },
+        { label: 'Število lastnikov', value: listing.previousOwnersCount ?? listing.ownersCount ?? '—', icon: '#i-usercheck' },
+        { label: 'Pogon', value: listing.driveType || listing.drivetrain || '—', icon: '#i-wheel' },
+        { label: 'Delovna prostornina', value: (listing.engineCc ?? listing.displacementCc ?? listing.displacement) != null ? `${Number(listing.engineCc ?? listing.displacementCc ?? listing.displacement).toLocaleString('sl-SI')} ccm` : '—', icon: '#i-box' },
     ];
 
     container.innerHTML = facts.map(f => `
@@ -274,26 +258,22 @@ function hydratePriceChart(auction, bids) {
 
     const series = (auction.priceSeries && auction.priceSeries.length > 0)
         ? auction.priceSeries.map((s, idx) => ({
-            amountEur: Number(s.amountEur ?? s.amount ?? 160000),
+            amountEur: Number(s.amountEur ?? s.amount ?? 0),
             step: idx + 1,
             time: s.t || s.time
         }))
         : (bids && bids.length > 0
             ? bids.map((b, i) => ({
-                amountEur: Number(b.amountEur ?? b.amount ?? 160000),
+                amountEur: Number(b.amountEur ?? b.amount ?? 0),
                 step: i + 1,
                 time: b.createdAt
             }))
             : [
-                { amountEur: 160000, step: 1 },
-                { amountEur: 168000, step: 2 },
-                { amountEur: 175000, step: 3 },
-                { amountEur: 182000, step: 4 },
-                { amountEur: 187500, step: 5 }
+                { amountEur: Number(auction.startPriceEur ?? 0), step: 1 }
             ]);
 
-    const startPrice = Number(auction.startPriceEur || 160000);
-    const currentPrice = Number(auction.currentBidEur || series[series.length - 1].amountEur || 187500);
+    const startPrice = Number(auction.startPriceEur ?? 0);
+    const currentPrice = Number(auction.currentBidEur ?? series[series.length - 1].amountEur);
     const delta = currentPrice - startPrice;
     const deltaPct = ((delta / (startPrice || 1)) * 100).toFixed(1);
 
@@ -356,7 +336,7 @@ function hydratePriceChart(auction, bids) {
 }
 
 // ── Live Bid History ──────────────────────────────────────────────────────────
-function hydrateBidHistory(bids, auction) {
+function hydrateBidHistory(bids) {
     const list = document.getElementById('aucBidHistoryList');
     const bidsCountBadge = document.getElementById('aucTabBidsCount');
     const headerStats = document.getElementById('aucHistoryHeaderStats');
@@ -364,13 +344,13 @@ function hydrateBidHistory(bids, auction) {
     const totalBids = bids ? bids.length : 0;
     if (bidsCountBadge) bidsCountBadge.textContent = totalBids;
     if (headerStats) {
-        headerStats.textContent = `${totalBids} ponudb · ${auction.bidderCount || 3} ponudniki`;
+        headerStats.textContent = `${totalBids} ponudb`;
     }
 
     if (!list) return;
 
     if (!bids || bids.length === 0) {
-        list.innerHTML = `<p style="padding:16px;color:#64748b;font-size:14px;">Še ni oddanih ponudb. Bodite prvi!</p>`;
+        list.innerHTML = `<p style="padding:16px;color:#64748b;font-size:14px;">Ni prikazanih ponudb.</p>`;
         return;
     }
 
@@ -381,7 +361,8 @@ function hydrateBidHistory(bids, auction) {
         const masked = name.length > 2 ? `${name.substring(0, 1)}***${name.slice(-1).toUpperCase()}.` : 'P***.';
         const initial = name.charAt(0).toUpperCase();
         const color = avatarColors[idx % avatarColors.length];
-        const timeAgo = b.hoursAgo ? `pred ${b.hoursAgo} h` : (idx === 0 ? 'pred 14 min' : 'danes ob 11:20');
+        const time = b.createdAt?.toDate?.();
+        const timeAgo = time && Number.isFinite(time.getTime()) ? time.toLocaleString('sl-SI') : '';
 
         return `
             <div class="az-bh">
@@ -441,7 +422,7 @@ function hydrateBiddingBox(auction, listing) {
     _timerInterval = setInterval(tick, 1000);
 
     // 2. Price displays
-    const curPrice = Number(auction.currentBidEur || auction.startPriceEur || 187500);
+    const curPrice = Number(auction.currentBidEur ?? auction.startPriceEur ?? 0);
     updateLiveBiddingInfo(auction);
 
     // 3. Quick steps
@@ -477,36 +458,29 @@ function hydrateBiddingBox(auction, listing) {
     const proxySwitch = document.getElementById('aucProxySwitch');
     const proxyRow = document.getElementById('aucProxyInputRow');
     if (proxySwitch && proxyRow) {
-        proxySwitch.onclick = () => {
-            const isOn = proxySwitch.classList.toggle('on');
-            proxyRow.style.display = isOn ? 'flex' : 'none';
-        };
+        proxySwitch.disabled = true;
+        proxyRow.style.display = 'none';
     }
 
     // 5. Submit bid opens commitment modal
     const submitBtn = document.getElementById('aucSubmitBidBtn');
     if (submitBtn) {
-        submitBtn.onclick = (e) => {
-            e.preventDefault();
-            const modal = document.getElementById('aucCommitmentBackdrop');
-            const modalAmount = document.getElementById('modalCommitmentAmount');
-            if (modalAmount) modalAmount.textContent = fmtEur(targetBid);
-            if (modal) modal.style.display = 'flex';
-        };
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Oddaja ponudb trenutno ni na voljo';
     }
 }
 
 function updateLiveBiddingInfo(auction) {
-    const curPrice = Number(auction.currentBidEur || auction.startPriceEur || 187500);
+    const curPrice = Number(auction.currentBidEur ?? auction.startPriceEur ?? 0);
     const curEl = document.getElementById('aucCurrentPriceText');
     const bidsStat = document.getElementById('aucBidsCountStat');
     const biddersStat = document.getElementById('aucBiddersCountStat');
     const startStat = document.getElementById('aucStartPriceStat');
 
     if (curEl) curEl.textContent = fmtEur(curPrice);
-    if (bidsStat) bidsStat.textContent = auction.bidCount || 5;
-    if (biddersStat) biddersStat.textContent = auction.bidderCount || 3;
-    if (startStat) startStat.textContent = fmtEur(auction.startPriceEur || 160000);
+    if (bidsStat) bidsStat.textContent = auction.bidCount ?? 0;
+    if (biddersStat) biddersStat.textContent = auction.bidderCount ?? 0;
+    if (startStat) startStat.textContent = fmtEur(auction.startPriceEur ?? 0);
 
     const submitText = document.getElementById('aucSubmitBtnText');
     if (submitText) submitText.textContent = `Oddaj ponudbo (${fmtEur(curPrice + 50)})`;
@@ -613,27 +587,7 @@ function hydrateSignatureModal(auction) {
         agreeCheck.onchange = checkValid;
     }
 
-    if (confirmBtn) {
-        confirmBtn.onclick = async () => {
-            const inputDisplay = document.getElementById('aucBidInputDisplay');
-            const inputVal = parseBid(inputDisplay?.tagName === 'INPUT' ? inputDisplay.value : inputDisplay?.textContent || '187550');
-            closeModal();
-
-            // Transition to State 1: Leading!
-            applyAuctionState(1, { ..._currentAuction, currentBidEur: inputVal });
-
-            // Add new bid to list
-            const newBid = {
-                bidderName: currentUser()?.name || 'Vi (Uporabnik)',
-                amountEur: inputVal,
-                createdAt: new Date(),
-                hoursAgo: 0
-            };
-            _currentBids.unshift(newBid);
-            hydrateBidHistory(_currentBids, _currentAuction);
-            hydratePriceChart(_currentAuction, _currentBids);
-        };
-    }
+    if (confirmBtn) confirmBtn.onclick = closeModal;
 
     // Tab switcher (Finger Sign vs Print PDF)
     const tabFinger = document.getElementById('tabFingerSign');

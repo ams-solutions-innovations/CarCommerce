@@ -215,7 +215,9 @@ test('listing contact keeps an unpublished number hidden', async ({page}) => {
     await expect(page.locator('.ah-summary-contact a[href^="tel:"]')).toHaveCount(0);
     await contact.tap();
     const dialog = page.locator('.ah-contact-dialog');
-    await expect(dialog.locator('[data-email-contact]')).toBeVisible();
+    await expect(dialog.locator('textarea[name="message"]')).toBeVisible();
+    await expect(dialog.getByRole('button', {name:'Pošlji sporočilo'})).toBeVisible();
+    await expect(dialog.locator('a[href^="mailto:"], [data-reveal-phone]')).toHaveCount(0);
     await expect(dialog.locator('a[href^="tel:"]')).toHaveCount(0);
 });
 
@@ -293,13 +295,19 @@ for (const width of [390,820]) test(`seller contact supports quick questions and
     await expect(dialog).toBeVisible();
     await dialog.locator('[data-question="0"]').click();
     await expect(dialog.locator('textarea')).toHaveValue('Ali je še na voljo?');
-    await expect(dialog.locator('[data-email-contact]')).toHaveAttribute('href',/body=Ali/);
+    await expect(dialog.locator('a[href^="mailto:"]')).toHaveCount(0);
+    const messages = [];
+    await page.route('**/api/emails/contact-seller', route => {
+        messages.push(route.request().postDataJSON());
+        return route.fulfill({ json: {id:'accepted'} });
+    });
     await dialog.locator('[data-reveal-phone]').click();
     await expect(dialog.locator('[data-phone-number]')).toContainText('+386');
     await withinViewport(dialog);
     await page.screenshot({path:`scratch/redesign-contact-${width}.png`});
-    await page.keyboard.press('Escape');
+    await dialog.locator('[type="submit"]').tap();
     await expect(dialog).toHaveCount(0);
+    expect(messages).toEqual([{ listingId: row.id, message: 'Ali je še na voljo?' }]);
 });
 
 test('gallery swipes change photos while vertical scrolling preserves the photo',async ({page}) => {

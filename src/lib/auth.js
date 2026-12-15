@@ -11,6 +11,7 @@
 //    Slovenian templates + redirect URLs in the dashboard.
 import { supabase } from './supabase.js';
 import { LIMITS, clamp, validateSignupPassword } from './validation.js';
+import { weakPasswordMessage } from './authErrors.js';
 
 // Single generic message — must NOT distinguish "unknown email" from "bad
 // password", or it becomes an account-enumeration oracle.
@@ -30,7 +31,7 @@ export async function registerWithEmail(email, password, displayName, { captchaT
   });
   // With "Confirm email" ON, Supabase returns an obfuscated user for an existing
   // address (no enumeration). Surface a generic failure on any error.
-  if (error) throw new Error('Registracija ni uspela. Preverite podatke in poskusite znova.');
+  if (error) throw new Error(weakPasswordMessage(error) || 'Registracija ni uspela. Preverite podatke in poskusite znova.');
   return data.user;
 }
 

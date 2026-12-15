@@ -6,6 +6,7 @@
 
 import { currentUser } from '../lib/currentUser.js';
 import { loginWithGoogle, loginWithEmail, registerWithEmail } from '../auth/auth.js';
+import { withTurnstile } from '../lib/turnstile.js';
 
 let _activeOverlay = null;
 
@@ -122,32 +123,44 @@ export function showAuthGate(options = {}) {
 
         overlay.querySelector('#agLoginForm').addEventListener('submit', async e => {
             e.preventDefault();
+            const submit = e.currentTarget.querySelector('button[type="submit"]');
+            if (submit.disabled) return;
+            submit.disabled = true;
             const errEl = overlay.querySelector('#agLoginErr');
             errEl.textContent = '';
             try {
-                const user = await loginWithEmail(
+                const user = await withTurnstile(e.currentTarget, 'login', token => loginWithEmail(
                     overlay.querySelector('#agEmail').value,
                     overlay.querySelector('#agPass').value,
-                );
+                    token,
+                ));
                 handleSuccess(user);
-            } catch {
-                errEl.textContent = 'Napačni podatki. Preverite e-naslov in geslo.';
+            } catch (error) {
+                errEl.textContent = error.code === 'captcha_failed' ? error.message : 'Napačni podatki. Preverite e-naslov in geslo.';
+            } finally {
+                submit.disabled = false;
             }
         });
 
         overlay.querySelector('#agRegForm').addEventListener('submit', async e => {
             e.preventDefault();
+            const submit = e.currentTarget.querySelector('button[type="submit"]');
+            if (submit.disabled) return;
+            submit.disabled = true;
             const errEl = overlay.querySelector('#agRegErr');
             errEl.textContent = '';
             try {
-                const user = await registerWithEmail({
+                const user = await withTurnstile(e.currentTarget, 'signup', token => registerWithEmail({
                     fullname: overlay.querySelector('#agName').value,
                     email: overlay.querySelector('#agEmailReg').value,
                     password: overlay.querySelector('#agPassReg').value,
-                });
+                    captchaToken: token,
+                }));
                 handleSuccess(user);
             } catch (err) {
                 errEl.textContent = err.message || 'Napaka pri registraciji.';
+            } finally {
+                submit.disabled = false;
             }
         });
     });

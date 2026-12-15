@@ -1,6 +1,7 @@
 // Authentication module — Carcommerce (Supabase)
 import { supabase } from '../lib/supabase.js';
 import { PLATFORM } from '../config/platform.js';
+import { weakPasswordMessage } from '../lib/authErrors.js';
 
 // ── Create profile row after sign-up ──────────────────────────────────────────
 async function ensureProfile(user, { displayName, region, isBusiness, companyName, taxId, address, roles } = {}) {
@@ -34,13 +35,13 @@ async function ensureProfile(user, { displayName, region, isBusiness, companyNam
 }
 
 // ── Email / Password Registration ─────────────────────────────────────────────
-export async function registerWithEmail({ fullname, email, password, region, isBusiness, companyName, taxId, address, roles }) {
+export async function registerWithEmail({ fullname, email, password, region, isBusiness, companyName, taxId, address, roles, captchaToken }) {
     const { data, error } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
         password,
-        options: { data: { display_name: fullname } },
+        options: { data: { display_name: fullname }, ...(captchaToken ? { captchaToken } : {}) },
     });
-    if (error) throw new Error('Registracija ni uspela. Preverite podatke in poskusite znova.');
+    if (error) throw new Error(weakPasswordMessage(error) || 'Registracija ni uspela. Preverite podatke in poskusite znova.');
     const user = data.user;
     if (!user) throw new Error('Registracija ni uspela.');
     await ensureProfile(user, { displayName: fullname, region, isBusiness, companyName, taxId, address, roles });
@@ -48,10 +49,11 @@ export async function registerWithEmail({ fullname, email, password, region, isB
 }
 
 // ── Email / Password Login ────────────────────────────────────────────────────
-export async function loginWithEmail(email, password) {
+export async function loginWithEmail(email, password, captchaToken) {
     const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
         password,
+        ...(captchaToken ? { options: { captchaToken } } : {}),
     });
     if (error) throw new Error('Napačni podatki. Preverite e-naslov in geslo.');
     return data.user;

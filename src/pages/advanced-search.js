@@ -13,6 +13,7 @@ import { resolveCategory, SEARCH_TYPE_OPTIONS } from '../data/categories.js';
 import { PLATFORM } from '../config/platform.js';
 import { brandsFileFor } from '../data/brandFiles.js';
 import { popularBrandsFor } from '../data/popularBrands.js';
+import { appendModelOptions } from '../data/popularModels.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
 import { initCustomSelects, createCustomSelect } from '../utils/customSelect.js';
 import { getModelVariants } from '../utils/bodyType.js';
@@ -194,6 +195,7 @@ function parseHashParams() {
 // ═══════════════════════════════════════════════════════════════════════════════
 const MOTO_BESPOKE_FEATURES = new Set([
     'SportExhaust', 'IMU', 'TractionControl', 'AntiWheelie', 'CorneringABS', 'LinkedBraking',
+    'MotoTowBar', 'NonSmoking', 'Kadilski', 'Taxi',
 ]);
 
 // The "car-only-field" equipment block is shown for every non-moto tab (avto,
@@ -554,6 +556,7 @@ function bindSearchLogic(catContext) {
         const carFields = document.querySelectorAll('.car-only-field');
         const motoFields = document.querySelectorAll('.moto-only-field');
         const accInterior = document.getElementById('acc-interior');
+        const accExterior = document.getElementById('acc-exterior');
         const engineAcc = document.getElementById('acc-engine');
 
         const dispTicks = document.getElementById('dispSliderTicks');
@@ -576,7 +579,11 @@ function bindSearchLogic(catContext) {
                 else if (el.classList.contains('adv-grid-2') || el.classList.contains('g2')) el.style.display = 'grid';
                 else el.style.display = 'block';
             });
-            if (accInterior) accInterior.style.display = 'none';
+            [accInterior, accExterior].forEach(section => {
+                if (!section) return;
+                section.style.display = 'none';
+                section.querySelectorAll('input, select').forEach(input => { input.disabled = true; });
+            });
         } else {
             if (engineAcc) engineAcc.classList.remove('is-moto-engine');
             carFields.forEach(el => {
@@ -589,7 +596,11 @@ function bindSearchLogic(catContext) {
                 el.style.display = 'none';
                 el.querySelectorAll('input, select').forEach(i => i.disabled = true);
             });
-            if (accInterior) accInterior.style.display = 'block';
+            [accInterior, accExterior].forEach(section => {
+                if (!section) return;
+                section.style.display = 'block';
+                section.querySelectorAll('input, select').forEach(input => { input.disabled = false; });
+            });
         }
 
         // Category-driven odometer unit (km ↔ operating hours) for every tab.
@@ -691,8 +702,8 @@ function bindSearchLogic(catContext) {
     }
 
     function applyRelevance() {
-        const selections = vehicles.length ? vehicles : makeSelect.value
-            ? [{ make: makeSelect.value, model: modelSelect.value, variant: variantSelect.value }] : [];
+        const selections = [...vehicles];
+        if (makeSelect.value) selections.push({ make: makeSelect.value, model: modelSelect.value, variant: variantSelect.value });
         const catalog = window._brandModelData;
         const variantsFor = (lookup, selection) => {
             const variants = lookup(catalog, [selection]);
@@ -758,11 +769,19 @@ function bindSearchLogic(catContext) {
             const strokeSel = document.getElementById('strokeSelect');
             const cylSel = document.getElementById('moto-cylinders');
             const combustionVariants = motoVariants.filter(variant => !isElectricMotoVariant(variant));
-            motoFacets = combustionVariants.length ? computeMotoFacets(combustionVariants, {}) : null;
+            const constraints = {
+                stroke: strokeSel?.value || '',
+                drivetrains: Array.from(searchForm.querySelectorAll('input[name="motoDrivetrain"]:checked'), input => input.value),
+            };
+            motoFacets = combustionVariants.length ? computeMotoFacets(combustionVariants, constraints) : null;
+            // Missing catalogue data must not be interpreted as proof that a configuration cannot exist.
+            if (motoFacets && combustionVariants.some(v => !v.cylinders && v.engine_type !== 'Wankel' && !/^(?:V8|I1)(?:\b|\s)/.test(v.engine_code || ''))) {
+                motoFacets.cylinders = new Set(MOTO_CYLINDER_OPTIONS.map(option => option.v));
+            }
             rebuildSelectOptions(strokeSel, 'Vsi takti', MOTO_STROKE_OPTIONS, motoFacets?.strokes.size ? motoFacets.strokes : null);
             rebuildSelectOptions(cylSel, 'Valji', MOTO_CYLINDER_OPTIONS, motoFacets?.cylinders.size ? motoFacets.cylinders : null);
             rebuildLayoutOptions(motoFacets);
-            const driveFacets = motoVariants.length ? computeMotoFacets(motoVariants, {}) : null;
+            const driveFacets = motoVariants.length ? computeMotoFacets(motoVariants, { stroke: constraints.stroke, cylinders: cylSel?.value || '' }) : null;
             applyChipGroup('motoDrivetrain', driveFacets?.drivetrains.size ? driveFacets.drivetrains : null);
             if (!motoElectric) syncMotoControls();
         }
@@ -1341,6 +1360,7 @@ function bindSearchLogic(catContext) {
             if (c === '3') return '3 valji';
             if (c === '4') return '4 valji';
             if (c === '6') return '6 valjev';
+            if (c === '8') return '8 valjev';
             if (c === 'Wankel') return 'Wankel';
             return `${c} valjev`;
         };
@@ -1676,10 +1696,11 @@ function bindSearchLogic(catContext) {
         variantSelect.innerHTML = '<option value="">Različica</option>';
         modelSelect.disabled = true; variantSelect.disabled = true;
         if (val && data && data[val]) {
-            const models = data[val];
-            const keys = typeof models === 'object' && !Array.isArray(models) ? Object.keys(models).sort() : (Array.isArray(models) ? models.sort() : []);
-            keys.forEach(m => { const o = document.createElement("option"); o.value = m; o.textContent = m; modelSelect.appendChild(o); });
-            if (keys.length) modelSelect.disabled = false;
+            const { popular, rest } = appendModelOptions(modelSelect, val, data[val], {
+                popularLabel: t('ah_popular_models', 'Priljubljeni in najnovejši modeli'),
+                restLabel: t('ah_other_models', 'Ostali modeli (A–Ž)'),
+            });
+            if (popular.length || rest.length) modelSelect.disabled = false;
         }
         loadVehicleLines().then(() => updateLinijaDropdown(val));
         loadCustomEquipmentForBrand(val);
@@ -2474,7 +2495,12 @@ bindCardDrag(excludedVehicleCardsEl);
                 if (stickyBtn) stickyBtn.textContent = `${label}${count}`;
             }
             updateAccordionBadges();
-        } catch (e) { console.warn("Live count error:", e); }
+        } catch (e) {
+            if (seq === runLiveCount._seq && searchForm.isConnected) {
+                updateResultLabel(localStorage.getItem('avto_lang') === 'en' ? 'Show results' : 'Prikaži rezultate', null);
+            }
+            console.warn("Live count error:", e);
+        }
     }
 
     function updateAccordionBadges() {

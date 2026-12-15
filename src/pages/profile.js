@@ -5,10 +5,11 @@ import { getVehicles, addVehicle, updateVehicle, deleteVehicle, getFavourites, r
 import { navigateTo } from '../router.js';
 import { getBrands, getModels } from '../services/adminService.js';
 import { appendBrandOptions } from '../data/popularBrands.js';
+import { appendModelOptions } from '../data/popularModels.js';
 import { t } from '../core/i18n.js';
 import { key as lsKey } from '../config/storageKeys.js';
 import { scrollIntoViewOnMobile } from '../utils/viewport.js';
-import { downloadMyGdprExport } from '../services/privacyExportService.js';
+import { downloadMyGdprExport, incompleteExportMessage } from '../services/privacyExportService.js';
 
 export async function initProfilePage() {
     if(PLATFORM.id==='avto')return import('./profile.autohub.js').then(module=>module.initAutoHubProfilePage());
@@ -257,11 +258,9 @@ export async function initProfilePage() {
         try {
             const models = await getModels(brand.id);
             modelSelect.innerHTML = `<option value="">${t('profile_select_model')}</option>`;
-            models.forEach(m => {
-                const opt = document.createElement('option');
-                opt.value = m.name;
-                opt.textContent = m.name;
-                modelSelect.appendChild(opt);
+            appendModelOptions(modelSelect, brand.name, models.map(m => m.name), {
+                popularLabel: t('ah_popular_models', 'Priljubljeni in najnovejši modeli'),
+                restLabel: t('ah_other_models', 'Ostali modeli (A–Ž)'),
             });
         } catch {
             modelSelect.innerHTML = `<option value="">${t('profile_enter_model')}</option>`;
@@ -293,9 +292,11 @@ export async function initProfilePage() {
         const orig = gdprExportBtn.textContent;
         gdprExportBtn.textContent = t('vp_exporting_data', 'Pripravljam izvoz...');
         try {
-            await downloadMyGdprExport(user);
+            const result = await downloadMyGdprExport(user);
+            if (!result.exportStatus.complete) alert(incompleteExportMessage(result.exportStatus.failedRecords));
         } catch (err) {
             console.error('[Profile] GDPR export error:', err);
+            alert('Izvoza trenutno ni mogoče pripraviti. Poskusite znova.');
         } finally {
             gdprExportBtn.disabled = false;
             gdprExportBtn.textContent = orig;

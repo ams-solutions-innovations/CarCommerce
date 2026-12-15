@@ -2,6 +2,8 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
     testDir: 'tests/e2e',
+    // Widget tests run on dedicated Vite servers with fixture keys (test:turnstile).
+    testIgnore: ['**/turnstile-auth.spec.js', '**/turnstile-navtika.spec.js'],
     timeout: 30_000,
     retries: process.env.CI ? 1 : 0,
     use: {

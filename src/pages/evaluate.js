@@ -6,6 +6,7 @@ import { t } from '../core/i18n.js';
 import { PLATFORM } from '../config/platform.js';
 import { brandsFileFor } from '../data/brandFiles.js';
 import { appendBrandOptions } from '../data/popularBrands.js';
+import { appendModelOptions } from '../data/popularModels.js';
 
 export function initEvaluatePage() {
     if(PLATFORM.id==='avto')return import('./evaluate.autohub.js').then(module=>module.initAutoHubEvaluatePage());
@@ -66,13 +67,9 @@ function bindEvaluationLogic() {
                 modelSelect.disabled = true;
 
                 if (selectedMake && brandModelData[selectedMake]) {
-                    const models = brandModelData[selectedMake];
-                    const modelKeys = Array.isArray(models) ? models : Object.keys(models);
-                    modelKeys.sort().forEach(model => {
-                        const option = document.createElement("option");
-                        option.value = model;
-                        option.textContent = model;
-                        modelSelect.appendChild(option);
+                    appendModelOptions(modelSelect, selectedMake, brandModelData[selectedMake], {
+                        popularLabel: t('ah_popular_models', 'Priljubljeni in najnovejši modeli'),
+                        restLabel: t('ah_other_models', 'Ostali modeli (A–Ž)'),
                     });
                     modelSelect.disabled = false;
                 }

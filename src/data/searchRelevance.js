@@ -31,6 +31,7 @@ export const MOTO_CYLINDER_OPTIONS = [
     { v: '3', l: '3 valji' },
     { v: '4', l: '4 valji' },
     { v: '6', l: '6 valjev' },
+    { v: '8', l: '8 valjev' },
     { v: 'Wankel', l: 'Wankel' },
 ];
 
@@ -75,6 +76,7 @@ export const MOTO_LAYOUTS = {
         { v: 'I6', l: 'I6 Vrstni šestvaljnik' },
         { v: 'B6', l: 'B6 Bokser šestvaljnik' },
     ],
+    '8': [{ v: 'V8', l: 'V8 Osemvaljnik' }],
 };
 
 // Curated vrsta → applicable fuel values. Fuel values must match the chip values
@@ -143,6 +145,8 @@ export function computeAvtoFacets(variants) {
 // Normalised cylinder value for a variant (Wankel collapses to 'Wankel').
 function cylinderOf(v) {
     if ((v.engine_type || '') === 'Wankel' || v.engine_code === 'Wankel') return 'Wankel';
+    if (!v.cylinders && /^V8(?:\b|$)/.test(v.engine_code || '')) return '8';
+    if (!v.cylinders && /^I1(?:\b|\s)/.test(v.engine_code || '')) return '1';
     return v.cylinders != null && v.cylinders !== '' ? String(v.cylinders) : '';
 }
 

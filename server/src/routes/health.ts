@@ -22,6 +22,7 @@ export const healthRoutes: FastifyPluginAsync = async (app) => {
       checks.supabase = false;
     }
     const ok = Object.values(checks).every(Boolean);
+    if (!ok) app.log.warn({ checks }, 'Readiness dependency check failed');
     reply.code(ok ? 200 : 503).send({ status: ok ? 'ready' : 'degraded', checks });
   });
 };

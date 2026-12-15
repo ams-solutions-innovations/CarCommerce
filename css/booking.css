@@ -611,6 +611,25 @@
 .custom-dropdown-option.selected { background: #eff6ff; color: var(--color-primary-start); font-weight: 600; }
 .custom-dropdown-option.placeholder-opt { color: #94a3b8; }
 
+.custom-dropdown-option.brand-option {
+    border-radius: 9999px;
+    margin: 3px 6px;
+    padding: 0.55rem 0.9rem;
+    background: linear-gradient(90deg, rgba(var(--brand-rgb, 100, 116, 139), 0.11) 0%, rgba(var(--brand-rgb, 100, 116, 139), 0.025) 75%, transparent 100%);
+    border: 1px solid rgba(var(--brand-rgb, 100, 116, 139), 0.16);
+    color: #0f172a;
+}
+.custom-dropdown-option.brand-option:hover {
+    background: linear-gradient(90deg, rgba(var(--brand-rgb, 100, 116, 139), 0.24) 0%, rgba(var(--brand-rgb, 100, 116, 139), 0.06) 100%);
+    border-color: rgba(var(--brand-rgb, 100, 116, 139), 0.45);
+}
+.custom-dropdown-option.brand-option.selected {
+    background: linear-gradient(90deg, rgba(var(--brand-rgb, 37, 99, 235), 0.30) 0%, rgba(var(--brand-rgb, 37, 99, 235), 0.08) 100%);
+    border-color: rgba(var(--brand-rgb, 37, 99, 235), 0.65);
+    color: #0f172a;
+    font-weight: 700;
+}
+
 body.dark-mode .custom-dropdown-btn {
     background: rgba(30,41,59,0.8);
     border-color: rgba(255,255,255,0.1);
@@ -639,6 +658,22 @@ body.dark-mode .custom-dropdown-list {
 body.dark-mode .custom-dropdown-option { color: #f8fafc; }
 body.dark-mode .custom-dropdown-option:hover { background: rgba(255,255,255,0.08); }
 body.dark-mode .custom-dropdown-option.selected { background: rgba(37,99,235,0.2); color: #93c5fd; }
+
+body.dark-mode .custom-dropdown-option.brand-option {
+    background: linear-gradient(90deg, rgba(var(--brand-rgb, 100, 116, 139), 0.18) 0%, rgba(var(--brand-rgb, 100, 116, 139), 0.04) 75%, transparent 100%);
+    border-color: rgba(var(--brand-rgb, 100, 116, 139), 0.24);
+    color: #e2e8f0;
+}
+body.dark-mode .custom-dropdown-option.brand-option:hover {
+    background: linear-gradient(90deg, rgba(var(--brand-rgb, 100, 116, 139), 0.34) 0%, rgba(var(--brand-rgb, 100, 116, 139), 0.10) 100%);
+    border-color: rgba(var(--brand-rgb, 100, 116, 139), 0.55);
+    color: #ffffff;
+}
+body.dark-mode .custom-dropdown-option.brand-option.selected {
+    background: linear-gradient(90deg, rgba(var(--brand-rgb, 37, 99, 235), 0.44) 0%, rgba(var(--brand-rgb, 37, 99, 235), 0.12) 100%);
+    border-color: rgba(var(--brand-rgb, 37, 99, 235), 0.75);
+    color: #ffffff;
+}
 
 .btn-save-vehicle {
     grid-column: 1 / -1;

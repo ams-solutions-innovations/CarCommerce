@@ -3,6 +3,7 @@ import { loginWithEmail, loginWithGoogle } from '../auth/auth.js';
 import { navigateTo } from '../router.js';
 import { t } from '../core/i18n.js';
 import { PLATFORM } from '../config/platform.js';
+import { withTurnstile } from '../lib/turnstile.js';
 
 export function initLoginPage() {
     if (PLATFORM.id === 'avto') return import('../pages/accounts.autohub.js').then(m => m.initAutoHubAccountsPage('login'));
@@ -36,7 +37,7 @@ export function initLoginPage() {
         submitBtn.textContent = t('login_btn_loading', 'Prijavljam...');
 
         try {
-            await loginWithEmail(email, password);
+            await withTurnstile(form, 'login', token => loginWithEmail(email, password, token));
             navigateTo('/dashboard');
         } catch (err) {
             const msgs = {
@@ -45,7 +46,7 @@ export function initLoginPage() {
                 'auth/invalid-credential': t('login_err_invalid', 'Napačen e-mail ali geslo.'),
                 'auth/too-many-requests': t('login_err_too_many', 'Preveč poskusov. Počakajte in poskusite znova.'),
             };
-            errorEl.textContent = msgs[err.code] || t('login_err_invalid', 'Napačen e-mail ali geslo.');
+            errorEl.textContent = err.code === 'captcha_failed' ? err.message : (msgs[err.code] || t('login_err_invalid', 'Napačen e-mail ali geslo.'));
             submitBtn.disabled = false;
             submitBtn.textContent = t('login_title', 'Prijava');
         }

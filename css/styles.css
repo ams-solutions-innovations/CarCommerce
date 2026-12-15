@@ -11318,12 +11318,20 @@ body.dark-mode .logo-adaptive {
 .custom-select-option.brand-option {
   border-radius: 99px !important; /* Pill shape */
   margin-bottom: 4px;
+  background: linear-gradient(90deg, rgba(var(--brand-rgb, 100, 116, 139), 0.11) 0%, rgba(var(--brand-rgb, 100, 116, 139), 0.025) 75%, transparent 100%) !important;
+  border: 1px solid rgba(var(--brand-rgb, 100, 116, 139), 0.16) !important;
 }
 
 .custom-select-option.brand-option:hover,
-.custom-select-option.brand-option.highlighted,
+.custom-select-option.brand-option.highlighted {
+  background: linear-gradient(90deg, rgba(var(--brand-rgb, 100, 116, 139), 0.24) 0%, rgba(var(--brand-rgb, 100, 116, 139), 0.06) 100%) !important;
+  border-color: rgba(var(--brand-rgb, 100, 116, 139), 0.45) !important;
+  color: var(--color-text, #1e293b);
+}
+
 .custom-select-option.brand-option.selected {
-  background: linear-gradient(90deg, rgba(var(--brand-rgb), 0.3) 0%, rgba(var(--brand-rgb), 0.05) 100%) !important;
+  background: linear-gradient(90deg, rgba(var(--brand-rgb, 37, 99, 235), 0.30) 0%, rgba(var(--brand-rgb, 37, 99, 235), 0.08) 100%) !important;
+  border-color: rgba(var(--brand-rgb, 37, 99, 235), 0.65) !important;
   color: var(--color-text, #1e293b);
 }
 
@@ -11332,14 +11340,24 @@ body.dark-mode .logo-adaptive {
   font-weight: 700;
 }
 
+body.dark-mode .custom-select-option.brand-option {
+  background: linear-gradient(90deg, rgba(var(--brand-rgb, 100, 116, 139), 0.18) 0%, rgba(var(--brand-rgb, 100, 116, 139), 0.04) 75%, transparent 100%) !important;
+  border-color: rgba(var(--brand-rgb, 100, 116, 139), 0.24) !important;
+}
+
 body.dark-mode .custom-select-option.brand-option.selected .custom-select-brand-name {
   color: #ffffff !important;
 }
 
 body.dark-mode .custom-select-option.brand-option:hover,
-body.dark-mode .custom-select-option.brand-option.highlighted,
+body.dark-mode .custom-select-option.brand-option.highlighted {
+  background: linear-gradient(90deg, rgba(var(--brand-rgb, 100, 116, 139), 0.34) 0%, rgba(var(--brand-rgb, 100, 116, 139), 0.10) 100%) !important;
+  border-color: rgba(var(--brand-rgb, 100, 116, 139), 0.55) !important;
+}
+
 body.dark-mode .custom-select-option.brand-option.selected {
-  background: linear-gradient(90deg, rgba(var(--brand-rgb), 0.45) 0%, rgba(var(--brand-rgb), 0.05) 100%) !important;
+  background: linear-gradient(90deg, rgba(var(--brand-rgb, 37, 99, 235), 0.45) 0%, rgba(var(--brand-rgb, 37, 99, 235), 0.10) 100%) !important;
+  border-color: rgba(var(--brand-rgb, 37, 99, 235), 0.72) !important;
 }
 
 .custom-select-trigger.brand-selected {

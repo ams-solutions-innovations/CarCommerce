@@ -50,10 +50,10 @@ body.platform-avto.dark-mode .ah-search-layout #sidebarFiltersForm .adv-acc-titl
 .platform-avto .ah-search-layout #sidebarFiltersForm .custom-select-value{text-align:left!important;flex:1 1 auto!important;margin:0!important;color:inherit!important}
 .platform-avto .ah-search-layout #sidebarFiltersForm .custom-select-trigger .select-icon,
 .platform-avto .ah-search-layout #sidebarFiltersForm .custom-select-trigger .custom-select-arrow{position:static!important;margin-left:auto!important;flex-shrink:0!important;font-size:13px!important}
-body.platform-avto.dark-mode .ah-search-layout #sidebarFiltersForm .custom-select-trigger,
-.platform-avto.dark-mode .ah-search-layout #sidebarFiltersForm .custom-select-trigger{background:rgba(255,255,255,0.05)!important;border-color:rgba(255,255,255,0.12)!important;color:#ffffff!important}
-body.platform-avto.dark-mode .ah-search-layout #sidebarFiltersForm .custom-select-trigger:hover,
-.platform-avto.dark-mode .ah-search-layout #sidebarFiltersForm .custom-select-trigger:hover{background:rgba(255,255,255,0.08)!important;border-color:rgba(255,255,255,0.22)!important}
+body.platform-avto.dark-mode .ah-search-layout #sidebarFiltersForm .custom-select-trigger:not(.brand-selected),
+.platform-avto.dark-mode .ah-search-layout #sidebarFiltersForm .custom-select-trigger:not(.brand-selected){background:rgba(255,255,255,0.05)!important;border-color:rgba(255,255,255,0.12)!important;color:#ffffff!important}
+body.platform-avto.dark-mode .ah-search-layout #sidebarFiltersForm .custom-select-trigger:not(.brand-selected):hover,
+.platform-avto.dark-mode .ah-search-layout #sidebarFiltersForm .custom-select-trigger:not(.brand-selected):hover{background:rgba(255,255,255,0.08)!important;border-color:rgba(255,255,255,0.22)!important}
 .platform-avto .ah-search-layout #sidebarFiltersForm .pill-input{height:44px!important;font-size:14px!important;border-color:var(--ah-line)}
 .platform-avto .adv-chip { position: relative !important; }
 .platform-avto .adv-chip input { display: block !important; width: 100% !important; height: 100% !important; margin: 0 !important; position: absolute !important; inset: 0 !important; opacity: 0 !important; cursor: pointer !important; z-index: 2 !important; }

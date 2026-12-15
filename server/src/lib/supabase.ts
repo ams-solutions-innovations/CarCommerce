@@ -10,6 +10,13 @@ export const supabaseAdmin: SupabaseClient = createClient(
   { auth: { persistSession: false, autoRefreshToken: false } },
 );
 
+/** Anonymous client for public reads; unlike the admin client it honors RLS. */
+export const supabasePublic: SupabaseClient = createClient(
+  env.SUPABASE_URL,
+  env.SUPABASE_ANON_KEY,
+  { auth: { persistSession: false, autoRefreshToken: false } },
+);
+
 /**
  * Returns a Supabase client that acts AS the authenticated user, so Row Level
  * Security policies are enforced. Prefer this for anything touching user data.

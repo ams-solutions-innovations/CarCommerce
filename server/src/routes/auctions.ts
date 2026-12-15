@@ -30,7 +30,12 @@ const createInput = z
   })
   .strip();
 
-const bidInput = z.object({ amount: z.number().positive().max(100_000_000), signed: z.boolean().optional() }).strip();
+const bidAmount = z.number().finite().positive().max(100_000_000);
+const bidInput = z.object({ amount: bidAmount.optional(), amountEur: bidAmount.optional(), signed: z.boolean().optional() })
+  .strip()
+  .refine((value) => value.amount !== undefined || value.amountEur !== undefined, { message: 'Znesek je obvezen' })
+  .refine((value) => value.amount === undefined || value.amountEur === undefined || value.amount === value.amountEur, { message: 'Zneska se ne ujemata' })
+  .transform((value) => ({ amount: value.amount ?? value.amountEur! }));
 
 export const auctionRoutes: FastifyPluginAsync = async (app) => {
   // Public: a single auction's live state.
@@ -49,6 +54,10 @@ export const auctionRoutes: FastifyPluginAsync = async (app) => {
     }
     const input = createInput.parse(req.body);
     const listing = await assertOwner('listings', input.listingId, req.user!.id); // 403/404 if not the owner
+    if (listing.status !== 'active') return reply.code(400).send({ error: 'Listing is not active', statusCode: 400 });
+    if (listing.platform !== 'avto' && listing.platform !== 'navtika') {
+      return reply.code(400).send({ error: 'Invalid listing platform', statusCode: 400 });
+    }
 
     // cash-on-pickup is only valid together with a binding contract.
     const cashAllowed = input.bindingContract && input.cashAllowed;
@@ -58,14 +67,16 @@ export const auctionRoutes: FastifyPluginAsync = async (app) => {
     const endsMs = now + input.durationDays * 86_400_000;
     const isPrebid = input.auctionType === 'prebid';
 
-    const db = supabaseForUser(req.accessToken!); // RLS enforces seller_id = auth.uid()
-    let { data, error } = await db
+    const db = supabaseForUser(req.accessToken!);
+    // Auction state is server-controlled. Ownership is checked above; the
+    // restricted RLS policy allows only administrators to write directly.
+    let { data, error } = await supabaseAdmin
       .from('auctions')
       .insert({
         id: input.listingId,
         listing_id: input.listingId,
         seller_id: req.user!.id,
-        platform: input.platform,
+        platform: listing.platform,
         auction_type: input.auctionType,
         current_phase: isPrebid ? 'prebid' : null,
         starting_bid: input.startPrice,

@@ -24,6 +24,7 @@ import {
 import { getBrandLogo, getBrandInitial, isBrandMonochrome } from '../data/brandLogos.js';
 import { getBrandRgb } from '../data/brandColors.js';
 import { splitPopularBrands } from '../data/popularBrands.js';
+import { splitPopularModels } from '../data/popularModels.js';
 import { store } from '../store/store.js';
 import QRCode from 'qrcode';
 import { buildGoogleCalendarUrl } from '../services/googleCalendarService.js';
@@ -65,8 +66,6 @@ function resetState() {
         calendarMonth: new Date().getMonth(),
 
         // Confirmation toggles & service number
-        sendConfirmEmail: false,
-        sendConfirmSms: false,
         serviceNumber: null,
 
         // Computed
@@ -110,7 +109,7 @@ function displayStep(logical) {
 }
 
 function getUserId() {
-    return window.__currentUser?.uid || 'mock-user';
+    return window.__currentUser?.id || window.__currentUser?.uid || 'mock-user';
 }
 
 // Returns true if there are no products for selected services (step 4 should be skipped)
@@ -503,12 +502,23 @@ function bindStep1() {
         });
     }
 
-    function setDropdownOptions(wrapperId, items, placeholder) {
+    function setModelDropdownOptions(wrapperId, brand, items, placeholder) {
         const wrapper = document.getElementById(wrapperId);
         if (!wrapper) return;
         const btn = wrapper.querySelector('.custom-dropdown-btn');
         const list = wrapper.querySelector('.custom-dropdown-list');
-        list.innerHTML = items.map(v => `<div class="custom-dropdown-option" data-value="${v}">${v}</div>`).join('');
+        const { popular, rest } = splitPopularModels(brand, items);
+        const groupLbl = (txt) => `<div class="custom-dropdown-group-label" style="padding:6px 12px 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted,#64748b);pointer-events:none;">${txt}</div>`;
+        if (popular.length && rest.length) {
+            list.innerHTML = [
+                groupLbl(t('ah_popular_models', 'Priljubljeni in najnovejši modeli')),
+                ...popular.map(v => `<div class="custom-dropdown-option" data-value="${v}">${v}</div>`),
+                groupLbl(t('ah_other_models', 'Ostali modeli (A–Ž)')),
+                ...rest.map(v => `<div class="custom-dropdown-option" data-value="${v}">${v}</div>`),
+            ].join('');
+        } else {
+            list.innerHTML = [...popular, ...rest].map(v => `<div class="custom-dropdown-option" data-value="${v}">${v}</div>`).join('');
+        }
         btn.dataset.value = '';
         btn.querySelector('.dd-label').textContent = placeholder;
         btn.classList.add('placeholder');
@@ -517,7 +527,7 @@ function bindStep1() {
 
     initCustomDropdown('ddBrand', (brand) => {
         const models = carModels[brand] || [];
-        setDropdownOptions('ddModel', models, models.length ? 'Izberite model...' : 'Ni modelov');
+        setModelDropdownOptions('ddModel', brand, models, models.length ? 'Izberite model...' : 'Ni modelov');
         initCustomDropdown('ddModel');
     });
     initCustomDropdown('ddYear');
@@ -1127,31 +1137,6 @@ function buildStep6() {
                 * Nekatere storitve so po ogledu in niso vključene v skupno ceno.
             </p>` : ''}
 
-            <!-- Notification toggles -->
-            <div class="confirm-notify-card glass-card">
-                <div class="notify-card-title"><i data-lucide="bell"></i> Obvesti me</div>
-                <label class="toggle-row">
-                    <div class="toggle-row-text">
-                        <span class="toggle-row-label">Pošlji potrditev s QR kodo na email</span>
-                        <span class="toggle-row-sub">Kupec prejme potrditv in QR kodo po e-pošti</span>
-                    </div>
-                    <div class="toggle-switch-wrap">
-                        <input type="checkbox" id="toggleEmail" class="toggle-input" ${state.sendConfirmEmail ? 'checked' : ''} />
-                        <span class="toggle-switch"></span>
-                    </div>
-                </label>
-                <label class="toggle-row">
-                    <div class="toggle-row-text">
-                        <span class="toggle-row-label">Pošlji link potrditve na SMS</span>
-                        <span class="toggle-row-sub">Kupec prejme SMS s kratkim linkom na potrditev</span>
-                    </div>
-                    <div class="toggle-switch-wrap">
-                        <input type="checkbox" id="toggleSms" class="toggle-input" ${state.sendConfirmSms ? 'checked' : ''} />
-                        <span class="toggle-switch"></span>
-                    </div>
-                </label>
-            </div>
-
             <button class="btn-confirm-booking" id="confirmBookingBtn">
                 <i data-lucide="check-circle"></i> Potrdi rezervacijo
             </button>
@@ -1161,13 +1146,6 @@ function buildStep6() {
 
 function bindStep6() {
     document.getElementById('confirmBookingBtn')?.addEventListener('click', confirmBooking);
-
-    document.getElementById('toggleEmail')?.addEventListener('change', function () {
-        state.sendConfirmEmail = this.checked;
-    });
-    document.getElementById('toggleSms')?.addEventListener('change', function () {
-        state.sendConfirmSms = this.checked;
-    });
 
     // Render QR preview
     renderQRCanvas('confirmQRMini', state.serviceNumber);
@@ -1205,8 +1183,6 @@ async function confirmBooking() {
         proposedSlots: state.proposedSlots,
         notes: state.notes,
         serviceNumber,
-        sendConfirmEmail: state.sendConfirmEmail,
-        sendConfirmSms: state.sendConfirmSms,
         ...(state.tireHandoff ? { tireHandoff: state.tireHandoff } : {}),
         customerName: window.__currentUser?.user_metadata?.full_name || 'Anonimno',
     };
@@ -1218,7 +1194,7 @@ async function confirmBooking() {
             window.store.addBooking(saved);
         }
     } catch (e) {
-        alert('Napaka pri shranjevanju rezervacije. Poskusite ponovno.');
+        alert(e.message || 'Napaka pri shranjevanju rezervacije. Poskusite ponovno.');
         if (btn) {
             btn.disabled = false;
             btn.innerHTML = '<i data-lucide="check-circle"></i> Potrdi rezervacijo';
@@ -1233,10 +1209,6 @@ async function confirmBooking() {
             console.warn('[Booking] Failed to mark tire order as ordered', err)
         );
     }
-
-    // Mock notifications
-    if (state.sendConfirmEmail) console.info('[Booking] Email s QR kodo poslan na:', userId);
-    if (state.sendConfirmSms)   console.info('[Booking] SMS z linkom poslan na:', userId);
 
     // Build Google Calendar URL
     const gCalUrl = buildGoogleCalendarUrl(saved, state.business);
@@ -1253,7 +1225,7 @@ async function confirmBooking() {
         <div class="success-icon"><i data-lucide="check-circle"></i></div>
         <h2 class="success-title">Rezervacija uspešna!</h2>
         <p class="success-subtitle">
-            Potrditev je bila posredovana.
+            Vaš predlog termina čaka na potrditev ponudnika.
             Vse rezervacije si oglejte v <a href="#/dashboard">svojem profilu</a>.
         </p>
 
@@ -1271,14 +1243,6 @@ async function confirmBooking() {
                 <canvas id="successQRCanvas"></canvas>
             </div>
         </div>
-
-        <!-- Notification status badges -->
-        ${state.sendConfirmEmail ? `<div class="success-notify-badge email">
-            <i data-lucide="mail"></i> Potrditev s QR kodo poslana na e-pošto
-        </div>` : ''}
-        ${state.sendConfirmSms ? `<div class="success-notify-badge sms">
-            <i data-lucide="smartphone"></i> SMS z linkom poslan
-        </div>` : ''}
 
         <div class="success-details">
             <div class="success-detail-row">
@@ -1525,6 +1489,17 @@ export async function initBookingPage() {
 
     // Load business
     state.business = getBusinessById(state.businessId);
+
+    if (state.business) {
+        const wizard = document.getElementById('bookingWizard');
+        if (wizard) wizard.innerHTML = `
+            <div class="booking-error" role="alert">
+                <h2>Spletno naročanje trenutno ni na voljo</h2>
+                <p>Za dogovor o terminu se obrnite neposredno na podjetje.</p>
+                <a href="/poslovni-profil?id=${encodeURIComponent(state.businessId)}">Nazaj na profil podjetja</a>
+            </div>`;
+        return;
+    }
 
     // Safety: if vulcanizer from handoff no longer exists, fall back to standard flow without handoff
     if (!state.business) {

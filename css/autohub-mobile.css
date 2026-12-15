@@ -1030,16 +1030,16 @@
     color: #cbd5e1 !important;
   }
 
-  body.dark-mode .platform-avto .ah-search-grid :is(.pill-input, .custom-select-trigger),
-  .platform-avto.dark-mode .ah-search-grid :is(.pill-input, .custom-select-trigger) {
+  body.dark-mode .platform-avto .ah-search-grid :is(.pill-input, .custom-select-trigger:not(.brand-selected)),
+  .platform-avto.dark-mode .ah-search-grid :is(.pill-input, .custom-select-trigger:not(.brand-selected)) {
     background-color: #142136 !important;
     border: 1.5px solid rgba(255, 255, 255, 0.22) !important;
     color: #ffffff !important;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
   }
 
-  body.dark-mode .platform-avto .ah-search-grid :is(.pill-input:focus, .custom-select-trigger:hover, .custom-select-trigger.active),
-  .platform-avto.dark-mode .ah-search-grid :is(.pill-input:focus, .custom-select-trigger:hover, .custom-select-trigger.active) {
+  body.dark-mode .platform-avto .ah-search-grid :is(.pill-input:focus, .custom-select-trigger:not(.brand-selected):hover, .custom-select-trigger:not(.brand-selected).active),
+  .platform-avto.dark-mode .ah-search-grid :is(.pill-input:focus, .custom-select-trigger:not(.brand-selected):hover, .custom-select-trigger:not(.brand-selected).active) {
     background-color: #182842 !important;
     border-color: #3863e9 !important;
     box-shadow: 0 0 0 3px rgba(56, 99, 233, 0.28) !important;

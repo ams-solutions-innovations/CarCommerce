@@ -12,6 +12,7 @@ import { createListing, updateListing, getListingById } from '../services/listin
 import { EQUIPMENT_GROUPS, getEquipmentForCategory } from '../data/equipment.js';
 import { tireBrandOptionsHtml } from '../data/tireBrands.js';
 import { appendBrandOptions } from '../data/popularBrands.js';
+import { appendModelOptions } from '../data/popularModels.js';
 import { currentUser } from '../lib/currentUser.js';
 import { initCustomSelects, createCustomSelect } from '../utils/customSelect.js';
 import { getCurrentUserDoc, loginWithGoogle, loginWithEmail, registerWithEmail } from '../auth/auth.js';
@@ -36,6 +37,7 @@ import { getUserListings } from '../services/listingService.js';
 import { enforceListingQuota } from '../utils/paywall.js';
 import { markIntent, clearIntent } from '../utils/abandonment.js';
 import { invalidate } from '../lib/cachedFetch.js';
+import { withTurnstile } from '../lib/turnstile.js';
 
 // ── Draft persistence ─────────────────────────────────────────────────────────
 const DRAFT_KEY = 'cl_draft';
@@ -1940,14 +1942,10 @@ function renderBasicStep() {
         variantSel.innerHTML = `<option value="">${t('cl_sel_model_first')}</option>`;
 
         if (make && brandModelData && brandModelData[make]) {
-            const models = brandModelData[make];
-            const modelKeys = Array.isArray(models) ? models : Object.keys(models);
-            modelKeys.forEach(m => {
-                const opt = document.createElement('option');
-                opt.value = m;
-                opt.textContent = m;
-                if (currentModel === m) opt.selected = true;
-                modelSel.appendChild(opt);
+            appendModelOptions(modelSel, make, brandModelData[make], {
+                selected: currentModel || '',
+                popularLabel: t('ah_popular_models', 'Priljubljeni in najnovejši modeli'),
+                restLabel: t('ah_other_models', 'Ostali modeli (A–Ž)'),
             });
             modelSel.disabled = false;
         } else {
@@ -2423,11 +2421,10 @@ function renderNavtikaBasicStep() {
                 if (!modelSel) return;
                 modelSel.innerHTML = `<option value="">— Izberite model —</option>`;
                 if (make && data[make]) {
-                    Object.keys(data[make]).sort().forEach(m => {
-                        const opt = document.createElement('option');
-                        opt.value = m; opt.textContent = m;
-                        if (state.model === m) opt.selected = true;
-                        modelSel.appendChild(opt);
+                    appendModelOptions(modelSel, make, data[make], {
+                        selected: state.model || '',
+                        popularLabel: t('ah_popular_models', 'Priljubljeni in najnovejši modeli'),
+                        restLabel: t('ah_other_models', 'Ostali modeli (A–Ž)'),
                     });
                     // "Not in list" for model too
                     const notM = document.createElement('option');
@@ -5187,21 +5184,29 @@ function renderAuthStep() {
     });
 
     document.getElementById('btnLogin').addEventListener('click', async () => {
+        const buttons = [document.getElementById('btnLogin'), document.getElementById('btnRegister')];
+        if (buttons.some(button => button.disabled)) return;
+        buttons.forEach(button => { button.disabled = true; });
         try {
             const email = document.getElementById('authEmail').value;
             const pw = document.getElementById('authPassword').value;
-            const user = await loginWithEmail(email, pw);
+            const user = await withTurnstile(document.getElementById('btnLogin').parentElement.parentElement, 'login', token => loginWithEmail(email, pw, token));
             await afterAuth(user);
         } catch (e) { showErr(t('cl_err_signin') + e.message); }
+        finally { buttons.forEach(button => { button.disabled = false; }); }
     });
 
     document.getElementById('btnRegister').addEventListener('click', async () => {
+        const buttons = [document.getElementById('btnLogin'), document.getElementById('btnRegister')];
+        if (buttons.some(button => button.disabled)) return;
+        buttons.forEach(button => { button.disabled = true; });
         try {
             const email = document.getElementById('authEmail').value;
             const pw = document.getElementById('authPassword').value;
-            const user = await registerWithEmail({ email, password: pw });
+            const user = await withTurnstile(document.getElementById('btnRegister').parentElement.parentElement, 'signup', token => registerWithEmail({ email, password: pw, captchaToken: token }));
             await afterAuth(user);
         } catch (e) { showErr(t('cl_err_register') + e.message); }
+        finally { buttons.forEach(button => { button.disabled = false; }); }
     });
 }
 

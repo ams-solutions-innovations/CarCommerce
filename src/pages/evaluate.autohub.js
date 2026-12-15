@@ -3,6 +3,7 @@ import { getVehicles, updateVehicle } from '../services/garageService.js';
 import { estimateVehicle } from '../services/vehicleEstimate.js';
 import { brandsFileFor } from '../data/brandFiles.js';
 import { brandOptionsHtml } from '../data/popularBrands.js';
+import { appendModelOptions, modelOptionsHtml } from '../data/popularModels.js';
 import { brandAsset, icon } from '../components/autohub/icons.js';
 import { text, money, escHtml, count, compactVehicleCard } from '../components/autohub/vehicleUi.js';
 import { createCustomSelect } from '../utils/customSelect.js';
@@ -134,11 +135,14 @@ export async function initAutoHubEvaluatePage() {
                 target.model = '';
 
                 const values = brands[selMake] || [];
-                const modelNames = Array.isArray(values) ? values : Object.keys(values);
-                modelNames.sort();
 
-                modelSelect.innerHTML = `<option value="">${selMake ? 'Izberite model' : 'Najprej izberite znamko'}</option>` +
-                    modelNames.map(m => `<option value="${escHtml(m)}">${escHtml(m)}</option>`).join('');
+                modelSelect.innerHTML = `<option value="">${selMake ? 'Izberite model' : 'Najprej izberite znamko'}</option>`;
+                if (selMake) {
+                    appendModelOptions(modelSelect, selMake, values, {
+                        popularLabel: text('ah_popular_models', 'Priljubljeni in najnovejši modeli'),
+                        restLabel: text('ah_other_models', 'Ostali modeli (A–Ž)'),
+                    });
+                }
 
                 modelSelect.disabled = !selMake;
                 modelSelect.value = '';
@@ -202,7 +206,6 @@ export async function initAutoHubEvaluatePage() {
         const brandKeys = Object.keys(brands).sort();
         const selectedMake = target.make || '';
         const rawModels = selectedMake && brands[selectedMake] ? brands[selectedMake] : [];
-        const modelNames = (Array.isArray(rawModels) ? rawModels : Object.keys(rawModels)).sort();
 
         // Filter garage vehicles for this category if possible
         const matchingVehicles = vehicles.filter(v => !v.category || v.category === selectedCategory || (selectedCategory === 'avto' && !v.category));
@@ -256,7 +259,11 @@ export async function initAutoHubEvaluatePage() {
                             <label for="eval-model">${text('profile_model_label', 'Model *')}</label>
                             <select id="eval-model" name="model" required ${!selectedMake ? 'disabled' : ''}>
                                 <option value="">${selectedMake ? 'Izberite model' : 'Najprej izberite znamko'}</option>
-                                ${modelNames.map(m => `<option value="${escHtml(m)}" ${target.model === m ? 'selected' : ''}>${escHtml(m)}</option>`).join('')}
+                                ${selectedMake ? modelOptionsHtml(selectedMake, rawModels, {
+                                    selected: target.model || '',
+                                    popularLabel: text('ah_popular_models', 'Priljubljeni in najnovejši modeli'),
+                                    restLabel: text('ah_other_models', 'Ostali modeli (A–Ž)'),
+                                }) : ''}
                             </select>
                         </div>
 

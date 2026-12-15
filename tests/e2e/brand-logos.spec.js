@@ -206,5 +206,46 @@ test('popular brands include BMW, Polestar, Jaecoo, and custom logos render for 
     await expect(trigger).toContainText('Polestar');
 });
 
+test('brand dropdown options and selected states are colored by brand in light, dark, and mobile sheet modes', async ({ page }) => {
+    await page.locator('#home-make option[value="BMW"]').first().waitFor({ state: 'attached', timeout: 10_000 });
 
+    const container = page.locator('.custom-select-container:has(+ #home-make)').first();
+    const trigger = container.locator('.custom-select-trigger');
+    const menu = container.locator('.custom-select-menu');
 
+    await trigger.click();
+    await expect(menu).toHaveClass(/open/);
+
+    const bmwOpt = menu.locator('.custom-select-option.brand-option[data-value="BMW"]').first();
+    const skodaOpt = menu.locator('.custom-select-option.brand-option[data-value="Škoda"]').first();
+    await expect(bmwOpt).toBeVisible();
+    await expect(skodaOpt).toBeVisible();
+
+    const bmwBg = await bmwOpt.evaluate(el => getComputedStyle(el).backgroundImage);
+    const skodaBg = await skodaOpt.evaluate(el => getComputedStyle(el).backgroundImage);
+    expect(bmwBg).toContain('37, 99, 235');
+    expect(skodaBg).toContain('22, 163, 74');
+    expect(bmwBg).not.toBe(skodaBg);
+
+    // Select BMW and reopen to verify selected option retains BMW color instead of generic peach/blue
+    await bmwOpt.click();
+    await trigger.click();
+    await expect(menu).toHaveClass(/open/);
+    const bmwSelectedBg = await bmwOpt.evaluate(el => getComputedStyle(el).backgroundImage);
+    expect(bmwSelectedBg).toContain('37, 99, 235');
+
+    // Dark mode check
+    await page.evaluate(() => document.body.classList.add('dark-mode'));
+    const bmwDarkBg = await bmwOpt.evaluate(el => getComputedStyle(el).backgroundImage);
+    expect(bmwDarkBg).toContain('37, 99, 235');
+
+    // Mobile bottom sheet check
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.locator('#home-make option[value="BMW"]').first().waitFor({ state: 'attached', timeout: 10_000 });
+    await page.locator('.custom-select-container:has(+ #home-make) .custom-select-trigger').first().click();
+    const sheetBmwOpt = page.locator('.custom-select-sheet.open .custom-select-option.brand-option[data-value="BMW"]').first();
+    await expect(sheetBmwOpt).toBeVisible();
+    const sheetBmwBg = await sheetBmwOpt.evaluate(el => getComputedStyle(el).backgroundImage);
+    expect(sheetBmwBg).toContain('37, 99, 235');
+});
