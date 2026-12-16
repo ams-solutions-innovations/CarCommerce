@@ -2,6 +2,7 @@
 import { supabase } from '../lib/supabase.js';
 import { PLATFORM } from '../config/platform.js';
 import { weakPasswordMessage } from '../lib/authErrors.js';
+import { authRedirect } from '../lib/authRedirect.js';
 
 // ── Create profile row after sign-up ──────────────────────────────────────────
 async function ensureProfile(user, { displayName, region, isBusiness, companyName, taxId, address, roles } = {}) {
@@ -39,7 +40,7 @@ export async function registerWithEmail({ fullname, email, password, region, isB
     const { data, error } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
         password,
-        options: { data: { display_name: fullname }, ...(captchaToken ? { captchaToken } : {}) },
+        options: { emailRedirectTo: authRedirect('/zacetek'), data: { display_name: fullname }, ...(captchaToken ? { captchaToken } : {}) },
     });
     if (error) throw new Error(weakPasswordMessage(error) || 'Registracija ni uspela. Preverite podatke in poskusite znova.');
     const user = data.user;
@@ -63,7 +64,7 @@ export async function loginWithEmail(email, password, captchaToken) {
 export async function loginWithGoogle() {
     const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: window.location.origin },
+        options: { redirectTo: authRedirect() },
     });
     if (error) throw new Error('Prijava z Googlom ni uspela.');
     return data;

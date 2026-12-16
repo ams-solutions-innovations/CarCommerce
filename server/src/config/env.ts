@@ -68,6 +68,7 @@ const schema = z.object({
 
   // ── Webhook signing secrets ───────────────────────────────────────────
   RESEND_WEBHOOK_SECRET: z.string().optional(),
+  AUTH_EMAIL_HOOK_SECRET: z.string().trim().regex(/^v1,whsec_[A-Za-z0-9+/]{43}=$/).optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
 
   // ── Stripe (payments + Connect for auction escrow) ────────────────────

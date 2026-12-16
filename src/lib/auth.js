@@ -12,6 +12,7 @@
 import { supabase } from './supabase.js';
 import { LIMITS, clamp, validateSignupPassword } from './validation.js';
 import { weakPasswordMessage } from './authErrors.js';
+import { authRedirect } from './authRedirect.js';
 
 // Single generic message — must NOT distinguish "unknown email" from "bad
 // password", or it becomes an account-enumeration oracle.
@@ -25,6 +26,7 @@ export async function registerWithEmail(email, password, displayName, { captchaT
     email: clamp(email, LIMITS.email).trim().toLowerCase(),
     password,
     options: {
+      emailRedirectTo: authRedirect('/zacetek'),
       data: { display_name: displayName ? clamp(displayName, LIMITS.displayName) : undefined },
       ...(captchaToken ? { captchaToken } : {}),
     },
@@ -48,7 +50,7 @@ export async function loginWithEmail(email, password, { captchaToken } = {}) {
 export async function loginWithGoogle() {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: window.location.origin },
+    options: { redirectTo: authRedirect() },
   });
   if (error) throw new Error('Prijava z Googlom ni uspela.');
   return data;
@@ -58,7 +60,7 @@ export async function sendPasswordReset(email, { captchaToken } = {}) {
   // Always behave the same whether or not the email exists — no enumeration.
   await supabase.auth
     .resetPasswordForEmail(clamp(email, LIMITS.email).trim().toLowerCase(), {
-      redirectTo: `${window.location.origin}/ponastavi-geslo`,
+      redirectTo: authRedirect('/ponastavi-geslo'),
       ...(captchaToken ? { captchaToken } : {}),
     })
     .catch(() => undefined);

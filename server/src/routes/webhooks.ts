@@ -5,8 +5,10 @@ import type { FastifyPluginAsync } from 'fastify';
 import { verifySvixSignature, verifyStripeSignature } from '../lib/webhooks.js';
 import { env } from '../config/env.js';
 import { supabaseAdmin } from '../lib/supabase.js';
+import { authEmailHook } from './authEmail.js';
 
 export const webhookRoutes: FastifyPluginAsync = async (app) => {
+  await app.register(authEmailHook);
   // Resend delivery/bounce/complaint events.
   app.post('/resend', { config: { rawBody: true } }, async (req, reply) => {
     if (!env.RESEND_WEBHOOK_SECRET) {

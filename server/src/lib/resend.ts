@@ -18,12 +18,13 @@ export async function sendEmail(opts: {
   subject: string;
   html: string;
   replyTo?: string;
+  timeoutMs?: number;
 }) {
   if (usesBrevo(opts.platform)) {
     if (!env.BREVO_API_KEY) throw new Error('Brevo is not configured');
     const response = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 10000),
       headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({
         sender: { name: opts.platform === 'navtika' ? 'MojaNavtika.si' : 'CarCommerce', email: env.BREVO_FROM_EMAIL },
