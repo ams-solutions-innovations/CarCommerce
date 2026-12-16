@@ -6,10 +6,16 @@ Cloudflare sits in front of everything. Two jobs here:
    domains bound to the R2 bucket. `R2_PUBLIC_BASE_URL` (server `.env`) points here.
 2. **Edge security in front of the API + the static sites.**
 
-This is configuration, not code — captured here so it's not forgotten.
+The API gateway is versioned in `infra/api-gateway`. The WAF items below are a checklist.
 
 ## DNS / proxying
-- `api.carcommerce.net` → CNAME to the API host, **proxied (orange cloud)**.
+- `api.carcommerce.net` uses the Cloudflare Workers custom domain defined in
+  `api-gateway/wrangler.jsonc`. Cloudflare manages its DNS and TLS. The Worker
+  streams requests to the production Railway HTTPS origin. Do not add a CNAME
+  for the same name. Keep the Railway service domain active.
+- Deploy from `infra/api-gateway` with `wrangler deploy`. Verify HTTPS on
+  `/readyz`, CORS on `/api/uploads/image` and an authenticated upload.
+  The scheduler and dependency checks use the Railway URL directly.
 - `carcommerce.net` / `mojanavtika.si` → static frontend host (Cloudflare Pages / current host).
 - `cdn.*` → R2 bucket binding.
 
