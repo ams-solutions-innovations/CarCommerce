@@ -489,7 +489,12 @@ export function createCustomSelect(select) {
 
     let liftedAncestors = [];
 
+    const deferOptions = Boolean(select.closest('#sidebarFiltersForm'));
     function openMenu() {
+        if (deferOptions) {
+            renderOptions();
+            applyBrandSectionVisibility();
+        }
         const isMobile = isPhone();
         const isSheet = isMobile && !container.classList.contains('custom-select-compact');
         menu._closeAnimation?.cancel();
@@ -701,7 +706,7 @@ export function createCustomSelect(select) {
     }
 
     // Sync options
-    function updateOptions() {
+    function renderOptions() {
         optionsContainer.innerHTML = '';
         Array.from(select.options).forEach((opt, index) => {
             const optionElem = document.createElement('div');
@@ -776,6 +781,11 @@ export function createCustomSelect(select) {
             });
             optionsContainer.appendChild(optionElem);
         });
+    }
+
+    function updateOptions() {
+        // A collapsed sidebar can have thousands of options and brand images.
+        if (!deferOptions || container.classList.contains('open')) renderOptions();
         // Sync trigger text with currently selected option
         if (trigger.querySelector('.custom-select-value')) {
             const selectedOpt = select.options[select.selectedIndex];
@@ -953,8 +963,7 @@ export function createCustomSelect(select) {
         // Render the final list once, preserving an open menu's search term.
         if (mutations.some(mutation => mutation.type === 'childList')) {
             const currentSearch = searchInput ? searchInput.value : '';
-            select._syncCustomSelect = updateOptions;
-    updateOptions();
+            updateOptions();
             if (container.classList.contains('open') && currentSearch && searchInput) {
                 searchInput.value = currentSearch;
                 searchInput.dispatchEvent(new Event('input'));

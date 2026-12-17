@@ -11,7 +11,7 @@ import { publicListingData } from '../lib/listingContacts.js';
 // ── Row normalizer ─────────────────────────────────────────────────────────────
 // Flattens a Supabase listings row (with data jsonb) into the flat shape the
 // rendering code expects (car.make, car.priceEur, car.images.exterior, etc.).
-function normalizeListingRow(row) {
+export function normalizeListingRow(row) {
     const d = publicListingData(row.data, !row.status || row.status === 'active');
     const ts = row.created_at ? new Date(row.created_at).getTime() : 0;
     const updTs = row.updated_at ? new Date(row.updated_at).getTime() : ts;

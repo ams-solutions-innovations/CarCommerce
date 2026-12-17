@@ -14,7 +14,7 @@ import { navigateTo } from '../router.js';
 
 import { showAuthGate } from '../utils/authGate.js';
 import { addToFavourites, removeFromFavourites, isFavourite, getFavourites } from '../services/garageService.js';
-import { getVehicleSearchInventory } from '../services/vehicleSearchInventory.js';
+import { createResultFeed } from '../services/marketplacePage.js';
 import { initCustomSelects } from '../utils/customSelect.js';
 import { getCurrentLang, t } from '../core/i18n.js';
 import { showCompareLimitToast } from '../utils/listingUtils.js';
@@ -842,7 +842,17 @@ export function initNavtikaOglasiPage() {
     initLegendPopup();
 
     // Sort select
-    document.getElementById('sortSelect')?.addEventListener('change', applySidebarFilters);
+    const sort = document.getElementById('sortSelect');
+    if (sort) {
+        sort.value = parseHashParams().get('sort') || '';
+        sort.addEventListener('change', () => {
+            const params = parseHashParams();
+            if (sort.value) params.set('sort', sort.value);
+            else params.delete('sort');
+            history.replaceState(history.state, '', location.pathname + '?' + params);
+            applySidebarFilters();
+        });
+    }
 
     // When only URL params change (filter updates from external navigation), re-apply filters.
     const _onRouteParamsChanged = () => prefillSidebarFromUrl();
@@ -956,24 +966,7 @@ async function initSidebarFiltering() {
     const _feedContainer = document.getElementById('carListingsContainer');
     if (_feedContainer) renderLoading(_feedContainer, { skeleton: 'cards', rows: 8, viewMode: currentViewMode });
 
-    // 1. Fetch all listings
-    try {
-        const userListings = await getVehicleSearchInventory();
-        // Exclude parts & tires — those live under "Gume in deli", not the vehicle feed.
-        _allActiveListings = userListings.filter(isMarineListing);
-    } catch (e) {
-        console.error('Failed to load listings', e);
-        _allActiveListings = [];
-        const feed = document.getElementById('carListingsContainer');
-        if (feed) {
-            feed.innerHTML = '<div role="alert">Oglasov trenutno ni mogoče naložiti. <button type="button">Poskusi znova</button></div>';
-            feed.querySelector('button').onclick = () => {
-                feed.replaceChildren();
-                initSidebarFiltering();
-            };
-        }
-        return;
-    }
+    _allActiveListings = [];
 
     // 2. Populate fields
     const makeSelect = document.getElementById("sidebarMake");
@@ -1474,7 +1467,31 @@ function updateMftPills() {
         .join('');
 }
 
+const searchFeed = createResultFeed();
 function applySidebarFilters() {
+    const params = getSidebarFormState();
+    const query = parseHashParams();
+    for (const field of ['make','model']) {
+        if (query.has(field) && (window._isPrefilling || query.get(field).includes(','))) params.set(field, query.get(field));
+    }
+    const sort = document.getElementById('sortSelect')?.value;
+    if (sort) params.set('sort', sort);
+    else params.delete('sort');
+    const active = params.has('prodaja') || params.has('najem');
+    return searchFeed(active ? params : null, (items, total) => {
+        _allActiveListings = items;
+        renderListings(items);
+        updateFiltersUI();
+        updateMftPills();
+        const count = document.querySelector('.results-header h1 span');
+        if (count) count.textContent = '(' + total + ')';
+    }, inventory => {
+        _allActiveListings = inventory.filter(isMarineListing);
+        applyLocalFilters();
+    });
+}
+
+function applyLocalFilters() {
     const prodajaToggle = document.getElementById("sidebarProdajaToggle");
     const najemToggle = document.getElementById("sidebarNajemToggle");
     const fProdaja = prodajaToggle ? prodajaToggle.checked : true;

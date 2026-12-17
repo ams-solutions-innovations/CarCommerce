@@ -193,11 +193,12 @@ export function enhanceSearchLayout(options = {}) {
     });
 }
 
-export function updateSearchPriceDistribution(cars) {
+export function updateSearchPriceDistribution(cars, distribution) {
     const chart=document.querySelector('.ah-search-price-chart');if(!chart)return;
     const prices=cars.map(listingDisplayPrice).filter(price=>price>0);
-    const max=Math.ceil(Math.max(10000,...prices)/10000)*10000;
-    const bins=Array(24).fill(0);prices.forEach(price=>bins[Math.min(23,Math.floor(price/max*24))]++);
+    const max=distribution?.max ?? Math.ceil(Math.max(10000,...prices)/10000)*10000;
+    const bins=Array.from({ length: 24 }, (_, i) => distribution?.bins?.[i] ?? 0);
+    if (!distribution) prices.forEach(price=>bins[Math.min(23,Math.floor(price/max*24))]++);
     const peak=Math.max(1,...bins);chart.replaceChildren(...bins.map(count=>{const bar=document.createElement('i');bar.style.height=`${count/peak*100}%`;return bar;}));
     const range=document.querySelector('.ah-search-price-range');range.max=String(max);range.value=document.getElementById('sidebarPriceTo').value.replace(/\D/g,'')||String(max);
 }

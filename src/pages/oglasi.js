@@ -18,7 +18,7 @@ import { addToFavourites, removeFromFavourites, isFavourite, getFavourites } fro
 import { getListings, getListingsPaged } from '../services/listingService.js';
 import { buildCountFilter } from '../lib/searchFilter.js';
 import { getEquivalentModels, makesMatch, matchesAdvancedSearch, matchesSearchBodyType, matchesVehicleOffer, modelsMatch, normalizeSearchFuel, normalizeSearchParams, variantsMatch } from '../services/advancedSearchFilters.js';
-import { getVehicleSearchInventory } from '../services/vehicleSearchInventory.js';
+import { createResultFeed } from '../services/marketplacePage.js';
 import { getAvtoVariants } from '../data/searchRelevance.js';
 import { renderLoading } from '../utils/uiState.js';
 import { initCustomSelects } from '../utils/customSelect.js';
@@ -511,14 +511,14 @@ window.showContactPopup = function (carId, sourceCar = null) {
 };
 
 // ── Render All Listings ──────────────────────────────────────
-function renderListings(cars) {
+function renderListings(cars, distribution, available = _allActiveListings.length) {
     if (PLATFORM.id === 'avto') {
         const priceScope = new URLSearchParams();
         const cat = parseHashParams().get('cat');
         if (cat) priceScope.set('cat', cat);
-        updateSearchPriceDistribution(isVehicleSearch()
+        updateSearchPriceDistribution(distribution ? [] : isVehicleSearch()
             ? _allActiveListings.filter(listing => matchesVehicleOffer(listing, priceScope))
-            : _allActiveListings);
+            : _allActiveListings, distribution);
     }
     if (_drazbeRenderOverride) {
         _drazbeRenderOverride(cars);
@@ -527,10 +527,10 @@ function renderListings(cars) {
     const container = document.getElementById('carListingsContainer');
     if (!container) return;
     container.innerHTML = cars.length ? cars.map(c => renderCarCard(c)).join('') : isVehicleSearch()
-        ? `<div class="ah-search-empty"><h2>${escHtml(_allActiveListings.length
+        ? `<div class="ah-search-empty"><h2>${escHtml(available
             ? t('vehicle_search_no_matches', 'Ni zadetkov za izbrane filtre')
             : t('vehicle_search_no_inventory', 'Trenutno ni aktivnih oglasov'))}</h2>
-            ${_allActiveListings.length ? `<p>${escHtml(t('vehicle_search_adjust', 'Odstranite posamezen filter nad rezultati ali spremenite pogoje.'))}</p>` : ''}
+            ${available ? `<p>${escHtml(t('vehicle_search_adjust', 'Odstranite posamezen filter nad rezultati ali spremenite pogoje.'))}</p>` : ''}
             <a class="ah-pill" href="${escHtml(advancedSearchHref())}">${escHtml(t('vehicle_search_edit_filters', 'Uredi filtre'))}</a></div>`
         : '';
     if (isVehicleSearch()) {
@@ -1415,6 +1415,7 @@ const VEHICLE_RESULT_PAGE_SIZE = 24;
 let _visibleVehicleResults = VEHICLE_RESULT_PAGE_SIZE;
 let _vehicleResultQuery = '';
 let _vehicleInventoryReady = false;
+const searchFeed = createResultFeed();
 
 /**
  * Loads the brands/models JSON appropriate for the given category and repopulates
@@ -1807,20 +1808,6 @@ async function initSidebarFiltering({ retry = false } = {}) {
 
     if (isVehicleSearch()) {
         _allActiveListings = [];
-        let inventory;
-        try {
-            inventory = await getVehicleSearchInventory();
-        } catch {
-            if (!_feedContainer?.isConnected) return;
-            _feedContainer.innerHTML = `<div class="ah-search-empty" role="alert">
-                <h2>${escHtml(t('vehicle_search_unavailable', 'Oglasov trenutno ni mogoče naložiti'))}</h2>
-                <button class="ah-pill" type="button" data-retry-inventory>${escHtml(t('ah_retry', 'Poskusi znova'))}</button>
-            </div>`;
-            _feedContainer.querySelector('[data-retry-inventory]').addEventListener('click', () => initSidebarFiltering({ retry: true }), { once: true });
-            return;
-        }
-        if (!_feedContainer?.isConnected) return;
-        _allActiveListings = inventory;
         _vehicleInventoryReady = true;
         _hasMore = false;
         _visibleVehicleResults = VEHICLE_RESULT_PAGE_SIZE;
@@ -1933,8 +1920,8 @@ function populateAndBindSidebarControls() {
     // Brands — load the file matching the current category (avto/moto/gospodarska)
     const initialCat = parseHashParams().get('cat') || '';
     loadSidebarBrands(initialCat, () => {
-        // Prefill from URL once the initial brand list is ready
-        prefillSidebarFromUrl();
+        // Vehicle results already start from the URL, independently of the brand catalogue.
+        prefillSidebarFromUrl(!isVehicleSearch());
     });
 
     // 3. Bind events
@@ -2357,7 +2344,28 @@ function updateSearchSidebarRelevance(params) {
 }
 
 function applySidebarFilters() {
-    if (isVehicleSearch() && !_vehicleInventoryReady) return;
+    if (!isVehicleSearch()) return applyLocalFilters();
+    if (!_vehicleInventoryReady) return;
+    const params = parseHashParams();
+    const link = document.getElementById('sidebarAllVehicleFilters');
+    if (link) link.href = advancedSearchHref(params);
+    updateSearchSidebarRelevance(params);
+    return searchFeed(params, (items, total, distribution, available) => {
+        _allActiveListings = items;
+        renderListings(items, distribution, available);
+        const count = document.querySelector('.results-header h1 .ah-results-count, .results-header h1 > span:not(.ah-results-title)');
+        if (count) count.textContent = '(' + countLabel(total, 'vehicles') + ')';
+        const mobile = document.getElementById('mobileFilterCountBadge');
+        if (mobile) mobile.textContent = total;
+        updateAccordionSummaries();
+        updateFiltersUI();
+    }, inventory => {
+        _allActiveListings = inventory;
+        applyLocalFilters();
+    });
+}
+
+function applyLocalFilters() {
     const params = parseHashParams();
     const yearFrom = parseInt(document.getElementById("sidebarYearFrom")?.value, 10) || 0;
     const yearTo = parseInt(document.getElementById("sidebarYearTo")?.value, 10) || Infinity;
@@ -3508,7 +3516,7 @@ function updateFiltersUI() {
     }
 }
 
-function prefillSidebarFromUrl() {
+function prefillSidebarFromUrl(refresh = true) {
     window._isPrefilling = true;
     const params = parseHashParams();
 
@@ -3615,7 +3623,7 @@ function prefillSidebarFromUrl() {
 
     updateFiltersUI();
 
-    applySidebarFilters();
+    if (refresh) applySidebarFilters();
 
     window._isPrefilling = false;
 }

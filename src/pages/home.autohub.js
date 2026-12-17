@@ -8,7 +8,7 @@ import { popularBrandsFor, getBrandCount } from '../data/popularBrands.js';
 import { appendModelOptions } from '../data/popularModels.js';
 import { COUNTRIES, getRegions } from '../data/locationData.js';
 import { getVehicleSearchInventory } from '../services/vehicleSearchInventory.js';
-import { matchesVehicleOffer } from '../services/advancedSearchFilters.js';
+import { countOffers, searchPage } from '../services/marketplacePage.js';
 import { getSiteSettings } from '../services/adminService.js';
 import { recentVehicles, clearRecentVehicles } from '../services/vehicleWorkspaceService.js';
 import { renderCarCard, bindCardEvents } from './oglasi.js';
@@ -155,6 +155,10 @@ export async function initAutoHubHomePage() {
     let searchMode = 'oglasi';
     let catalog = {};
     let listings = [];
+    let complete = false;
+    let countRequest = 0;
+    let recommendationsRequest = 0;
+    let nextPage;
     let recommendMode = 'all';
     const RECOMMEND_PAGE = 4;
     let recommendOffset = 0;
@@ -303,12 +307,17 @@ export async function initAutoHubHomePage() {
     const modeGlider = attachTabGlider(select('homeSearchMode'), { activeSelector: '.active', variant: 'surface-pill', signal: controller.signal });
     const recGlider = attachTabGlider(host.querySelector('.ah-recommend-desktop'), { activeSelector: '.active', variant: 'surface-pill', signal: controller.signal });
 
-    function updateCount() {
+    async function updateCount() {
+        const seq = ++countRequest;
         const params = searchParams();
         const target = searchMode === 'drazbe' ? '/iskanje-drazbe' : searchMode === 'najem' ? '/iskanje-najem' : '/iskanje';
         select('homeAdvancedSearchLink').href = `${target}?${params}`;
-        const count = searchMode === 'oglasi' && listings.length
-            ? listings.filter(listing => matchesVehicleOffer(listing, params)).length : null;
+        let count = null;
+        if (searchMode === 'oglasi') {
+            try { count = await countOffers(params, complete ? listings : null); }
+            catch { /* Leave a working search button without an inaccurate count. */ }
+        }
+        if (seq !== countRequest || controller.signal.aborted) return;
         if (count !== null) {
             const fmt = money(count);
             const noun = { 1: 'oglas', 2: 'oglasa', 3: 'oglase', 4: 'oglase' }[count % 100] || 'oglasov';
@@ -341,7 +350,8 @@ export async function initAutoHubHomePage() {
         }
         select('homeAdvancedSearchLink').href = `${searchMode === 'drazbe' ? '/iskanje-drazbe' : (searchMode === 'najem' ? '/iskanje-najem' : '/iskanje')}?cat=${category === 'motor' ? 'moto' : category}`;
         loadBrands();
-        renderCards();
+        recommendOffset = 0;
+        loadRecommendations();
         animatePanelSwitch(select('ahHomeListings'));
         updateCount();
     }
@@ -463,7 +473,7 @@ export async function initAutoHubHomePage() {
         const container = select('ahHomeListings');
         container.innerHTML = cards.length ? cards.map(car=>renderCarCard(car)).join('') : `<p class="ah-empty">${recommendMode === 'nearby' && !country.value && !region.value ? text('ah_select_area','V iskalniku izberite državo in regijo za prikaz oglasov v bližini.') : text('no_featured_listings','Trenutno ni oglasov v tej kategoriji.')}</p>`;
         select('ahRecommendPrev').disabled = recommendOffset === 0;
-        select('ahRecommendNext').disabled = recommendOffset+RECOMMEND_PAGE >= available.length;
+        select('ahRecommendNext').disabled = !nextPage && recommendOffset+RECOMMEND_PAGE >= available.length;
         bindCardEvents(container,cards);
     }
     const recommendSheet = select('ahRecommendSheet');
@@ -487,7 +497,7 @@ export async function initAutoHubHomePage() {
                 select('ahRecommendTriggerText').textContent = other.querySelector('span').textContent;
             }
         });
-        renderCards();
+        loadRecommendations();
         animatePanelSwitch(select('ahHomeListings'));
     }
 
@@ -527,7 +537,15 @@ export async function initAutoHubHomePage() {
         }, options);
     }
     select('ahRecommendPrev').addEventListener('click',()=>{recommendOffset=Math.max(0,recommendOffset-RECOMMEND_PAGE);renderCards();},options);
-    select('ahRecommendNext').addEventListener('click',()=>{recommendOffset+=RECOMMEND_PAGE;renderCards();},options);
+    select('ahRecommendNext').addEventListener('click', () => {
+        if (nextPage && recommendOffset + RECOMMEND_PAGE >= listings.length) {
+            select('ahRecommendNext').disabled = true;
+            loadRecommendations(nextPage);
+        } else {
+            recommendOffset += RECOMMEND_PAGE;
+            renderCards();
+        }
+    },options);
 
     const recentClear = select('ahRecentClear');
     if (recentClear) {
@@ -539,21 +557,34 @@ export async function initAutoHubHomePage() {
 
     loadBrands();
     renderRecent();
-    getVehicleSearchInventory().then(data=>{
-        if (controller.signal.aborted) return;
-        listings = data;
-        renderCards();
-        renderRecent();
-        updateCount();
-        const promoted = listings.find(l=>l.category === 'avto' && (['sponsored','homepage'].includes(l.promotion?.tier) || l.isPremium));
-        const sponsored = promoted || listings.find(l=>l.id === 'car-premium-3') || listings.find(l=>l.category === 'avto');
-        if (sponsored) {
-            const card = select('ahHeroSponsored');
-            card.href = `/oglas?id=${encodeURIComponent(sponsored.id)}`;
-            card.innerHTML = `<small>${promoted ? text('sponsored_label','SPONZORIRANO') : text('ah_featured_listing','Izbrani oglas')}</small><div><strong>${escHtml(sponsored.title || `${sponsored.make} ${sponsored.model}`)}</strong><span>${escHtml(sponsored.year || '')}${sponsored.mileageKm != null ? ` · ${money(sponsored.mileageKm)} km` : ''}</span><b>${money(sponsored.salePriceEur || sponsored.priceEur || sponsored.priceRaw || 0)} €</b></div>`;
-            card.hidden = false;
+    async function loadRecommendations(cursor = null) {
+        const seq = ++recommendationsRequest;
+        try {
+            const page = recommendMode === 'all'
+                ? await searchPage(new URLSearchParams({cat: category}), cursor) : null;
+            const data = page ? page.items : await getVehicleSearchInventory();
+            if (controller.signal.aborted || seq !== recommendationsRequest) return;
+            complete = !page;
+            nextPage = page?.next;
+            listings = cursor && page ? [...listings, ...data] : data;
+            if (cursor && data.length) recommendOffset += RECOMMEND_PAGE;
+            renderCards();
+            renderRecent();
+            updateCount();
+            const promoted = listings.find(l=>l.category === 'avto' && (['sponsored','homepage'].includes(l.promotion?.tier) || l.isPremium));
+            const sponsored = promoted || listings.find(l=>l.id === 'car-premium-3') || listings.find(l=>l.category === 'avto');
+            if (sponsored) {
+                const card = select('ahHeroSponsored');
+                card.href = `/oglas?id=${encodeURIComponent(sponsored.id)}`;
+                card.innerHTML = `<small>${promoted ? text('sponsored_label','SPONZORIRANO') : text('ah_featured_listing','Izbrani oglas')}</small><div><strong>${escHtml(sponsored.title || `${sponsored.make} ${sponsored.model}`)}</strong><span>${escHtml(sponsored.year || '')}${sponsored.mileageKm != null ? ` · ${money(sponsored.mileageKm)} km` : ''}</span><b>${money(sponsored.salePriceEur || sponsored.priceEur || sponsored.priceRaw || 0)} €</b></div>`;
+                card.hidden = false;
+            }
+        } catch {
+            if (controller.signal.aborted || seq !== recommendationsRequest) return;
+            select('ahHomeListings').textContent = text('ah_load_error','Oglasov trenutno ni mogoče naložiti. Poskusite znova.');
         }
-    }).catch(()=>{ if (!controller.signal.aborted) select('ahHomeListings').innerHTML = `<p class="ah-empty">${text('ah_load_error','Oglasov trenutno ni mogoče naložiti. Poskusite znova.')}</p>`; });
+    }
+    loadRecommendations();
     getSiteSettings().then(settings=>{
         if (controller.signal.aborted || !settings.heroBackgroundUrl) return;
         const image = new URL(settings.heroBackgroundUrl,window.location.href);

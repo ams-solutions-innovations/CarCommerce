@@ -52,7 +52,21 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build:portals
+        env:
+          VITE_SUPABASE_URL: https://test-db.supabase.co
+          VITE_SUPABASE_ANON_KEY: fixture
       - run: npm run test:portals
+      - name: Test real database pages, filters and counts on both mobile portals
+        run: |
+          docker run -d --rm --name cc8-db --network none -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16-alpine
+          trap 'docker stop cc8-db' EXIT
+          for i in {1..30}; do
+            docker exec cc8-db pg_isready -U postgres && break
+            sleep 1
+          done
+          cat tests/marketplace/setup.sql supabase/migrations/*_marketplace_search_page.sql tests/marketplace/verify.sql |
+            docker exec -i cc8-db psql -U postgres -XqAt -v ON_ERROR_STOP=1
+          node scripts/test-marketplace.mjs
       - run: npm run build
         env:
           GITHUB_PAGES_BUILD: 'true'

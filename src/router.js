@@ -124,7 +124,16 @@ export async function navigateTo(path, { scrollToTop = true } = {}) {
 window.navigateTo = navigateTo;
 
 // ── Page meta helpers ─────────────────────────────────────────────────────────
+const defaultDescription = document.querySelector('link[rel="canonical"]') ? null : document.querySelector('meta[name="description"]')?.content;
 function applyRouteMeta(route) {
+    // Drop server-rendered listing metadata when the SPA navigates elsewhere.
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical && (route.view !== 'listing' || new URL(canonical.href).searchParams.get('id') !== new URLSearchParams(location.search).get('id'))) {
+        canonical.remove();
+        document.querySelectorAll('meta[property^="og:"], meta[name="twitter:card"]').forEach(el => el.remove());
+    }
+    const description = document.querySelector('meta[name="description"]');
+    if (route.view !== 'listing' && description) description.content = defaultDescription || PLATFORM.brandName;
     const b = `${PLATFORM.brandName}${PLATFORM.tld}`;
     document.title = route.title ? `${route.title} — ${b}` : b;
 }

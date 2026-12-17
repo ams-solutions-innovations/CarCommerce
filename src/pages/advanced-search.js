@@ -2,8 +2,8 @@ import { isPhone } from '../utils/viewport.js';
 // Advanced Search page — platform-aware (vehicles / vessels)
 // Category-aware: reads ?cat=, ?sub=, ?searchType=, ?vtype=, ?najem= from URL
 import { getListings } from '../services/listingService.js';
-import { getVehicleSearchInventory } from '../services/vehicleSearchInventory.js';
-import { matchesVehicleOffer, normalizeSearchFuel, normalizeSearchParams, serializeAdvancedForm } from '../services/advancedSearchFilters.js';
+import { countOffers } from '../services/marketplacePage.js';
+import { normalizeSearchFuel, normalizeSearchParams, serializeAdvancedForm } from '../services/advancedSearchFilters.js';
 import { buildCountFilter } from '../lib/searchFilter.js';
 import { navigateTo } from '../router.js';
 import { getApprovedProposalsForBrand } from '../services/adminService.js';
@@ -2383,9 +2383,8 @@ bindCardDrag(excludedVehicleCardsEl);
             applyRelevance();
             if (searchMode === 'oglasi') {
                 const params = searchParamsFromForm();
-                const listings = await getVehicleSearchInventory();
+                const count = await countOffers(params);
                 if (seq !== runLiveCount._seq || !searchForm.isConnected) return;
-                const count = listings.filter(listing => matchesVehicleOffer(listing, params)).length;
                 updateResultLabel(localStorage.getItem('avto_lang') === 'en' ? 'Show results' : 'Prikaži rezultate', count);
                 updateAccordionBadges();
                 return;

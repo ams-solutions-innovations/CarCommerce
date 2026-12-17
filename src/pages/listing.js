@@ -5,6 +5,7 @@ import { isTabletDown } from '../utils/viewport.js';
 
 import { escHtml } from '../utils/escHtml.js';
 import { PLATFORM } from '../config/platform.js';
+import { setPageMeta } from '../router.js';
 import { renderAutoHubListing, enhanceAutoHubListing, syncAutoHubListingLayout, renderAutoHubPriceAssessment } from '../components/autohub/listingDetail.js';
 import { createGalleryPhotoTransition } from '../utils/galleryPhotoTransition.js';
 import { recordRecentVehicle, vehicleSnapshot } from '../services/vehicleWorkspaceService.js';
@@ -49,6 +50,9 @@ export async function initListingPage() {
         if ((listing.status && listing.status !== 'active') || (listing.platform && listing.platform !== PLATFORM.id)) {
             throw Object.assign(new Error(t('error_listing_not_found')), { status: 404 });
         }
+        if (!page?.isConnected || new URLSearchParams(location.search).get('id') !== id) return;
+        const title = listing.title || [listing.make, listing.model].filter(Boolean).join(' ');
+        if (title) setPageMeta(title, [title,listing.year,PLATFORM.brandName].filter(Boolean).join(' · '));
         recordListingView(id);      // log this view (local timeline + dnevno statistiko) before rendering stats
         if (PLATFORM.id === 'avto') recordRecentVehicle(listing);
         renderListing(listing, allListings);
