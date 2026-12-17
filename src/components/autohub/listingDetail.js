@@ -703,7 +703,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
     const btnShare = page.querySelector('#lpShareBtn');
     if (btnShare) {
         btnShare.addEventListener('click', async () => {
-            const shared = new URL(import.meta.env.BASE_URL + 'oglas', location.origin);
+            const shared = new URL(import.meta.env.BASE_URL + 'oglas', window.location.origin);
             shared.searchParams.set('id', l.id);
             const url = shared.href;
             if (navigator.share) {

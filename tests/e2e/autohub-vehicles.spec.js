@@ -103,3 +103,16 @@ test('profile card motion and comparison dialogs match the shared motion contrac
 test('mobile profile, comparison, estimate and map fit and reduced motion remains usable',async({page})=>{
  await fixtures(page,{compare:rows.slice(0,4).map(row=>({id:row.id}))});await page.emulateMedia({reducedMotion:'reduce'});test.setTimeout(60000);for(const width of [360,390,768,1024]){await page.setViewportSize({width,height:900});for(const url of ['/profil?tab=garage','/primerjava','/oceni-vrednost','/zemljevid']){await page.goto(url);await expect(page.locator('.ah-profile-page,.ah-compare-page,.ah-estimate-page,.ah-business-map-page')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${url} at ${width}`).toBe(true);}}await page.setViewportSize({width:390,height:844});await page.goto('/profil?tab=garage');await expect(page.locator('[data-garage-form]')).toBeVisible();await page.locator('[data-profile-tab="settings"]').click();await expect(page.locator('[data-personal-form]')).toBeVisible();await page.locator('[data-profile-tab="garage"]').click();await expect(page.locator('[data-garage-form]')).toBeVisible();expect(await page.locator('.ah-profile-header').evaluate(el=>getComputedStyle(el).pointerEvents)).toBe('auto');await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:'scratch/autohub-qa/profile-mobile.png',fullPage:true});
 });
+
+test('sharing uses the portal origin and listing ID without private query or fragment', async ({page}) => {
+    await fixtures(page, { signed: false });
+    await page.addInitScript(() => Object.defineProperty(navigator, 'share', {
+        value: async ({ url }) => { window.sharedListing = url; },
+    }));
+    await page.goto('/oglas?id=vehicle-0&preview=1#private');
+    await page.locator('#lpShareBtn').dispatchEvent('click');
+    const expected = new URL('/oglas?id=vehicle-0', page.url()).href;
+    await expect.poll(() => page.evaluate(() => window.sharedListing)).toBe(expected);
+    await page.goto(expected);
+    await expect(page.locator('.ah-listing-summary')).toBeVisible();
+});
