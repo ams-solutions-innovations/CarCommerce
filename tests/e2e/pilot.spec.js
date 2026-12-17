@@ -4,7 +4,9 @@ for (const [platform, root] of [['avto','http://localhost:4173'],['navtika','htt
     test('pilot ' + platform + ' offers only standard listings and protects saved auction drafts', async ({page}) => {
         await page.route(/supabase\.co/, route => route.fulfill({ json: [] }));
         page.on('dialog', dialog => dialog.accept());
+        const style = platform === 'navtika' && page.waitForResponse(response => new URL(response.url()).pathname === '/css/styles.navtika.css');
         await page.goto(root + '/novi-oglas');
+        if (style) expect((await style).headers()['content-type']).toContain('text/css');
         await expect(page.locator('[data-seller-mode="classic"],[data-mode="classic"]').first()).toBeVisible();
         await expect(page.locator('[data-seller-mode="auction"],[data-mode="auction"]')).toHaveCount(0);
         await page.evaluate(platform => sessionStorage.setItem(platform + '_seller_draft_guest',
