@@ -104,6 +104,7 @@ export function createResultFeed() {
                 for (const item of page.items) cards.set(item.id, item);
                 distribution ??= page.distribution;
                 render([...cards.values()], page.total, distribution, page.available);
+                delete more.dataset.retryInventory;
                 more.hidden = !page.next;
                 more.textContent = 'Naloži več oglasov';
                 more.onclick = () => load(page.next);
@@ -112,10 +113,14 @@ export function createResultFeed() {
                 if (!cursor) {
                     const alert = document.createElement('div');
                     alert.setAttribute('role','alert');
-                    alert.textContent = 'Oglasov trenutno ni mogoče naložiti.';
+                    alert.className = 'ah-search-empty';
+                    const heading = document.createElement('h2');
+                    heading.textContent = 'Oglasov trenutno ni mogoče naložiti';
+                    alert.append(heading);
                     container.replaceChildren(alert);
                 }
                 more.hidden = false;
+                more.dataset.retryInventory = '';
                 more.textContent = 'Poskusi znova';
                 more.onclick = () => load(cursor);
             } finally {
