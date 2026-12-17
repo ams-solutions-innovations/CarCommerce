@@ -9,6 +9,7 @@ test('mobile Navtika keeps published vessels, prices and contact in filtered res
         data: { category: 'jadrnice', lengthM: 10.1, beamM: 3.42, contact: { name: 'TEST', showPhone: false } },
     };
     const rows = [
+        ...Array.from({ length: 48 }, (_, i) => ({ ...vessel, id: 'older-' + i, price: 50000 })),
         vessel,
         { ...vessel, id: 'short', data: { ...vessel.data, lengthM: 9 } },
         { ...vessel, id: 'expensive', price: 24683 },
@@ -17,7 +18,8 @@ test('mobile Navtika keeps published vessels, prices and contact in filtered res
     ];
     await page.route(/\.supabase\.co\//, route => {
         const url = new URL(route.request().url());
-        return route.fulfill({ json: url.pathname === '/rest/v1/listings' ? rows : [] });
+        const limit = Number(url.searchParams.get('limit') || 48);
+        return route.fulfill({ json: url.pathname === '/rest/v1/listings' ? rows.slice(0, limit) : [] });
     });
     await page.goto('http://localhost:4174/oglasi?make=Bavaria&model=Cruiser+34&priceFrom=24680&priceTo=24682&lengthFrom=10&lengthTo=11');
     const cards = page.locator('#carListingsContainer .listing-card');
@@ -29,4 +31,23 @@ test('mobile Navtika keeps published vessels, prices and contact in filtered res
     await expect(cards).toHaveCount(1);
     await cards.locator('.list-contact-btn').dispatchEvent('click');
     await expect(page.locator('textarea[name="message"]')).toBeVisible();
+});
+
+test('Navtika restores both photos and the selected cover after reload', async ({ page }) => {
+    await page.route(/supabase\.co/, route => route.fulfill({ json: [] }));
+    page.on('dialog', dialog => dialog.accept());
+    await page.goto('http://localhost:4174/');
+    await page.evaluate(() => sessionStorage.setItem('navtika_seller_draft_guest',
+        JSON.stringify({ _stepId: 'media', category: 'jadrnice', priceEur: 24681 })));
+    await page.goto('http://localhost:4174/novi-oglas');
+    const pictures = ['a.png', 'b.png'].map(name => ({
+        name, mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFgAI/ScL1WQAAAABJRU5ErkJggg==', 'base64'),
+    }));
+    await page.locator('#fileInput').setInputFiles(pictures);
+    await page.locator('.cl-thumb[data-idx="1"]').dispatchEvent('click');
+    await expect(page.locator('.cl-thumb.is-cover')).toHaveAttribute('data-idx', '1');
+    await page.reload();
+    await expect(page.locator('.cl-thumb')).toHaveCount(2);
+    await expect(page.locator('.cl-thumb.is-cover')).toHaveAttribute('data-idx', '1');
+    expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('navtika_seller_draft_guest')).priceEur)).toBe(24681);
 });

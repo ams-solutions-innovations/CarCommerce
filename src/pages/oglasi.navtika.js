@@ -14,7 +14,7 @@ import { navigateTo } from '../router.js';
 
 import { showAuthGate } from '../utils/authGate.js';
 import { addToFavourites, removeFromFavourites, isFavourite, getFavourites } from '../services/garageService.js';
-import { getListings } from '../services/listingService.js';
+import { getVehicleSearchInventory } from '../services/vehicleSearchInventory.js';
 import { initCustomSelects } from '../utils/customSelect.js';
 import { getCurrentLang, t } from '../core/i18n.js';
 import { showCompareLimitToast } from '../utils/listingUtils.js';
@@ -958,12 +958,21 @@ async function initSidebarFiltering() {
 
     // 1. Fetch all listings
     try {
-        const userListings = await getListings();
+        const userListings = await getVehicleSearchInventory();
         // Exclude parts & tires — those live under "Gume in deli", not the vehicle feed.
-        _allActiveListings = [...SAMPLE_LISTINGS, ...userListings].filter(isMarineListing);
+        _allActiveListings = userListings.filter(isMarineListing);
     } catch (e) {
-        console.error("Failed to load user listings, using SAMPLE_LISTINGS only:", e);
-        _allActiveListings = SAMPLE_LISTINGS;
+        console.error('Failed to load listings', e);
+        _allActiveListings = [];
+        const feed = document.getElementById('carListingsContainer');
+        if (feed) {
+            feed.innerHTML = '<div role="alert">Oglasov trenutno ni mogoče naložiti. <button type="button">Poskusi znova</button></div>';
+            feed.querySelector('button').onclick = () => {
+                feed.replaceChildren();
+                initSidebarFiltering();
+            };
+        }
+        return;
     }
 
     // 2. Populate fields

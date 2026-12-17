@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createUploadQueue } from '../../src/lib/uploadQueue.js';
+import { createUploadQueue, createPresignGate } from '../../src/lib/uploadQueue.js';
 
 const opts = { scope: 'listing', ownerId: 'owner' };
 
@@ -33,4 +33,16 @@ test('retry reuses successful uploads only within the same owner and scope', asy
   assert.deepEqual(await Promise.all([upload(a, opts), upload(b, opts)]), [1, 3]);
   assert.equal(await upload(a, { ...opts, ownerId: 'other' }), 4);
   assert.equal(await upload(b, { ...opts, scope: 'avatar' }), 5);
+});
+
+test('two sellers share 15 signatures per minute at 1, 15, 16 and 40 images', async () => {
+  let time = 0;
+  const reserve = createPresignGate(() => time, async ms => { time += ms; });
+  const starts = [];
+  for (let i = 0; i < 80; i++) {
+    await reserve();
+    starts.push(time);
+  }
+  assert.deepEqual([0, 14, 15, 39, 79].map(i => starts[i]), [0, 0, 60250, 120500, 301250]);
+  for (let i = 15; i < starts.length; i++) assert.ok(starts[i] - starts[i - 15] > 60000);
 });

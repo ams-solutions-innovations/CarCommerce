@@ -35,3 +35,25 @@ test('a failed inventory page shows an error and retry loads the complete invent
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page.locator('.listing-card').first()).toBeVisible();
 });
+
+test('a fresh search sees sold and new listings immediately across SPA navigation', async ({page}) => {
+    let ids = ['a', 'b', 'c', 'd', 'e'];
+    await page.route(/supabase\.co/, route => {
+        const feed = new URL(route.request().url()).pathname === '/rest/v1/listings';
+        return route.fulfill({ json: feed ? ids.map(id => ({
+            id, brand: 'Toyota', model: 'Corolla', title: 'Toyota ' + id, price: 18000,
+            platform: 'avto', item_type: 'vehicle', status: 'active', data: { category: 'avto' },
+            promotion: { tier: id === 'e' ? 'free' : 'sponsored' },
+        })) : [] });
+    });
+    await page.goto('/oglasi?make=Toyota');
+    const cards = page.locator('.listing-card');
+    await expect(cards).toHaveCount(5);
+    await page.evaluate(() => window.navigateTo('/primerjava'));
+    await expect(page.locator('.ah-compare-page')).toBeVisible();
+    ids = ['b','c','d','e','f'];
+    await page.evaluate(() => window.navigateTo('/oglasi?make=Toyota'));
+    await expect(page.locator('.listing-card[data-car-id="f"]')).toBeVisible();
+    await expect(page.locator('.listing-card[data-car-id="a"]')).toHaveCount(0);
+    await expect(cards).toHaveCount(5);
+});

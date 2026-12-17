@@ -43,18 +43,6 @@ import { withTurnstile } from '../lib/turnstile.js';
 const DRAFT_KEY = 'cl_draft';
 const PHOTO_KEY = 'cl_draft_photos';
 
-function encodeFilesToSession(extFiles, intFiles) {
-    if (!extFiles.length && !intFiles.length) return;
-    const encodeAll = (files) => Promise.all(files.map(f => new Promise(res => {
-        const r = new FileReader();
-        r.onload = e => res({ name: f.name, type: f.type, data: e.target.result });
-        r.readAsDataURL(f);
-    })));
-    Promise.all([encodeAll(extFiles), encodeAll(intFiles)]).then(([ext, int]) => {
-        try { sessionStorage.setItem(PHOTO_KEY, JSON.stringify({ ext, int })); } catch (_) {}
-    });
-}
-
 function restoreFilesFromSession() {
     try {
         const raw = sessionStorage.getItem(PHOTO_KEY);
@@ -77,32 +65,19 @@ function saveDraft(state) {
         const saving=document.querySelector('[data-draft-status]');if(saving)saving.textContent=t('sw_saving','Shranjujem osnutek …');
         return saveSellerDraft(state).then(()=>{if(version!==draftSaveVersion)return;const label=document.querySelector('[data-draft-status]');if(label)label.textContent=t('sw_saved_tab','Osnutek shranjen v tem zavihku');}).catch(()=>{const label=document.querySelector('[data-draft-status]');if(label)label.textContent=t('sw_save_failed','Osnutka ali fotografij ni mogoče shraniti. Pred odhodom preverite vnos.');});
     }
-    try {
-        const toSave = { ...state };
-        delete toSave._exteriorFiles; // Files can't be serialized
-        delete toSave._exteriorUrls;
-        delete toSave._interiorFiles;
-        delete toSave._interiorUrls;
-        sessionStorage.setItem(DRAFT_KEY, JSON.stringify(toSave));
-        // Encode current File objects as base64 so they survive the auth redirect
-        encodeFilesToSession(state._exteriorFiles, state._interiorFiles);
-        // Record a global "resume" intent so abandonment can re-surface this draft.
-        markIntent('create_listing');
-    } catch { /* quota exceeded — ignore */ }
-}
-
-function loadDraft() {
-    try {
-        const raw = sessionStorage.getItem(DRAFT_KEY);
-        return raw ? JSON.parse(raw) : null;
-    } catch { return null; }
+    if (editListingId) return;
+    state._stepId = currentStepDef()?.id;
+    markIntent('create_listing');
+    return saveSellerDraft(state).catch(() => {
+        wizardAlert('Osnutka ali fotografij ni mogoče shraniti. Pred odhodom preverite vnos.');
+    });
 }
 
 function clearDraft() {
-    if(PLATFORM.id==='avto'){clearIntent('create_listing');return clearSellerDraft().catch(()=>{});}
     sessionStorage.removeItem(DRAFT_KEY);
     sessionStorage.removeItem(PHOTO_KEY);
     clearIntent('create_listing');
+    return clearSellerDraft().catch(() => {});
 }
 
 // Formatter functions removed in favor of import from inputFormatters.js
@@ -546,7 +521,10 @@ export async function initCreateListingPage() {
         host.addEventListener('input',()=>{wizardDirty=true;capture();},{signal});host.addEventListener('change',()=>{wizardDirty=true;capture();},{signal});host.addEventListener('click',event=>{if(event.target.closest('[data-seller-category],[data-photo-remove],[data-photo-move],[data-photo-cover]'))wizardDirty=true;if(event.target.closest('.cl-btn')){capture();}},{capture:true,signal});
         renderCurrentStep();return;
     }
-    console.log('[CreateListing] init');
+    await window.__authReady;
+    state = structuredClone(initialState);
+    editListingId = null;
+    _mediaTab = 'exterior';
 
     // Prevent browser auto-scroll when focusing inputs/selects inside the listing form
     document.addEventListener('focus', () => {
@@ -587,18 +565,23 @@ export async function initCreateListingPage() {
     }
 
     // Restore draft if available
-    const saved = loadDraft();
-    if (saved) {
-        const restore = confirm('Najden je nedokončan oglas. Ali ga želite nadaljevati?');
-        if (restore) {
-            Object.assign(state, saved);
-            state._exteriorFiles = [];
-            state._exteriorUrls = [];
-            state._interiorFiles = [];
-            state._interiorUrls = [];
-        } else {
-            clearDraft();
+    let saved = await readSellerDraft().catch(() => null);
+    const legacy = !saved && sessionStorage.getItem(DRAFT_KEY);
+    if (legacy) {
+        try { saved = JSON.parse(legacy); } catch { sessionStorage.removeItem(DRAFT_KEY); }
+    }
+    if (saved && confirm('Najden je nedokončan oglas. Ali ga želite nadaljevati?')) {
+        Object.assign(state, saved);
+        if (legacy) {
+            restoreFilesFromSession();
+            for (const group of ['exterior', 'interior']) {
+                state[`_${group}Urls`] = state[`_${group}Files`].map(file => URL.createObjectURL(file));
+            }
         }
+        const step = state._photoLostNotice ? 'media' : saved._stepId;
+        if (step) state.currentStep = Math.max(0, getActiveSteps().findIndex(s => s.id === step));
+    } else if (saved) {
+        await clearDraft();
     }
 
     // Check if user is logged in to pre-set seller type
@@ -3576,14 +3559,14 @@ function addFiles(fileList) {
 
     Array.from(fileList).forEach(file => {
         if (!file.type.startsWith('image/')) return;
-        if(PLATFORM.id==='avto'&&!['image/jpeg','image/png','image/webp','image/avif'].includes(file.type))return wizardAlert(t('sw_image_type','Uporabite JPG, PNG, WebP ali AVIF.'));
+        if(!['image/jpeg','image/png','image/webp','image/avif'].includes(file.type))return wizardAlert(t('sw_image_type','Uporabite JPG, PNG, WebP ali AVIF.'));
         if(state._exteriorUrls.length+state._interiorUrls.length>=40)return wizardAlert(t('sw_photo_limit','Največ 40 fotografij.'));
         if (file.size > 10 * 1024 * 1024) return wizardAlert(`${file.name} ${t('cl_err_file_size')}`);
         files.push(file);
         urls.push(URL.createObjectURL(file));
     });
     renderThumbs();
-    if(PLATFORM.id==='avto')saveDraft(state);
+    saveDraft(state);
     // Update tab counts
     const extCount = document.getElementById('extCount');
     const intCount = document.getElementById('intCount');
@@ -3620,6 +3603,7 @@ function renderThumbs() {
             if (e.target.closest('[data-remove]')) return;
             if (isExterior) {
                 state.coverIndex = Number(thumb.dataset.idx);
+                saveDraft(state);
                 renderThumbs();
             }
         });
@@ -3633,7 +3617,7 @@ function renderThumbs() {
             if(urls[idx]?.startsWith('blob:'))files.splice(idx-existing,1);
             urls.splice(idx, 1);
             if(isExterior){if(idx<state.coverIndex)state.coverIndex--;else if(idx===state.coverIndex||state.coverIndex>=urls.length)state.coverIndex=0;}
-            if(PLATFORM.id==='avto')saveDraft(state);
+            saveDraft(state);
             renderThumbs();
             const extCount = document.getElementById('extCount');
             const intCount = document.getElementById('intCount');
@@ -5169,7 +5153,6 @@ function renderAuthStep() {
         state._exteriorFiles.length > 0 || state._exteriorUrls.length > 0;
 
     const afterAuth = async (user) => {
-        restoreFilesFromSession();
         if (!hasPhotos()) {
             // Photos were lost when sessionStorage was saved — File objects can't be serialised.
             // Send the user back to the media step with an explanatory notice.
@@ -5217,7 +5200,7 @@ function renderAuthStep() {
 // ── Submit ────────────────────────────────────────────────────────────────────
 async function submitListing(user) {
     const submitSignal=wizardController?.signal;
-    if(PLATFORM.id==='avto')state._requestId ||= crypto.randomUUID();
+    state._requestId ||= crypto.randomUUID();
     await saveDraft(state);
     const container = document.getElementById('clStepContainer');
     container.innerHTML = `
@@ -5317,7 +5300,7 @@ async function submitListing(user) {
         } else {
             // ── Create mode ──
             listingId = await createListing(state, state._exteriorFiles, state._interiorFiles, user);
-            clearDraft();
+            await clearDraft();
         }
 
         if(PLATFORM.id==='avto'&&submitSignal?.aborted)return;
@@ -5334,13 +5317,13 @@ async function submitListing(user) {
                 <h2 class="cl-step-title">${wasEditing ? 'Oglas posodobljen!' : t('cl_success_title')}</h2>
                 <p class="cl-step-sub">${t('cl_success_sub')}</p>
                 <div style="display:flex;gap:0.75rem;justify-content:center;margin-top:1.5rem;">
-                    <a href="#/${state.entryType === 'auction' ? 'drazba' : 'oglas'}?id=${listingId}" class="cl-btn cl-btn--primary">${t('cl_btn_view_listing')}</a>
-                    <a href="#/dashboard" class="cl-btn cl-btn--secondary">${t('cl_btn_my_listings')}</a>
+                    <a href="${import.meta.env.BASE_URL}${state.entryType === 'auction' ? 'drazba' : 'oglas'}?id=${listingId}" class="cl-btn cl-btn--primary">${t('cl_btn_view_listing')}</a>
+                    <a href="${import.meta.env.BASE_URL}dashboard" class="cl-btn cl-btn--secondary">${t('cl_btn_my_listings')}</a>
                 </div>
             </div>`;
 
         document.getElementById('clProgress').style.display = 'none';
-        if(PLATFORM.id==='avto'){const link=`/${state.entryType==='auction'?'drazba':'oglas'}?id=${encodeURIComponent(listingId)}`;const dashHref=state.sellerType==='business'?'/dashboard?tab=listings':'/dashboard';container.innerHTML=`<div class="cl-card ah-seller-success"><span class="ah-seller-success-icon">${ahIcon('check')}</span><h1>${t(wasEditing?'sw_updated':'cl_success_title',wasEditing?'Oglas je posodobljen':'Oglas je objavljen')}</h1><p>${escHtml(`${state.make} ${state.model}`.trim())}</p><div class="ah-actions"><a class="cl-btn cl-btn--primary" href="${link}">${t('cl_btn_view_listing')}</a><a class="cl-btn cl-btn--ghost" href="${dashHref}">${t('sw_dashboard','Moji oglasi')}</a>${state.sellerType==='business'?`<a class="cl-btn cl-btn--ghost" href="/b2b">B2B portal</a>`:''}</div></div>`;if(!wasEditing)await clearDraft();}
+        if(PLATFORM.id==='avto'){const link=`/${state.entryType==='auction'?'drazba':'oglas'}?id=${encodeURIComponent(listingId)}`;const dashHref=state.sellerType==='business'?'/dashboard?tab=listings':'/dashboard';container.innerHTML=`<div class="cl-card ah-seller-success"><span class="ah-seller-success-icon">${ahIcon('check')}</span><h1>${t(wasEditing?'sw_updated':'cl_success_title',wasEditing?'Oglas je posodobljen':'Oglas je objavljen')}</h1><p>${escHtml(`${state.make} ${state.model}`.trim())}</p><div class="ah-actions"><a class="cl-btn cl-btn--primary" href="${link}">${t('cl_btn_view_listing')}</a><a class="cl-btn cl-btn--ghost" href="${dashHref}">${t('sw_dashboard','Moji oglasi')}</a>${state.sellerType==='business'?`<a class="cl-btn cl-btn--ghost" href="/b2b">B2B portal</a>`:''}</div></div>`;}
     } catch (err) {
         console.error('[CreateListing] submit error:', err);
         if(PLATFORM.id==='avto'){if(submitSignal?.aborted)return;container.innerHTML=`<div class="cl-card"><h1>${t('cl_error_title')}</h1><p role="alert">${escHtml(err.message)}</p>${err.listingId?`<p>${t('sw_auction_partial','Oglas je shranjen, dražba pa še ni ustvarjena. Ponovni poskus uporabi isti oglas.')}</p>`:''}<button class="cl-btn cl-btn--primary" id="ahSellerRetry">${t('sw_back_review','Nazaj na pregled')}</button></div>`;document.getElementById('ahSellerRetry').onclick=renderCurrentStep;return;}

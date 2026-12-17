@@ -1,3 +1,20 @@
+// Reserve a slot just before signing. Other browsers on the same connection
+// may consume part of this budget, so the server's 429 still takes priority.
+export function createPresignGate(now = Date.now, sleep = ms => new Promise(resolve => setTimeout(resolve, ms))) {
+  const starts = [];
+  return async () => {
+    while (true) {
+      const current = now();
+      while (starts.length && starts[0] + 60250 <= current) starts.shift();
+      if (starts.length < 15) {
+        starts.push(current);
+        return;
+      }
+      await sleep(starts[0] + 60250 - current);
+    }
+  };
+}
+
 // Share the presign budget between exterior, interior and business photos.
 export function createUploadQueue(upload, wait = ms => new Promise(resolve => setTimeout(resolve, ms))) {
   const pending = [];
@@ -27,7 +44,7 @@ export function createUploadQueue(upload, wait = ms => new Promise(resolve => se
   }
 
   return (file, options) => {
-    const key = [options.scope, options.ownerId, options.kind].join('/');
+    const key = [options.scope, options.ownerId, options.kind, options.requestId].join('/');
     const previous = cache.get(file);
     if (previous?.key === key && previous.expires > Date.now()) return previous.promise;
     const entry = { key, expires: Infinity };

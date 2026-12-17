@@ -1,3 +1,4 @@
+import { sortByPromotion } from '../lib/promotion.js';
 import { supabase } from '../lib/supabase.js';
 import { api } from '../lib/apiClient.js';
 import { uploadImages as uploadToR2 } from '../lib/uploads.js';
@@ -39,8 +40,8 @@ function normalizeListingRow(row) {
 }
 
 // ── Image upload ──────────────────────────────────────────────────────────────
-export async function uploadImages(files, userId) {
-    return uploadToR2(files, { scope: 'listing', ownerId: userId });
+export async function uploadImages(files, userId, requestId) {
+    return uploadToR2(files, { scope: 'listing', ownerId: userId, requestId });
 }
 
 // ── Create listing ────────────────────────────────────────────────────────────
@@ -59,9 +60,10 @@ export async function createListing(draft, exteriorFiles, interiorFiles, user) {
     const missing = (requiredByType[itemType] || requiredByType.vehicle).filter(k => !draft[k]&&!(k==='priceEur'&&draft.callForPrice));
     if (missing.length) throw new Error(`Missing key fields: ${missing.join(', ')}.`);
 
+    const requestId = draft._requestId ||= crypto.randomUUID();
     const [exteriorUrls, interiorUrls] = await Promise.all([
-        exteriorFiles.length > 0 ? uploadImages(exteriorFiles, user.id) : Promise.resolve([]),
-        interiorFiles.length > 0 ? uploadImages(interiorFiles, user.id) : Promise.resolve([]),
+        exteriorFiles.length > 0 ? uploadImages(exteriorFiles, user.id, requestId) : Promise.resolve([]),
+        interiorFiles.length > 0 ? uploadImages(interiorFiles, user.id, requestId) : Promise.resolve([]),
     ]);
 
     const coverIndex = draft.coverIndex || 0;
@@ -216,7 +218,7 @@ export async function createListing(draft, exteriorFiles, interiorFiles, user) {
     };
 
     const newListing = await api.post('/api/listings', {
-        requestId: draft._requestId ||= crypto.randomUUID(),
+        requestId,
         platform: PLATFORM.id,
         itemType: ['part','tire'].includes(itemType)?'parts':itemType,
         title,
@@ -420,6 +422,7 @@ export async function getListingsPaged({ lastDoc = null, pageSize = 24, strict =
             .eq('platform', PLATFORM.id)
             .eq('status', 'active')
             .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
             .range(from, to);
         if (error) throw error;
         snapshot = data || [];
@@ -478,24 +481,7 @@ export async function getListingById(listingId) {
 }
 
 // ── Promotion-aware sort ──────────────────────────────────────────────────────
-const SPONSORED_MAX = 3;
-
-function isActiveBoost(listing) {
-    const tier = listing.promotion?.tier;
-    if (!tier || tier === 'free') return false;
-    const exp = listing.promotion?.expiresAt;
-    if (!exp) return true;
-    const ms = exp?.toMillis?.() ?? (typeof exp === 'number' ? exp : null) ?? (typeof exp === 'string' ? new Date(exp).getTime() : null);
-    return ms === null || ms > Date.now();
-}
-
-export function sortByPromotion(listings) {
-    const sponsored = listings.filter(l => l.promotion?.tier === 'sponsored' && isActiveBoost(l)).slice(0, SPONSORED_MAX);
-    const rest = listings
-        .filter(l => !(l.promotion?.tier === 'sponsored' && isActiveBoost(l)))
-        .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
-    return [...sponsored, ...rest];
-}
+export { sortByPromotion };
 
 // ── Format helpers ────────────────────────────────────────────────────────────
 export function formatPrice(val, callForPrice) {

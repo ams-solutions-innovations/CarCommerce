@@ -1,4 +1,4 @@
-import { getListings } from '../services/listingService.js';
+import { getVehicleSearchInventory } from '../services/vehicleSearchInventory.js';
 import { getVehicles, updateVehicle } from '../services/garageService.js';
 import { estimateVehicle } from '../services/vehicleEstimate.js';
 import { brandsFileFor } from '../data/brandFiles.js';
@@ -359,7 +359,7 @@ export async function initAutoHubEvaluatePage() {
         };
 
         try {
-            lastFeed = await getListings({ strict: true });
+            lastFeed = await getVehicleSearchInventory();
             if (signal.aborted) return;
             result = estimateVehicle(target, lastFeed);
             draw();
