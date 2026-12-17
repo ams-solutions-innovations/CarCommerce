@@ -38,6 +38,14 @@ test('auth links use the configured Supabase project and preserve the portal', (
   assert.equal(url.searchParams.get('token'), 'abc');
   assert.equal(url.searchParams.get('type'), 'signup');
 });
+test('standalone auth redirects select the matching sender', () => {
+  for (const [host, platform] of [['carcommerce.net', 'avto'], ['navtika.carcommerce.net', 'navtika']]) {
+    const redirect_to = 'https://' + host + '/ponastavi-geslo';
+    const [reset] = authMessages({ user, email_data: { ...data, email_action_type: 'recovery', redirect_to } });
+    assert.equal(reset.platform, platform);
+    assert.ok(reset.html.includes(encodeURIComponent(redirect_to)));
+  }
+});
 test('secure email change separates tokens and recipients', () => {
   const [old, next] = authMessages({ user, email_data: { ...data, email_action_type: 'email_change', token_hash_new: 'xyz' } });
   assert.equal(old.to, user.email);

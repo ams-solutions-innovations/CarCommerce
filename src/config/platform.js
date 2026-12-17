@@ -9,14 +9,16 @@
 // PLATFORM object so the same codebase produces both portals.
 // ═══════════════════════════════════════════════════════════════════════════════
 
+const navtikaDomain = import.meta.env?.VITE_NAVTIKA_DOMAIN || 'navtika.carcommerce.net';
+
 const PLATFORMS = {
     avto: {
         id: 'avto',
         brandName: 'Carcommerce',
         brandMark: 'C',
-        tld: '.si',
+        tld: '.net',
         domain: 'carcommerce.net',
-        siblingUrl: 'https://mojanavtika.si',
+        siblingUrl: 'https://' + navtikaDomain,
         siblingName: 'MojaNavtika.si',
         mainIcon: 'car',
         thumbFallback: '🚗',
@@ -46,7 +48,7 @@ const PLATFORMS = {
         brandName: 'MojaNavtika',
         brandMark: 'N',
         tld: '.si',
-        domain: 'mojanavtika.si',
+        domain: navtikaDomain,
         siblingUrl: 'https://carcommerce.net',
         siblingName: 'Carcommerce',
         mainIcon: 'sailboat',
@@ -64,9 +66,9 @@ const PLATFORMS = {
             name: 'AMS Solutions d.o.o.',
             taxNo: '58144498',
             regNo: '7511744000',
-            email: 'info@mojanavtika.si',
-            privacyEmail: 'info@mojanavtika.si',
-            dsaEmail: 'info@mojanavtika.si',
+            email: 'info@carcommerce.net',
+            privacyEmail: 'info@carcommerce.net',
+            dsaEmail: 'info@carcommerce.net',
         },
         b2bRoleLabels: { dealer: 'Prodajalec plovil', mechanic: 'Serviser plovil', vulcanizer: 'Marina / privez' },
     },

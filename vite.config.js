@@ -18,8 +18,8 @@ const BASE_URL = isGitHubActions
 // ESM src/config/platform.js with import.meta.env.)
 const HTML_META = {
   avto: {
-    title: 'Carcommerce.si — Nakup in prodaja vozil',
-    description: 'Carcommerce.si — spletni oglasnik vozil. Kupujte, prodajajte in predstavite svoje vozilo.',
+    title: 'CarCommerce.net — Nakup in prodaja vozil',
+    description: 'CarCommerce.net — spletni oglasnik vozil. Kupujte, prodajajte in predstavite svoje vozilo.',
   },
   navtika: {
     title: 'MojaNavtika.si — Nakup, prodaja in najem plovil',

@@ -33,7 +33,7 @@ export function authMessages(input: unknown) {
   const { user, email_data: data } = eventSchema.parse(input);
   const type = data.email_action_type;
   const redirect = data.redirect_to ? new URL(data.redirect_to) : null;
-  const nav = redirect?.hostname === 'mojanavtika.si' || redirect?.hostname === 'www.mojanavtika.si'
+  const nav = redirect?.hostname === 'navtika.carcommerce.net' || redirect?.hostname === 'mojanavtika.si' || redirect?.hostname === 'www.mojanavtika.si'
     || redirect?.pathname.startsWith('/CarCommerce/navtika/');
   const platform = nav ? 'navtika' as const : 'avto' as const;
   const brand = nav ? 'MojaNavtika.si' : 'CarCommerce';

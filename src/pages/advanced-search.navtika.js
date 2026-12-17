@@ -4,6 +4,7 @@
 // Kept separate from the car search so neither platform's logic interferes.
 // ═══════════════════════════════════════════════════════════════════════════════
 import { escHtml as escapeHtml } from '../utils/escHtml.js';
+import { isMarineListing } from '../lib/listingDisplay.js';
 import { getListings } from '../services/listingService.js';
 import { navigateTo } from '../router.js';
 import { MAIN_CATEGORIES } from '../data/categories.js';
@@ -632,7 +633,7 @@ function powerHp(l) {
 
 function matchesBoat(l, f) {
     // Only vessels/engines
-    if (!['plovilo', 'motor'].includes(l.itemType)) return false;
+    if (!isMarineListing(l)) return false;
     if (f.cat && l.category !== f.cat) return false;
 
     // Sale / rental

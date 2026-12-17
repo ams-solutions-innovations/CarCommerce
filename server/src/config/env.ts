@@ -14,7 +14,7 @@ const schema = z.object({
   // Comma-separated list of allowed browser origins (the two portals + localhost).
   CORS_ORIGINS: z
     .string()
-    .default('http://localhost:3000,https://carcommerce.net,https://mojanavtika.si'),
+    .default('http://localhost:3000,https://carcommerce.net,https://navtika.carcommerce.net'),
 
   // ── Supabase (DB + Auth) ──────────────────────────────────────────────
   SUPABASE_URL: z.string().url(),
@@ -51,7 +51,7 @@ const schema = z.object({
   BREVO_FROM_EMAIL: z.string().email().default('info@carcommerce.net'),
   NAVTIKA_EMAIL_PROVIDER: z.enum(['brevo', 'resend']).default('resend'),
   RESEND_FROM_AVTO: z.string().default('Carcommerce <info@carcommerce.net>'),
-  RESEND_FROM_NAVTIKA: z.string().default('MojaNavtika.si <info@mojanavtika.si>'),
+  RESEND_FROM_NAVTIKA: z.string().default('MojaNavtika.si <info@carcommerce.net>'),
 
   // ── Sentry (error tracking) ───────────────────────────────────────────
   SENTRY_DSN: z.string().url().optional(),

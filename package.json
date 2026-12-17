@@ -10,6 +10,7 @@
     "build:avto": "cross-env VITE_PLATFORM=avto vite build",
     "build:navtika": "cross-env VITE_PLATFORM=navtika vite build",
     "build:all": "npm run build:avto && npm run build:navtika",
+    "build:portals": "npm run build:all && node infra/portals/prepare.mjs",
     "preview": "vite preview --outDir dist-avto",
     "preview:navtika": "vite preview --outDir dist-navtika",
     "lint": "eslint src main.js",

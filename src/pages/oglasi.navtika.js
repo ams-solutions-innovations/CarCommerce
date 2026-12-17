@@ -6,14 +6,12 @@ const MAX_NOTE_CHARS = 110;
 
 import { escHtml } from '../utils/escHtml.js';
 import { SAMPLE_LISTINGS } from '../data/sampleListings.js';
-import { PLATFORM } from '../config/platform.js';
+import { coverFirst, isMarineListing } from '../lib/listingDisplay.js';
+import { openSellerContact } from '../components/autohub/contact.js';
 import { MAIN_CATEGORIES } from '../data/categories.navtika.js';
 import { currentUser } from '../lib/currentUser.js';
 import { navigateTo } from '../router.js';
 
-// itemTypes shown on the main listings board for the active platform.
-const PRIMARY_ITEM_TYPES = PLATFORM.id === 'navtika' ? ['plovilo', 'motor'] : ['vehicle'];
-const isPrimaryItem = l => PRIMARY_ITEM_TYPES.includes(l.itemType) || (PLATFORM.id !== 'navtika' && !l.itemType);
 import { showAuthGate } from '../utils/authGate.js';
 import { addToFavourites, removeFromFavourites, isFavourite, getFavourites } from '../services/garageService.js';
 import { getListings } from '../services/listingService.js';
@@ -63,11 +61,11 @@ function applyPowerUnit(unit) {
 
 // ── Price Rating Logic ───────────────────────────────────────
 function getPriceRating(car, allCars) {
-    const yearNum = parseInt(car.year?.split('/').pop(), 10);
+    const yearNum = parseInt(String(car.year ?? '').split('/').pop(), 10);
     const comps = allCars.filter(c => {
         if (c.id === car.id) return false;
         if (c.segment !== car.segment) return false;
-        const cYear = parseInt(c.year?.split('/').pop(), 10);
+        const cYear = parseInt(String(c.year ?? '').split('/').pop(), 10);
         return Math.abs(cYear - yearNum) <= 2;
     });
 
@@ -116,7 +114,7 @@ function addToCompare(car) {
         id: car.id,
         title: car.title,
         subtitle: car.subtitle,
-        image: car.images?.exterior?.[0] || car.image,
+        image: coverFirst(car)[0] || car.image,
         year: car.year,
         price: car.price,
         priceRaw: car.priceRaw,
@@ -320,11 +318,12 @@ function renderCarCard(car) {
     // Display logic: 1st exterior and 1st interior if available, otherwise first 2 images
     let displayImages = [];
     if (car.images) {
-        if (car.images.exterior?.[0]) displayImages.push(car.images.exterior[0]);
+        const exterior = coverFirst(car);
+        if (exterior[0]) displayImages.push(exterior[0]);
         if (car.images.interior?.[0]) {
             displayImages.push(car.images.interior[0]);
-        } else if (car.images.exterior?.[1]) {
-            displayImages.push(car.images.exterior[1]);
+        } else if (exterior[1]) {
+            displayImages.push(exterior[1]);
         }
     }
     if (displayImages.length === 0) displayImages.push(car.image || 'images/car-placeholder.png');
@@ -381,7 +380,7 @@ function renderCarCard(car) {
                 }
                 boatTypePill = `<div class="spec-pill category-pill" title="${lang === 'sl' ? 'Tip plovila' : 'Boat Type'}">
                     <i data-lucide="ship"></i>
-                    <span>${text}</span>
+                    <span>${escHtml(String(text))}</span>
                 </div>`;
             }
 
@@ -394,7 +393,7 @@ function renderCarCard(car) {
                 const mountLabel = getEngineMountLabel(car.engineMountType, lang);
                 mountPill = `<div class="spec-pill mount-pill" title="${lang === 'sl' ? 'Tip pogona' : 'Engine Mount'}">
                     <i data-lucide="cpu"></i>
-                    <span>${mountLabel}</span>
+                    <span>${escHtml(String(mountLabel))}</span>
                 </div>`;
             }
 
@@ -404,7 +403,7 @@ function renderCarCard(car) {
                 const hullLabel = getHullMaterialLabel(car.hullMaterial, lang);
                 hullPill = `<div class="spec-pill hull-pill" title="${lang === 'sl' ? 'Material trupa' : 'Hull Material'}">
                     <i data-lucide="anchor"></i>
-                    <span>${hullLabel}</span>
+                    <span>${escHtml(String(hullLabel))}</span>
                 </div>`;
             }
 
@@ -414,7 +413,7 @@ function renderCarCard(car) {
             if (engineMake) {
                 engineMakePill = `<div class="spec-pill engine-make-pill" title="${lang === 'sl' ? 'Znamka motorja' : 'Engine Make'}">
                     <i data-lucide="cog"></i>
-                    <span>${engineMake}</span>
+                    <span>${escHtml(String(engineMake))}</span>
                 </div>`;
             }
 
@@ -426,7 +425,7 @@ function renderCarCard(car) {
                 const text = [cabinsPart, berthsPart].filter(Boolean).join(' / ');
                 cabinsBerthsPill = `<div class="spec-pill berths-pill" title="${lang === 'sl' ? 'Kabine / ležišča' : 'Cabins / Berths'}">
                     <i data-lucide="bed"></i>
-                    <span>${text}</span>
+                    <span>${escHtml(String(text))}</span>
                 </div>`;
             }
 
@@ -437,7 +436,7 @@ function renderCarCard(car) {
         <!-- Image Container -->
         <div class="listing-card-img" data-current-idx="0">
             <div class="carousel-track">
-                ${images.map(img => `<img src="${img}" alt="${escHtml(car.title)}" loading="lazy">`).join('')}
+                ${images.map(img => `<img src="${escHtml(img)}" alt="${escHtml(car.title)}" loading="lazy">`).join('')}
             </div>
             
             ${car.isNew ? `<span class="badge-new-pill overlay">${t('badge_new', 'NOVO')}</span>` : ''}
@@ -470,7 +469,7 @@ function renderCarCard(car) {
                 
                 <div class="car-price-box">
                     <div style="display:flex;align-items:center;gap:0.4rem;">
-                        <span class="price-value">${car.price}</span>
+                        <span class="price-value">${escHtml(typeof car.price === 'number' ? car.price.toLocaleString('sl-SI') + ' €' : car.price || '—')}</span>
                         ${car.salePriceEur ? `
                         <span class="discount-tag-icon" title="${t('discount_reduced_price', 'Znižana cena')}">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -486,8 +485,8 @@ function renderCarCard(car) {
             <div class="listing-card-action-bar">
                 <div class="primary-specs">
                     ${getYearPill(car.year)}
-                    ${car.lengthM ? `<div class="spec-pill length-pill" title="${lang === 'sl' ? 'Dolžina' : 'Length'}"><i data-lucide="arrow-right-left"></i><span>${car.lengthM} m</span></div>` : ''}
-                    ${car.engineHours !== undefined ? `<div class="spec-pill hours-pill" title="${lang === 'sl' ? 'Ure motorja' : 'Engine Hours'}"><i data-lucide="clock"></i><span>${car.engineHours} ur</span></div>` : ''}
+                    ${car.lengthM ? `<div class="spec-pill length-pill" title="${lang === 'sl' ? 'Dolžina' : 'Length'}"><i data-lucide="arrow-right-left"></i><span>${escHtml(String(car.lengthM))} m</span></div>` : ''}
+                    ${car.engineHours != null ? `<div class="spec-pill hours-pill" title="${lang === 'sl' ? 'Ure motorja' : 'Engine Hours'}"><i data-lucide="clock"></i><span>${escHtml(String(car.engineHours))} ur</span></div>` : ''}
                     ${getPowerPill(kw)}
                 </div>
             </div>
@@ -532,71 +531,6 @@ function renderCarCard(car) {
     }
 }
 
-// ── Contact Popup ────────────────────────────────────────────
-window.showContactPopup = function (carId) {
-    const car = SAMPLE_LISTINGS.find(c => c.id === carId);
-    if (!car) return;
-
-    const overlay = document.createElement('div');
-    overlay.className = 'contact-popup-overlay active';
-    overlay.innerHTML = `
-        <div class="contact-popup-card">
-            <button class="close-btn">
-                <i data-lucide="x"></i>
-            </button>
-            <div class="contact-popup-header">
-                <img src="${escHtml(car.sellerImage)}" class="seller-avatar">
-                <h3 class="seller-name">${escHtml(car.seller)}</h3>
-                <p class="seller-type-label">${car.sellerType === 'dealer' ? t('seller_authorized_dealer', 'Pooblaščeni prodajalec') : t('seller_private', 'Zasebni prodajalec')}</p>
-            </div>
-            <div class="contact-popup-info-box">
-                <div class="contact-row">
-                    <i data-lucide="map-pin" class="row-icon"></i>
-                    <span class="row-text">${escHtml(typeof car.location === 'object' ? (car.location.region || car.location.city || '') : car.location)}</span>
-                </div>
-                <div class="contact-row">
-                    <i data-lucide="phone" class="row-icon"></i>
-                    <span class="row-text">+386 1 234 5678</span>
-                </div>
-                <div class="contact-row">
-                    <i data-lucide="mail" class="row-icon"></i>
-                    <span class="row-text">info@mojanavtika.si</span>
-                </div>
-
-                ${car.sellerType === 'dealer' && car.openingHours ? `
-                <div class="contact-popup-footer-row">
-                    <i data-lucide="clock" class="footer-row-icon"></i>
-                    <div>
-                        <p class="footer-row-label">${t('business_hours', 'Delovni čas')}</p>
-                        <p class="footer-row-value">${escHtml(car.openingHours)}</p>
-                    </div>
-                </div>` : ''}
-
-                ${car.sellerNote ? `
-                <div class="contact-popup-footer-row">
-                    <i data-lucide="info" class="footer-row-icon"></i>
-                    <div>
-                        <p class="footer-row-label">${t('seller_note', 'Opomba prodajalca')}</p>
-                        <p class="footer-row-value">${escHtml(car.sellerNote)}</p>
-                    </div>
-                </div>` : ''}
-            </div>
-            <button class="pill-btn primary w-full">${t('send_message', 'Pošlji sporočilo')}</button>
-        </div>
-    `;
-
-    document.body.appendChild(overlay);
-    if (window.lucide) window.lucide.createIcons();
-
-    const closePopup = () => {
-        overlay.classList.remove('active');
-        setTimeout(() => overlay.remove(), 300);
-    };
-
-    overlay.querySelector('.close-btn').addEventListener('click', closePopup);
-    overlay.addEventListener('click', e => { if (e.target === overlay) closePopup(); });
-};
-
 // ── Render All Listings ──────────────────────────────────────
 function renderListings(cars) {
     const container = document.getElementById('carListingsContainer');
@@ -621,7 +555,8 @@ function renderListings(cars) {
         btn.addEventListener('click', e => {
             e.stopPropagation();
             const carId = btn.getAttribute('data-car-id');
-            window.showContactPopup(carId);
+            const listing = cars.find(item => String(item.id) === carId);
+            if (listing) openSellerContact(listing);
         });
     });
 
@@ -907,19 +842,7 @@ export function initNavtikaOglasiPage() {
     initLegendPopup();
 
     // Sort select
-    const sortSelect = document.getElementById('sortSelect');
-    if (sortSelect) {
-        sortSelect.addEventListener('change', () => {
-            const val = sortSelect.value;
-            if (!_allActiveListings.length) return;
-            const sorted = [..._allActiveListings];
-            if (val === 'price-asc') sorted.sort((a, b) => (a.priceRaw ?? Infinity) - (b.priceRaw ?? Infinity));
-            else if (val === 'price-desc') sorted.sort((a, b) => (b.priceRaw ?? 0) - (a.priceRaw ?? 0));
-            else if (val === 'year-desc') sorted.sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
-            else if (val === 'length-asc') sorted.sort((a, b) => (a.lengthM ?? Infinity) - (b.lengthM ?? Infinity));
-            renderListings(sorted);
-        });
-    }
+    document.getElementById('sortSelect')?.addEventListener('change', applySidebarFilters);
 
     // When only URL params change (filter updates from external navigation), re-apply filters.
     const _onRouteParamsChanged = () => prefillSidebarFromUrl();
@@ -1037,7 +960,7 @@ async function initSidebarFiltering() {
     try {
         const userListings = await getListings();
         // Exclude parts & tires — those live under "Gume in deli", not the vehicle feed.
-        _allActiveListings = [...SAMPLE_LISTINGS, ...userListings].filter(isPrimaryItem);
+        _allActiveListings = [...SAMPLE_LISTINGS, ...userListings].filter(isMarineListing);
     } catch (e) {
         console.error("Failed to load user listings, using SAMPLE_LISTINGS only:", e);
         _allActiveListings = SAMPLE_LISTINGS;
@@ -1596,7 +1519,7 @@ function applySidebarFilters() {
     }
 
     const filtered = _allActiveListings.filter(car => {
-        if (!['plovilo', 'motor'].includes(car.itemType)) return false;
+        if (!isMarineListing(car)) return false;
         if (cat && car.category !== cat) return false;
         if (selectedVtype && car.bodyType !== selectedVtype) return false;
         if (selectedVariant && car.variant !== selectedVariant) return false;
@@ -1698,13 +1621,18 @@ function applySidebarFilters() {
         return true;
     });
 
+    const sort = document.getElementById('sortSelect')?.value;
+    if (sort === 'price-asc') filtered.sort((a, b) => (a.priceRaw ?? Infinity) - (b.priceRaw ?? Infinity));
+    else if (sort === 'price-desc') filtered.sort((a, b) => (b.priceRaw ?? 0) - (a.priceRaw ?? 0));
+    else if (sort === 'year-desc') filtered.sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
+    else if (sort === 'length-asc') filtered.sort((a, b) => (a.lengthM ?? Infinity) - (b.lengthM ?? Infinity));
     renderListings(filtered);
     updateFiltersUI();
     updateMftPills();
 
     const countEl = document.querySelector(".results-header h1 span");
     if (countEl) {
-        countEl.textContent = `(${filtered.length} plovil)`;
+        countEl.textContent = `(${filtered.length})`;
     }
 }
 
@@ -1726,7 +1654,13 @@ function prefillSidebarFromUrl() {
         const val = params.get(paramName);
         if (val) {
             const el = document.getElementById(id);
-            if (el) el.value = val;
+            if (!el) return;
+            // Shared links may use a precise price or length between preset options.
+            if (el.tagName === 'SELECT' && /^(price|length)(From|To)$/.test(paramName)
+                && /^\d{1,9}(?:\.\d{1,2})?$/.test(val) && !Array.from(el.options).some(o => o.value === val)) {
+                el.add(new Option(val + (paramName.startsWith('price') ? ' €' : ' m'), val));
+            }
+            el.value = val;
         }
     };
 

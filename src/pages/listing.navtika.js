@@ -1,3 +1,4 @@
+import { coverFirst } from '../lib/listingDisplay.js';
 // ═══════════════════════════════════════════════════════════════════════════════
 // Listing Detail Page — Carcommerce
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -341,7 +342,7 @@ function renderListing(l, preloadedAll = []) {
     const page = document.getElementById('listingPage');
     if (!page) return;
 
-    const exteriorImages = l.images?.exterior || [];
+    const exteriorImages = coverFirst(l);
     const interiorImages = l.images?.interior || [];
     const isSponsored = l.promotion?.tier === 'sponsored';
 

@@ -88,11 +88,15 @@ document.addEventListener('beforeRouteChange', () => {
     }
 });
 
-document.addEventListener('routeChanged', (e) => {
+document.addEventListener('routeChanged', async (e) => {
     const view = e.detail.view;
 
     const initFn = pageModules[view];
     if (initFn) {
-        initFn().catch(err => console.error(`[PageController] Error initializing "${view}":`, err));
+        try {
+            await initFn();
+        } catch (err) {
+            console.error(`[PageController] Error initializing "${view}":`, err);
+        }
     }
 });

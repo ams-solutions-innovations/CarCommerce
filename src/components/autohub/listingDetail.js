@@ -1,3 +1,4 @@
+import { coverFirst } from '../../lib/listingDisplay.js';
 import { isPhone } from '../../utils/viewport.js';
 // ═══════════════════════════════════════════════════════════════════════════════
 // AutoHub Listing Detail View — 1:1 Implementation of 04 Oglas.dc.html
@@ -221,7 +222,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
     const conditionLabel = isNew ? 'Novo' : 'Rabljeno';
 
     // Images
-    const exterior = Array.isArray(l.images?.exterior) ? l.images.exterior : (Array.isArray(l.images) ? l.images : []);
+    const exterior = coverFirst(l);
     const interior = Array.isArray(l.images?.interior) ? l.images.interior : [];
     const allImages = exterior.length > 0 ? exterior : (interior.length > 0 ? interior : ['brand/autohub/33fcc153d1461b1858fc0ed2282bfe1d.jpg']);
     const firstImg = allImages[0];

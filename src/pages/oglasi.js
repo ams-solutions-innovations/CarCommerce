@@ -1,3 +1,4 @@
+import { coverFirst } from '../lib/listingDisplay.js';
 // Oglasi (Listings Board) page — Carcommerce
 // Renders car listing cards + comparison tray logic
 
@@ -135,7 +136,7 @@ function addToCompare(car) {
         id: car.id,
         title: car.title,
         subtitle: car.subtitle,
-        image: car.images?.exterior?.[0] || car.image,
+        image: coverFirst(car)[0] || car.image,
         year: car.year,
         price: car.price,
         priceRaw: car.priceRaw,
@@ -266,7 +267,7 @@ export function renderCarCard(car, auction = null) {
     const inCompare = isInCompare(car.id);
     let displayImages = [];
     if (car.images) {
-        if (car.images.exterior) displayImages.push(...car.images.exterior);
+        displayImages.push(...coverFirst(car));
         if (car.images.interior) displayImages.push(...car.images.interior);
     }
     if (displayImages.length === 0) displayImages.push(car.image || 'images/car-placeholder.png');
