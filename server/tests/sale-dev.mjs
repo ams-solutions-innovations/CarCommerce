@@ -78,7 +78,7 @@ try {
   });
   const files = Array.from({ length: 40 }, () => Buffer.from(bytes));
   const urls = [];
-  for (const limit of [1, 15, 40]) {
+  for (const limit of [1, 15, 16, 40]) {
     const results = await Promise.allSettled(files.slice(urls.length, limit).map(f => upload(f, opt)));
     for (const r of results) {
       if (r.status === 'rejected') throw r.reason;

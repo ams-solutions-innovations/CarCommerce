@@ -49,10 +49,10 @@ test.describe('Auction Detail Page (/drazba) — read-only bidding', () => {
 
         // Click +500 € quick step and check input and premium recalculation
         const plus500 = page.locator('#aucQuickSteps button[data-step="500"]');
+        await expect(page.locator('#aucSubmitBidBtn')).toHaveText('Oddaja ponudb trenutno ni na voljo');
         await plus500.click();
 
-        const inputVal = await page.locator('#aucBidInputDisplay').textContent();
-        expect(inputVal).toContain('188.000');
+        await expect(page.locator('#aucBidInputDisplay')).toContainText('188.000');
 
         // 3% Buyer Premium recalculation
         const feePremium = await page.locator('#aucFeePremium').textContent();

@@ -2,9 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [main, backend-scaffold]
+    branches: [backend-scaffold, 'codex/faza-*-pregled']
+  workflow_call:
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   api:
@@ -37,7 +41,7 @@ jobs:
       - run: npm run lint
 
   build:
-    name: Build (avto + navtika)
+    name: Test release bundles at production paths
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,8 +50,13 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: npm run build:avto
-      - run: npm run build:navtika
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:portals
+      - run: npm run test:portals
+      - run: npm run build
+        env:
+          GITHUB_PAGES_BUILD: 'true'
+      - run: npm run test:pages
 
   e2e:
     name: Smoke tests (Playwright)

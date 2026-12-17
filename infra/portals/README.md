@@ -5,12 +5,15 @@ different base paths and remains a separate release.
 
 1. Use the production public Vite variables for Supabase, API, CDN and Turnstile.
    Keep mock data disabled and leave `GITHUB_PAGES_BUILD` unset.
-2. Run `npm ci`, `node --test tests/unit/*.test.js` and `npm run build:portals`
-   at the repository root. The last step removes the GitHub Pages rewrites
-   from the generated output only.
-3. Use the Cloudflare account that owns the zone and run
-   `npx wrangler@4 deploy --config infra/portals/avto.jsonc` and
-   `npx wrangler@4 deploy --config infra/portals/navtika.jsonc`.
+2. From a clean checkout of the public main commit, authenticate GitHub CLI
+   and Wrangler for the account owning the zone. Run `npm ci` and
+   `npx playwright install chromium`. For a local preview without publishing
+   use `npm run build:portals` followed by `npm run test:portals`.
+3. Run `npm run release:portals`. This requires a successful main workflow
+   for that commit including CI, security and Pages, checks public settings,
+   builds and tests both standalone portals, then deploys them sequentially.
+   If the second deployment fails, check both versions before retrying or
+   rolling back the first deployment.
 4. Verify HTTPS, the www redirect, /registracija, a shared /oglas?id=… link,
    the sibling portal link and a signed R2 upload from both origins. Record
    the version IDs. To restore an earlier published build, run
