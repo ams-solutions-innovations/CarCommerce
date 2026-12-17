@@ -8,7 +8,7 @@ const listingRows = [
     id,brand,model,price,title:`${brand} ${model}`,platform:'avto',status:'active',item_type:'vehicle',year:2023,
     created_at:'2026-10-13T08:00:00Z',description:'Vozilo v odličnem stanju.',
     data:{category:'avto',salePriceEur,priceRaw:price,mileageKm:1200,powerKw:375,fuel:'Petrol',transmission:'Avtomatski',variant:'GT3 PDK',
-        contact:{phone:'+386 1 582 53 00',email:'test@example.com'},seller:'Testni prodajalec',location:{country:'SI',region:'Osrednjeslovenska',city:'Ljubljana'},
+        contact:{showPhone:true,phone:'+386 1 582 53 00',email:'test@example.com'},seller:'Testni prodajalec',location:{country:'SI',region:'Osrednjeslovenska',city:'Ljubljana'},
         images:{exterior:[`brand/autohub/${file}`,'brand/autohub/a7a22b55201368869702d79fce33956d.jpg'],interior:[]}},
 }));
 

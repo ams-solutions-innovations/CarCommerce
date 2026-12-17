@@ -243,10 +243,10 @@ async function router(guardApproved=false) {
         } else if (route.adminOnly) {
             const { data: prof } = await supabase
                 .from('profiles')
-                .select('is_admin')
+                .select('is_admin,prefs')
                 .eq('id', user.id)
                 .maybeSingle();
-            if (!prof?.is_admin) {
+            if (!prof?.is_admin && prof?.prefs?.role !== 'moderator') {
                 navigateTo('/');
             } else {
                 await loadView(route.view);

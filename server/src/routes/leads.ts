@@ -60,9 +60,8 @@ export const leadRoutes: FastifyPluginAsync = async (app) => {
     },
   );
 
-  // Reveal a seller's contact details on explicit button click. Contact info is
-  // NEVER in the listing payload (anti-scraping) — it's fetched here, gated by
-  // Turnstile + a strict per-IP limit so it can't be harvested in bulk.
+  // Reveal only the contact actually published for this listing. Never
+  // substitute the account's sign-in address or private profile phone.
   app.post(
     '/listings/:id/contact',
     { preHandler: [app.requireAuth, requireTurnstile('reveal_contact')] },
@@ -70,26 +69,27 @@ export const leadRoutes: FastifyPluginAsync = async (app) => {
       await enforceIpLimit(ipUploadLimiter, req.ip); // reuse the very-low limiter
       const { id } = z.object({ id: z.string().uuid() }).strip().parse(req.params);
 
-      const { data: listing } = await supabaseAdmin
+      const { data: listing, error: listingError } = await supabaseAdmin
         .from('listings')
         .select('owner_id, status, data')
         .eq('id', id)
         .maybeSingle();
+      if (listingError) throw Object.assign(new Error('Contact unavailable'), { statusCode: 503 });
       if (!listing || listing.status !== 'active') {
         throw Object.assign(new Error('Ni najdeno'), { statusCode: 404 });
       }
-      const { data: owner } = await supabaseAdmin
+      const { data: owner, error: ownerError } = await supabaseAdmin
         .from('profiles')
-        .select('phone, email, prefs')
+        .select('prefs')
         .eq('id', listing.owner_id)
         .single();
 
-      // Respect the seller's choice of what to expose.
+      if (ownerError || !owner) throw Object.assign(new Error('Contact unavailable'), { statusCode: 503 });
       const prefs = (owner?.prefs ?? {}) as { hideEmail?: boolean; hidePhone?: boolean };
-      const listingData = listing.data as { contact?: { showEmail?: boolean; showPhone?: boolean } } | null;
+      const contact = listing.data?.contact;
       return {
-        phone: prefs.hidePhone || listingData?.contact?.showPhone === false ? null : owner?.phone ?? null,
-        email: prefs.hideEmail || listingData?.contact?.showEmail === false ? null : owner?.email ?? null,
+        phone: !prefs.hidePhone && contact?.showPhone === true && typeof contact.phone === 'string' ? contact.phone : null,
+        email: !prefs.hideEmail && contact?.showEmail === true && typeof contact.email === 'string' ? contact.email : null,
       };
     },
   );

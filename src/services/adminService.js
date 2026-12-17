@@ -11,7 +11,7 @@ export async function checkAdminRole(uid) {
     if (!uid) return false;
     try {
         const { data } = await supabase.from('profiles').select('is_admin, prefs').eq('id', uid).single();
-        return !!(data?.is_admin || data?.prefs?.role === 'admin' || data?.prefs?.role === 'moderator');
+        return !!(data?.is_admin || data?.prefs?.role === 'moderator');
     } catch { return false; }
 }
 
@@ -34,22 +34,32 @@ export async function addAuditLog(adminUid, adminName, action, target, details =
 }
 
 export async function getAuditLogs(limitN = 100) {
-    const { data } = await supabase.from('audit_log').select('*').order('created_at', { ascending: false }).limit(limitN);
-    return data || [];
+    // Display the decision fields assigned by the transaction. The full
+    // private audit log must never be readable through the browser.
+    const { data, error } = await supabase.from('reports')
+        .select('id,target_id,status,decided_by,decided_at')
+        .not('decided_at', 'is', null).order('decided_at', { ascending: false }).limit(limitN);
+    if (error) throw error;
+    return (data || []).map(row => ({
+        createdAt: row.decided_at, adminUid: row.decided_by,
+        action: row.status === 'resolved' ? 'report.remove' : 'report.dismiss',
+        target: row.target_id, details: { reportId: row.id },
+    }));
 }
 
 // ── Dashboard stats ───────────────────────────────────────────────────────────
 
 export async function getDashboardStats() {
     const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
-    const [{ count: totalListings }, { count: totalUsers }, recentResult] = await Promise.allSettled([
+    const [{ count: totalListings }, { count: totalUsers }, recentResult, openReports] = await Promise.allSettled([
         supabase.from('listings').select('*', { count: 'exact', head: true }),
         supabase.from('profiles').select('*', { count: 'exact', head: true }),
         supabase.from('listings').select('status, created_at, promotion').order('created_at', { ascending: false }).limit(50),
-    ]).then(r => r.map(p => p.status === 'fulfilled' ? p.value : { count: 0, data: [] }));
+        supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open'),
+    ]).then(r => r.map(p => p.status === 'fulfilled' ? p.value : { count: null, data: [] }));
 
     const recentListings = recentResult.data || [];
-    const pendingCount = recentListings.filter(l => l.status === 'pending').length;
+    const pendingCount = openReports.count ?? '—';
     const activeCount = recentListings.filter(l => l.status === 'active').length;
     const revenueTotal = recentListings.filter(l => l.promotion?.tier !== 'free' && l.promotion?.paidAmount).reduce((s, l) => s + (l.promotion.paidAmount || 0), 0);
     const newToday = recentListings.filter(l => l.created_at && new Date(l.created_at) >= todayStart).length;
@@ -297,8 +307,17 @@ export async function getReports(status = null) {
     if (status) q = q.eq('status', status);
     const { data, error } = await q;
     if (error) throw error;
+    const ids = (data || []).filter(r => r.target_type === 'listing' && r.status === 'open').map(r => r.target_id);
+    const targets = new Map();
+    if (ids.length) {
+        const { data: listings, error: listingError } = await supabase.from('listings')
+            .select('id,title,platform').in('id', ids).eq('status', 'active');
+        if (listingError) throw listingError;
+        for (const listing of listings || []) targets.set(listing.id, listing);
+    }
     return (data || []).map(r => ({
         ...r,
+        listing: targets.get(r.target_id),
         listingId: r.target_id || r.listing_id || null,
         targetType: r.target_type || 'listing',
         reporterId: r.reporter_id || null,
@@ -307,21 +326,17 @@ export async function getReports(status = null) {
 }
 
 export async function resolveReport(reportId, action) {
-    if (action === 'remove') {
-        const { data: rep } = await supabase
-            .from('reports')
-            .select('target_type, target_id')
-            .eq('id', reportId)
-            .maybeSingle();
-        if (rep?.target_type === 'listing' && rep?.target_id) {
-            await supabase.from('listings').update({ status: 'removed' }).eq('id', rep.target_id);
-        }
-    }
-    const { error } = await supabase
-        .from('reports')
-        .update({ status: action === 'dismiss' ? 'dismissed' : 'resolved' })
-        .eq('id', reportId);
+    if (!['remove', 'dismiss'].includes(action)) throw new Error('Neveljavna odločitev.');
+    const status = action === 'remove' ? 'resolved' : 'dismissed';
+    // One conditional write. The database handles takedown and audit atomically.
+    const { data, error } = await supabase.from('reports').update({ status })
+        .eq('id', reportId).eq('status', 'open')
+        .select('id,status,decided_at,decided_by').single();
     if (error) throw error;
+    if (data?.id !== reportId || data.status !== status || !data.decided_at || !data.decided_by) {
+        throw new Error('Odločitev ni potrjena.');
+    }
+    return data;
 }
 
 // ── Site settings ─────────────────────────────────────────────────────────────

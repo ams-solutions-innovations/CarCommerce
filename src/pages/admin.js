@@ -50,7 +50,8 @@ export async function initAdminPage() {
     }
 
     _adminUser = user;
-    _adminRole = await getUserRole(user.uid);
+    _adminRole = await getUserRole(user.id);
+    if (!['admin', 'moderator'].includes(_adminRole)) { navigateTo('/'); return; }
 
     // hide the main site navbar while on admin page
     if (!document.getElementById('adm-hide-sitenav')) {
@@ -61,8 +62,12 @@ export async function initAdminPage() {
     }
 
     renderShell();
+    if (_adminRole === 'moderator') {
+        document.querySelectorAll('.adm-nav-group-label, .adm-nav-item:not([data-section="reports"]):not([data-section="audit"])')
+            .forEach(element => element.remove());
+    }
     attachSidebarNav();
-    adminNavTo('dashboard');
+    adminNavTo(_adminRole === 'moderator' ? 'reports' : 'dashboard');
 }
 
 // ── Shell layout ──────────────────────────────────────────────────────────────
@@ -121,7 +126,7 @@ function renderShell() {
           ${navItem('seo',          'seo',       'SEO')}
           ${navItem('payments',     'payments',  'Plačila')}
           ${navItem('media',        'media',     'Mediji')}
-          ${navItem('audit',        'audit',     'Audit log')}
+          ${navItem('audit',        'audit',     'Odločitve o prijavah')}
           ${navItem('settings',     'settings',  'Nastavitve')}
         </nav>
 
@@ -197,6 +202,7 @@ function attachSidebarNav() {
 }
 
 function adminNavTo(section) {
+    if (_adminRole === 'moderator' && !['reports', 'audit'].includes(section)) return;
     _activeSection = section;
     document.querySelectorAll('.adm-nav-item').forEach(b => b.classList.toggle('active', b.dataset.section === section));
     
@@ -253,7 +259,7 @@ async function renderDashboard() {
           <div class="adm-kpi-grid">
             ${kpi('Skupaj oglasov', stats.totalListings, '📋', 'blue', { val: '↑ 12 %', status: 'is-positive' })}
             ${kpi('Aktivnih',       stats.activeCount,   '✅', 'green')}
-            ${kpi('V pregledu',     stats.pendingCount,  '⏳', 'yellow')}
+            ${kpi('Odprte prijave', stats.pendingCount,  '⏳', 'yellow')}
             ${kpi('Uporabnikov',    stats.totalUsers,    '👥', 'purple', { val: '↑ 2 %', status: 'is-positive' })}
             ${kpi('Novih danes',    stats.newToday,      '🆕', 'orange')}
             ${kpi('Znamk',          stats.totalBrands,   '🏷️', 'teal')}
@@ -2640,7 +2646,7 @@ async function loadReportsTable(status) {
             <tbody>
               ${reports.map(r => `
                 <tr>
-                  <td class="adm-sub">${escHtml(r.listingId || '—')}</td>
+                  <td class="adm-sub">${r.listing ? `<a href="${escHtml(new URL('oglas?id=' + encodeURIComponent(r.listingId), r.listing.platform === PLATFORM.id ? document.baseURI : new URL(PLATFORM.siblingUrl, document.baseURI)).href)}" target="_blank" rel="noopener">${escHtml(r.listing.title)}</a>` : escHtml(r.listingId || '—')}</td>
                   <td>${reasonBadge(r.reason)}</td>
                   <td class="adm-sub">${escHtml(r.reporterName || r.reporterId?.slice(0,8) || '—')}</td>
                   <td class="adm-sub">${fmtDate(r.createdAt)}</td>
@@ -2655,10 +2661,19 @@ async function loadReportsTable(status) {
             </tbody>
           </table>`;
 
+        const deciding = new Set();
         window.__repResolve = async (id, action) => {
-            await resolveReport(id, action);
-            showToast(action === 'dismiss' ? 'Poročilo zavrnjeno.' : 'Oglas odstranjen.', 'success');
-            loadReportsTable(status);
+            if (deciding.has(id)) return;
+            deciding.add(id);
+            try {
+                await resolveReport(id, action);
+                showToast(action === 'dismiss' ? 'Prijava zavrnjena.' : 'Oglas odstranjen.', 'success');
+            } catch {
+                showToast('Odločitev ni potrjena. Preverite stanje prijave in oglasa.', 'error');
+            } finally {
+                deciding.delete(id);
+                if (wrap.isConnected) await loadReportsTable(status);
+            }
         };
     } catch (e) { wrap.innerHTML = errBox(e); }
 }
@@ -2986,7 +3001,7 @@ async function renderAudit() {
     const c = document.getElementById('adm-content');
     c.innerHTML = `
       <div class="adm-card">
-        <div class="adm-card-header"><h3>Audit log (zadnjih 100 akcij)</h3></div>
+        <div class="adm-card-header"><h3>Odločitve o prijavah (zadnjih 100)</h3></div>
         <div class="adm-table-wrap" id="audit-table">
           <div class="adm-loading"><div class="adm-spinner"></div></div>
         </div>
@@ -3774,7 +3789,11 @@ function tierBadge(tier) {
 function reasonBadge(reason) {
     const map = {
         scam:     ['🚨 Prevara',         'red'],
-        spam:     ['📧 Spam',            'yellow'],
+        spam: ['Spam ali prevara', 'yellow'],
+        napacna_cena: ['Napačni podatki', 'orange'],
+        ze_prodano: ['Že prodano', 'gray'],
+        neprimerno: ['Neprimerna vsebina', 'red'],
+        ostalo: ['Drugo', 'gray'],
         wrong:    ['❌ Napačni podatki',  'orange'],
         other:    ['❓ Drugo',            'gray'],
     };

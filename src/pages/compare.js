@@ -1,4 +1,6 @@
 import { PLATFORM } from '../config/platform.js';
+import { getListingById } from '../services/listingService.js';
+import { openSellerContact } from '../components/autohub/contact.js';
 // Compare page — renders side-by-side comparison of selected vehicles/vessels
 import { escHtml } from '../utils/escHtml.js';
 import { key as lsKey } from '../config/storageKeys.js';
@@ -96,7 +98,7 @@ function renderComparison() {
                 <button class="compare-remove-btn" data-remove-id="${car.id}">
                     <i data-lucide="x"></i> ${t('compare_remove', 'Odstrani')}
                 </button>
-                <button class="compare-contact-btn">
+                <button type="button" class="compare-contact-btn" disabled hidden>
                     <i data-lucide="mail"></i> ${t('contact', 'Kontakt')}
                 </button>
             </div>
@@ -119,6 +121,30 @@ function renderComparison() {
     gridHTML += buildFieldModal(visibleFields, compareList, allFields);
 
     container.innerHTML = gridHTML;
+
+    // A saved comparison can outlive a listing or its original permissions.
+    // Never use the cached record as the source of seller details.
+    container.querySelectorAll('.compare-contact-btn').forEach(async button => {
+        const id = button.closest('[data-compare-id]')?.dataset.compareId;
+        if (!id) return;
+        try {
+            const listing = await getListingById(id);
+            if (!button.isConnected || listing.status !== 'active' || listing.platform !== PLATFORM.id) return;
+            button.hidden = false;
+            button.disabled = false;
+            button.onclick = async () => {
+                button.disabled = true;
+                try {
+                    const fresh = await getListingById(id);
+                    if (!button.isConnected || fresh.platform !== PLATFORM.id || fresh.status !== 'active') throw new Error();
+                    openSellerContact(fresh);
+                    button.disabled = false;
+                } catch {
+                    button.textContent = t('contact_unavailable', 'Kontakt ni na voljo.');
+                }
+            };
+        } catch { /* No verified active listing, keep the contact hidden. */ }
+    });
 
     if (window.lucide) window.lucide.createIcons();
 

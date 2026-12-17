@@ -228,7 +228,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
     const firstImg = allImages[0];
 
     // Contacts (real data only)
-    const phone = l.contact?.showPhone === false ? '' : (l.contact?.phone || l.dealerDetails?.phone || l.phone || '');
+    const phone = l.contact?.showPhone === true ? (l.contact.phone || l.dealerDetails?.phone || l.phone || '') : '';
     const cleanPhone = String(phone).replace(/[^\d+]/g, '');
 
     // Rating / valuation (only when comparables exist)

@@ -10,7 +10,11 @@ import { showToast } from '../../utils/toast.js';
 import './contact.css';
 
 export function openSellerContact(listing, initialMessage = '') {
-    const phone = listing.contact?.showPhone === false ? '' : listing.contact?.phone || listing.dealerDetails?.phone || listing.phone || '';
+    if (listing.status && listing.status !== 'active') {
+        showToast(t('contact_unavailable', 'Oglas ni več aktiven.'), 'error');
+        return;
+    }
+    const phone = listing.contact?.showPhone === true ? listing.contact.phone || listing.dealerDetails?.phone || listing.phone || '' : '';
     const seller = listing.contact?.name || (typeof listing.seller === 'object' ? listing.seller?.name : listing.seller) || t('private_seller','Zasebni prodajalec');
     const questions = [t('ah_question_available','Ali je še na voljo?'),t('ah_question_viewing','Možen ogled?'),t('ah_question_price','Zadnja cena?'),t('ah_question_exchange','Menjava?')];
     const modal = openAutoHubDialog({
@@ -26,12 +30,13 @@ export function openSellerContact(listing, initialMessage = '') {
             if (!message) throw new Error('Vnesite sporočilo.');
             if (!await getAccessToken()) throw new Error('Za pošiljanje sporočila se najprej prijavite.');
             try {
-                await withTurnstile(dialog.querySelector('[data-contact-turnstile]'), 'contact_seller', token => {
+                const receipt = await withTurnstile(dialog.querySelector('[data-contact-turnstile]'), 'contact_seller', token => {
                     if (!dialog.isConnected || dialog.classList.contains('is-leaving')) throw new Error('Pošiljanje je bilo preklicano.');
                     return api.post('/api/emails/contact-seller', {
                         listingId: listing.id, message, ...(token ? { turnstileToken: token } : {}),
                     });
                 });
+                if (!receipt?.id) throw new Error('Pošiljanje sporočila ni potrjeno.');
             } catch (error) {
                 if (error.status >= 500) throw new Error('Sporočila ni bilo mogoče poslati. Poskusite znova.');
                 throw error;

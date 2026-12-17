@@ -5,12 +5,13 @@ import { ALL_EQUIPMENT_VALUES } from '../data/equipment.js';
 import { key as lsKey } from '../config/storageKeys.js';
 import { createAuction, normalizeAuctionType } from './auctionService.js';
 import { PLATFORM } from '../config/platform.js';
+import { publicListingData } from '../lib/listingContacts.js';
 
 // ── Row normalizer ─────────────────────────────────────────────────────────────
 // Flattens a Supabase listings row (with data jsonb) into the flat shape the
 // rendering code expects (car.make, car.priceEur, car.images.exterior, etc.).
 function normalizeListingRow(row) {
-    const d = row.data || {};
+    const d = publicListingData(row.data, !row.status || row.status === 'active');
     const ts = row.created_at ? new Date(row.created_at).getTime() : 0;
     const updTs = row.updated_at ? new Date(row.updated_at).getTime() : ts;
     return {

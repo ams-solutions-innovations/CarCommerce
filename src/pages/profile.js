@@ -3,13 +3,14 @@ import { PLATFORM } from '../config/platform.js';
 // Moja garaža: add/manage vehicles with tire info
 import { getVehicles, addVehicle, updateVehicle, deleteVehicle, getFavourites, removeFromFavourites } from '../services/garageService.js';
 import { navigateTo } from '../router.js';
-import { getBrands, getModels } from '../services/adminService.js';
+
 import { appendBrandOptions } from '../data/popularBrands.js';
 import { appendModelOptions } from '../data/popularModels.js';
 import { t } from '../core/i18n.js';
 import { key as lsKey } from '../config/storageKeys.js';
 import { scrollIntoViewOnMobile } from '../utils/viewport.js';
 import { downloadMyGdprExport, incompleteExportMessage } from '../services/privacyExportService.js';
+import { mountContactPrivacy } from '../components/contactPrivacy.js';
 
 export async function initProfilePage() {
     if(PLATFORM.id==='avto')return import('./profile.autohub.js').then(module=>module.initAutoHubProfilePage());
@@ -203,6 +204,7 @@ export async function initProfilePage() {
         <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:0.85rem;">
           <div>
             <h2>🛡️ ${t('vp_privacy', 'Zasebnost in podatki')}</h2>
+            <div data-contact-privacy></div>
             <p style="margin:0.25rem 0 0;color:#64748b;font-size:0.85rem;">
               ${t('vp_privacy_self_service', 'Kadar koli lahko prenesete izvoz svojih osebnih podatkov (JSON) ali prilagodite nastavitve piškotkov.')}
             </p>
@@ -225,45 +227,38 @@ export async function initProfilePage() {
     </div>
     `;
 
+    mountContactPrivacy(container.querySelector('[data-contact-privacy]'), user.id);
+
     // ── Load brands into make select ─────────────────────────────────────────
     const makeSelect = document.getElementById('vf-make');
     const modelSelect = document.getElementById('vf-model');
-    let brandsCache = [];
-
+    // The shared vehicle garage uses the same bundled catalog as the listing form.
+    let garageCatalog = {};
     try {
-        brandsCache = await getBrands('avto');
-        const byName = new Map(brandsCache.map(b => [b.name, b]));
-        appendBrandOptions(makeSelect, brandsCache.map(b => b.name), 'avto', {
+        const response = await fetch('json/brands_models_global.json');
+        if (!response.ok) throw new Error('Vehicle catalog unavailable');
+        garageCatalog = await response.json();
+        appendBrandOptions(makeSelect, Object.keys(garageCatalog), 'avto', {
             popularLabel: t('ah_popular_brands', 'Priljubljene znamke'),
-            onOption: (opt, name) => {
-                const match = byName.get(name);
-                if (match) opt.dataset.brandId = match.id;
-            }
         });
-    } catch (err) {
-        console.error('[Profile] Failed to load brands:', err);
-        // Fallback: let user type freely
-        makeSelect.insertAdjacentHTML('afterend',
-            `<input id="vf-make-text" type="text" placeholder="${t('profile_enter_make')}" style="width:100%;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:0.75rem;font-size:0.9rem;font-family:inherit;margin-top:4px;">`);
+    } catch {
+        for (const select of [makeSelect, modelSelect]) {
+            const input = document.createElement('input');
+            input.id = select.id + '-text';
+            input.required = true;
+            select.disabled = select.hidden = true;
+            select.after(input);
+        }
     }
 
-    // ── Load models when brand changes ───────────────────────────────────────
-    makeSelect.addEventListener('change', async () => {
-        modelSelect.innerHTML = `<option value="">${t('profile_loading_generic')}</option>`;
-        const brand = brandsCache.find(b => b.name === makeSelect.value);
-        if (!brand) {
-            modelSelect.innerHTML = `<option value="">${t('profile_select_model')}</option>`;
-            return;
-        }
-        try {
-            const models = await getModels(brand.id);
-            modelSelect.innerHTML = `<option value="">${t('profile_select_model')}</option>`;
-            appendModelOptions(modelSelect, brand.name, models.map(m => m.name), {
+    makeSelect.addEventListener('change', () => {
+        modelSelect.replaceChildren(new Option(t('profile_select_model'), ''));
+        const models = garageCatalog[makeSelect.value];
+        if (models) {
+            appendModelOptions(modelSelect, makeSelect.value, Array.isArray(models) ? models : Object.keys(models), {
                 popularLabel: t('ah_popular_models', 'Priljubljeni in najnovejši modeli'),
                 restLabel: t('ah_other_models', 'Ostali modeli (A–Ž)'),
             });
-        } catch {
-            modelSelect.innerHTML = `<option value="">${t('profile_enter_model')}</option>`;
         }
     });
 
@@ -313,7 +308,7 @@ export async function initProfilePage() {
         const vehicle = {
             nickname: document.getElementById('vf-nickname').value.trim(),
             make: makeSelect.value || document.getElementById('vf-make-text')?.value?.trim() || '',
-            model: modelSelect.value || '',
+            model: modelSelect.value || document.getElementById('vf-model-text')?.value?.trim() || '',
             year: Number(document.getElementById('vf-year').value) || 0,
             fuel: document.getElementById('vf-fuel').value,
             plate: document.getElementById('vf-plate').value.trim().toUpperCase(),

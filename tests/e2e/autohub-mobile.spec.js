@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 const user = {id:'11111111-1111-4111-8111-111111111111',aud:'authenticated',role:'authenticated',email:'mobile@example.com',user_metadata:{display_name:'Mobilni uporabnik'},app_metadata:{provider:'email'},created_at:'2026-01-01T00:00:00Z'};
-const row = {id:'mobile-car',user_id:user.id,brand:'Porsche',model:'911',price:189900,title:'Porsche 911',platform:'avto',status:'active',item_type:'vehicle',year:2023,created_at:'2026-10-13T08:00:00Z',description:'Vozilo v odličnem stanju.',data:{category:'avto',priceRaw:189900,mileageKm:1200,powerKw:375,fuel:'Petrol',transmission:'Avtomatski',variant:'GT3 PDK',contact:{phone:'+386 1 582 53 00',email:'test@example.com'},seller:'Testni prodajalec',location:{country:'SI',city:'Ljubljana'},images:{exterior:['brand/autohub/33fcc153d1461b1858fc0ed2282bfe1d.jpg','brand/autohub/a7a22b55201368869702d79fce33956d.jpg'],interior:[]}}};
+const row = {id:'mobile-car',user_id:user.id,brand:'Porsche',model:'911',price:189900,title:'Porsche 911',platform:'avto',status:'active',item_type:'vehicle',year:2023,created_at:'2026-10-13T08:00:00Z',description:'Vozilo v odličnem stanju.',data:{category:'avto',priceRaw:189900,mileageKm:1200,powerKw:375,fuel:'Petrol',transmission:'Avtomatski',variant:'GT3 PDK',contact:{showPhone:true,phone:'+386 1 582 53 00',email:'test@example.com'},seller:'Testni prodajalec',location:{country:'SI',city:'Ljubljana'},images:{exterior:['brand/autohub/33fcc153d1461b1858fc0ed2282bfe1d.jpg','brand/autohub/a7a22b55201368869702d79fce33956d.jpg'],interior:[]}}};
 
 test.use({hasTouch:true,isMobile:true});
 test.beforeEach(async ({page}) => {

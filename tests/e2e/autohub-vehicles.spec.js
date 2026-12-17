@@ -23,6 +23,31 @@ test('garage edits persist load indices while preserving unrelated preferences a
  const fixture=await fixtures(page);await page.goto('/profil?tab=garage');await page.locator('[data-edit-vehicle="garage-1"]').click();await page.locator('[name="winter_loadIndex"]').fill('106');await page.locator('[name="winter_speedRating"]').selectOption('H');await page.locator('[name="winter_xl"]').check();await page.locator('[data-garage-form] [type="submit"]').click();await expect(page.locator('[data-profile-status]')).toContainText('shranjene');expect(fixture.prefs().sentinel).toBe('keep');expect(fixture.prefs().vehicles[0].tires.winter.loadIndex).toBe(106);await page.reload();await page.locator('[data-edit-vehicle="garage-1"]').click();await expect(page.locator('[name="winter_speedRating"]')).toHaveValue('H');await page.locator('[data-delete-vehicle="garage-1"]').click();await expect(page.locator('dialog')).toContainText('Oglasov in rezervacij ne spremeni');await page.keyboard.press('Escape');await expect(page.locator('dialog')).toHaveCount(0);await expect(page.locator('.ah-garage-vehicle')).toHaveCount(1);
 });
 
+test('profile contact privacy survives reload and preserves other preferences',async({page})=>{
+ const state=await fixtures(page);
+ await page.goto('/profil?tab=settings');
+ const form=page.locator('.contact-privacy');
+ await form.locator('[name=hidePhone]').check();
+ await form.locator('[name=hideEmail]').check();
+ await form.locator('button').click();
+ await expect(form.locator('[role=status]')).toContainText('shranjena');
+ expect(state.prefs()).toMatchObject({sentinel:'keep',hidePhone:true,hideEmail:true});
+ await page.reload();
+ await expect(form.locator('[name=hidePhone]')).toBeChecked();
+ await expect(form.locator('[name=hideEmail]')).toBeChecked();
+});
+
+test('rejected contact privacy changes never show success',async({page})=>{
+ const state=await fixtures(page,{reject:true});
+ await page.goto('/profil?tab=settings');
+ const form=page.locator('.contact-privacy');
+ await form.locator('[name=hidePhone]').check();
+ await form.locator('button').click();
+ await expect(form.locator('[role=status]')).toContainText('ni potrjeno');
+ await expect(form.locator('button')).toBeEnabled();
+ expect(state.prefs().hidePhone).toBeUndefined();
+});
+
 test('failed garage writes keep input and unsaved edits are guarded',async({page})=>{
  await fixtures(page,{reject:true});await page.goto('/profil?tab=garage');await page.locator('[data-edit-vehicle="garage-1"]').click();await page.locator('[name="nickname"]').fill('Neshranjen avto');await page.locator('[data-garage-form] [type="submit"]').click();await expect(page.locator('[data-form-error]')).toContainText('zavrnjeno');await expect(page.locator('[name="nickname"]')).toHaveValue('Neshranjen avto');await page.locator('[data-profile-tab="favourites"]').click();await expect(page.locator('dialog')).toContainText('neshranjene');await page.keyboard.press('Escape');await expect(page.locator('dialog')).toHaveCount(0);await expect(page.locator('[name="nickname"]')).toHaveValue('Neshranjen avto');
 });

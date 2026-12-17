@@ -1,4 +1,5 @@
 import { coverFirst } from '../lib/listingDisplay.js';
+import { PLATFORM } from '../config/platform.js';
 // ═══════════════════════════════════════════════════════════════════════════════
 // Listing Detail Page — Carcommerce
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -40,6 +41,9 @@ export async function initNavtikaListingPage() {
             getListingById(id),
             getListings().catch(() => []),
         ]);
+        if ((listing.status && listing.status !== 'active') || (listing.platform && listing.platform !== PLATFORM.id)) {
+            throw Object.assign(new Error(t('error_listing_not_found')), { status: 404 });
+        }
         recordListingView(id);      // log this view (local timeline + Firestore daily) before rendering stats
         renderListing(listing, allListings);
         injectRating(listing, allListings);
@@ -1002,8 +1006,8 @@ function renderSellerCardHtml(l) {
     const isBusiness = l.sellerType === 'business' || l.sellerType === 'dealer' || Boolean(l.dealerDetails);
     const name = l.authorName || contact.name || l.seller || dd.companyName || (isBusiness ? t('dealer', 'Navtični trgovec') : t('private_seller', 'Zasebni prodajalec'));
     const initial = name.charAt(0).toUpperCase();
-    const phone = contact.phone || dd.phone || l.phone;
-    const email = contact.email || dd.email || l.email;
+    const phone = contact.showPhone === true && (contact.phone || dd.phone || l.phone);
+    const email = contact.showEmail === true && (contact.email || dd.email || l.email);
     const loc = l.location || {};
     const city = loc.city || (dd.address ? dd.address.split(',').pop().trim() : '') || loc.region || '';
     const sellerImage = l.sellerImage || dd.logo;

@@ -10,7 +10,7 @@ update public.profiles set prefs = coalesce(prefs,'{}'::jsonb) || '{"hideEmail":
 where id = current_setting('test.seller')::uuid;
 insert into public.listings(id,owner_id,platform,title,status,data,updated_at)
 values (current_setting('test.listing')::uuid,current_setting('test.seller')::uuid,'avto','Privacy test','active',
-        '{"contact":{"name":"Test","email":"hidden@example.invalid"},"contactEmail":"other@example.invalid"}'::jsonb,'2020-01-01T00:00:00Z');
+        '{"contact":{"name":"Test","showEmail":true,"email":"hidden@example.invalid"},"contactEmail":"other@example.invalid"}'::jsonb,'2020-01-01T00:00:00Z');
 
 set local role anon;
 do $$

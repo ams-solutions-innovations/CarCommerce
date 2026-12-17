@@ -1,0 +1,8 @@
+.contact-privacy { margin-block: 1rem; text-align: left; }
+.contact-privacy fieldset { border: 0; min-width: 0; padding: 0; margin: 0; }
+.contact-privacy legend { font-weight: 700; font-size: 1rem; margin-bottom: .5rem; }
+.contact-privacy label { display: flex; align-items: center; gap: .65rem; min-height: 44px; cursor: pointer; }
+.contact-privacy input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: #1d4ed8; }
+.contact-privacy p { font-size: .9rem; line-height: 1.5; margin: .5rem 0 1rem; }
+.contact-privacy button { border: 0; border-radius: 2rem; background: #1d4ed8; color: white; padding: .7rem 1.1rem; cursor: pointer; font-weight: 600; }
+.contact-privacy button:disabled { opacity: .6; cursor: wait; }

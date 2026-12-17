@@ -1,5 +1,6 @@
 import { countLabel } from '../utils/countLabels.js';
 import { readProfilePrefs } from '../services/profilePrefsService.js';
+import { mountContactPrivacy } from '../components/contactPrivacy.js';
 import { getUserListings,getListingById } from '../services/listingService.js';
 import { addVehicle,updateVehicle,deleteVehicle,removeFromFavourites } from '../services/garageService.js';
 import { getCollections,addListingToFolder } from '../services/collectionsService.js';
@@ -212,6 +213,12 @@ export async function initAutoHubProfilePage(){
   else {const rows=tab==='recent'?recent:saved.filter(car=>favouriteFilter==='all'||(favouriteFilter==='sold'?car.status==='sold':car.savedPrice>0&&vehiclePrice(car)!=null&&vehiclePrice(car)<car.savedPrice));body=`<div class="ah-profile-toolbar"><h2 data-fav-count>${countLabel(rows.length, 'listings')}</h2>${tab==='favourites'?`<div class="ah-segment">${[['all','Vsi'],['drops','Padle cene'],['sold','Prodani']].map(([value,label])=>`<button type="button" data-favourite-filter="${value}" aria-pressed="${favouriteFilter===value}">${text('ah_favourite_'+value,label)}</button>`).join('')}</div>`:''}<div class="ah-actions">${tab==='favourites'?`<a class="ah-pill" href="/mape">${icon('folder')}${text('ah_folders','Moje mape')}</a>`:`<label class="ah-product-switch">${text('vp_record_history','Beleži ogledane oglase')}<input type="checkbox" data-history-toggle ${historyEnabled()?'checked':''}></label><button class="ah-pill" data-clear-history>${text('vp_clear_history','Počisti zgodovino')}</button>`}</div></div><div data-profile-list-stage>${favouriteListingsHtml(rows)}</div>`;}
   if(['settings','favourites'].includes(tab)){const search=prefs.autohubOnboarding?.savedSearch;body=`<section class="ah-profile-settings-card"><h2>${text('ob_saved_preferences','Vaš izbor vozil')}</h2><div class="ah-actions">${search?`<a class="ah-blue-button" href="/oglasi?${escHtml(new URLSearchParams(search.query).toString())}">${icon('search')}${escHtml(search.name)}</a>`:''}<a class="ah-pill" href="/zacetek">${text('ob_edit_choices','Uredi izbire')}</a>${bizUser()?`<a class="ah-pill" href="/b2b">${icon('building')}${text('b2b_portal','B2B portal')}</a>`:`<a class="ah-pill" href="/poslovni-uvod">${text('bo_step','Poslovni uvod')}</a>`}</div></section>`+body;}
   profileStage.innerHTML=body;
+  const privacy=profileStage.querySelector('#vp-privacy');
+  if(privacy){
+   const controls=document.createElement('div');
+   privacy.querySelector('h2').after(controls);
+   mountContactPrivacy(controls,user.id,updated=>{prefs=updated;});
+  }
   profileStage.querySelectorAll('[data-tire-brand-select]').forEach(sel=>createCustomSelect(sel));
   syncFilterSegment();
   if(animate)animatePanelSwitch(profileStage);
