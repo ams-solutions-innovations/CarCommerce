@@ -509,25 +509,12 @@ export async function getAdminAuctionBids(listingId) {
     return data || [];
 }
 
-export async function adminSetAuctionStatus(listingId, status) {
-    await supabase.from('auctions').update({ status, updated_at: new Date().toISOString() }).eq('id', listingId);
-}
 
 export async function getAuctionAlertsAdmin() {
     const { data } = await supabase.from('auction_alerts').select('*').order('created_at', { ascending: false }).limit(500);
     return data || [];
 }
 
-export async function adminForceCloseAuction(listingId) {
-    const { data } = await supabase.from('auctions').select('*').eq('id', listingId).single();
-    if (!data) throw new Error('Dražba ne obstaja.');
-    await supabase.from('auctions').update({
-        status: 'ended',
-        winner_id: data.current_bidder || null,
-        data: { ...(data.data || {}), endedAt: new Date().toISOString() },
-        updated_at: new Date().toISOString(),
-    }).eq('id', listingId);
-}
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

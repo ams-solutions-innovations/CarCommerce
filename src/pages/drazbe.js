@@ -5,13 +5,11 @@ import { getListings } from '../services/listingService.js';
 import { getAuction } from '../services/auctionService.js';
 import { sampleAuctionCars, sampleAuctionState } from '../data/sampleAuctions.js';
 import { PLATFORM } from '../config/platform.js';
-import { navigateTo } from '../router.js';
 import { showToast } from '../utils/toast.js';
 import { endsAtMillis } from '../utils/countdown.js';
 
 let _auctionRows = [];
 let _timerInterval = null;
-let _openPopoverId = null;
 
 const STORAGE_KEY = 'autohub_drazbe_filters';
 
@@ -34,7 +32,6 @@ const _filters = {
     sortBy: 'ending-soon',   // 'ending-soon' | 'price-asc' | 'price-desc' | 'bids-desc'
     viewMode: 'list',        // 'list' | 'grid'
     visibleLimit: 6,         // Show 6 initially like reference
-    rememberFilters: true,
 };
 
 function fmtEur(n) {
@@ -102,10 +99,10 @@ export function renderAutoHubAuctionCard(listing, auction) {
     const isPrebid = aType === 'prebid';
     const isSilent = aType === 'silent';
 
-    const isBinding = Boolean(auction?.bindingContract ?? listing.auctionBinding ?? true);
+    const isBinding = Boolean(auction?.bindingContract ?? listing.auctionBinding ?? false);
     const isCash = Boolean(auction?.cashAllowed ?? listing.auctionCash ?? false);
 
-    const endsAt = endsAtMillis(auction?.endsAt ?? listing.endsAt) ?? Date.now() + 3 * 86400000;
+    const endsAt = endsAtMillis(auction?.endsAt ?? listing.endsAt) ?? 0;
     const msLeft = endsAt - Date.now();
     const isHot = msLeft > 0 && msLeft < 3600 * 1000;
     const isWarn = msLeft >= 3600 * 1000 && msLeft < 48 * 3600 * 1000;
@@ -127,10 +124,10 @@ export function renderAutoHubAuctionCard(listing, auction) {
     const subtitle = listing.subtitle || `${listing.variant || ''} · ${listing.transmission || ''}`;
 
     // Vehicle specifications (CRITICAL: MUST BE RENDERED AS PILLS)
-    const year = listing.year || 2023;
+    const year = listing.year || '—';
     const mileage = fmtMileage(listing.mileage || listing.mileageKm);
     const power = fmtPower(listing);
-    const fuel = listing.fuel || 'Bencin';
+    const fuel = listing.fuel || '—';
     const transmission = listing.transmission || '';
     const evRange = listing.evRange || null;
     const phevRange = listing.phevRange || null;
@@ -160,15 +157,15 @@ export function renderAutoHubAuctionCard(listing, auction) {
 
     // Auction Stats
     const bidCount = auction?.bidCount ?? listing.bidCount ?? 0;
-    const bidderCount = auction?.bidderCount ?? listing.bidderCount ?? (bidCount > 0 ? Math.max(1, Math.floor(bidCount * 0.6)) : 0);
-    const watchersCount = auction?.watchersCount ?? listing.watchersCount ?? (bidCount * 5 + 14);
+    const bidderCount = auction?.bidderCount ?? listing.bidderCount ?? '—';
+    const watchersCount = auction?.watchersCount ?? listing.watchersCount ?? '—';
 
     let reserveHtml = '';
     if (isSilent) {
         reserveHtml = `<span class="az-rs hd"><svg class="i"><use href="#i-lockk"></use></svg> Minimalna cena je skrita</span>`;
-    } else if (auction?.reserveMet ?? listing.reserveMet ?? (bidCount >= 3)) {
+    } else if ((auction?.reserveMet ?? listing.reserveMet) === true) {
         reserveHtml = `<span class="az-rs ok"><svg class="i"><use href="#i-check2"></use></svg> Minimalna cena dosežena</span>`;
-    } else {
+    } else if ((auction?.reserveMet ?? listing.reserveMet) === false) {
         reserveHtml = `<span class="az-rs no"><svg class="i"><use href="#i-info"></use></svg> Minimalna cena še ni dosežena</span>`;
     }
 
@@ -176,33 +173,28 @@ export function renderAutoHubAuctionCard(listing, auction) {
     const showAntiSniper = isLive && (msLeft < 24 * 3600 * 1000);
 
     // Seller & tags
-    const sellerName = listing.seller || 'Avto Center';
-    const sellerCity = listing.sellerCity || listing.location?.region || 'Ljubljana';
-    const sellerVerified = listing.sellerVerified ?? (listing.sellerType === 'dealer');
+    const sellerName = listing.seller?.name || listing.seller || '—';
+    const sellerCity = listing.sellerCity || listing.location?.region || '—';
+    const sellerVerified = listing.sellerVerified === true;
     const tags = Array.isArray(listing.tags) ? listing.tags : [];
 
     // Prices & CTA
-    const startPriceEur = auction?.startPriceEur ?? listing.startPriceEur ?? 20000;
+    const startPriceEur = auction?.startPriceEur ?? listing.startPriceEur ?? 0;
     const currentBidEur = auction?.currentBidEur ?? listing.currentBidEur ?? startPriceEur;
-    const nextBid = currentBidEur + 50;
+
 
     let priceLabel = 'Trenutna ponudba';
     let displayPrice = fmtEur(currentBidEur);
     let subPriceHtml = `Izklicna: <b>${fmtEur(startPriceEur)}</b>`;
-    let ctaText = `Ponudi ${fmtEur(nextBid)}`;
 
     if (isSilent) {
         priceLabel = 'Izklicna cena';
         displayPrice = fmtEur(startPriceEur);
         subPriceHtml = '';
-        ctaText = 'Oddaj zaprto ponudbo';
-    } else if (isPrebid) {
-        ctaText = 'Oddaj predponudbo';
-    } else if (bidCount === 0) {
+    } else if (!isPrebid && bidCount === 0) {
         priceLabel = 'Izklicna cena';
         displayPrice = fmtEur(startPriceEur);
-        subPriceHtml = 'Še brez ponudb. Bodite prvi!';
-        ctaText = 'Oddaj prvo ponudbo';
+        subPriceHtml = 'Še brez ponudb.';
     }
 
     return `
@@ -281,66 +273,9 @@ export function renderAutoHubAuctionCard(listing, auction) {
                 ${subPriceHtml ? `<div class="sub">${subPriceHtml}</div>` : ''}
             </div>
             ${isSilent ? `<div class="az-hid"><svg class="i"><use href="#i-lockk"></use></svg><span>Ponudbe so skrite do zaključka</span></div>` : ''}
-            <a href="/drazba?id=${listing.id}" class="btn-cta" style="text-decoration:none">${ctaText}</a>
-            <div class="acts">
-                <button type="button" class="ib2 btn-notify" aria-label="Obveščaj me, ko me kdo prehiti" data-id="${listing.id}"><svg class="i"><use href="#i-bell"></use></svg></button>
-                <button type="button" class="ib2 btn-save" aria-label="Shrani v mapo" data-id="${listing.id}"><svg class="i"><use href="#i-heart"></use></svg></button>
-                <button type="button" class="ib2 btn-compare" aria-label="Primerjaj" data-id="${listing.id}"><svg class="i"><use href="#i-scale"></use></svg></button>
-            </div>
-
-            <!-- Interactive Popover for Oglasne deske / Mape (rendered when active) -->
-            ${_openPopoverId === listing.id ? renderSavePopover(listing) : ''}
+            <a href="/drazba?id=${listing.id}" class="btn-cta" style="text-decoration:none">Poglej dražbo</a>
         </div>
     </article>
-    `;
-}
-
-// ──────────────────────────────────────────────────────────────────────────────
-// Popover for Oglasne deske / Mape
-// ──────────────────────────────────────────────────────────────────────────────
-function renderSavePopover(listing) {
-    return `
-    <div class="pop" style="display:block;top:calc(100% - 40px);right:0">
-        <div class="arr" style="right:48px"></div>
-        <div class="ph2">
-            <span class="d">Shrani v mapo</span>
-            <button type="button" class="pop-close-btn" style="background:none;border:none;cursor:pointer;padding:0;color:#5a6b83"><svg class="i" style="width:16px;height:16px"><use href="#i-x"></use></svg></button>
-        </div>
-        <div class="pop-folders" style="display:flex;flex-direction:column;gap:4px;margin-top:6px">
-            <label class="pr1 on" data-folder="favorites" style="cursor:pointer">
-                <span class="cbx on"><svg class="i"><use href="#i-check"></use></svg></span>
-                <span>Moji favoriti</span>
-                <span class="ct">12</span>
-            </label>
-            <label class="pr1" data-folder="buying-2026" style="cursor:pointer">
-                <span class="cbx"><svg class="i"><use href="#i-check"></use></svg></span>
-                <span>Za nakup 2026</span>
-                <span class="ct">4</span>
-            </label>
-            <label class="pr1" data-folder="ev" style="cursor:pointer">
-                <span class="cbx"><svg class="i"><use href="#i-check"></use></svg></span>
-                <span>Električna vozila</span>
-                <span class="ct">8</span>
-            </label>
-        </div>
-        <div style="font-size:11px;font-weight:700;letter-spacing:.05em;color:#5a6b83;margin:10px 0 4px 6px;text-transform:uppercase">Oglasne deske</div>
-        <div class="pop-boards" style="display:flex;flex-direction:column;gap:4px">
-            <label class="pr1" data-board="project-cars" style="cursor:pointer">
-                <span class="cbx"><svg class="i"><use href="#i-check"></use></svg></span>
-                <span>Projektni avti</span>
-                <span class="ct">3</span>
-            </label>
-            <label class="pr1" data-board="family-wagons" style="cursor:pointer">
-                <span class="cbx"><svg class="i"><use href="#i-check"></use></svg></span>
-                <span>Družinski karavani</span>
-                <span class="ct">5</span>
-            </label>
-        </div>
-        <div class="pacts">
-            <button type="button" class="pnew" id="popNewBoardBtn"><svg class="i"><use href="#i-plus"></use></svg> Nova deska</button>
-            <a href="/oglasne-deske" class="pdesk" id="popOpenBoardLink" style="text-decoration:none"><svg class="i"><use href="#i-pinboard"></use></svg> Odpri desko</a>
-        </div>
-    </div>
     `;
 }
 
@@ -506,8 +441,7 @@ function renderView() {
         }
     }
 
-    // Rebind card action buttons (heart, notify, compare, popover)
-    bindCardEvents(container);
+
 
     // Update histogram and slider visuals
     updatePriceControlsVisuals();
@@ -750,106 +684,6 @@ function updateYearControlsVisuals() {
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// Card Actions and Popover Binding
-// ──────────────────────────────────────────────────────────────────────────────
-function bindCardEvents(container) {
-    // Notify button
-    container.querySelectorAll('.btn-notify').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            btn.classList.toggle('on');
-            if (btn.classList.contains('on')) {
-                showToast('Obveščanje aktivirano za to dražbo!', 'success');
-            } else {
-                showToast('Obveščanje izklopljeno.', 'info');
-            }
-        });
-    });
-
-    // Compare button
-    container.querySelectorAll('.btn-compare').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            btn.classList.toggle('on');
-            if (btn.classList.contains('on')) {
-                showToast('Dodano v primerjavo vozil!', 'success');
-            } else {
-                showToast('Odstranjeno iz primerjave.', 'info');
-            }
-        });
-    });
-
-    // Save (Heart) button -> Toggle Popover
-    container.querySelectorAll('.btn-save').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const id = btn.dataset.id;
-            if (_openPopoverId === id) {
-                _openPopoverId = null;
-            } else {
-                _openPopoverId = id;
-            }
-            renderView();
-        });
-    });
-
-    // Popover Close button
-    container.querySelectorAll('.pop-close-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            _openPopoverId = null;
-            renderView();
-        });
-    });
-
-    // Popover Folder & Board item toggle
-    container.querySelectorAll('.pop .pr1').forEach(row => {
-        row.addEventListener('click', (e) => {
-            e.stopPropagation();
-            row.classList.toggle('on');
-            const cbx = row.querySelector('.cbx');
-            if (cbx) cbx.classList.toggle('on');
-
-            const name = row.querySelector('span:nth-child(2)')?.textContent || 'Mapo';
-            if (row.classList.contains('on')) {
-                showToast(`Shranjeno v "${name}"!`, 'success');
-            } else {
-                showToast(`Odstranjeno iz "${name}".`, 'info');
-            }
-        });
-    });
-
-    // Popover + Nova deska
-    const newBoardBtn = container.querySelector('#popNewBoardBtn');
-    if (newBoardBtn) {
-        newBoardBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const name = window.prompt('Vnesite ime nove oglasne deske:');
-            if (name && name.trim()) {
-                showToast(`Oglasna deska "${name.trim()}" ustvarjena!`, 'success');
-            }
-        });
-    }
-
-    // Popover Odpri desko
-    const openBoardLink = container.querySelector('#popOpenBoardLink');
-    if (openBoardLink) {
-        openBoardLink.addEventListener('click', (e) => {
-            e.preventDefault();
-            navigateTo('/oglasne-deske');
-        });
-    }
-
-    // Click outside to close popover
-    document.addEventListener('click', (e) => {
-        if (_openPopoverId && !e.target.closest('.pop') && !e.target.closest('.btn-save')) {
-            _openPopoverId = null;
-            renderView();
-        }
-    }, { once: true });
-}
-
-// ──────────────────────────────────────────────────────────────────────────────
 // Live Countdown Ticker
 // ──────────────────────────────────────────────────────────────────────────────
 function startLiveCountdowns() {
@@ -889,7 +723,7 @@ function startLiveCountdowns() {
 // Initialization of Page, Controls, and Event Listeners
 // ──────────────────────────────────────────────────────────────────────────────
 export async function initDrazbePage() {
-    console.log('[Drazbe] init AutoHub Auctions Board');
+    if (document.getElementById('pilotAuctionsNotice')) return;
 
     // 1. Fetch Listings & Auction States
     let listings = [];
@@ -904,7 +738,7 @@ export async function initDrazbePage() {
         && (l.status === undefined || l.status === 'active')
     );
 
-    // If less than 14 auction listings returned, complement with realistic sampleAuctionCars
+    // Development fixtures only.
     if (auctionListings.length < 14) {
         const seenIds = new Set(auctionListings.map(l => l.id));
         sampleAuctionCars.forEach(sc => {
@@ -921,20 +755,12 @@ export async function initDrazbePage() {
     _auctionRows = auctionListings.map((l, i) => ({
         listing: l,
         auction: states[i] || sampleAuctionState[l.id]?.auction || null,
-    }));
+    })).filter(row => row.auction && endsAtMillis(row.auction.endsAt));
 
     // Populate model dropdown options based on available listings
     populateModelOptions();
 
     // 2. Wire Top Header Actions
-    // Save search button
-    const btnSaveSearch = document.getElementById('btnSaveSearchHeader');
-    if (btnSaveSearch) {
-        btnSaveSearch.addEventListener('click', () => {
-            showToast('Iskanje dražb shranjeno! Obveščali vas bomo o novih ponudbah.', 'success');
-        });
-    }
-
     // View mode toggle (list / grid)
     const viewToggleGroup = document.getElementById('viewToggleGroup');
     if (viewToggleGroup) {
@@ -1057,7 +883,6 @@ export async function initDrazbePage() {
     wireSwitch('swCash', 'cash');
     wireSwitch('swReserveMet', 'reserveMet');
     wireSwitch('swHasBids', 'hasBids');
-    wireSwitch('swRememberFilters', 'rememberFilters');
 
     // 8. Wire Brand chips (.bchip)
     document.querySelectorAll('.bchip').forEach(chip => {
@@ -1194,43 +1019,6 @@ export async function initDrazbePage() {
             renderView();
         });
     }
-
-    // 13. Sidebar & Banner Notifications
-    const sidebarNotifyBtn = document.getElementById('sidebarNotifyBtn');
-    if (sidebarNotifyBtn) {
-        sidebarNotifyBtn.addEventListener('click', () => {
-            showToast('Obvestila o novih dražbah so vklopljena!', 'success');
-        });
-    }
-    const btnNotifyBanner = document.getElementById('btnNotifyBanner');
-    if (btnNotifyBanner) {
-        btnNotifyBanner.addEventListener('click', () => {
-            showToast('Shranjeno! Prejeli boste obvestilo ob novih dražbah.', 'success');
-        });
-    }
-
-    // 14. Newsletter in footer section
-    const nlSubmit = document.getElementById('auctionNewsletterSubmitBtn');
-    if (nlSubmit) {
-        nlSubmit.addEventListener('click', () => {
-            const email = document.getElementById('auctionNewsletterEmail')?.value;
-            if (email && email.includes('@')) {
-                showToast('Hvala za prijavo! Obvestila bodo poslana na ' + email, 'success');
-            } else {
-                showToast('Vnesite veljaven e-naslov.', 'warn');
-            }
-        });
-    }
-
-    // Popular searches chips
-    document.querySelectorAll('#popularSearchesChips .chip').forEach(chip => {
-        chip.addEventListener('click', () => {
-            const q = chip.dataset.search || chip.textContent.trim();
-            const input = document.getElementById('auctionNewsletterQuery');
-            if (input) input.value = q;
-            showToast(`Izbrano: ${q}`, 'info');
-        });
-    });
 
     // 15. Initial Render and live countdown
     renderView();

@@ -58,13 +58,11 @@
                 <span>Dražbe</span>
             </nav>
             <h1 class="d" style="font-size:36px;font-weight:800;letter-spacing:-.025em;margin-top:10px">
-                Dražbe vozil <span class="num" id="drazbeCount" style="color:#5a6b83;font-weight:700;font-size:24px;margin-left:6px">14 dražb</span>
+                Dražbe vozil <span class="num" id="drazbeCount" style="color:#5a6b83;font-weight:700;font-size:24px;margin-left:6px">—</span>
             </h1>
         </div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-            <button type="button" class="pill" id="btnSaveSearchHeader" style="background:#e6eefc;border-color:#b6caf3;color:#1d4ed8;height:46px;cursor:pointer">
-                <svg class="i"><use href="#i-bell"></use></svg> Shrani iskanje in obveščaj me
-            </button>
+            <p role="note">Ogled dražb je informativen. Oddaja ponudb in obvestila trenutno niso na voljo.</p>
             <div class="seg" role="group" aria-label="Prikaz" id="viewToggleGroup">
                 <button type="button" class="on" data-view="list" aria-pressed="true"><svg class="i"><use href="#i-list"></use></svg> Seznam</button>
                 <button type="button" data-view="grid" aria-pressed="false"><svg class="i"><use href="#i-grid"></use></svg> Mreža</button>
@@ -293,15 +291,7 @@
                     </div>
                 </div>
 
-                <!-- Zapomni si filtre + Obveščaj me -->
                 <div class="sec" style="border-bottom:0;background:#f7faff">
-                    <div class="az-tg" style="padding-top:0">
-                        <div>Zapomni si moje filtre<small>Naslednjič odprem dražbe z istimi nastavitvami</small></div>
-                        <button type="button" class="tsw on" id="swRememberFilters" role="switch" aria-checked="true"></button>
-                    </div>
-                    <button type="button" class="pill" id="sidebarNotifyBtn" style="width:100%;justify-content:center;margin-top:8px;background:#e6eefc;border-color:#b6caf3;color:#1d4ed8;cursor:pointer">
-                        <svg class="i"><use href="#i-bell"></use></svg> Obveščaj me o novih dražbah
-                    </button>
                     <div style="margin-top:12px;text-align:center">
                         <a href="/iskanje-drazbe" id="drazbeSidebarAdvBtn" style="font-size:12.5px;font-weight:700;color:#1d4ed8;text-decoration:none">
                             Napredno iskanje dražb →
@@ -327,89 +317,6 @@
                 </button>
             </div>
 
-            <!-- "Ne najdeš prave dražbe?" Banner -->
-            <div class="promo-h" style="margin-top:24px">
-                <span class="ic"><svg class="i"><use href="#i-bell"></use></svg></span>
-                <div style="flex:1 1 280px">
-                    <h3>Ne najdeš prave dražbe?</h3>
-                    <p>Shrani iskanje in sporočili ti bomo, ko se odpre dražba z vozilom, ki te zanima.</p>
-                </div>
-                <button type="button" class="btn-blue" id="btnNotifyBanner" style="height:48px;padding:0 24px;cursor:pointer">
-                    <svg class="i"><use href="#i-bell"></use></svg> Obveščaj me
-                </button>
-            </div>
         </div>
-
     </div>
-
-    <!-- ═══ BOTTOM SECTIONS: Kako delujejo dražbe + Obvestila ═════════ -->
-    <div style="display:flex;flex-wrap:wrap;gap:24px;margin-top:40px">
-
-        <!-- Kako delujejo dražbe Card -->
-        <section class="card" style="flex:1 1 440px;padding:24px 26px">
-            <h2 class="h3" style="font-size:19px">Kako delujejo dražbe</h2>
-            <div style="margin-top:6px">
-                <div class="az-info">
-                    <span class="ic"><svg class="i"><use href="#i-gavel"></use></svg></span>
-                    <div>
-                        <b>Korak ponudbe 50 €</b>
-                        Vsaka naslednja ponudba mora biti vsaj 50 € nad trenutno. Z predponudbo licitiramo namesto vas do izbranega zneska.
-                    </div>
-                </div>
-                <div class="az-info">
-                    <span class="ic"><svg class="i"><use href="#i-shieldck"></use></svg></span>
-                    <div>
-                        <b>Zaščita pred sniperji</b>
-                        Ponudba v zadnjih 2 minutah podaljša dražbo za 2 minuti, zato se zadnje sekunde ne morejo izkoristiti.
-                    </div>
-                </div>
-                <div class="az-info">
-                    <span class="ic"><svg class="i"><use href="#i-wallet"></use></svg></span>
-                    <div>
-                        <b>Kupčeva premija 3 %</b>
-                        Plača jo kupec ob zmagi, prodajalec ne plača provizije. Plačilo gre prek platforme in se po 48 urah sprosti prodajalcu.
-                    </div>
-                </div>
-                <div class="az-info">
-                    <span class="ic"><svg class="i"><use href="#i-signature"></use></svg></span>
-                    <div>
-                        <b>Obvezna prodaja</b>
-                        Pri dražbah z obvezno prodajo sta ponudba in prodaja pravno zavezujoči. Zavezo podpišete pred oddajo ponudbe.
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Obvestila o dražbah Newsletter Card -->
-        <section class="card" style="flex:1 1 380px;padding:24px 26px;display:flex;flex-direction:column">
-            <div style="display:flex;align-items:center;gap:14px">
-                <span class="ic" style="width:48px;height:48px;border-radius:16px;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;flex:none">
-                    <svg class="i"><use href="#i-bell"></use></svg>
-                </span>
-                <div>
-                    <h2 class="h3" style="font-size:19px">Obvestila o dražbah</h2>
-                    <p style="font-size:13px;color:#5a6b83;margin-top:2px">Pustite e-naslov in obveščali vas bomo o dražbah vozil, ki vas zanimajo.</p>
-                </div>
-            </div>
-            <div class="az-nl" style="margin-top:16px">
-                <input type="email" id="auctionNewsletterEmail" class="fld" style="flex-basis:100%" placeholder="Vaš e-naslov (npr. janez@primer.si)" value="martin.dumanic@gmail.com">
-                <input type="text" id="auctionNewsletterQuery" class="fld" placeholder="Npr. BMW, Audi, kombi ...">
-                <button type="button" class="btn-blue" id="auctionNewsletterSubmitBtn" style="height:48px;padding:0 26px;cursor:pointer">Prijava</button>
-            </div>
-            <div style="margin-top:18px;font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#6b7b93">Pogosta iskanja</div>
-            <div class="sm" style="margin-top:10px" id="popularSearchesChips">
-                <button type="button" class="chip" data-search="Porsche 911">Porsche 911</button>
-                <button type="button" class="chip" data-search="Audi RS">Audi RS</button>
-                <button type="button" class="chip" data-search="BMW M">BMW M</button>
-                <button type="button" class="chip" data-search="Mercedes-AMG">Mercedes-AMG</button>
-                <button type="button" class="chip" data-search="Kombi do 40.000 €">Kombi do 40.000 €</button>
-                <button type="button" class="chip" data-search="Električni">Električni</button>
-            </div>
-            <p style="font-size:12.5px;color:#5a6b83;margin-top:auto;padding-top:16px;line-height:1.5">
-                Obvestila lahko izklopite kadar koli. E-pošto uporabljamo samo za obvestila o dražbah.
-            </p>
-        </section>
-
-    </div>
-
 </div>

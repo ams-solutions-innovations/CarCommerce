@@ -4,7 +4,7 @@ import { api } from '../lib/apiClient.js';
 import { uploadImages as uploadToR2 } from '../lib/uploads.js';
 import { ALL_EQUIPMENT_VALUES } from '../data/equipment.js';
 import { key as lsKey } from '../config/storageKeys.js';
-import { createAuction, normalizeAuctionType } from './auctionService.js';
+import { normalizeAuctionType } from './auctionService.js';
 import { PLATFORM } from '../config/platform.js';
 import { publicListingData } from '../lib/listingContacts.js';
 
@@ -46,6 +46,7 @@ export async function uploadImages(files, userId, requestId) {
 
 // ── Create listing ────────────────────────────────────────────────────────────
 export async function createListing(draft, exteriorFiles, interiorFiles, user) {
+    if (draft.entryType === 'auction' || draft.itemType === 'auction') throw new Error('Dražbe trenutno niso na voljo.');
     if (!user) throw new Error('Sign in is required to publish a listing.');
 
     const itemType = draft.itemType || 'vehicle';
@@ -205,13 +206,13 @@ export async function createListing(draft, exteriorFiles, interiorFiles, user) {
             showPhone: draft.contact?.showPhone === true,
             showEmail: false,
         },
-        promotion: { tier: draft.promotionTier || 'free', activatedAt: draft.promotionTier !== 'free' ? new Date().toISOString() : null, expiresAt: null, paidAmount: null, paymentRef: null },
+        promotion: { tier: 'free' },
         authorId: user.id,
         authorName: user.user_metadata?.display_name || 'User',
         viewCount: 0,
         favoriteCount: 0,
         contactCount: 0,
-        isPremium: draft.promotionTier === 'homepage',
+        isPremium: false,
         // Legacy compat fields
         mileage: Number(draft.mileageKm) || 0,
         power: Number(draft.powerKw) || 0,
@@ -233,27 +234,6 @@ export async function createListing(draft, exteriorFiles, interiorFiles, user) {
 
     const newId = newListing.id;
     if(!newId)throw new Error('Objava ni vrnila identifikatorja oglasa.');
-
-    // Auction sibling
-    if (draft.entryType === 'auction') {
-        const days = Number(draft.durationDays) === 10 ? 10 : 7;
-        try {
-            await createAuction(newId, {
-                sellerId: user.id,
-                startPriceEur: data.startPriceEur,
-                durationDays: days,
-                auctionType: draft.auctionType || 'live',
-                reservePriceEur: draft.reservePriceEur ? Number(draft.reservePriceEur) : null,
-                bindingContract: !!draft.bindingContract,
-                cashAllowed: !!draft.cashAllowed,
-                sellerContract: draft.sellerContract || null,
-            });
-        } catch (err) {
-            console.error('[listingService] auction creation failed', err);
-            err.listingId=newId;
-            throw err;
-        }
-    }
 
     // Taxonomy proposals (fire-and-forget)
     const proposals = [];

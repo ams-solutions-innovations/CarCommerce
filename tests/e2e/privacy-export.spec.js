@@ -75,3 +75,15 @@ test('account deletion requires confirmation and leaves export available after r
     await expect(dialog).toHaveCount(0);
     await expect(page.locator('[data-gdpr-export]')).toBeEnabled();
 });
+
+test('Navtika partial export identifies the failed section', async ({page}) => {
+    await page.goto('http://localhost:4174/profil');
+    const button = page.locator('#btnGdprExport');
+    await expect(button).toBeEnabled();
+    await page.route('**/rest/v1/bookings*', route => route.fulfill({status:403,json:{message:'Denied'}}));
+    const download = page.waitForEvent('download');
+    await button.click();
+    await download;
+    await expect(page.locator('[data-export-status]')).toContainText('rezervacije');
+    await expect(button).toBeEnabled();
+});

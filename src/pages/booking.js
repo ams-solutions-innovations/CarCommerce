@@ -1495,7 +1495,7 @@ export async function initBookingPage() {
         if (wizard) wizard.innerHTML = `
             <div class="booking-error" role="alert">
                 <h2>Spletno naročanje trenutno ni na voljo</h2>
-                <p>Za dogovor o terminu se obrnite neposredno na podjetje.</p>
+                <p>To je vzorčno podjetje. Rezervacija ni bila oddana.</p>
                 <a href="/poslovni-profil?id=${encodeURIComponent(state.businessId)}">Nazaj na profil podjetja</a>
             </div>`;
         return;

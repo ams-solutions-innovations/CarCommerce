@@ -210,20 +210,6 @@
                 </div>
             </section>
 
-            <!-- Newsletter Box -->
-            <section class="card" style="padding:22px 26px;display:flex;flex-wrap:wrap;align-items:center;gap:16px 20px">
-                <span style="width:48px;height:48px;border-radius:16px;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;flex:none">
-                    <svg class="i"><use href="#i-bell"></use></svg>
-                </span>
-                <div style="flex:1 1 220px">
-                    <h2 class="h3" id="aucNlTitle" style="font-size:18px">Obveščaj me o podobnih dražbah</h2>
-                    <p style="font-size:13px;color:#5a6b83;margin-top:2px">Vnesite e-naslov in obvestili vas bomo, ko se odpre nova dražba tega modela.</p>
-                </div>
-                <div style="display:flex;gap:10px;flex:1 1 320px">
-                    <input type="email" id="aucNlEmail" class="fld" placeholder="vas.email@primer.si" style="flex:1" />
-                    <button type="button" class="btn-blue" id="aucNlSubmitBtn" style="height:48px;padding:0 24px">Prijava</button>
-                </div>
-            </section>
 
             <!-- Similar Ending Soon Auctions Grid -->
             <section aria-label="Podobne dražbe">
@@ -334,7 +320,7 @@
                     <div class="h">
                         <svg class="i"><use href="#i-bolt"></use></svg>
                         <span>Predponudba (avtomatsko licitiranje)</span>
-                        <button type="button" class="tsw" id="aucProxySwitch" role="switch" aria-checked="false"></button>
+                        <button disabled type="button" class="tsw" id="aucProxySwitch" role="switch" aria-checked="false"></button>
                     </div>
                     <p>Sistem bo samodejno licitiral za vas do izbranega zneska, ko vas nekdo prehiti.</p>
                     <div id="aucProxyInputRow" style="display:none;margin-top:10px;">
@@ -346,7 +332,7 @@
                 <div style="display:flex;flex-direction:column;gap:12px">
                     <div class="az-nt">
                         <span>Obvesti me po e-pošti, ko me nekdo prehiti</span>
-                        <button type="button" class="tsw on" id="aucNotifyOutbidSwitch" role="switch" aria-checked="true"></button>
+                        <button disabled type="button" class="tsw on" id="aucNotifyOutbidSwitch" role="switch" aria-checked="false"></button>
                     </div>
                     <div class="az-nt">
                         <span>Obvesti me, ko cena preseže</span>
@@ -359,7 +345,7 @@
 
                 <!-- Primary CTA Button -->
                 <div>
-                    <button type="button" class="btn-cta" id="aucSubmitBidBtn" style="width:100%">
+                    <button disabled type="button" class="btn-cta" id="aucSubmitBidBtn" style="width:100%">
                         <svg class="i" style="width:20px;height:20px"><use href="#i-gavel"></use></svg>
                         <span id="aucSubmitBtnText">Oddaj ponudbo</span>
                     </button>
@@ -411,17 +397,17 @@
                         <div style="font-size:12px;color:#4a5b73">Ponudnikov</div>
                     </div>
                 </div>
-                <button type="button" class="pill" id="aucBookViewingBtn" style="height:50px;justify-content:center">
+                <button disabled type="button" class="pill" id="aucBookViewingBtn" style="height:50px;justify-content:center">
                     <svg class="i"><use href="#i-cal"></use></svg> Rezerviraj ogled vozila
                 </button>
                 <div style="display:flex;gap:8px">
-                    <button type="button" class="pill btn-save" id="aucSaveToBoardBtn" style="flex:1.4;padding:0 12px">
+                    <button disabled type="button" class="pill btn-save" id="aucSaveToBoardBtn" style="flex:1.4;padding:0 12px">
                         <svg class="i"><use href="#i-heart"></use></svg> Shrani v mapo <svg class="i"><use href="#i-down"></use></svg>
                     </button>
-                    <button type="button" class="pill" id="aucCompareBtn" style="flex:1;padding:0 12px">
+                    <button disabled type="button" class="pill" id="aucCompareBtn" style="flex:1;padding:0 12px">
                         <svg class="i"><use href="#i-scale"></use></svg> Primerjaj
                     </button>
-                    <button type="button" class="ibtn" id="aucShareBtn" aria-label="Deli dražbo">
+                    <button disabled type="button" class="ibtn" id="aucShareBtn" aria-label="Deli dražbo">
                         <svg class="i"><use href="#i-share"></use></svg>
                     </button>
                 </div>

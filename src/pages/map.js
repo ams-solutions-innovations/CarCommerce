@@ -209,7 +209,7 @@ function renderMarkers(businesses) {
 
 // ── Apply filters and re-render ───────────────────────────────
 function applyFilters() {
-    const businesses = getAllBusinesses();
+    const businesses = getAllBusinesses().filter(b => !b.isSample);
     const filtered = filterBusinesses(businesses, store.filters, store.userLocation);
     const sortBy = document.getElementById('mapListSort')?.value || 'distance';
     const sorted = sortBusinesses(filtered, sortBy);
@@ -528,7 +528,11 @@ function patchMapUIForPlatform() {
 // ── Map Page Init ─────────────────────────────────────────────
 export function initMapPage() {
     if(PLATFORM.id==='avto')return import('./business-directory.js').then(module=>module.initBusinessDirectoryPage({mapPage:true}));
-    console.log('[MapPage] init');
+    const notice = document.createElement('p');
+    notice.setAttribute('role','note');
+    notice.className = 'ah-container';
+    notice.textContent = 'Na zemljevidu še ni potrjenih podjetij. Kontakt in naročanje nista na voljo.';
+    document.getElementById('app-container')?.prepend(notice);
 
     // Make sure Leaflet is available
     if (!window.L) {
@@ -537,7 +541,7 @@ export function initMapPage() {
     }
 
     // Load all businesses into store
-    store.setBusinesses(getAllBusinesses());
+    store.setBusinesses(getAllBusinesses().filter(b => !b.isSample));
 
     // Init Leaflet map
     leafletMap = window.L.map('businessMap', {

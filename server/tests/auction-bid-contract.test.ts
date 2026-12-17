@@ -15,7 +15,7 @@ const { auctionRoutes } = await import('../src/routes/auctions.js');
 const app = Fastify();
 app.setErrorHandler((error, _req, reply) => reply.code(error instanceof ZodError ? 400 : 500).send({ error: 'invalid request' }));
 app.decorate('requireAuth', async (req: any) => { req.user = { id: 'sender' }; req.accessToken = 'fixture'; });
-await app.register(auctionRoutes, { prefix: '/api' });
+await app.register(auctionRoutes, { prefix: '/api', allowAuctionWrites: true });
 const send = (payload: unknown) => app.inject({ method: 'POST', url: `/api/auctions/${listingId}/bids`, payload });
 test('accepts both the current and previously deployed client contracts', async () => {
   for (const payload of [{ amount: 250 }, { amountEur: 250 }]) {
@@ -32,3 +32,19 @@ test('rejects invalid and ambiguous amounts before calling the database', async 
   assert.equal(calls.length, count);
 });
 test.after(async () => { await app.close(); });
+
+test('pilot rejects creation and both bid contracts before database access', async () => {
+  const pilot = Fastify();
+  pilot.decorate('requireAuth', async (req: any) => { req.user = { id: 'sender' }; });
+  await pilot.register(auctionRoutes);
+  const count = calls.length;
+  for (const [url, payload] of [
+    ['/auctions', { listingId, startPrice: 100 }],
+    ['/auctions/' + listingId + '/bids', { amount: 250 }],
+    ['/auctions/' + listingId + '/bids', { amountEur: 250 }],
+  ] as const) {
+    assert.equal((await pilot.inject({ method: 'POST', url, payload })).statusCode, 403);
+  }
+  assert.equal(calls.length, count);
+  await pilot.close();
+});

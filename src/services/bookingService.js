@@ -4,7 +4,6 @@
 
 import {
     mockVehicles,
-    mockBookings,
     mockProducts,
     servicePrices,
     perTyreServices,
@@ -147,13 +146,13 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 // ── Booking persistence ───────────────────────────────────────
 /**
  * Returns all bookings for a user (flat objects, same shape the provider sees).
- * Falls back to mockBookings for the demo user.
+ * Only confirmed database reads belong in the user dashboard.
  * @param {string} userId
  * @returns {Promise<Object[]>}
  */
 export async function getBookingsForUser(userId,{strict=false}={}) {
     if (!userId || userId === 'mock-user') {
-        return mockBookings;
+        return [];
     }
     try {
         const { data, error } = await supabase
@@ -163,23 +162,14 @@ export async function getBookingsForUser(userId,{strict=false}={}) {
             .neq('status', 'blocked')
             .order('date', { ascending: false });
         if (error) throw error;
-        return [...(data || []).map(bookingFromRow), ...(strict?[]:localBookings(userId))];
+        return (data || []).map(bookingFromRow);
     } catch (err) {
         console.error('[BookingService] Failed to fetch bookings from Supabase', err);
         if(strict)throw err;
-        return localBookings(userId);
-    }
-}
-
-// Bookings kept in localStorage (demo user / mock business directory).
-function localBookings(userId) {
-    try {
-        const stored = localStorage.getItem(lsKey('bookings', userId));
-        return stored ? JSON.parse(stored) : [];
-    } catch (e) {
         return [];
     }
 }
+
 
 /**
  * Saves a booking to Supabase. Returns the saved booking (flat object).
@@ -245,7 +235,7 @@ export async function saveBooking(bookingData) {
  * @returns {Promise<boolean>} success
  */
 export async function cancelBooking(userId, bookingId) {
-    if (userId === 'mock-user') return true;
+    if (userId === 'mock-user') return false;
     try {
         const { data, error } = await supabase
             .from('bookings')

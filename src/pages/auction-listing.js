@@ -47,7 +47,7 @@ export async function initAuctionListingPage() {
     cleanup();
 
     const params = new URLSearchParams(window.location.search);
-    const requestedId = params.get('id') || 'auction-car-porsche-gt3';
+    const requestedId = params.get('id');
     const stateOverride = import.meta.env.DEV ? params.get('state') : null;
 
     // 1. Resolve listing data from the API or development samples
@@ -56,7 +56,7 @@ export async function initAuctionListingPage() {
     let bidsData = [];
 
     try {
-        listing = await getListingById(requestedId);
+        if (requestedId) listing = await getListingById(requestedId);
     } catch {
         // Fallback to sample data
     }
@@ -74,7 +74,7 @@ export async function initAuctionListingPage() {
     }
 
     auctionData = await getAuction(listing.id);
-    if (!auctionData) {
+    if (!auctionData || !endsAtMillis(auctionData.endsAt)) {
         const page = document.querySelector('.auction-detail-page');
         if (page) page.innerHTML = '<div role="alert"><h1>Dražbe ni mogoče prikazati</h1><p>Preverite povezavo ali poskusite znova pozneje.</p><a href="/drazbe">Nazaj na dražbe</a></div>';
         return;
@@ -479,7 +479,7 @@ function updateLiveBiddingInfo(auction) {
 
     if (curEl) curEl.textContent = fmtEur(curPrice);
     if (bidsStat) bidsStat.textContent = auction.bidCount ?? 0;
-    if (biddersStat) biddersStat.textContent = auction.bidderCount ?? 0;
+    if (biddersStat) biddersStat.textContent = auction.bidderCount ?? '—';
     if (startStat) startStat.textContent = fmtEur(auction.startPriceEur ?? 0);
 
     const submitText = document.getElementById('aucSubmitBtnText');
@@ -771,15 +771,4 @@ function hydrateSimilarAndNewsletter(listing) {
         `).join('');
     }
 
-    const nlBtn = document.getElementById('aucNlSubmitBtn');
-    const nlEmail = document.getElementById('aucNlEmail');
-    if (nlBtn && nlEmail) {
-        nlBtn.onclick = () => {
-            if (nlEmail.value) {
-                nlBtn.textContent = '✓ Prijavljeni!';
-                nlBtn.disabled = true;
-                nlEmail.disabled = true;
-            }
-        };
-    }
 }

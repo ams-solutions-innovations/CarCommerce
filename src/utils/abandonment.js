@@ -41,16 +41,9 @@ export function clearIntent(kind) {
     try { localStorage.removeItem(key('intent', kind)); } catch { /* ignore */ }
 }
 
-// Where each resumable intent should send the user. auction_payment carries an
-// auctionId in its payload so we can deep-link back to the listing.
-const RESUME_TARGETS = {
-    auction_payment: (p) => (p && p.auctionId ? `/drazba/${p.auctionId}` : '/drazbe'),
-    create_listing: () => '/novi-oglas',
-    upgrade_checkout: () => '/paketi',
-};
-
-// Priority order — only one prompt per app load to avoid nagging.
-const RESUME_ORDER = ['auction_payment', 'create_listing', 'upgrade_checkout'];
+// Do not revive payment prompts from sessions that predate the pilot.
+const RESUME_TARGETS = { create_listing: () => '/novi-oglas' };
+const RESUME_ORDER = ['create_listing'];
 
 /**
  * On app load, if there's a fresh resumable intent, ask the user to continue.

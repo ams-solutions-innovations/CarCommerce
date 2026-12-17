@@ -109,6 +109,9 @@ export const listingRoutes: FastifyPluginAsync = async (app) => {
       if (!success) return reply.code(429).send({ error: 'Too many requests', statusCode: 429 });
     }
     const input = listingInput.parse(req.body);
+    if (input.itemType === 'auction' || input.data?.entryType === 'auction' || input.data?.auctionType) {
+      return reply.code(403).send({ error: 'Auction listings are unavailable during the pilot', statusCode: 403 });
+    }
     const db = supabaseForUser(req.accessToken!); // RLS enforces owner_id = auth.uid()
     let { data, error } = await db
       .from('listings')
@@ -144,6 +147,9 @@ export const listingRoutes: FastifyPluginAsync = async (app) => {
   app.put('/listings/:id', { preHandler: app.requireAuth }, async (req, reply) => {
     const { id } = z.object({ id: z.string().uuid() }).strip().parse(req.params);
     const input = listingInput.partial().extend({ status: z.literal('sold').optional() }).strip().parse(req.body);
+    if (input.itemType === 'auction' || input.data?.entryType === 'auction' || input.data?.auctionType) {
+      return reply.code(403).send({ error: 'Auction listings are unavailable during the pilot', statusCode: 403 });
+    }
     await assertOwner('listings', id, req.user!.id);
     const db = supabaseForUser(req.accessToken!);
     const { data: existing, error: readError } = await db.from('listings').select('*').eq('id', id).eq('owner_id', req.user!.id).single();

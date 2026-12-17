@@ -18,8 +18,8 @@ import {
     getCatalogProductsAdmin, createCatalogProduct, updateCatalogProduct, deleteCatalogProduct,
     clearCarTaxonomy,
     getTaxonomyProposals, approveTaxonomyProposal, rejectTaxonomyProposal,
-    getAdminAuctions, getAdminAuctionBids, adminSetAuctionStatus,
-    adminForceCloseAuction, getAuctionAlertsAdmin,
+    getAdminAuctions, getAdminAuctionBids,
+    getAuctionAlertsAdmin,
 } from '../services/adminService.js';
 import { PLATFORM } from '../config/platform.js';
 import { navigateTo } from '../router.js';
@@ -2729,30 +2729,11 @@ async function loadDrazbeTable() {
                   <td>${auctionStatusBadge(a.status)}</td>
                   <td class="adm-actions">
                     <button class="adm-btn adm-btn-xs" onclick="window.__aucBids('${a.listingId}')">Ponudbe</button>
-                    ${a.status === 'active'
-                        ? `<button class="adm-btn adm-btn-xs adm-btn-yellow" onclick="window.__aucStatus('${a.listingId}','paused')">Pavza</button>
-                           <button class="adm-btn adm-btn-xs adm-btn-red" onclick="window.__aucClose('${a.listingId}')">Zaključi</button>`
-                        : a.status === 'paused'
-                            ? `<button class="adm-btn adm-btn-xs adm-btn-green" onclick="window.__aucStatus('${a.listingId}','active')">Aktiviraj</button>`
-                            : '<span class="adm-sub">—</span>'}
                   </td>
                 </tr>`).join('')}
             </tbody>
           </table>`;
 
-        window.__aucStatus = async (id, status) => {
-            await adminSetAuctionStatus(id, status);
-            await addAuditLog(_adminUser.uid, _adminUser.displayName || _adminUser.email, 'auction_status', id, { status });
-            showToast('Status dražbe posodobljen.', 'success');
-            loadDrazbeTable();
-        };
-        window.__aucClose = async (id) => {
-            if (!confirm('Zaključim to dražbo in določim zmagovalca po najvišji ponudbi?')) return;
-            await adminForceCloseAuction(id);
-            await addAuditLog(_adminUser.uid, _adminUser.displayName || _adminUser.email, 'auction_close', id, {});
-            showToast('Dražba zaključena.', 'success');
-            loadDrazbeTable();
-        };
         window.__aucBids = async (id) => {
             const bids = await getAdminAuctionBids(id);
             alert(bids.length

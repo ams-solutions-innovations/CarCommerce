@@ -1,11 +1,10 @@
 // auctionService.js — Auction (dražba) data layer (Supabase + Fastify API)
 //
-// Bid placement is now server-authoritative via POST /api/auctions/:id/bids.
+// Pilot auctions are read-only.
 // Live updates use Supabase Realtime (postgres_changes on auctions + bids tables).
 
 import { supabase } from '../lib/supabase.js';
 import { api } from '../lib/apiClient.js';
-import { PLATFORM } from '../config/platform.js';
 import { sampleAuctionState } from '../data/sampleAuctions.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -30,7 +29,7 @@ function normalizeAuctionRow(row) {
         currentBidEur: row.current_bid ?? d.currentBidEur ?? 0,
         currentBidderId: row.current_bidder ?? d.currentBidderId ?? null,
         bidCount: d.bidCount ?? row.bidCount ?? 0,
-        bidderCount: d.bidderCount ?? row.bidderCount ?? 0,
+        bidderCount: d.bidderCount ?? row.bidderCount ?? null,
         priceSeries: d.priceSeries ?? [],
         bindingContract: row.binding_contract ?? d.bindingContract ?? false,
         cashAllowed: row.cash_allowed ?? d.cashAllowed ?? false,
@@ -115,19 +114,8 @@ export function isAuctionActive(auction) {
 }
 
 // ── Create ────────────────────────────────────────────────────────────────────
-export async function createAuction(listingId, opts) {
-    const result = await api.post('/api/auctions', {
-        listingId,
-        platform:PLATFORM.id,
-        startPrice: Number(opts.startPriceEur)||0,
-        durationDays: opts.durationDays || 7,
-        auctionType: normalizeAuctionType(opts.auctionType),
-        ...(opts.reservePriceEur!=null?{reservePrice:Number(opts.reservePriceEur)}:{}),
-        bindingContract: !!opts.bindingContract,
-        cashAllowed: !!opts.bindingContract&&!!opts.cashAllowed,
-        sellerContract: opts.sellerContract || null,
-    });
-    return result?.id ?? listingId;
+export async function createAuction() {
+    throw new Error('Dražbe trenutno niso na voljo.');
 }
 
 // ── Read ──────────────────────────────────────────────────────────────────────
@@ -199,30 +187,11 @@ function normalizeBidRow(row) {
 }
 
 // ── Bid — now server-authoritative ───────────────────────────────────────────
-export async function placeBid(listingId, amountEur, user, contract = {}, notifyPref = {}, maxBidEur = null) {
-    if (!user) throw new Error('Za oddajo ponudbe se morate prijaviti.');
-    if (sampleAuction(listingId)) throw new Error('To je predstavitvena dražba — ponudb ni mogoče oddati.');
-    const amount = Number(amountEur);
-    if (!Number.isFinite(amount) || amount <= 0) throw new Error('Neveljaven znesek ponudbe.');
-
-    const result = await api.post(`/api/auctions/${listingId}/bids`, {
-        amount,
-        maxBidEur: maxBidEur && Number.isFinite(Number(maxBidEur)) && Number(maxBidEur) > amount ? Number(maxBidEur) : null,
-        contract,
-        notifyPref,
-    });
-
-    return {
-        bidId: result?.bidId ?? result?.id ?? '',
-        antiSnipExtended: result?.antiSnipExtended ?? false,
-        proxyClaimed: result?.proxyClaimed ?? false,
-    };
+export async function placeBid() {
+    throw new Error('Oddaja ponudb trenutno ni na voljo.');
 }
 
 // ── Admin / seller state changes ──────────────────────────────────────────────
-export async function setAuctionStatus(listingId, status) {
-    await supabase.from('auctions').update({ status, updated_at: new Date().toISOString() }).eq('id', listingId);
-}
 
 export function resolveAuctionOutcome(a) {
     const top = Number(a.currentBidEur) || 0;
@@ -232,38 +201,6 @@ export function resolveAuctionOutcome(a) {
         if (top < Number(a.reservePriceEur)) return { sold: false, winnerId: null, finalPriceEur: top, reason: 'reserve_not_met' };
     }
     return { sold: true, winnerId: a.currentBidderId, finalPriceEur: top, reason: 'sold' };
-}
-
-export async function advancePrebidPhase(listingId) {
-    const { data } = await supabase.from('auctions').select('*').eq('id', listingId).single();
-    if (!data) throw new Error('Dražba ne obstaja.');
-    if (normalizeAuctionType(data.auctionType) !== 'prebid') return;
-    const d = data.data || {};
-    if (d.currentPhase !== 'prebid') return;
-    await supabase.from('auctions').update({
-        data: { ...d, currentPhase: 'live', endsAt: new Date(Date.now() + PREBID_LIVE_PHASE_MS).toISOString() },
-        updated_at: new Date().toISOString(),
-    }).eq('id', listingId);
-}
-
-export async function forceCloseAuction(listingId) {
-    const { data } = await supabase.from('auctions').select('*').eq('id', listingId).single();
-    if (!data) throw new Error('Dražba ne obstaja.');
-    const a = normalizeAuctionRow(data);
-    const outcome = resolveAuctionOutcome(a);
-    const d = data.data || {};
-    await supabase.from('auctions').update({
-        status: 'ended',
-        winner_id: outcome.sold ? outcome.winnerId : null,
-        data: {
-            ...d,
-            sold: outcome.sold,
-            finalPriceEur: outcome.sold ? outcome.finalPriceEur : null,
-            buyerPremiumEur: outcome.sold ? calcBuyerPremium(outcome.finalPriceEur) : null,
-            endedAt: new Date().toISOString(),
-        },
-        updated_at: new Date().toISOString(),
-    }).eq('id', listingId);
 }
 
 // ── Auction alerts ────────────────────────────────────────────────────────────

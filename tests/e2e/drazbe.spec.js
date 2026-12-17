@@ -26,7 +26,7 @@ test.describe('Auctions Board (/drazbe) — AutoHub Reference', () => {
         await expect(countBadge).toContainText('dražb');
 
         // Header actions
-        await expect(page.locator('#btnSaveSearchHeader')).toBeVisible();
+        await expect(page.getByRole('note').filter({hasText:'Oddaja ponudb'})).toBeVisible();
         await expect(page.locator('#viewToggleGroup')).toBeVisible();
         await expect(page.locator('#drazbeSortBtn')).toBeVisible();
     });
@@ -117,39 +117,12 @@ test.describe('Auctions Board (/drazbe) — AutoHub Reference', () => {
         await expect(azR.locator('.btn-cta')).toBeVisible();
 
         // Action buttons
-        await expect(azR.locator('.btn-notify')).toBeVisible();
-        await expect(azR.locator('.btn-save')).toBeVisible();
-        await expect(azR.locator('.btn-compare')).toBeVisible();
+        await expect(azR.locator('.btn-cta')).toHaveText('Poglej dražbo');
     });
 
-    test('clicking heart button opens the popover for Oglasne deske / Mape with interactive checkboxes and links', async ({ page }) => {
-        const firstCard = page.locator('#carListingsContainer article.az-c').first();
-        const saveBtn = firstCard.locator('.btn-save');
-
-        // Initially no popover
-        await expect(firstCard.locator('.pop')).toHaveCount(0);
-
-        // Click save/heart button
-        await saveBtn.click();
-
-        // Popover appears
-        const popover = firstCard.locator('.pop');
-        await expect(popover).toBeVisible();
-        await expect(popover).toContainText('Shrani v mapo');
-        await expect(popover).toContainText('Oglasne deske');
-
-        // Checkboxes in folders & boards
-        const folderItem = popover.locator('.pr1').first();
-        await expect(folderItem).toBeVisible();
-
-        // Toggle checkbox
-        await folderItem.click();
-
-        // Nova deska button and Odpri desko link
-        await expect(popover.locator('#popNewBoardBtn')).toBeVisible();
-        const openBoardLink = popover.locator('#popOpenBoardLink');
-        await expect(openBoardLink).toBeVisible();
-        await expect(openBoardLink).toHaveAttribute('href', '/oglasne-deske');
+    test('auction board has no unconnected notification, comparison or folder actions',async({page})=>{
+        await expect(page.locator('#carListingsContainer article.az-c').first()).toBeVisible();
+        await expect(page.locator('.btn-notify,.btn-save,.btn-compare,#btnSaveSearchHeader,#sidebarNotifyBtn,#btnNotifyBanner,#auctionNewsletterEmail,#auctionNewsletterSubmitBtn')).toHaveCount(0);
     });
 
     test('sidebar filters: switch toggles, brand chips, and view mode toggle work', async ({ page }) => {

@@ -386,6 +386,11 @@ export function initBusinessProfilePage() {
     loading.style.display = 'none';
     content.style.display = 'block';
 
+    if (biz.isSample) {
+        content.innerHTML = '<section class="ah-container"><h1></h1><p role="note">Vzorčno podjetje. Kontakt, ocene in naročanje niso na voljo.</p><a href="/zemljevid">Nazaj na zemljevid</a></section>';
+        content.querySelector('h1').textContent = biz.name;
+        return;
+    }
     buildHero(biz);
     buildInfoBar(biz);
     buildTabs(biz);

@@ -89,11 +89,13 @@ test('board column, vote, note and drag movement survive reload',async({page})=>
     await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
-test('directory filters and map selection preserve valid profile and booking links',async({page})=>{
+test('directory filters preserve labelled examples without live contact or booking actions',async({page})=>{
     await page.goto('/avtohise');await expect(page.locator('.ah-business-card').first()).toBeVisible();
     await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:'scratch/autohub-qa/stage2-directory-desktop.png',fullPage:true});
     const count=await page.locator('.ah-business-card').count();await page.locator('[data-type="service"]').click();expect(await page.locator('.ah-business-card').count()).toBeLessThan(count);
-    await page.locator('[data-directory-filter="booking"]').check();await expect(page.locator('.ah-business-card-actions a[href^="/booking?businessId="]').first()).toBeVisible();
+    await expect(page.getByRole('note').filter({hasText:'Vzorčni imenik'})).toBeVisible();
+    await expect(page.locator('.ah-directory a[href^="/booking"], .ah-directory a[href^="tel:"]')).toHaveCount(0);
+    await expect(page.locator('.ah-business-card').first()).toContainText('Vzorec');
     await page.locator('[data-reset]').first().click();await page.locator('.custom-select-container:has(+ #ah-dir-brand) .custom-select-trigger').click();await page.locator('.custom-select-container:has(+ #ah-dir-brand) .custom-select-option[data-value="BMW"]').click();await page.locator('.ah-directory-search button[type="submit"]').click();
     for(const card of await page.locator('.ah-business-card').all())await expect(card.locator('.ah-authorized-brands')).toContainText('BMW');
     await page.locator('[data-select-business]').first().click();await expect(page.locator('.ah-business-card.is-selected')).toHaveCount(1);

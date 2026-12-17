@@ -16,7 +16,7 @@ let _cache = null;
  * @returns {Object[]}
  */
 export function getAllBusinesses() {
-    if (!_cache) _cache = [...BUSINESSES];
+    if (!_cache) _cache = BUSINESSES.map(b => ({ ...b, isSample: true, verified: false }));
     return _cache;
 }
 

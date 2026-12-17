@@ -653,6 +653,21 @@ function updateProgress() {
 
 // ── Main render dispatcher ────────────────────────────────────────────────────
 function renderCurrentStep() {
+    // Keep an old auction draft intact until the seller explicitly converts it.
+    if (state.entryType === 'auction') {
+        setHtml('<div class="cl-card"><h2>Dražbe trenutno niso na voljo</h2><p>Osnutek je ohranjen. Za običajen oglas preverite ceno in podatke pred objavo.</p><button class="cl-btn cl-btn--primary" id="pilotStandard">Nadaljuj kot običajen oglas</button></div>');
+        document.getElementById('pilotStandard').onclick = () => {
+            state.entryType = 'classic';
+            state.currentStep = 0;
+            state.sellerContract = null;
+            state.bindingContract = false;
+            state.promotionTier = 'free';
+            saveDraft(state);
+            renderCurrentStep();
+        };
+        return;
+    }
+    if (!editListingId) state.promotionTier = 'free';
     const def = currentStepDef();
     updateProgress();
 
@@ -737,9 +752,6 @@ function listingModePillsHtml() {
             <div class="cl-mode-pills" role="tablist" aria-label="${t('cl_mode_label', 'Vrsta objave')}">
                 <button type="button" class="cl-mode-pill ${state.entryType !== 'auction' ? 'active' : ''}" data-mode="classic">
                     📄 ${vLabel}
-                </button>
-                <button type="button" class="cl-mode-pill ${state.entryType === 'auction' ? 'active' : ''}" data-mode="auction">
-                    🔨 ${t('cl_mode_auction', 'Dražba')}
                 </button>
             </div>
             <p class="cl-mode-hint">${state.entryType === 'auction'
@@ -4478,62 +4490,9 @@ function renderLocationStep() {
 
 // ── Step 10: Promotion ────────────────────────────────────────────────────────
 function renderPromotionStep() {
-    if(PLATFORM.id==='avto'){
-        if(!editListingId)state.promotionTier='free';
-        setHtml(`<div class="cl-card"><h1 class="cl-step-title">${t('cl_promo_title','Vidnost oglasa')}</h1><p class="cl-step-sub">${t('sw_visibility_copy','Izberite običajno objavo. Plačljiva izpostavitev zahteva potrjen nakup.')}</p><div class="cl-promo-grid"><div class="cl-promo-card selected">${ahIcon('list')}<h3>${t('cl_tier_free','Brezplačno')}</h3><strong>0 €</strong><p>${t('sw_standard_visibility','Oglas v običajnem seznamu rezultatov.')}</p></div>${['homepage','sponsored'].map(tier=>`<div class="cl-promo-card"><span>${ahIcon('spark')}</span><h3>${t(tier==='homepage'?'cl_tier_featured':'cl_tier_sponsored')}</h3><p>${t('sw_paid_unconnected','Nakup izpostavitve še ni povezan s tem čarovnikom.')}</p></div>`).join('')}</div><p class="cl-promo-note">${t('sw_no_fake_boost','Izbira v obrazcu ne aktivira plačljive promocije. Obstoječa potrjena promocija pri urejanju ostane v podatkih oglasa.')}</p><div class="cl-nav"><button class="cl-btn cl-btn--ghost" id="btnPromoBack">${t('cl_back')}</button><button class="cl-btn cl-btn--primary" id="btnPromoNext">${t('cl_continue')}</button></div></div>`);
-        document.getElementById('btnPromoBack').onclick=goPrev;document.getElementById('btnPromoNext').onclick=goNext;return;
-    }
-    const tiers = [
-        {
-            id: 'free', icon: '📋', name: t('cl_tier_free'), price: t('cl_price_free'),
-            desc: t('cl_tier_free_desc'),
-        },
-        {
-            id: 'homepage', icon: '⭐', name: t('cl_tier_featured'), price: t('cl_price_featured'),
-            desc: t('cl_tier_featured_desc'),
-        },
-        {
-            id: 'sponsored', icon: '🚀', name: t('cl_tier_sponsored'), price: t('cl_price_sponsored'),
-            desc: t('cl_tier_sponsored_desc'),
-        },
-    ];
-
-    const cards = tiers.map(t => `
-        <div class="cl-promo-card ${state.promotionTier === t.id ? 'selected' : ''}" data-tier="${t.id}">
-            <span class="cl-promo-icon">${t.icon}</span>
-            <p class="cl-promo-name">${t.name}</p>
-            <p class="cl-promo-price">${t.price}</p>
-            <p class="cl-promo-desc">${t.desc}</p>
-        </div>`).join('');
-
-    setHtml(`
-        <div class="cl-card">
-            <h2 class="cl-step-title">${t('cl_promo_title')}</h2>
-            <p class="cl-step-sub">${t('cl_promo_sub')}</p>
-
-            <div class="cl-promo-grid">${cards}</div>
-
-            <p class="cl-promo-note">
-                ${t('cl_promo_note')}
-            </p>
-
-            <div class="cl-nav">
-                <button class="cl-btn cl-btn--ghost" id="btnPromoBack">${t('cl_btn_back')}</button>
-                <button class="cl-btn cl-btn--primary" id="btnPromoNext">${t('cl_btn_continue')}</button>
-            </div>
-        </div>
-    `);
-
-    document.querySelectorAll('.cl-promo-card').forEach(card => {
-        card.addEventListener('click', () => {
-            document.querySelectorAll('.cl-promo-card').forEach(c => c.classList.remove('selected'));
-            card.classList.add('selected');
-            state.promotionTier = card.dataset.tier;
-        });
-    });
-
-    document.getElementById('btnPromoBack').addEventListener('click', goPrev);
-    document.getElementById('btnPromoNext').addEventListener('click', goNext);
+    if(!editListingId)state.promotionTier='free';
+    setHtml(`<div class="cl-card"><h1 class="cl-step-title">${t('cl_promo_title','Vidnost oglasa')}</h1><p class="cl-step-sub">${t('sw_visibility_copy','Izberite običajno objavo. Plačljiva izpostavitev zahteva potrjen nakup.')}</p><div class="cl-promo-grid"><div class="cl-promo-card selected">${ahIcon('list')}<h3>${t('cl_tier_free','Brezplačno')}</h3><strong>0 €</strong><p>${t('sw_standard_visibility','Oglas v običajnem seznamu rezultatov.')}</p></div>${['homepage','sponsored'].map(tier=>`<div class="cl-promo-card"><span>${ahIcon('spark')}</span><h3>${t(tier==='homepage'?'cl_tier_featured':'cl_tier_sponsored')}</h3><p>${t('sw_paid_unconnected','Nakup izpostavitve še ni povezan s tem čarovnikom.')}</p></div>`).join('')}</div><p class="cl-promo-note">${t('sw_no_fake_boost','Izbira v obrazcu ne aktivira plačljive promocije. Obstoječa potrjena promocija pri urejanju ostane v podatkih oglasa.')}</p><div class="cl-nav"><button class="cl-btn cl-btn--ghost" id="btnPromoBack">${t('cl_back')}</button><button class="cl-btn cl-btn--primary" id="btnPromoNext">${t('cl_continue')}</button></div></div>`);
+    document.getElementById('btnPromoBack').onclick=goPrev;document.getElementById('btnPromoNext').onclick=goNext;
 }
 
 // ── Step 11: Review ───────────────────────────────────────────────────────────
@@ -4635,7 +4594,7 @@ function reviewEditFormHtml(stepId) {
             </div>`;
         case 'promotion':
             return `<div class="cl-redit-grid">
-                ${reviewField(t('cl_label_tier'), reviewSelect('reTier', state.promotionTier, [['free', t('cl_tier_free')], ['homepage', t('cl_tier_featured')], ['sponsored', t('cl_tier_sponsored')]]))}
+                ${reviewField(t('cl_label_tier'), reviewSelect('reTier', state.promotionTier, [['free', t('cl_tier_free')]]))}
             </div>`;
         default:
             return '';
@@ -5199,6 +5158,7 @@ function renderAuthStep() {
 
 // ── Submit ────────────────────────────────────────────────────────────────────
 async function submitListing(user) {
+    if (state.entryType === 'auction') return renderCurrentStep();
     const submitSignal=wizardController?.signal;
     state._requestId ||= crypto.randomUUID();
     await saveDraft(state);

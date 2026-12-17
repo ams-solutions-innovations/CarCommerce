@@ -37,7 +37,7 @@ const bidInput = z.object({ amount: bidAmount.optional(), amountEur: bidAmount.o
   .refine((value) => value.amount === undefined || value.amountEur === undefined || value.amount === value.amountEur, { message: 'Zneska se ne ujemata' })
   .transform((value) => ({ amount: value.amount ?? value.amountEur! }));
 
-export const auctionRoutes: FastifyPluginAsync = async (app) => {
+export const auctionRoutes: FastifyPluginAsync<{ allowAuctionWrites?: boolean }> = async (app, options) => {
   // Public: a single auction's live state.
   app.get('/auctions/:id', async (req, reply) => {
     const { id } = z.object({ id: z.string().uuid() }).strip().parse(req.params);
@@ -48,6 +48,7 @@ export const auctionRoutes: FastifyPluginAsync = async (app) => {
 
   // Create an auction for a listing the caller owns.
   app.post('/auctions', { preHandler: app.requireAuth }, async (req, reply) => {
+    if (options.allowAuctionWrites !== true) return reply.code(403).send({ error: 'Auctions are read-only during the pilot', statusCode: 403 });
     if (isProd) {
       const { success } = await writeLimiter.limit(req.user!.id);
       if (!success) return reply.code(429).send({ error: 'Too many requests', statusCode: 429 });
@@ -109,6 +110,7 @@ export const auctionRoutes: FastifyPluginAsync = async (app) => {
   // place_bid()'s auth.uid() resolves to the bidder; the function row-locks the
   // auction, enforces per-type rules and applies the +2 min anti-snip.
   app.post('/auctions/:id/bids', { preHandler: app.requireAuth }, async (req, reply) => {
+    if (options.allowAuctionWrites !== true) return reply.code(403).send({ error: 'Auctions are read-only during the pilot', statusCode: 403 });
     const { id } = z.object({ id: z.string().uuid() }).strip().parse(req.params);
     const body = bidInput.parse(req.body);
     if (isProd) {

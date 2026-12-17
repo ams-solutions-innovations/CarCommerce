@@ -205,6 +205,7 @@ export async function initProfilePage() {
           <div>
             <h2>🛡️ ${t('vp_privacy', 'Zasebnost in podatki')}</h2>
             <div data-contact-privacy></div>
+            <p data-export-status role="status"></p>
             <p style="margin:0.25rem 0 0;color:#64748b;font-size:0.85rem;">
               ${t('vp_privacy_self_service', 'Kadar koli lahko prenesete izvoz svojih osebnih podatkov (JSON) ali prilagodite nastavitve piškotkov.')}
             </p>
@@ -283,15 +284,17 @@ export async function initProfilePage() {
 
     const gdprExportBtn = document.getElementById('btnGdprExport');
     gdprExportBtn?.addEventListener('click', async () => {
+        const status = document.querySelector('[data-export-status]');
+        status.textContent = '';
         gdprExportBtn.disabled = true;
         const orig = gdprExportBtn.textContent;
         gdprExportBtn.textContent = t('vp_exporting_data', 'Pripravljam izvoz...');
         try {
             const result = await downloadMyGdprExport(user);
-            if (!result.exportStatus.complete) alert(incompleteExportMessage(result.exportStatus.failedRecords));
+            status.textContent = result.exportStatus.complete ? 'Izvoz je pripravljen.' : incompleteExportMessage(result.exportStatus.failedRecords);
         } catch (err) {
             console.error('[Profile] GDPR export error:', err);
-            alert('Izvoza trenutno ni mogoče pripraviti. Poskusite znova.');
+            status.textContent = 'Izvoza trenutno ni mogoče pripraviti. Poskusite znova.';
         } finally {
             gdprExportBtn.disabled = false;
             gdprExportBtn.textContent = orig;
