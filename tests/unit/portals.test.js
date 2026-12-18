@@ -39,6 +39,7 @@ test('shared URLs have a public canonical title and cover without private fields
     const res = await listingResponse(request, assets, (url, opts) => {
       assert.equal(url, 'https://api.carcommerce.net/api/listings/' + id);
       assert.equal(opts.headers, undefined);
+      assert.equal(opts.redirect, 'manual');
       return Response.json({ id, platform, status:'active', title:'A <script> "$&"', price:99,
         images:['https://cdn.carcommerce.net/a','https://cdn.carcommerce.net/b?token=secret'],
         data:{coverIndex:1,contact:{phone:'secret'}} });
@@ -68,6 +69,8 @@ test('missing, sold, invalid and cross-portal links return 404, outages are retr
   const retry = await listingResponse(request, assets, () => new Response('',{status:500}));
   assert.equal(retry.status,503);
   assert.equal(retry.headers.get('retry-after'),'60');
+  const redirect = await listingResponse(request, assets, () => Response.redirect('https://example.org/'));
+  assert.equal(redirect.status,503);
   const head = await listingResponse(new Request(request.url,{method:'HEAD'}), assets, () => Response.json({id,status:'active',platform:'avto'}));
   assert.equal(head.status,200);
   assert.equal(await head.text(),'');

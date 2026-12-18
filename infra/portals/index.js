@@ -45,7 +45,9 @@ async function lookup(id, site, fetchPublic) {
   if (!uuid.test(id)) return { status: 404 };
   try {
     const response = await fetchPublic('https://api.carcommerce.net/api/listings/' + id, {
-      signal: AbortSignal.timeout(4500), redirect: 'error',
+      // Workers supports manual redirects without a compatibility flag.
+      // Treat any 3xx as unavailable instead of following it to another host.
+      signal: AbortSignal.timeout(4500), redirect: 'manual',
     });
     if (response.status === 404) return { status: 404 };
     if (!response.ok) return { status: 503 };
