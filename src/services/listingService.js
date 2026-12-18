@@ -276,7 +276,7 @@ export async function getOwnedListingById(id){const {data:userData,error:authErr
         listing.contact.phone=saved.phone || '';
     }
     return listing;
-}}
+}
 
 // ── View tracking ──────────────────────────────────────────────────────────────
 const VIEW_TS_PREFIX = lsKey('views') + '_';
