@@ -111,31 +111,7 @@ export async function buildApp() {
   cleanupTimer.unref();
   app.addHook('onClose', async () => { clearInterval(cleanupTimer); });
 
-  // ── Routes ───────────────────────────────────────────────────────────
-  await app.register(healthRoutes); // /healthz, /readyz — unprefixed for the ALB
-  await app.register(webhookRoutes, { prefix: '/webhooks' }); // raw-body, signed
-  await app.register(internalRoutes, { prefix: '/internal' }); // cron-secret guarded
-  await app.register(
-    async (api) => {
-      api.get('/admin/security', {preHandler:api.requireAdmin},async (_req, reply) => {
-        reply.header('Cache-Control','no-store');
-        return { blocks: await activeBlocks() };
-      });
-      api.addHook('onResponse',async (req,reply)=>{
-        if(reply.statusCode===429) req.log.warn({ route:req.routeOptions.url, status:429 },'Request limited');
-      });
-      await api.register(authGate);
-      await api.register(uploadRoutes);
-      await api.register(searchRoutes);
-      await api.register(listingRoutes);
-      await api.register(auctionRoutes);
-      await api.register(leadRoutes);
-      await api.register(emailRoutes);
-      await api.register(accountRoutes);
-    },
-    { prefix: '/api' },
-  );
-
+  // Register before child plugins inherit the parent error handler.
   // ── Error handling (#17) ─────────────────────────────────────────────
   // Validation → 400 with field issues. Everything else → generic message + an
   // error UUID the user can quote; the full error (incl. any DB detail / stack)
@@ -167,6 +143,31 @@ export async function buildApp() {
       statusCode: 500,
     });
   });
+
+  // ── Routes ───────────────────────────────────────────────────────────
+  await app.register(healthRoutes); // /healthz, /readyz — unprefixed for the ALB
+  await app.register(webhookRoutes, { prefix: '/webhooks' }); // raw-body, signed
+  await app.register(internalRoutes, { prefix: '/internal' }); // cron-secret guarded
+  await app.register(
+    async (api) => {
+      api.get('/admin/security', {preHandler:api.requireAdmin},async (_req, reply) => {
+        reply.header('Cache-Control','no-store');
+        return { blocks: await activeBlocks() };
+      });
+      api.addHook('onResponse',async (req,reply)=>{
+        if(reply.statusCode===429) req.log.warn({ route:req.routeOptions.url, status:429 },'Request limited');
+      });
+      await api.register(authGate);
+      await api.register(uploadRoutes);
+      await api.register(searchRoutes);
+      await api.register(listingRoutes);
+      await api.register(auctionRoutes);
+      await api.register(leadRoutes);
+      await api.register(emailRoutes);
+      await api.register(accountRoutes);
+    },
+    { prefix: '/api' },
+  );
 
   return app;
 }

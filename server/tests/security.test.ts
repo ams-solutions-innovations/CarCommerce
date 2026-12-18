@@ -54,3 +54,22 @@ test('login reserves five slots per address and IP, releases on success, never p
   }
   await app.close();
 });
+
+test('nested auth routes inherit validation and retry responses', async t => {
+  const { buildApp } = await import('../src/app.js');
+  const { quotaStore } = await import('../src/lib/abuse.js');
+  const app = await buildApp();
+  t.after(() => app.close());
+  const invalid = await app.inject({ method: 'POST', url: '/api/auth/signup', payload: {} });
+  assert.equal(invalid.statusCode, 400);
+  assert.equal(invalid.json().issues[0].path, 'email');
+  t.mock.method(quotaStore, 'run', async () => {
+    throw Object.assign(new Error('Limited'), { statusCode: 429, retryAfter: 30 });
+  });
+  const limited = await app.inject({
+    method: 'POST', url: '/api/auth/token',
+    payload: { email: 'user@example.test', password: 'example' },
+  });
+  assert.equal(limited.statusCode, 429);
+  assert.equal(limited.headers['retry-after'], '30');
+});
