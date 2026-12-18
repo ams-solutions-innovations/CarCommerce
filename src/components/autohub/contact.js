@@ -1,6 +1,5 @@
 import { checkedText } from '../../lib/validation.js';
 import { openAutoHubDialog } from './dialog.js';
-import { icon } from './icons.js';
 import { t } from '../../core/i18n.js';
 import { escHtml } from '../../utils/escHtml.js';
 import { api } from '../../lib/apiClient.js';
