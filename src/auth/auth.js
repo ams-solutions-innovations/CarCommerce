@@ -1,3 +1,4 @@
+import {checkedText,validateSignupPassword} from '../lib/validation.js';
 // Authentication module — Carcommerce (Supabase)
 import { supabase } from '../lib/supabase.js';
 import { PLATFORM } from '../config/platform.js';
@@ -37,6 +38,14 @@ async function ensureProfile(user, { displayName, region, isBusiness, companyNam
 
 // ── Email / Password Registration ─────────────────────────────────────────────
 export async function registerWithEmail({ fullname, email, password, region, isBusiness, companyName, taxId, address, roles, captchaToken }) {
+    const issue=validateSignupPassword(password);
+    if(issue) throw Error(issue);
+    fullname=checkedText(fullname,2,60,'Ime');
+    if(isBusiness) {
+        companyName=checkedText(companyName,2,120,'Podjetje');
+        address=checkedText(address,5,180,'Naslov');
+        taxId=checkedText(taxId,4,24,'Davčna številka');
+    }
     const { data, error } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
         password,

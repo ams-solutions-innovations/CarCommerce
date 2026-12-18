@@ -140,6 +140,7 @@ export function initRegisterPage() {
         const taxId = document.getElementById('biz-tax-id').value.trim();
         const address = document.getElementById('biz-address').value.trim();
 
+        for(const field of document.querySelectorAll('#biz-fullname,#biz-email,#biz-password,#biz-confirm-password,#biz-company-name,#biz-tax-id,#biz-address')) if(!field.reportValidity()) return;
         if (!fullname) { err.textContent = t('register_err_name', 'Vnesite ime in priimek.'); return; }
         if (!email || !email.includes('@')) { err.textContent = t('register_err_email', 'Vnesite veljaven e-mail.'); return; }
         if (password.length < 12) { err.textContent = t('register_err_password_short', 'Geslo mora imeti vsaj 12 znakov.'); return; }
@@ -230,7 +231,7 @@ export function initRegisterPage() {
 
 function updateStrength(pass, bar) {
     let strength = 0;
-    if (pass.length >= 8) strength++;
+    if (pass.length >= 12) strength++;
     if (pass.match(/[a-z]/) && pass.match(/[A-Z]/)) strength++;
     if (pass.match(/\d/)) strength++;
     if (pass.match(/[^a-zA-Z\d]/)) strength++;

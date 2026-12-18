@@ -265,6 +265,7 @@ export async function createListing(draft, exteriorFiles, interiorFiles, user) {
 export async function updateListing(listingId, updates) {
     const body={data:updates};
     for(const [field,column] of [['make','brand'],['model','model'],['title','title'],['description','description'],['year','year'],['priceEur','price']])if(updates[field]!==undefined&&!(field==='year'&&updates[field]==null))body[column]=updates[field];
+    for (const key of ['brand','model']) if (body[key]==='') delete body[key];
     if(updates.images)body.images=[...(updates.images.exterior||[]),...(updates.images.interior||[])];
     return api.put(`/api/listings/${encodeURIComponent(listingId)}`,body);
 }

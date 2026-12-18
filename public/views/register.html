@@ -32,11 +32,11 @@
             <form id="registerForm" novalidate>
                 <div class="form-group">
                     <label for="fullname" data-i18n-key="form_fullname">Ime in priimek</label>
-                    <input type="text" id="fullname" name="fullname" placeholder="Janez Novak" required />
+                    <input type="text" id="fullname" minlength="2" maxlength="60" name="fullname" placeholder="Janez Novak" required />
                 </div>
                 <div class="form-group">
                     <label for="email" data-i18n-key="form_email">Email</label>
-                    <input type="email" id="email" name="email" placeholder="you@email.com" required />
+                    <input type="email" id="email" minlength="6" maxlength="254" name="email" placeholder="you@email.com" required />
                 </div>
                 <div class="form-group">
                     <label for="region" data-i18n-key="form_region">Regija</label>
@@ -60,7 +60,7 @@
                 <div class="form-group">
                     <label for="password" data-i18n-key="form_password">Geslo</label>
                     <div class="password-wrapper">
-                        <input type="password" id="password" name="password" placeholder="Vsaj 12 znakov" required />
+                        <input type="password" id="password" minlength="12" maxlength="72" name="password" placeholder="Vsaj 12 znakov" required />
                         <button type="button" class="toggle-pw" aria-label="Toggle password"><i class="fas fa-eye"></i></button>
                     </div>
                     <div class="strength-container">
@@ -69,7 +69,7 @@
                 </div>
                 <div class="form-group">
                     <label for="confirmPassword" data-i18n-key="form_confirm_password">Potrdite geslo</label>
-                    <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Ponovite geslo" required />
+                    <input type="password" id="confirmPassword" minlength="12" maxlength="72" name="confirmPassword" placeholder="Ponovite geslo" required />
                 </div>
 
                 <label class="auth-consent-check" style="display:flex;align-items:flex-start;gap:0.55rem;font-size:0.83rem;line-height:1.45;margin:0.75rem 0;">
@@ -98,16 +98,16 @@
 
                 <div class="form-group">
                     <label for="biz-fullname" data-i18n-key="form_contact_person">Ime in priimek kontaktne osebe</label>
-                    <input type="text" id="biz-fullname" placeholder="Janez Novak" />
+                    <input type="text" id="biz-fullname" minlength="2" maxlength="60" placeholder="Janez Novak" />
                 </div>
                 <div class="form-group">
                     <label for="biz-email" data-i18n-key="form_email">Email</label>
-                    <input type="email" id="biz-email" placeholder="info@podjetje.si" />
+                    <input type="email" id="biz-email" minlength="6" maxlength="254" placeholder="info@podjetje.si" />
                 </div>
                 <div class="form-group">
                     <label for="biz-password" data-i18n-key="form_password">Geslo</label>
                     <div class="password-wrapper">
-                        <input type="password" id="biz-password" placeholder="Vsaj 12 znakov" />
+                        <input type="password" id="biz-password" minlength="12" maxlength="72" placeholder="Vsaj 12 znakov" />
                         <button type="button" class="toggle-pw" aria-label="Toggle password"><i class="fas fa-eye"></i></button>
                     </div>
                     <div class="strength-container">
@@ -116,19 +116,19 @@
                 </div>
                 <div class="form-group">
                     <label for="biz-confirm-password" data-i18n-key="form_confirm_password">Potrditev gesla</label>
-                    <input type="password" id="biz-confirm-password" placeholder="Ponovite geslo" />
+                    <input type="password" id="biz-confirm-password" minlength="12" maxlength="72" placeholder="Ponovite geslo" />
                 </div>
                 <div class="form-group">
                     <label for="biz-company-name" data-i18n-key="form_company_name">Ime podjetja</label>
-                    <input type="text" id="biz-company-name" placeholder="Avto d.o.o." />
+                    <input type="text" id="biz-company-name" minlength="2" maxlength="120" placeholder="Avto d.o.o." />
                 </div>
                 <div class="form-group">
                     <label for="biz-tax-id" data-i18n-key="form_tax_number">Davčna številka</label>
-                    <input type="text" id="biz-tax-id" placeholder="SI12345678" />
+                    <input type="text" id="biz-tax-id" minlength="4" maxlength="24" placeholder="SI12345678" />
                 </div>
                 <div class="form-group">
                     <label for="biz-address" data-i18n-key="form_company_address">Naslov podjetja</label>
-                    <input type="text" id="biz-address" placeholder="Dunajska cesta 1, Ljubljana" />
+                    <input type="text" id="biz-address" minlength="5" maxlength="180" placeholder="Dunajska cesta 1, Ljubljana" />
                 </div>
 
                 <label class="auth-consent-check" style="display:flex;align-items:flex-start;gap:0.55rem;font-size:0.83rem;line-height:1.45;margin:0.75rem 0;">
