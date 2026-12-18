@@ -20,9 +20,9 @@ test.beforeEach(async ({ page }) => {
 
 test('login sends fresh tokens and removes widgets on retry', async ({ page }) => {
   const requests = [];
-  await page.route('https://fixture.supabase.co/**', async route => {
+  await page.route('http://localhost:8080/api/auth/**', async route => {
     const request = route.request();
-    if (new URL(request.url()).pathname === '/auth/v1/token') {
+    if (new URL(request.url()).pathname === '/api/auth/token') {
       requests.push(request.postDataJSON());
       return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ code: 'invalid_credentials', message: 'Napačna prijava' }) });
     }
@@ -43,11 +43,11 @@ test('login sends fresh tokens and removes widgets on retry', async ({ page }) =
   ]);
 });
 
-test('registration and recovery pass their own captcha tokens to Supabase', async ({ page }) => {
+test('registration and recovery pass their own captcha tokens through the protected API', async ({ page }) => {
   const requests = [];
-  await page.route('https://fixture.supabase.co/**', async route => {
+  await page.route('http://localhost:8080/api/auth/**', async route => {
     const request = route.request();
-    if (['/auth/v1/signup', '/auth/v1/recover'].includes(new URL(request.url()).pathname)) {
+    if (['/api/auth/signup', '/api/auth/recover'].includes(new URL(request.url()).pathname)) {
       requests.push({ path: new URL(request.url()).pathname, body: request.postDataJSON() });
       return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ code: 'invalid_request', message: 'Test failure' }) });
     }
