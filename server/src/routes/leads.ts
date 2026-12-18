@@ -8,7 +8,8 @@ import { boundedText, phoneField, emailField, LIMITS } from '../lib/validation.j
 import { requireTurnstile } from '../lib/turnstile.js';
 import { honeypotGuard } from '../lib/honeypot.js';
 import { requireIdempotency } from '../lib/idempotency.js';
-import { enforceIpLimit, ipEmailLimiter } from '../plugins/rateLimit.js';
+import { reserve } from '../lib/abuse.js';
+import { enforceIpLimit, ipEmailLimiter, contactUserLimiter, enforceContactLimit } from '../plugins/rateLimit.js';
 import { revealLimiter } from '../plugins/rateLimit.js';
 
 const leadBody = z
@@ -31,6 +32,7 @@ export const leadRoutes: FastifyPluginAsync = async (app) => {
     async (req) => {
       await enforceIpLimit(ipEmailLimiter, req.ip); // throws 429
       const body = leadBody.parse(req.body);
+      await enforceContactLimit(contactUserLimiter, req.user!.id);
 
       // Resolve the target business's owner = the provider who receives the lead.
       const { data: biz } = await supabaseAdmin
@@ -40,6 +42,7 @@ export const leadRoutes: FastifyPluginAsync = async (app) => {
         .maybeSingle();
       if (!biz) throw Object.assign(new Error('Podjetje ne obstaja'), { statusCode: 404 });
 
+      const release=await reserve('duplicate-lead',[JSON.stringify([req.user!.id,body.businessId,body.message.normalize('NFKC').toLowerCase().replace(/\s+/g,' ')])],1,300);
       const { data, error } = await supabaseAdmin
         .from('leads')
         .insert({
@@ -55,10 +58,20 @@ export const leadRoutes: FastifyPluginAsync = async (app) => {
         })
         .select('id')
         .single();
-      if (error) throw Object.assign(new Error(error.message), { statusCode: 400 });
+      if (error) {await release().catch(()=>{});throw Object.assign(new Error('Povpraševanja ni bilo mogoče oddati.'), { statusCode: 400 });}
       return { id: data.id };
     },
   );
+
+  // The owner can recover their own saved number for editing, without exposing it in a feed.
+  app.get('/listings/:id/own-phone', {preHandler:app.requireAuth},async(req,reply)=>{
+    reply.header('Cache-Control','no-store');
+    const {id}=z.object({id:z.string().uuid()}).parse(req.params);
+    const {data,error}=await supabaseAdmin.from('listing_contact_vault').select('phone')
+      .eq('listing_id',id).eq('owner_id',req.user!.id).maybeSingle();
+    if(error) throw Object.assign(Error('Contact unavailable'),{statusCode:503});
+    return {phone:data?.phone ?? null};
+  });
 
   // Reveal only the contact actually published for this listing. Never
   // substitute the account's sign-in address or private profile phone.

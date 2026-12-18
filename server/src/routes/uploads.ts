@@ -18,7 +18,9 @@ const imageBody = z
 export const uploadRoutes: FastifyPluginAsync = async (app) => {
   // Public image upload → R2. Auth + low per-IP limit + ownership.
   app.post('/uploads/image', { bodyLimit: 14_000_000, onRequest: app.requireAuth }, async (req) => {
-    await enforceIpLimit(ipUploadLimiter, req.ip); // throws 429 on limit
+    if(req.user!.isAnonymous) throw Object.assign(Error('Authentication required'),{statusCode:401});
+    await enforceIpLimit(ipUploadLimiter, req.ip);
+    await enforceIpLimit(ipUploadLimiter,'account:'+req.user!.id); // throws 429 on limit
     const { scope, ownerId, contentType, image } = imageBody.parse(req.body);
     const uid = req.user!.id;
 

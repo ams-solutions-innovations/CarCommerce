@@ -301,8 +301,17 @@ for (const width of [390,820]) test(`seller contact supports quick questions and
         messages.push(route.request().postDataJSON());
         return route.fulfill({ json: {id:'accepted'} });
     });
+    const reveals=[];
+    await page.route('**/api/listings/mobile-car/contact',route=>{
+        reveals.push(route.request().method());
+        return route.fulfill({json:{phone:'+386 1 582 53 00', email:null}});
+    });
+    await expect(dialog.locator('a[href^="tel:"]')).toHaveCount(0);
+    await expect(dialog.locator('[data-phone-number]')).not.toContainText('+386');
     await dialog.locator('[data-reveal-phone]').click();
     await expect(dialog.locator('[data-phone-number]')).toContainText('+386');
+    expect(reveals).toEqual(['POST']);
+    await expect(dialog.locator('a[href^="tel:"]')).toHaveAttribute('href','tel:+38615825300');
     await withinViewport(dialog);
     await page.screenshot({path:`scratch/redesign-contact-${width}.png`});
     await dialog.locator('[type="submit"]').tap();

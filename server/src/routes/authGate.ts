@@ -35,6 +35,8 @@ export const authGate: FastifyPluginAsync = async app => {
     }
     if(action!=='signup' && action!=='token') delete input.password;
     if(action!=='signup') delete input.data;
+    if (env.APP_ENV === 'production' && !input.gotrue_meta_security?.captcha_token)
+      return reply.code(403).send({code:'captcha_failed',message:'Preverjanje ni uspelo.'});
     const [max,window]=policy[action];
     const release=await reserve(action,['ip:'+req.ip,'email:'+input.email],max,window);
     const body = {...input,...(action==='otp'?{create_user:false}:{}),...(action==='resend'?{type:'signup'}:{})};

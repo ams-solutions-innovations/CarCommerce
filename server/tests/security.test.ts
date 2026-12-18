@@ -26,3 +26,31 @@ test('image contents verified, metadata and GPS removed',async()=>{
   await assert.rejects(cleanImage(source,'image/png'));
   await assert.rejects(cleanImage(Buffer.from('not an image'),'image/jpeg'));
 });
+
+test('login reserves five slots per address and IP, releases on success, never proxies refresh credentials',async t=>{
+  const {default:Fastify}=await import('fastify');
+  const {quotaStore}=await import('../src/lib/abuse.js');
+  const {authGate}=await import('../src/routes/authGate.js');
+  const app=Fastify();
+  await app.register(authGate);
+  let released=0;
+  t.mock.method(quotaStore,'run',async(keys:string[],args:unknown[])=>{
+    assert.equal(keys.length,2);
+    assert.ok(!keys.join('').includes('user@example.test'));
+    assert.deepEqual(args.slice(0,2),[900000,5]);
+    return 0;
+  });
+  t.mock.method(quotaStore,'remove',async()=>{released++;return 1;});
+  let status=400;
+  t.mock.method(globalThis,'fetch',async(url:URL,opts:RequestInit)=>{
+    assert.equal(url.href,'https://fixture.supabase.co/auth/v1/token?grant_type=password');
+    assert.equal(JSON.parse(String(opts.body)).refresh_token,undefined);
+    return Response.json({ok:status===200},{status});
+  });
+  for(status of [400,200]){
+    const response=await app.inject({method:'POST',url:'/auth/token',payload:{email:'user@example.test',password:'example',refresh_token:'ignored'}});
+    assert.equal(response.statusCode,status);
+    assert.equal(released,status===200?2:0);
+  }
+  await app.close();
+});

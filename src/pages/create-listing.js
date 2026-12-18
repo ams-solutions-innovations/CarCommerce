@@ -8,7 +8,7 @@ import { icon as ahIcon } from '../components/autohub/icons.js';
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { escHtml } from '../utils/escHtml.js';
-import { createListing, updateListing, getListingById } from '../services/listingService.js';
+import { createListing, updateListing, getOwnedListingById } from '../services/listingService.js';
 import { EQUIPMENT_GROUPS, getEquipmentForCategory } from '../data/equipment.js';
 import { tireBrandOptionsHtml } from '../data/tireBrands.js';
 import { appendBrandOptions } from '../data/popularBrands.js';
@@ -550,7 +550,7 @@ export async function initCreateListingPage() {
     if (editId) {
         editListingId = editId;
         try {
-            const existing = await getListingById(editId);
+            const existing = await getOwnedListingById(editId);
             if (!existing) throw new Error('Listing not found');
             hydrateStateFromListing(existing);
         } catch (e) {
@@ -4276,7 +4276,7 @@ function renderPriceStep() {
             if (!country) { markInvalid('fCountry'); return wizardAlert(t('cl_err_country')); }
             if (!region) { markInvalid('fRegion'); return wizardAlert(t('cl_err_region')); }
             if (!name) { markInvalid('fContactName'); return wizardAlert(t('cl_err_contact_name')); }
-            if (showPhone && !phone) { markInvalid('fPhone'); return wizardAlert(t('cl_err_phone_required', 'Če želite prikazati telefon kupcem, vnesite telefonsko številko.')); }
+            if (showPhone && (!/^\+?[0-9 ()/-]{1,32}$/.test(phone) || !/^\d{7,15}$/.test(phone.replace(/\D/g,'')))) { markInvalid('fPhone'); return wizardAlert(t('cl_err_phone_required', 'Če želite prikazati telefon kupcem, vnesite telefonsko številko.')); }
 
             state.location = { country, region };
             state.contact = { name, phone, showPhone, email: currentUser()?.email || '' };
@@ -4460,7 +4460,7 @@ function renderLocationStep() {
         if (!country) { markInvalid('fCountry'); return wizardAlert(t('cl_err_country')); }
         if (!region) { markInvalid('fRegion'); return wizardAlert(t('cl_err_region')); }
         if (!name) { markInvalid('fContactName'); return wizardAlert(t('cl_err_contact_name')); }
-        if (showPhone && !phone) { markInvalid('fPhone'); return wizardAlert(t('cl_err_phone_required', 'Če želite prikazati telefon kupcem, vnesite telefonsko številko.')); }
+        if (showPhone && (!/^\+?[0-9 ()/-]{1,32}$/.test(phone) || !/^\d{7,15}$/.test(phone.replace(/\D/g,'')))) { markInvalid('fPhone'); return wizardAlert(t('cl_err_phone_required', 'Če želite prikazati telefon kupcem, vnesite telefonsko številko.')); }
 
         state.location = { country, region };
         state.contact = {

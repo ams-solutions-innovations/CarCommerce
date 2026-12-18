@@ -6,7 +6,7 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { supabaseAdmin, supabaseForUser, supabasePublic } from '../lib/supabase.js';
 import { indexListing, removeListingFromIndex } from '../lib/typesense.js';
-import { enforceIpLimit, ipUploadLimiter, writeLimiter } from '../plugins/rateLimit.js';
+import { enforceContactLimit, enforceIpLimit, ipUploadLimiter, writeLimiter } from '../plugins/rateLimit.js';
 import { assertOwner } from '../lib/ownership.js';
 import { audit } from '../lib/audit.js';
 import { requireTurnstile } from '../lib/turnstile.js';
@@ -146,13 +146,14 @@ export const listingRoutes: FastifyPluginAsync = async (app) => {
     return reply.code(201).send(data);
   });
 
-  // Delete (auth). Explicit ownership check (#2 IDOR) on top of RLS, then audit.
+  // Updates and deletes share the per-account write budget.
   app.put('/listings/:id', { preHandler: app.requireAuth }, async (req, reply) => {
     const { id } = z.object({ id: z.string().uuid() }).strip().parse(req.params);
     const input = listingInput.partial().extend({ status: z.literal('sold').optional() }).strip().parse(req.body);
     if (input.itemType === 'auction' || input.data?.entryType === 'auction' || input.data?.auctionType) {
       return reply.code(403).send({ error: 'Auction listings are unavailable during the pilot', statusCode: 403 });
     }
+    if(isProd) await enforceContactLimit(writeLimiter,req.user!.id);
     await assertOwner('listings', id, req.user!.id);
     const db = supabaseForUser(req.accessToken!);
     const { data: existing, error: readError } = await db.from('listings').select('*').eq('id', id).eq('owner_id', req.user!.id).single();
@@ -171,6 +172,7 @@ export const listingRoutes: FastifyPluginAsync = async (app) => {
 
   app.delete('/listings/:id', { preHandler: app.requireAuth }, async (req, reply) => {
     const { id } = z.object({ id: z.string().uuid() }).strip().parse(req.params);
+    if(isProd) await enforceContactLimit(writeLimiter,req.user!.id);
     await assertOwner('listings', id, req.user!.id); // throws 403/404
 
     const db = supabaseForUser(req.accessToken!);

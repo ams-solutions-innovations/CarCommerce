@@ -35,6 +35,8 @@ async function account(email) {
   const password = crypto.randomUUID() + 'Aa1!';
   const { user } = await ok(admin.auth.admin.createUser({ email, password, email_confirm: true }));
   users.push(user.id);
+  const login = await api(null,'POST','auth/token?grant_type=password',{email,password});
+  assert.equal(login.user.id,user.id);
   const db = client(e.SUPABASE_ANON_KEY);
   const { session } = await ok(db.auth.signInWithPassword({ email, password }));
   assert.equal(session.user.id, user.id);
@@ -96,7 +98,7 @@ try {
       data: {
         make: brand, model, priceEur: 25000, coverIndex: boat ? 0 : 1,
         images: { exterior: images, interior: [] }, ...(boat && { lengthM: 10.1, beamM: 3.42 }),
-        contact: { name: 'TEST', showPhone: false, phone, showEmail: false, email: e.SALE_TEST_EMAIL },
+        contact: { name: 'TEST', showPhone: boat, phone, showEmail: false, email: e.SALE_TEST_EMAIL },
         dealerDetails: { phone }, sellerPhone: phone,
       },
     };
@@ -122,6 +124,10 @@ try {
       assert.ok(!error && count === 1 && data.length === count);
       privateFieldsAbsent(data);
     }
+    assert.equal((await api(a,'GET',path+'/own-phone')).phone,boat ? phone : null);
+    assert.equal((await api(b,'GET',path+'/own-phone')).phone,null);
+    const contact = await api(b,'POST',path+'/contact',{});
+    assert.equal(contact.phone,boat ? phone : null);
     await api(b, 'PUT', path, { price: 1 }, 403);
     const question = { listingId: id, message: 'TEST ' + marker + ' ' + platform + '. Ali je oglas na voljo? Odgovor ni potreben.' };
     assert.ok((await api(b, 'POST', 'emails/contact-seller', question)).id);

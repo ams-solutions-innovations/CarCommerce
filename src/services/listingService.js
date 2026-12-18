@@ -269,7 +269,14 @@ export async function updateListing(listingId, updates) {
     return api.put(`/api/listings/${encodeURIComponent(listingId)}`,body);
 }
 
-export async function getOwnedListingById(id){const {data:userData,error:authError}=await supabase.auth.getUser();if(authError||!userData?.user)throw new Error('Za urejanje se prijavite.');const {data,error}=await supabase.from('listings').select('*').eq('id',id).eq('owner_id',userData.user.id).eq('platform',PLATFORM.id).maybeSingle();if(error)throw error;if(!data)throw new Error('Oglas ne obstaja ali ni vaš.');return normalizeListingRow(data);}
+export async function getOwnedListingById(id){const {data:userData,error:authError}=await supabase.auth.getUser();if(authError||!userData?.user)throw new Error('Za urejanje se prijavite.');const {data,error}=await supabase.from('listings').select('*').eq('id',id).eq('owner_id',userData.user.id).eq('platform',PLATFORM.id).maybeSingle();if(error)throw error;if(!data)throw new Error('Oglas ne obstaja ali ni vaš.');
+    const listing=normalizeListingRow(data);
+    if(listing.contact?.showPhone && !listing.contact.phone) {
+        const saved=await api.get('/api/listings/'+id+'/own-phone');
+        listing.contact.phone=saved.phone || '';
+    }
+    return listing;
+}}
 
 // ── View tracking ──────────────────────────────────────────────────────────────
 const VIEW_TS_PREFIX = lsKey('views') + '_';

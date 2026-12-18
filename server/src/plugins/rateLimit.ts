@@ -12,14 +12,14 @@ import { isProd } from '../config/env.js';
 // Global default limiter. Tighter per-route limiters can be created the same way
 // and applied as a route preHandler (e.g. email/upload endpoints).
 const globalLimiter = new Ratelimit({
-  redis,
+  redis, timeout:0,
   limiter: Ratelimit.slidingWindow(120, '1 m'), // 120 req / minute / client
   analytics: true,
   prefix: 'rl:global',
 });
 
 export const writeLimiter = new Ratelimit({
-  redis,
+  redis, timeout:0,
   limiter: Ratelimit.slidingWindow(20, '1 m'), // mutations: 20 / minute
   prefix: 'rl:write',
 });
@@ -28,16 +28,16 @@ export const writeLimiter = new Ratelimit({
 // Abuse-prone endpoints are throttled by IP so an attacker can't bypass the cap
 // by spinning up many accounts. Sending/contact/lead flows use these.
 export const ipEmailLimiter = new Ratelimit({
-  redis,
+  redis, timeout:0,
   limiter: Ratelimit.slidingWindow(5, '1 h'), // 5 outbound messages / hour / IP
   prefix: 'rl:email-ip',
 });
 
 // Independent distributed caps prevent rotating IPs or listing IDs from
 // bypassing the contact endpoint's hourly quota.
-export const contactUserLimiter = new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(10, '1 h'), prefix: 'rl:contact-user' });
-export const contactListingLimiter = new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(20, '1 h'), prefix: 'rl:contact-listing' });
-export const contactOwnerLimiter = new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(30, '1 h'), prefix: 'rl:contact-owner' });
+export const contactUserLimiter = new Ratelimit({ redis, timeout:0, limiter: Ratelimit.slidingWindow(10, '1 h'), prefix: 'rl:contact-user' });
+export const contactListingLimiter = new Ratelimit({ redis, timeout:0, limiter: Ratelimit.slidingWindow(20, '1 h'), prefix: 'rl:contact-listing' });
+export const contactOwnerLimiter = new Ratelimit({ redis, timeout:0, limiter: Ratelimit.slidingWindow(30, '1 h'), prefix: 'rl:contact-owner' });
 
 export async function enforceContactLimit(limiter: Ratelimit, key: string) {
   const { success } = await limiter.limit(key);
@@ -46,7 +46,7 @@ export async function enforceContactLimit(limiter: Ratelimit, key: string) {
 
 export const revealLimiter = new Ratelimit({redis,limiter:Ratelimit.slidingWindow(5,'1 h'),prefix:'rl:reveal',timeout:0});
 export const ipUploadLimiter = new Ratelimit({
-  redis,
+  redis, timeout:0,
   limiter: Ratelimit.slidingWindow(15, '1 m'), // 15 image requests / minute / IP
   prefix: 'rl:upload-ip',
 });
