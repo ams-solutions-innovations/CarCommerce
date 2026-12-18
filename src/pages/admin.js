@@ -32,10 +32,25 @@ let _activeSection = 'dashboard';
 let _listingsPage = { lastDoc: null, filters: {} };
 let _chart = null;
 
+// Only administrators use the charts and spreadsheet tools. A CDN failure
+// should still allow access to the rest of the dashboard.
+function loadAdminLibrary(name, src) {
+    if (window[name]) return Promise.resolve();
+    return new Promise(resolve => {
+        const script = document.createElement('script');
+        script.crossOrigin = 'anonymous';
+        script.src = src;
+        const timeout = setTimeout(() => { script.remove(); resolve(); }, 6000);
+        script.onload = script.onerror = () => { clearTimeout(timeout); resolve(); };
+        document.head.appendChild(script);
+    });
+}
+
 // ── Entry point ───────────────────────────────────────────────────────────────
 export async function initAdminPage() {
     const user = window.__currentUser;
     if (!user) { navigateTo('/prijava'); return; }
+    const path = location.pathname;
 
     const isAdmin = await checkAdminRole(user.id);
     if (!isAdmin) {
@@ -52,6 +67,13 @@ export async function initAdminPage() {
     _adminUser = user;
     _adminRole = await getUserRole(user.id);
     if (!['admin', 'moderator'].includes(_adminRole)) { navigateTo('/'); return; }
+    if (_adminRole === 'admin') {
+        await Promise.all([
+            loadAdminLibrary('Chart', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js'),
+            loadAdminLibrary('XLSX', 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'),
+        ]);
+    }
+    if (location.pathname !== path || window.__currentUser?.id !== user.id) return;
 
     // hide the main site navbar while on admin page
     if (!document.getElementById('adm-hide-sitenav')) {

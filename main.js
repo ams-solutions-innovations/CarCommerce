@@ -88,6 +88,20 @@ initMonitoring();
 applyPlatformBranding();
 if (PLATFORM.id === 'avto') initResponsiveViewport();
 
+// Fetch the search view and its module alongside translations on a direct visit.
+// The router still owns initialization, including error handling and retries.
+if (import.meta.env.PROD && location.pathname.replace(/\/$/, '') === import.meta.env.BASE_URL + 'oglasi') {
+    const marine = PLATFORM.id === 'navtika';
+    const view = document.createElement('link');
+    view.rel = 'preload';
+    view.as = 'fetch';
+    view.crossOrigin = 'anonymous';
+    view.href = 'views/' + (marine ? 'oglasi.navtika' : 'oglasi') + '.html?v=' + __BUILD_HASH__;
+    document.head.appendChild(view);
+    const module = marine ? import('./src/pages/oglasi.navtika.js') : import('./src/pages/oglasi.js');
+    module.catch(() => {});
+}
+
 // Restore saved theme before any render to avoid flash
 if (localStorage.getItem('theme') === 'dark') {
     document.body.classList.add('dark-mode');

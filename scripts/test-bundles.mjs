@@ -23,6 +23,9 @@ async function check(browser, platform) {
   await context.route('**/*', async route => {
     const request = route.request();
     const url = new URL(request.url());
+    if (/\/(chart\.umd|xlsx\.full)\.min\.js$/.test(url.pathname)) {
+      failures.push('Admin library on public page ' + url.pathname);
+    }
     // No calls to live services, even when testing a production build.
     if (url.origin !== origin) return route.abort();
     const path = decodeURIComponent(url.pathname);
