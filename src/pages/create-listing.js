@@ -5287,13 +5287,15 @@ async function submitListing(user) {
         document.getElementById('clProgress').style.display = 'none';
         if(PLATFORM.id==='avto'){const link=`/${state.entryType==='auction'?'drazba':'oglas'}?id=${encodeURIComponent(listingId)}`;const dashHref=state.sellerType==='business'?'/dashboard?tab=listings':'/dashboard';container.innerHTML=`<div class="cl-card ah-seller-success"><span class="ah-seller-success-icon">${ahIcon('check')}</span><h1>${t(wasEditing?'sw_updated':'cl_success_title',wasEditing?'Oglas je posodobljen':'Oglas je objavljen')}</h1><p>${escHtml(`${state.make} ${state.model}`.trim())}</p><div class="ah-actions"><a class="cl-btn cl-btn--primary" href="${link}">${t('cl_btn_view_listing')}</a><a class="cl-btn cl-btn--ghost" href="${dashHref}">${t('sw_dashboard','Moji oglasi')}</a>${state.sellerType==='business'?`<a class="cl-btn cl-btn--ghost" href="/b2b">B2B portal</a>`:''}</div></div>`;}
     } catch (err) {
+        const message = err.code === 'PT403' || err.message === 'Publication temporarily restricted'
+            ? t('publish_paused','Po skrbniškem pregledu so nove objave začasno omejene za 24 ur. Za pojasnila se obrnite na podporo.') : err.message;
         console.error('[CreateListing] submit error:', err);
-        if(PLATFORM.id==='avto'){if(submitSignal?.aborted)return;container.innerHTML=`<div class="cl-card"><h1>${t('cl_error_title')}</h1><p role="alert">${escHtml(err.message)}</p>${err.listingId?`<p>${t('sw_auction_partial','Oglas je shranjen, dražba pa še ni ustvarjena. Ponovni poskus uporabi isti oglas.')}</p>`:''}<button class="cl-btn cl-btn--primary" id="ahSellerRetry">${t('sw_back_review','Nazaj na pregled')}</button></div>`;document.getElementById('ahSellerRetry').onclick=renderCurrentStep;return;}
+        if(PLATFORM.id==='avto'){if(submitSignal?.aborted)return;container.innerHTML=`<div class="cl-card"><h1>${t('cl_error_title')}</h1><p role="alert">${escHtml(message)}</p>${err.listingId?`<p>${t('sw_auction_partial','Oglas je shranjen, dražba pa še ni ustvarjena. Ponovni poskus uporabi isti oglas.')}</p>`:''}<button class="cl-btn cl-btn--primary" id="ahSellerRetry">${t('sw_back_review','Nazaj na pregled')}</button></div>`;document.getElementById('ahSellerRetry').onclick=renderCurrentStep;return;}
         container.innerHTML = `
             <div class="cl-card" style="text-align:center;padding:3rem 2rem;">
                 <div style="font-size:3rem;margin-bottom:1rem;">❌</div>
                 <h2 class="cl-step-title">${t('cl_error_title')}</h2>
-                <p class="cl-step-sub">${escHtml(err.message)}</p>
+                <p class="cl-step-sub">${escHtml(message)}</p>
                 <button class="cl-btn cl-btn--primary" onclick="location.reload()">${t('cl_btn_retry')}</button>
             </div>`;
     }

@@ -532,7 +532,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                             Vsi oglasi prodajalca<svg class="i" style="width:15px;height:15px"><use href="#i-right"></use></svg>
                         </a>
                         <a href="#" id="lpReportBtn" style="display:inline-flex;align-items:center;gap:6px;align-self:center;font-size:13px;color:#5a6b83;min-height:44px">
-                            <svg class="i" style="width:14px;height:14px"><use href="#i-flag"></use></svg>Prijavi oglas
+                            <svg class="i" style="width:14px;height:14px"><use href="#i-flag"></use></svg>Prijavi oglas ali prodajalca
                         </a>
                     </div>
 

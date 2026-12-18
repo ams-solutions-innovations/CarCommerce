@@ -250,6 +250,10 @@ async function router(guardApproved=false) {
         if (!user) {
             navigateTo(PROTECTED_REDIRECT);
         } else if (route.adminOnly) {
+            // Only a trusted, time-limited invitation for this exact user can be redeemed.
+            if (user.email_confirmed_at) {
+                await supabase.rpc('accept_staff_invitation');
+            }
             const { data: prof } = await supabase
                 .from('profiles')
                 .select('is_admin,prefs')

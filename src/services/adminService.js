@@ -37,12 +37,12 @@ export async function getAuditLogs(limitN = 100) {
     // Display the decision fields assigned by the transaction. The full
     // private audit log must never be readable through the browser.
     const { data, error } = await supabase.from('reports')
-        .select('id,target_id,status,decided_by,decided_at')
+        .select('id,target_type,target_id,status,decided_by,decided_at')
         .not('decided_at', 'is', null).order('decided_at', { ascending: false }).limit(limitN);
     if (error) throw error;
     return (data || []).map(row => ({
         createdAt: row.decided_at, adminUid: row.decided_by,
-        action: row.status === 'resolved' ? 'report.remove' : 'report.dismiss',
+        action: row.status === 'dismissed' ? 'report.dismiss' : row.target_type === 'user' ? 'report.pause24h' : 'report.remove',
         target: row.target_id, details: { reportId: row.id },
     }));
 }
@@ -50,26 +50,30 @@ export async function getAuditLogs(limitN = 100) {
 // ── Dashboard stats ───────────────────────────────────────────────────────────
 
 export async function getDashboardStats() {
-    const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
-    const [{ count: totalListings }, { count: totalUsers }, recentResult, openReports] = await Promise.allSettled([
-        supabase.from('listings').select('*', { count: 'exact', head: true }),
-        supabase.from('profiles').select('*', { count: 'exact', head: true }),
-        supabase.from('listings').select('status, created_at, promotion').order('created_at', { ascending: false }).limit(50),
-        supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open'),
-    ]).then(r => r.map(p => p.status === 'fulfilled' ? p.value : { count: null, data: [] }));
+    const start = new Date();
+    start.setHours(0,0,0,0);
+    const count = table => supabase.from(table).select('id', { count:'exact', head:true });
+    const results = await Promise.all([
+        count('listings'), count('profiles'), count('listings').eq('status','active'),
+        count('listings').gte('created_at',start.toISOString()),
+        count('reports').eq('status','open'),
+        count('reports').eq('status','open').eq('automatic',true),
+        count('reports').eq('status','open').eq('target_type','user'),
+    ]);
+    const [totalListings,totalUsers,activeCount,newToday,pendingCount,signals,sellers] =
+        results.map(r => r.error ? '—' : r.count ?? '—');
+    return { totalListings,totalUsers,activeCount,newToday,pendingCount,signals,sellers };
+}
 
-    const recentListings = recentResult.data || [];
-    const pendingCount = openReports.count ?? '—';
-    const activeCount = recentListings.filter(l => l.status === 'active').length;
-    const revenueTotal = recentListings.filter(l => l.promotion?.tier !== 'free' && l.promotion?.paidAmount).reduce((s, l) => s + (l.promotion.paidAmount || 0), 0);
-    const newToday = recentListings.filter(l => l.created_at && new Date(l.created_at) >= todayStart).length;
-
-    return { totalListings: totalListings || 0, totalUsers: totalUsers || 0, totalBrands: 0, pendingCount, activeCount, revenueTotal, newToday };
+function listingRow(r) {
+    return { id:r.id, title:r.title, promotion:r.promotion, make:r.brand, model:r.model, price:r.price, year:r.year,
+        authorId:r.owner_id, status:r.status, createdAt:r.created_at, category:r.platform };
 }
 
 export async function getRecentListings(limitN = 10) {
-    const { data } = await supabase.from('listings').select('*').order('created_at', { ascending: false }).limit(limitN);
-    return (data || []).map(r => ({ id: r.id, ...r.data, status: r.status, createdAt: { toMillis: () => new Date(r.created_at).getTime() } }));
+    const { data,error } = await supabase.from('listings').select('*').order('created_at', { ascending:false }).limit(limitN);
+    if (error) throw error;
+    return data.map(listingRow);
 }
 
 // ── Listings management ───────────────────────────────────────────────────────
@@ -78,22 +82,21 @@ export async function getAllListings(filters = {}, limitN = 50, lastDoc = null) 
     const from = typeof lastDoc === 'number' ? lastDoc : 0;
     let q = supabase.from('listings').select('*').order('created_at', { ascending: false }).range(from, from + limitN - 1);
     if (filters.status) q = q.eq('status', filters.status);
-    const { data } = await q;
-    const docs = (data || []).map(r => ({ id: r.id, _doc: r, ...r.data, status: r.status, createdAt: { toMillis: () => new Date(r.created_at).getTime() } }));
+    if (filters.category) q = q.eq('platform',filters.category);
+    const { data,error } = await q;
+    if (error) throw error;
+    const docs = data.map(listingRow);
     return { docs, lastDoc: from + docs.length };
 }
 
-export async function adminUpdateListingStatus(listingId, status, note = '') {
-    const { data: row } = await supabase.from('listings').select('data').eq('id', listingId).single();
-    await supabase.from('listings').update({
-        status,
-        data: { ...(row?.data || {}), moderationNote: note, moderatedAt: new Date().toISOString() },
-        updated_at: new Date().toISOString(),
-    }).eq('id', listingId);
+export async function adminUpdateListingStatus(listingId, status) {
+    const { error } = await supabase.from('listings').update({ status }).eq('id',listingId).select('id').single();
+    if (error) throw error;
 }
 
 export async function adminDeleteListing(listingId) {
-    await supabase.from('listings').delete().eq('id', listingId);
+    const { error } = await supabase.from('listings').delete().eq('id',listingId).select('id').single();
+    if (error) throw error;
 }
 
 export async function adminSetFeatured(listingId, tier, durationDays) {
@@ -110,17 +113,8 @@ export async function adminSetFeatured(listingId, tier, durationDays) {
 
 export async function getAllUsers(limitN = 100) {
     const { data } = await supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(limitN);
-    return (data || []).map(r => ({ id: r.id, uid: r.id, email: r.email, displayName: r.display_name, ...r.prefs }));
-}
-
-export async function adminUpdateUserRole(uid, role) {
-    const { data } = await supabase.from('profiles').select('prefs').eq('id', uid).single();
-    await supabase.from('profiles').update({ prefs: { ...(data?.prefs || {}), role }, updated_at: new Date().toISOString() }).eq('id', uid);
-}
-
-export async function adminBanUser(uid, banned = true) {
-    const { data } = await supabase.from('profiles').select('prefs').eq('id', uid).single();
-    await supabase.from('profiles').update({ prefs: { ...(data?.prefs || {}), status: banned ? 'banned' : 'active', bannedAt: banned ? new Date().toISOString() : null } }).eq('id', uid);
+    return (data || []).map(r => ({ id: r.id, uid: r.id, email: r.email, displayName: r.display_name, createdAt:r.created_at,
+        role:r.is_admin ? 'admin' : r.prefs?.role === 'moderator' ? 'moderator' : 'user' }));
 }
 
 export async function getUserListingsCount(uid) {
@@ -302,27 +296,29 @@ export async function clearCarTaxonomy(adminUid, adminName) {
 
 // ── Reports / Moderation ──────────────────────────────────────────────────────
 
-export async function getReports(status = null) {
-    let q = supabase.from('reports').select('*').order('created_at', { ascending: false }).limit(100);
+export async function getReports({ status, platform, kind, page = 0 }) {
+    const size = 20;
+    let q = supabase.from('reports').select('*', {count:'exact'})
+        .order('created_at',{ascending:false}).order('id').range(page*size,(page+1)*size-1);
     if (status) q = q.eq('status', status);
-    const { data, error } = await q;
+    if (platform) q = q.eq('platform', platform);
+    if (kind === 'risk') q = q.eq('automatic', true);
+    else if (kind) q = q.eq('target_type',kind).eq('automatic',false);
+    const { data, error, count } = await q;
     if (error) throw error;
-    const ids = (data || []).filter(r => r.target_type === 'listing' && r.status === 'open').map(r => r.target_id);
+    const ids = [...new Set(data.map(r => r.listing_id).filter(Boolean))];
     const targets = new Map();
     if (ids.length) {
         const { data: listings, error: listingError } = await supabase.from('listings')
-            .select('id,title,platform').in('id', ids).eq('status', 'active');
+            .select('id,title,platform,description,owner_id').in('id', ids).eq('status', 'active');
         if (listingError) throw listingError;
-        for (const listing of listings || []) targets.set(listing.id, listing);
+        for (const listing of listings) targets.set(listing.id, listing);
     }
-    return (data || []).map(r => ({
-        ...r,
-        listing: targets.get(r.target_id),
-        listingId: r.target_id || r.listing_id || null,
-        targetType: r.target_type || 'listing',
-        reporterId: r.reporter_id || null,
-        createdAt: r.created_at || null,
-    }));
+    const rows = data.map(r => {
+        const listing = targets.get(r.listing_id);
+        return {...r, listing:listing?.owner_id === r.seller_id ? listing : null};
+    });
+    return { rows, count, more:(page+1)*size<count };
 }
 
 export async function resolveReport(reportId, action) {
@@ -377,7 +373,7 @@ export async function upsertSeoPage(slug, pageData) {
 
 export async function getTopBrands(limitN = 10) {
     const { data } = await supabase.from('listings').select('brand').eq('status', 'active').limit(500);
-    const counts = {};
+    const counts = Object.create(null);
     (data || []).forEach(r => { const b = r.brand || 'Neznano'; counts[b] = (counts[b] || 0) + 1; });
     return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, limitN).map(([name, count]) => ({ name, count }));
 }

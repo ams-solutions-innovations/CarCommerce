@@ -7,7 +7,7 @@ import { escHtml } from '../utils/escHtml.js';
 import {
     checkAdminRole, getUserRole, getDashboardStats, getRecentListings,
     getAllListings, adminUpdateListingStatus, adminDeleteListing, adminSetFeatured,
-    getAllUsers, adminUpdateUserRole, adminBanUser, getUserListingsCount,
+    getAllUsers,
     getBrands, createBrand, updateBrand, deleteBrand,
     getModels, createModel, updateModel, deleteModel,
     importTaxonomyRows, getReports, resolveReport,
@@ -23,7 +23,7 @@ import {
 } from '../services/adminService.js';
 import { PLATFORM } from '../config/platform.js';
 import { navigateTo } from '../router.js';
-import { MAIN_CATEGORIES } from '../data/categories.js';
+
 
 // ── Global admin state ────────────────────────────────────────────────────────
 let _adminUser = null;
@@ -133,7 +133,7 @@ function renderShell() {
           ${navItem('drazbe',       'featured',  'Dražbe')}
           ${navItem('users',        'users',     'Uporabniki')}
           ${navItem('featured',     'featured',  'Sponzorirani')}
-          ${navItem('reports',      'reports',   'Poročila')}
+          ${navItem('reports',      'reports',   'Prijave in tveganja')}
 
           <div class="adm-nav-group-label">Katalog</div>
           ${navItem('taxonomy',     'taxonomy',  PLATFORM.id === 'navtika' ? 'Taksonomija plovil' : 'Taksonomija vozil')}
@@ -193,7 +193,7 @@ function renderShell() {
     </div>`;
 
     document.getElementById('adm-toggle-sidebar')?.addEventListener('click', () => {
-        document.getElementById('adm-sidebar').classList.toggle('is-collapsed');
+        document.getElementById('adm-sidebar').classList.toggle(matchMedia('(max-width:900px)').matches ? 'adm-sidebar--open' : 'is-collapsed');
     });
 
     document.getElementById('adm-cmd-trigger')?.addEventListener('click', () => {
@@ -225,6 +225,7 @@ function attachSidebarNav() {
 
 function adminNavTo(section) {
     if (_adminRole === 'moderator' && !['reports', 'audit'].includes(section)) return;
+    document.getElementById('adm-sidebar')?.classList.remove('adm-sidebar--open');
     _activeSection = section;
     document.querySelectorAll('.adm-nav-item').forEach(b => b.classList.toggle('active', b.dataset.section === section));
     
@@ -278,16 +279,21 @@ async function renderDashboard() {
         ]);
 
         const security = await import('../lib/apiClient.js').then(m=>m.api.get('/api/admin/security')).catch(()=>null);
+        if (_activeSection !== 'dashboard' || !c.isConnected) return;
         c.innerHTML = `
+          <div class="adm-card adm-review-heading">
+            <div><h2>Pregled obeh portalov</h2><p>Odprte prijave prodajalcev · ${stats.sellers}</p></div>
+            <button class="adm-btn adm-btn-green" id="adm-review-link">Prijave in tveganja →</button>
+          </div>
           <details class="adm-kpi-grid"><summary>Varnost · aktivne omejitve (${security?.blocks?.length ?? 'ni podatkov'})</summary>
           <ul>${(security?.blocks || []).map(b=>`<li>${escHtml(b.reason)} · ${escHtml(b.subject)} · do ${new Date(b.until).toLocaleString('sl-SI')}</li>`).join('')}</ul></details>
           <div class="adm-kpi-grid">
-            ${kpi('Skupaj oglasov', stats.totalListings, '📋', 'blue', { val: '↑ 12 %', status: 'is-positive' })}
+            ${kpi('Skupaj oglasov', stats.totalListings, '📋', 'blue')}
             ${kpi('Aktivnih',       stats.activeCount,   '✅', 'green')}
             ${kpi('Odprte prijave', stats.pendingCount,  '⏳', 'yellow')}
-            ${kpi('Uporabnikov',    stats.totalUsers,    '👥', 'purple', { val: '↑ 2 %', status: 'is-positive' })}
+            ${kpi('Uporabnikov',    stats.totalUsers,    '👥', 'purple')}
             ${kpi('Novih danes',    stats.newToday,      '🆕', 'orange')}
-            ${kpi('Znamk',          stats.totalBrands,   '🏷️', 'teal')}
+            ${kpi('Opozorila sistema', stats.signals,   '🏷️', 'teal')}
           </div>
 
           <div class="adm-grid-2">
@@ -305,7 +311,7 @@ async function renderDashboard() {
                 ${topBrands.map((b, i) => `
                   <div class="adm-brand-row">
                     <span class="adm-brand-rank">#${i + 1}</span>
-                    <span class="adm-brand-name">${b.name}</span>
+                    <span class="adm-brand-name">${escHtml(b.name)}</span>
                     <div class="adm-brand-bar-wrap">
                       <div class="adm-brand-bar" style="width:${Math.round((b.count / (topBrands[0]?.count || 1)) * 100)}%"></div>
                     </div>
@@ -328,7 +334,7 @@ async function renderDashboard() {
                 <tbody>
                   ${recent.map(l => `
                     <tr>
-                      <td><strong>${escHtml(l.make || '')} ${escHtml(l.model || '')}</strong><br><small style="color:#6b7280">${escHtml(l.variant || '')}</small></td>
+                      <td><strong>${escHtml(l.title || l.make || '')}</strong><br><small style="color:#6b7280">${escHtml(l.variant || '')}</small></td>
                       <td>${statusBadge(l.status)}</td>
                       <td style="font-size:.8rem">${escHtml(l.authorName || l.authorId?.slice(0,8) || '—')}</td>
                       <td>${fmtPrice(l.priceEur || l.price)}</td>
@@ -343,6 +349,7 @@ async function renderDashboard() {
             </div>
           </div>`;
 
+        document.getElementById('adm-review-link').onclick = () => adminNavTo('reports');
         // Chart.js bar chart
         drawListingsChart(chartData);
 
@@ -381,13 +388,13 @@ async function renderListings() {
           <select id="lst-filter-status" class="adm-select">
             <option value="">Vsi statusi</option>
             <option value="active">Aktiven</option>
-            <option value="pending">V pregledu</option>
-            <option value="rejected">Zavrnjen</option>
+            <option value="draft">Osnutek</option><option value="sold">Prodano</option>
+            <option value="removed">Odstranjen</option>
             <option value="expired">Potekel</option>
           </select>
           <select id="lst-filter-cat" class="adm-select">
-            <option value="">Vse kategorije</option>
-            ${Object.values(MAIN_CATEGORIES).map(c => `<option value="${c.slug}">${c.slug}</option>`).join('')}
+            <option value="">Oba portala</option>
+            <option value="avto">CarCommerce</option><option value="navtika">MojaNavtika</option>
           </select>
           <button class="adm-btn" id="lst-filter-btn">Filtriraj</button>
         </div>
@@ -451,7 +458,7 @@ async function loadListingsTable() {
                     <div class="adm-listing-cell">
                       ${l.images?.exterior?.[0] ? `<img src="${l.images.exterior[0]}" class="adm-thumb">` : `<div class="adm-thumb adm-thumb--empty">${PLATFORM.thumbFallback}</div>`}
                       <div>
-                        <strong>${escHtml(l.make || '')} ${escHtml(l.model || '')} ${escHtml(l.variant || '')}</strong>
+                        <strong>${escHtml(l.title || l.make || '')} ${escHtml(l.variant || '')}</strong>
                         <div class="adm-sub">${l.year || ''} · ${fmtMileage(l.mileageKm || l.mileage)} · ${escHtml(l.fuel || '')}</div>
                       </div>
                     </div>
@@ -460,8 +467,9 @@ async function loadListingsTable() {
                   <td>
                     <select class="adm-inline-select" onchange="window.__lstStatusChange('${l.id}', this.value)">
                       <option value="active" ${l.status === 'active' ? 'selected' : ''}>Aktiven</option>
-                      <option value="pending" ${l.status === 'pending' ? 'selected' : ''}>V pregledu</option>
-                      <option value="rejected" ${l.status === 'rejected' ? 'selected' : ''}>Zavrnjen</option>
+                      <option value="draft" ${l.status === 'draft' ? 'selected' : ''}>Osnutek</option>
+                      <option value="sold" ${l.status === 'sold' ? 'selected' : ''}>Prodano</option>
+                      <option value="removed" ${l.status === 'removed' ? 'selected' : ''}>Odstranjen</option>
                       <option value="expired" ${l.status === 'expired' ? 'selected' : ''}>Potekel</option>
                     </select>
                   </td>
@@ -506,7 +514,7 @@ function setupBulkActions() {
         getSelected().forEach(id => quickStatus(id, 'active'));
     });
     document.getElementById('lst-bulk-reject')?.addEventListener('click', () => {
-        getSelected().forEach(id => quickStatus(id, 'rejected'));
+        if (window.confirm('Odstranim izbrane oglase?')) getSelected().forEach(id => quickStatus(id, 'removed'));
     });
     document.getElementById('lst-bulk-delete')?.addEventListener('click', () => {
         const ids = getSelected();
@@ -536,9 +544,10 @@ function updateBulkBar() {
 async function quickStatus(id, status) {
     try {
         await adminUpdateListingStatus(id, status);
-        await addAuditLog(_adminUser.uid, _adminUser.displayName, `LISTING_${status.toUpperCase()}`, id);
+
         showToast(`Oglas ${status === 'active' ? 'odobren' : 'posodobljen'}.`, 'success');
-        loadListingsTable();
+        if (_activeSection === 'dashboard') renderDashboard();
+        else loadListingsTable();
     } catch (e) { showToast('Napaka: ' + e.message, 'error'); }
 }
 
@@ -547,7 +556,8 @@ async function doDeleteListing(id) {
         await adminDeleteListing(id);
         await addAuditLog(_adminUser.uid, _adminUser.displayName, 'LISTING_DELETE', id);
         showToast('Oglas izbrisan.', 'success');
-        loadListingsTable();
+        if (_activeSection === 'dashboard') renderDashboard();
+        else loadListingsTable();
     } catch (e) { showToast('Napaka: ' + e.message, 'error'); }
 }
 
@@ -584,9 +594,7 @@ async function renderUsers() {
         renderUsersTable(filtered);
     }
 
-    window.__usrBan    = uid => confirmAction('Ban/unban tega uporabnika?', () => doToggleBan(uid, _allUsers));
-    window.__usrRole   = uid => openRoleModal(uid, _allUsers);
-    window.__usrGlassi = uid => adminNavTo('listings'); // shortcut
+
 }
 
 function renderUsersTable(users) {
@@ -597,7 +605,7 @@ function renderUsersTable(users) {
       <table class="adm-table">
         <thead><tr>
           <th>Uporabnik</th><th>Email</th><th>Vloga</th>
-          <th>Status</th><th>Registriran</th><th>Akcije</th>
+          <th>Registriran</th><th>Akcije</th>
         </tr></thead>
         <tbody>
           ${users.map(u => `
@@ -610,28 +618,11 @@ function renderUsersTable(users) {
               </td>
               <td class="adm-sub">${escHtml(u.email || '—')}</td>
               <td>${roleBadge(u.role)}</td>
-              <td>${u.status === 'banned' ? '<span class="adm-badge adm-badge-red">Blokiran</span>' : '<span class="adm-badge adm-badge-green">Aktiven</span>'}</td>
               <td class="adm-sub">${fmtDate(u.createdAt)}</td>
-              <td class="adm-actions">
-                <button class="adm-btn adm-btn-xs" onclick="window.__usrRole('${u.id}')">🔑 Vloga</button>
-                <button class="adm-btn adm-btn-xs ${u.status === 'banned' ? 'adm-btn-green' : 'adm-btn-red'}" onclick="window.__usrBan('${u.id}')">
-                  ${u.status === 'banned' ? '✓ Odblokiraj' : '🚫 Blokiraj'}
-                </button>
-              </td>
+              <td><button class="adm-btn adm-btn-xs" onclick="window.__adminNav('reports')">Pregled prijav</button></td>
             </tr>`).join('')}
         </tbody>
       </table>`;
-}
-
-async function doToggleBan(uid, users) {
-    const u = users.find(x => x.id === uid);
-    const banned = u?.status !== 'banned';
-    try {
-        await adminBanUser(uid, banned);
-        await addAuditLog(_adminUser.uid, _adminUser.displayName, banned ? 'USER_BAN' : 'USER_UNBAN', uid);
-        showToast(banned ? 'Uporabnik blokiran.' : 'Uporabnik odblokiran.', 'success');
-        renderUsers();
-    } catch (e) { showToast('Napaka: ' + e.message, 'error'); }
 }
 
 // ── 4. TAXONOMY — unified tree view (source: JSON files) ─────────────────────
@@ -2612,7 +2603,7 @@ async function renderFeatured() {
             <tbody>
               ${featured.map(l => `
                 <tr>
-                  <td><strong>${escHtml(l.make || '')} ${escHtml(l.model || '')}</strong></td>
+                  <td><strong>${escHtml(l.title || l.make || '')}</strong></td>
                   <td>${tierBadge(l.promotion?.tier)}</td>
                   <td class="adm-sub">${fmtDate(l.promotion?.activatedAt)}</td>
                   <td class="adm-sub">${l.promotion?.expiresAt ? fmtDate(l.promotion.expiresAt) : '∞'}</td>
@@ -2636,71 +2627,103 @@ async function renderFeatured() {
 }
 
 // ── 6. REPORTS ────────────────────────────────────────────────────────────────
-async function renderReports() {
+function renderReports() {
     const c = document.getElementById('adm-content');
     c.innerHTML = `
-      <div class="adm-card">
-        <div class="adm-card-header">
-          <h3>Prijavljeni oglasi</h3>
-          <select id="report-filter" class="adm-select">
-            <option value="">Vsa poročila</option>
-            <option value="open">Odprta</option>
-            <option value="resolved">Rešena</option>
-            <option value="dismissed">Zavrnjena</option>
+      <section class="adm-card adm-review">
+        <h2>Prijave in tveganja</h2>
+        <p>Samodejna opozorila so namigi za pregled. Pred ukrepom preverite vsebino oglasa.</p>
+        <div class="adm-review-tools">
+          <select aria-label="Status" class="adm-select" id="report-filter">
+            <option value="open">Odprte</option><option value="resolved">Potrjene</option>
+            <option value="dismissed">Zavrnjene</option><option value="">Vsi statusi</option>
           </select>
+          <select aria-label="Portal" class="adm-select" id="report-platform">
+            <option value="">Oba portala</option><option value="avto">CarCommerce</option>
+            <option value="navtika">MojaNavtika</option>
+          </select>
+          <select aria-label="Vrsta prijave" class="adm-select" id="report-kind">
+            <option value="">Vse vrste</option><option value="listing">Oglasi</option>
+            <option value="user">Prodajalci</option><option value="risk">Samodejna opozorila</option>
+          </select>
+          <button class="adm-btn" id="review-refresh">Osveži</button>
         </div>
-        <div class="adm-table-wrap" id="reports-table">
-          <div class="adm-loading"><div class="adm-spinner"></div></div>
-        </div>
-      </div>`;
-
-    document.getElementById('report-filter').addEventListener('change', e => loadReportsTable(e.target.value));
-    loadReportsTable('');
+        <div id="reports-table" aria-live="polite"></div>
+      </section>`;
+    const wrap = c.querySelector('#reports-table');
+    let page = 0, version = 0;
+    async function refresh() {
+        const request = ++version;
+        wrap.textContent = 'Nalagam …';
+        try {
+            const {rows,count,more} = await getReports({
+                status:c.querySelector('#report-filter').value,
+                platform:c.querySelector('#report-platform').value,
+                kind:c.querySelector('#report-kind').value, page,
+            });
+            if (!wrap.isConnected || version !== request) return;
+            if (!rows.length && page) { page--; return refresh(); }
+            wrap.innerHTML = `
+              <p>${count ? 'Število zadetkov · ' + count : 'Ni prijav za izbrane filtre.'}</p>
+              ${rows.map(reviewCard).join('')}
+              <div class="adm-review-tools">
+                ${page ? '<button class="adm-btn" data-page="-1">Prejšnja stran</button>' : ''}
+                ${more ? '<button class="adm-btn" data-page="1">Naslednja stran</button>' : ''}
+              </div>`;
+            wrap.querySelectorAll('[data-page]').forEach(btn => {
+                btn.onclick = () => { page += Number(btn.dataset.page); refresh(); };
+            });
+            wrap.querySelectorAll('[data-decision]').forEach(btn => {
+                btn.onclick = async () => {
+                    const action = btn.dataset.decision;
+                    if (!window.confirm(btn.textContent.trim() + '?')) return;
+                    const card = btn.closest('article');
+                    card.querySelectorAll('button').forEach(b => b.disabled = true);
+                    try {
+                        await resolveReport(card.dataset.id,action);
+                        showToast('Odločitev je shranjena.', 'success');
+                    } catch {
+                        showToast('Odločitev ni potrjena. Preverite stanje prijave in pravice.', 'error');
+                    }
+                    if (wrap.isConnected) refresh();
+                };
+            });
+        } catch { wrap.textContent = 'Prijav ni bilo mogoče naložiti. Poskusite znova.'; }
+    }
+    c.querySelectorAll('select').forEach(el => { el.onchange = () => { page = 0; refresh(); }; });
+    c.querySelector('#review-refresh').onclick = refresh;
+    refresh();
 }
 
-async function loadReportsTable(status) {
-    const wrap = document.getElementById('reports-table');
-    if (!wrap) return;
-    wrap.innerHTML = '<div class="adm-loading"><div class="adm-spinner"></div></div>';
-    try {
-        const reports = await getReports(status || null);
-        if (!reports.length) { wrap.innerHTML = '<div class="adm-empty">Ni poročil.</div>'; return; }
-        wrap.innerHTML = `
-          <table class="adm-table">
-            <thead><tr><th>Oglas ID</th><th>Razlog</th><th>Prijavil</th><th>Datum</th><th>Status</th><th>Akcije</th></tr></thead>
-            <tbody>
-              ${reports.map(r => `
-                <tr>
-                  <td class="adm-sub">${r.listing ? `<a href="${escHtml(new URL('oglas?id=' + encodeURIComponent(r.listingId), r.listing.platform === PLATFORM.id ? document.baseURI : new URL(PLATFORM.siblingUrl, document.baseURI)).href)}" target="_blank" rel="noopener">${escHtml(r.listing.title)}</a>` : escHtml(r.listingId || '—')}</td>
-                  <td>${reasonBadge(r.reason)}</td>
-                  <td class="adm-sub">${escHtml(r.reporterName || r.reporterId?.slice(0,8) || '—')}</td>
-                  <td class="adm-sub">${fmtDate(r.createdAt)}</td>
-                  <td>${reportStatusBadge(r.status)}</td>
-                  <td class="adm-actions">
-                    ${r.status === 'open' ? `
-                      <button class="adm-btn adm-btn-xs adm-btn-red" onclick="window.__repResolve('${r.id}','remove')">Odstrani oglas</button>
-                      <button class="adm-btn adm-btn-xs" onclick="window.__repResolve('${r.id}','dismiss')">Zavrni</button>
-                    ` : '<span class="adm-sub">Zaključeno</span>'}
-                  </td>
-                </tr>`).join('')}
-            </tbody>
-          </table>`;
+const signalLabels = {
+    advance:'Zahteva za predplačilo', payment:'Tvegana oblika plačila',
+    redirect:'Zunanja povezava za stik ali preusmeritev', credentials:'Zahteva za kodo ali podatke kartice',
+};
 
-        const deciding = new Set();
-        window.__repResolve = async (id, action) => {
-            if (deciding.has(id)) return;
-            deciding.add(id);
-            try {
-                await resolveReport(id, action);
-                showToast(action === 'dismiss' ? 'Prijava zavrnjena.' : 'Oglas odstranjen.', 'success');
-            } catch {
-                showToast('Odločitev ni potrjena. Preverite stanje prijave in oglasa.', 'error');
-            } finally {
-                deciding.delete(id);
-                if (wrap.isConnected) await loadReportsTable(status);
-            }
-        };
-    } catch (e) { wrap.innerHTML = errBox(e); }
+function reviewCard(r) {
+    const seller = r.target_type === 'user';
+    const conflict = [r.seller_id,r.reporter_id].includes(_adminUser.id);
+    const base = (r.listing?.platform || r.platform) === PLATFORM.id ? document.baseURI : new URL(PLATFORM.siblingUrl,document.baseURI);
+    const url = new URL('oglas?id=' + encodeURIComponent(r.listing_id),base);
+    const canAct = seller ? _adminRole === 'admin' : Boolean(r.listing);
+    return `<article data-id="${escHtml(r.id)}">
+        <div class="adm-review-tools">${reportStatusBadge(r.status)} ${reasonBadge(r.reason)}
+          <strong>${r.platform === 'navtika' ? 'MojaNavtika' : 'CarCommerce'} · ${seller ? 'Prodajalec' : 'Oglas'}</strong>
+          <small>${fmtDate(r.created_at)}</small>
+        </div>
+        <h3>${r.listing ? `<a href="${escHtml(url.href)}" target="_blank" rel="noopener noreferrer">${escHtml(r.listing.title)} ↗</a>` : 'Oglas ni več aktiven'}</h3>
+        <small>Prodajalec · ${escHtml(r.seller_id || '—')}</small>
+        ${r.automatic ? `<p>${r.signals.map(k => escHtml(signalLabels[k] || k)).join(' · ')}</p>` : ''}
+        ${r.note ? `<blockquote>${escHtml(r.note)}</blockquote>` : ''}
+        ${r.listing ? `<details><summary>Trenutni opis oglasa</summary><p>${escHtml(r.listing.description)}</p></details>` : ''}
+        ${r.status !== 'open' ? `<p>${fmtDate(r.decided_at)} · ${r.status === 'dismissed' ? 'Brez ukrepa' : seller ? 'Omejitev novih objav za 24 ur' : 'Oglas odstranjen'}</p>`
+          : conflict ? '<p>Primer mora obravnavati druga oseba.</p>' : `
+        <div class="adm-review-tools">
+          ${canAct ? `<button class="adm-btn adm-btn-red" data-decision="remove">${seller ? 'Omeji nove objave na obeh portalih za 24 ur' : 'Odstrani oglas'}</button>`
+            : seller ? '<small>Omejitev lahko uvede le skrbnik.</small>' : ''}
+          <button class="adm-btn" data-decision="dismiss">Zavrni prijavo</button>
+        </div>`}
+    </article>`;
 }
 
 // ── Dražbe (auctions) ──────────────────────────────────────────────────────────
@@ -3554,19 +3577,7 @@ document.addEventListener('keydown', e => {
 });
 
 function openRejectModal(listingId) {
-    const el = openModal('Zavrni oglas', `
-      <div class="adm-form-row">
-        <label>Razlog zavrnitve</label>
-        <textarea id="reject-reason" class="adm-input" rows="3" placeholder="Npr. Napačni podatki, spam, previsoka cena…"></textarea>
-      </div>`, async (modalEl) => {
-        const reason = document.getElementById('reject-reason').value;
-        await adminUpdateListingStatus(listingId, 'rejected', reason);
-        await addAuditLog(_adminUser.uid, _adminUser.displayName, 'LISTING_REJECTED', listingId, { reason });
-        showToast('Oglas zavrnjen.', 'success');
-        modalEl.remove();
-        if (_activeSection === 'listings') loadListingsTable();
-        if (_activeSection === 'dashboard') renderDashboard();
-    });
+    if (window.confirm('Odstranim oglas iz javnega prikaza?')) quickStatus(listingId,'removed');
 }
 
 function openFeaturedModal(listingId) {
@@ -3653,28 +3664,6 @@ function openModelModal(model, brands, defaultBrandId) {
     });
 }
 
-function openRoleModal(uid, users) {
-    const u = users.find(x => x.id === uid);
-    openModal('Nastavi vlogo', `
-      <div class="adm-form-row"><label>Vloga za ${escHtml(u?.displayName || u?.email || uid)}</label>
-        <select id="role-select" class="adm-select">
-          <option value="user"      ${u?.role === 'user'      ? 'selected' : ''}>Uporabnik</option>
-          <option value="dealer"    ${u?.role === 'dealer'    ? 'selected' : ''}>Dealer</option>
-          <option value="editor"    ${u?.role === 'editor'    ? 'selected' : ''}>Urednik</option>
-          <option value="moderator" ${u?.role === 'moderator' ? 'selected' : ''}>Moderator</option>
-          <option value="admin"     ${u?.role === 'admin'     ? 'selected' : ''}>Administrator</option>
-        </select>
-      </div>`, async (el) => {
-        const role = document.getElementById('role-select').value;
-        try {
-            await adminUpdateUserRole(uid, role);
-            await addAuditLog(_adminUser.uid, _adminUser.displayName, 'USER_ROLE_CHANGE', uid, { role });
-            showToast('Vloga posodobljena.', 'success');
-            el.remove();
-            renderUsers();
-        } catch (err) { showToast('Napaka: ' + err.message, 'error'); }
-    });
-}
 
 function openSeoModal(page) {
     openModal(page ? 'Uredi SEO stran' : 'Dodaj SEO stran', `
@@ -3729,7 +3718,7 @@ async function onGlobalSearch(e) {
             <tbody>
               ${results.map(l => `
                 <tr>
-                  <td><strong>${escHtml(l.make || '')} ${escHtml(l.model || '')}</strong></td>
+                  <td><strong>${escHtml(l.title || l.make || '')}</strong></td>
                   <td>${statusBadge(l.status)}</td>
                   <td class="adm-sub">${escHtml(l.authorName || '—')}</td>
                   <td>
@@ -3762,7 +3751,7 @@ function kpi(label, value, icon, color, trend = null) {
 function statusBadge(status) {
     const map = {
         active:   ['Aktiven',   'green'],
-        pending:  ['V pregledu','yellow'],
+        draft: ['Osnutek','yellow'], removed: ['Odstranjen','red'], sold: ['Prodano','gray'],
         rejected: ['Zavrnjen',  'red'],
         expired:  ['Potekel',   'gray'],
     };
@@ -3794,6 +3783,9 @@ function tierBadge(tier) {
 
 function reasonBadge(reason) {
     const map = {
+        risk: ['Samodejno opozorilo','orange'],
+        impersonation: ['Lažna identiteta','red'],
+        harassment: ['Nadlegovanje','yellow'],
         scam:     ['🚨 Prevara',         'red'],
         spam: ['Spam ali prevara', 'yellow'],
         napacna_cena: ['Napačni podatki', 'orange'],

@@ -1299,3 +1299,21 @@ textarea.adm-input { resize: vertical; min-height: 80px; }
     .adm-topbar,
     .adm-sidebar.is-collapsed ~ .adm-topbar { left: 0; }
 }
+
+.adm-review, .adm-review-heading { padding: clamp(14px, 3vw, 28px); overflow-wrap: anywhere; }
+.adm-review-heading, .adm-review-tools {
+    display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+}
+.adm-review-heading { justify-content:space-between; margin-bottom:18px; }
+.adm-review-tools { margin:12px 0; }
+.adm-review p, .adm-review-heading p { color:#475569; margin:8px 0; }
+.adm-review article { border-top:1px solid #dbe3ec; padding:16px 0; }
+.adm-review h3 { margin:10px 0; }
+.adm-review a { color:#1554aa; text-decoration:underline; }
+.adm-review blockquote { margin:12px 0; padding:12px; background:#f1f5f9; border-left:3px solid #64748b; white-space:pre-wrap; }
+.adm-review summary { cursor:pointer; padding:10px 0; }
+.adm-review .adm-btn { white-space:normal; height:auto; min-height:40px; }
+@media (max-width: 600px) {
+    .adm-review-tools select, .adm-review-tools button { width:100%; min-width:0; }
+    .adm-wrap .adm-cmd-trigger { display:none; }
+}

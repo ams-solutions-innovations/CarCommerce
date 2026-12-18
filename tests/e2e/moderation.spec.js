@@ -1,0 +1,85 @@
+import { test, expect } from '@playwright/test';
+
+test.describe.configure({mode:'parallel'});
+const uid = '22222222-2222-4222-8222-222222222222';
+const listingId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const seller = '11111111-1111-4111-8111-111111111111';
+const when = '2026-10-13T08:00:00Z';
+
+async function fixture(page, platform, role) {
+  const user = {id:uid,aud:'authenticated',role:'authenticated',email:'qa@example.invalid',
+    email_confirmed_at:when,user_metadata:{display_name:'QA',terms_accepted_at:when}};
+  const row = {id:listingId,owner_id:seller,platform,status:'active',title:'Primer oglasa',
+    brand:'Test',model:'ABC',year:2021,price:20000,item_type:'vehicle',created_at:when,
+    data:{category:platform==='avto'?'avto':'colni',contact:{name:'Prodajalec'},images:{exterior:[],interior:[]}}};
+  const profile = {id:uid,is_admin:role==='admin',display_name:'QA',prefs:{role}};
+  const writes = [];
+  let cases = [{id:'33333333-3333-4333-8333-333333333333',listing_id:listingId,seller_id:seller,
+    platform,status:'open',target_type:'user',reason:'scam',created_at:when,note:'<b>Nezaupanja vreden opis</b>'}];
+  await page.addInitScript(user => {
+    const enc = x => btoa(JSON.stringify(x)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+    const exp = Math.floor(Date.now()/1000)+3600;
+    localStorage.setItem('sb-placeholder-auth-token',JSON.stringify({user,expires_at:exp,expires_in:3600,
+      access_token:enc({alg:'HS256',typ:'JWT'})+'.'+enc({sub:user.id,aud:'authenticated',role:'authenticated',exp,aal:'aal1'})+'.fixture',
+      refresh_token:'fixture',token_type:'bearer'}));
+    localStorage.setItem('avto_lang','sl');
+  }, user);
+  await page.route(/cdn\.jsdelivr\.net/,r=>r.abort());
+  await page.route(/\/api\//,r=>r.fulfill({json:r.request().url().includes('security')?{blocks:[]}:row}));
+  await page.route(/supabase\.co/,r=>{
+    const req=r.request(),path=new URL(req.url()).pathname;
+    let json=[];
+    if(path==='/auth/v1/user') json=user;
+    if(path==='/rest/v1/profiles') json=profile;
+    if(path==='/rest/v1/listings') json=[row];
+    if(path==='/rest/v1/reports'){
+      json=cases;
+      if(req.method()==='POST'||req.method()==='PATCH'){
+        writes.push(req.postDataJSON());
+        if(req.method()==='PATCH'){
+          json={...cases[0],...writes.at(-1),decided_at:when,decided_by:uid};
+          cases=[];
+        }
+      }
+    }
+    return r.fulfill({json,headers:{'content-range':path==='/rest/v1/reports'&&!cases.length?'*/0':'0-0/1','access-control-expose-headers':'Content-Range'}});
+  });
+  return writes;
+}
+
+for(const [platform,base] of [['avto','http://localhost:4173'],['navtika','http://localhost:4174']]){
+  test(platform+' seller report goes through the source listing', async({page})=>{
+    const writes=await fixture(page,platform,'user');
+    await page.goto(base+'/oglas?id='+listingId);
+    await page.locator('#lpReportBtn').first().click();
+    await page.locator('#reportTarget').selectOption('user');
+    await page.locator('[name=reportReason][value=scam]').check();
+    await page.locator('#reportNote').fill('test');
+    await page.locator('#reportSubmitBtn').click();
+    await expect(page.locator('#reportFeedback')).toContainText('10');
+    await page.locator('#reportNote').fill('Zahteva za predplačilo');
+    await page.locator('#reportSubmitBtn').click();
+    await expect(page.locator('#reportDoneBtn')).toBeVisible();
+    expect(writes).toEqual([{reporter_id:uid,target_id:listingId,target_type:'user',reason:'scam',status:'open',note:'Zahteva za predplačilo'}]);
+  });
+  for (const role of ['admin','moderator','user']) test(platform+' review permissions '+role, async({page})=>{
+    const writes=await fixture(page,platform,role);
+    await page.setViewportSize({width:390,height:844});
+    await page.goto(base+'/admin');
+    if(role==='user'){
+      await expect(page).not.toHaveURL(/\/admin$/);
+      await expect(page.locator('#adm-content')).toHaveCount(0);
+      return;
+    }
+    if(role==='admin') await page.locator('#adm-review-link').click({timeout:14000});
+    const card=page.locator('#reports-table article');
+    await expect(card).toBeVisible({timeout:10000});
+    await expect(card.locator('blockquote')).toHaveText('<b>Nezaupanja vreden opis</b>');
+    await expect(card.locator('blockquote b')).toHaveCount(0);
+    await expect(card.locator('[data-decision=remove]')).toHaveCount(role==='admin'?1:0);
+    page.once('dialog',d=>d.accept());
+    await card.locator('[data-decision='+(role==='admin'?'remove':'dismiss')+']').click();
+    await expect(page.locator('#reports-table')).toContainText('Ni prijav');
+    expect(writes).toEqual([{status:role==='admin'?'resolved':'dismissed'}]);
+  });
+}

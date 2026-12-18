@@ -1053,8 +1053,8 @@ function renderSellerCardHtml(l) {
                         </div>
                     </div>
                     <div class="lp-seller-pill-right">
-                        <button type="button" class="lp-report-text-btn" id="lpReportBtn" title="${t('report_listing', 'Prijavi oglas')}">
-                            <i data-lucide="flag"></i> <span class="lp-report-text">${t('report_listing', 'Prijavi oglas')}</span>
+                        <button type="button" class="lp-report-text-btn" id="lpReportBtn" title="${t('report_both', 'Prijavi oglas ali prodajalca')}">
+                            <i data-lucide="flag"></i> <span class="lp-report-text">${t('report_both', 'Prijavi oglas ali prodajalca')}</span>
                         </button>
                     </div>
                 </div>
@@ -1214,7 +1214,7 @@ function renderSellerCardHtml(l) {
                 <!-- Dropdown footer -->
                 <div class="lp-dealer-dropdown-footer">
                     <button type="button" class="lp-report-text-btn" id="lpReportBtn" title="Prijavi oglas">
-                        <i data-lucide="flag"></i> <span class="lp-report-text">Prijavi nepravilnost v oglasu</span>
+                        <i data-lucide="flag"></i> <span class="lp-report-text">Prijavi oglas ali prodajalca</span>
                     </button>
                 </div>
 
