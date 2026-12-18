@@ -10,7 +10,7 @@ import { enforceIpLimit, ipUploadLimiter, writeLimiter } from '../plugins/rateLi
 import { assertOwner } from '../lib/ownership.js';
 import { audit } from '../lib/audit.js';
 import { requireTurnstile } from '../lib/turnstile.js';
-import { boundedText, LIMITS } from '../lib/validation.js';
+import { boundedText, LIMITS, phoneField, validDetails } from '../lib/validation.js';
 import { env, isProd } from '../config/env.js';
 
 // `.strip()` drops unknown keys (#10 — blocks prototype-pollution / mass-assign).
@@ -19,14 +19,16 @@ const listingInput = z
     platform: z.enum(['avto', 'navtika']),
     requestId: z.string().uuid().optional(),
     itemType: z.enum(['vehicle', 'parts', 'auction', 'oprema']).default('vehicle'),
-    title: boundedText(3, LIMITS.listingTitle),
-    description: boundedText(0, LIMITS.listingDescription).optional(),
-    brand: z.string().max(60).optional(),
-    model: z.string().max(60).optional(),
+    title: boundedText(10, LIMITS.listingTitle),
+    description: boundedText(30, LIMITS.listingDescription),
+    brand: boundedText(1, 60).optional(),
+    model: boundedText(1, 60).optional(),
     year: z.number().int().min(1900).max(2100).optional(),
     price: z.number().nonnegative().max(100_000_000).optional(),
     images: z.array(z.string().url()).max(40).default([]),
-    data: z.record(z.string(), z.unknown()).default({}), // category-specific fields
+    data: z.record(z.string(), z.unknown()).refine(v => validDetails(v) && Buffer.byteLength(JSON.stringify(v)) <= 131072)
+      .refine(v => z.object({ contact: z.object({ phone: phoneField.optional(), name: boundedText(2, 60).optional() }).optional() }).safeParse(v).success)
+      .default({}), // category-specific fields
   })
   .strip();
 
@@ -138,7 +140,8 @@ export const listingRoutes: FastifyPluginAsync = async (app) => {
       const retried = await db.from('listings').update({ title: input.title, description: input.description, brand: input.brand, model: input.model, year: input.year, price: input.price, images: input.images, data: { ...existing.data, ...listingData(input.data) } }).eq('id', input.requestId).eq('owner_id', req.user!.id).select('*').single();
       data = retried.data; error = retried.error;
     }
-    if (error) return reply.code(400).send({ error: error.message, statusCode: 400 });
+    if (error?.code === 'P0429') return reply.code(429).send({error:'Največ pet objav na uro.'});
+    if (error) return reply.code(400).send({ error: 'Preverite podatke ali podvojen oglas.', statusCode: 400 });
     await syncSearchIndex(req, data.id, indexListing(toSearchDoc(data)));
     return reply.code(201).send(data);
   });
@@ -172,8 +175,7 @@ export const listingRoutes: FastifyPluginAsync = async (app) => {
 
     const db = supabaseForUser(req.accessToken!);
     const { error } = await db.from('listings').delete().eq('id', id);
-    if (error) return reply.code(400).send({ error: error.message, statusCode: 400 });
-
+    if (error) return reply.code(400).send({error:'Izbris ni uspel.'});
     await syncSearchIndex(req, id, removeListingFromIndex(id));
     await audit({ actorId: req.user!.id, action: 'listing.delete', targetType: 'listing', targetId: id });
     return reply.code(204).send();

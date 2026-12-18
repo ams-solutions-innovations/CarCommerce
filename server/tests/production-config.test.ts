@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 
 const base: NodeJS.ProcessEnv = {
   ...process.env,
-  NODE_ENV: 'production', APP_ENV: 'production',
+  NODE_ENV: 'production', APP_ENV: 'production', GATEWAY_SECRET: 'a'.repeat(48),
   SUPABASE_URL: 'https://fixture.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'fixture', SUPABASE_ANON_KEY: 'fixture',
   UPSTASH_REDIS_REST_URL: 'https://redis.example.test', UPSTASH_REDIS_REST_TOKEN: 'fixture',
   R2_ACCOUNT_ID: 'fixture', R2_ACCESS_KEY_ID: 'fixture', R2_SECRET_ACCESS_KEY: 'fixture', R2_BUCKET: 'fixture',
@@ -15,6 +15,7 @@ function start(extra: NodeJS.ProcessEnv = {}) {
 }
 test('production rejects missing and unsafe security configuration', () => {
   const missing = start();
+  assert.notEqual(start({ GATEWAY_SECRET: undefined, TURNSTILE_SECRET_KEY:'configured', TURNSTILE_HOSTNAMES:'carcommerce.net', BREVO_API_KEY:'configured' }).status, 0);
   assert.notEqual(missing.status, 0);
   assert.match(missing.stderr, /TURNSTILE_SECRET_KEY/);
   assert.match(missing.stderr, /TURNSTILE_HOSTNAMES/);

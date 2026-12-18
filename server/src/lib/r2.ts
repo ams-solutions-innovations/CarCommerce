@@ -1,9 +1,6 @@
-// Cloudflare R2 — public image storage (listing photos, business logos/covers).
-// R2 is S3-compatible, so we use the AWS SDK pointed at the R2 endpoint.
-// Browser uploads go DIRECT to R2 via short-lived presigned PUT URLs; the API
-// never proxies image bytes.
+// Re-encode validated images before any bytes enter the public bucket.
+import sharp from 'sharp';
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env } from '../config/env.js';
 
 export const r2 = new S3Client({
@@ -15,38 +12,24 @@ export const r2 = new S3Client({
   },
 });
 
-const ALLOWED_IMAGE_TYPES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/avif',
-]);
 
-/**
- * Create a presigned PUT URL for a direct browser → R2 upload.
- * Returns the upload URL and the eventual public CDN URL of the object.
- */
-export async function createImageUploadUrl(opts: {
-  key: string; // e.g. listings/<id>/<uuid>.webp
-  contentType: string;
-  expiresInSeconds?: number;
-}) {
-  if (!ALLOWED_IMAGE_TYPES.has(opts.contentType)) {
-    throw Object.assign(new Error('Unsupported image type'), { statusCode: 400 });
+export async function cleanImage(bytes: Buffer, type: string) {
+  try {
+    const input = sharp(bytes, { limitInputPixels: 40_000_000, failOn: 'warning' });
+    const meta = await input.metadata();
+    const format = meta.format === 'heif' && meta.compression === 'av1' ? 'avif' : meta.format;
+    if (!format || !['jpeg','png','webp','avif'].includes(format) || type !== 'image/' + format || (meta.pages ?? 1) !== 1) throw Error();
+    // Sharp drops EXIF, GPS, comments and embedded thumbnails unless explicitly retained.
+    return await input.rotate().resize(2560,2560,{fit:'inside',withoutEnlargement:true}).webp({quality:86}).toBuffer();
+  } catch {
+    throw Object.assign(new Error('Neveljavna fotografija.'), { statusCode:400 });
   }
-  const command = new PutObjectCommand({
-    Bucket: env.R2_BUCKET,
-    Key: opts.key,
-    ContentType: opts.contentType,
-  });
-  const uploadUrl = await getSignedUrl(r2, command, {
-    expiresIn: opts.expiresInSeconds ?? 300,
-  });
-  return {
-    uploadUrl,
-    publicUrl: `${env.R2_PUBLIC_BASE_URL.replace(/\/$/, '')}/${opts.key}`,
-    key: opts.key,
-  };
+}
+
+export async function storeImage(key: string, bytes: Buffer, type: string) {
+  const Body = await cleanImage(bytes,type);
+  await r2.send(new PutObjectCommand({Bucket: env.R2_BUCKET, Key:key, Body, ContentType:'image/webp'}));
+  return { key, publicUrl: env.R2_PUBLIC_BASE_URL.replace(/\/$/,'') + '/' + key };
 }
 
 export async function deleteImage(key: string) {

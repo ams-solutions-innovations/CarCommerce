@@ -32,6 +32,7 @@
     "jose": "^5.9.6",
     "posthog-node": "^4.2.1",
     "resend": "^4.0.1",
+    "sharp": "^0.35.6",
     "stripe": "^17.7.0",
     "typesense": "^1.8.2",
     "zod": "^4.6.7"

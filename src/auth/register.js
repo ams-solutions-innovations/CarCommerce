@@ -64,7 +64,7 @@ export function initRegisterPage() {
         const region = document.getElementById('region').value;
 
         if (password !== confirmPassword) { errorEl.textContent = t('register_err_password_mismatch', 'Gesli se ne ujemata.'); return; }
-        if (password.length < 8) { errorEl.textContent = t('register_err_password_short', 'Geslo mora imeti vsaj 8 znakov.'); return; }
+        if (password.length < 12) { errorEl.textContent = t('register_err_password_short', 'Geslo mora imeti vsaj 12 znakov.'); return; }
         if (!document.getElementById('regTerms')?.checked) { errorEl.textContent = t('register_err_terms', 'Za registracijo se morate strinjati s pogoji uporabe in politiko zasebnosti.'); return; }
 
         const submitBtn = form.querySelector('button[type="submit"]');
@@ -142,7 +142,7 @@ export function initRegisterPage() {
 
         if (!fullname) { err.textContent = t('register_err_name', 'Vnesite ime in priimek.'); return; }
         if (!email || !email.includes('@')) { err.textContent = t('register_err_email', 'Vnesite veljaven e-mail.'); return; }
-        if (password.length < 8) { err.textContent = t('register_err_password_short', 'Geslo mora imeti vsaj 8 znakov.'); return; }
+        if (password.length < 12) { err.textContent = t('register_err_password_short', 'Geslo mora imeti vsaj 12 znakov.'); return; }
         if (password !== confirm) { err.textContent = t('register_err_password_mismatch', 'Gesli se ne ujemata.'); return; }
         if (!document.getElementById('bizTerms')?.checked) { err.textContent = t('register_err_terms', 'Za registracijo se morate strinjati s pogoji uporabe in politiko zasebnosti.'); return; }
         if (!companyName) { err.textContent = t('register_err_company', 'Vnesite ime podjetja.'); return; }

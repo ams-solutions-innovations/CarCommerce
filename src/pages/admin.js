@@ -277,7 +277,10 @@ async function renderDashboard() {
             getTopBrands(6), getListingsByDay(14),
         ]);
 
+        const security = await import('../lib/apiClient.js').then(m=>m.api.get('/api/admin/security')).catch(()=>null);
         c.innerHTML = `
+          <details class="adm-kpi-grid"><summary>Varnost · aktivne omejitve (${security?.blocks?.length ?? 'ni podatkov'})</summary>
+          <ul>${(security?.blocks || []).map(b=>`<li>${escHtml(b.reason)} · ${escHtml(b.subject)} · do ${new Date(b.until).toLocaleString('sl-SI')}</li>`).join('')}</ul></details>
           <div class="adm-kpi-grid">
             ${kpi('Skupaj oglasov', stats.totalListings, '📋', 'blue', { val: '↑ 12 %', status: 'is-positive' })}
             ${kpi('Aktivnih',       stats.activeCount,   '✅', 'green')}

@@ -1,3 +1,4 @@
+import { checkedText } from '../lib/validation.js';
 import { sortByPromotion } from '../lib/promotion.js';
 import { supabase } from '../lib/supabase.js';
 import { api } from '../lib/apiClient.js';
@@ -61,6 +62,22 @@ export async function createListing(draft, exteriorFiles, interiorFiles, user) {
     const missing = (requiredByType[itemType] || requiredByType.vehicle).filter(k => !draft[k]&&!(k==='priceEur'&&draft.callForPrice));
     if (missing.length) throw new Error(`Missing key fields: ${missing.join(', ')}.`);
 
+    // Build the title
+    let title = itemType === 'tire'
+        ? `${draft.brand || ''} ${draft.tireSize || ''}`.trim() || 'Pnevmatike'
+        : itemType === 'part'
+            ? `${draft.brand || ''} ${draft.partTypeLabel || draft.partType || ''}`.trim() || 'Avtodel'
+            : itemType === 'oprema'
+                ? `${draft.brand || ''} ${draft.equipmentTypeLabel || draft.equipmentType || ''}`.trim() || 'Moto oprema'
+                : `${draft.make || ''} ${draft.model || ''} ${draft.variant || ''}`.trim();
+
+    // Short real model names (e.g. VW ID.3) need context, not arbitrary padding.
+    if (title.length < 10 && draft.year) title += ' ' + draft.year;
+    if (title.length < 10) title += ' · ' + (draft.category || draft.vehicleCategory || itemType);
+    title = checkedText(title,10,120,'Naslov');
+    checkedText(draft.description,30,5000,'Opis');
+    if (draft.contact?.showPhone && !/^\+?[0-9 ()/-]+$/.test(draft.contact.phone || '')) throw new Error('Telefon (7–15)');
+    if (draft.contact?.showPhone && !/^\d{7,15}$/.test(draft.contact.phone.replace(/\D/g,''))) throw new Error('Telefon (7–15)');
     const requestId = draft._requestId ||= crypto.randomUUID();
     const [exteriorUrls, interiorUrls] = await Promise.all([
         exteriorFiles.length > 0 ? uploadImages(exteriorFiles, user.id, requestId) : Promise.resolve([]),
@@ -69,15 +86,6 @@ export async function createListing(draft, exteriorFiles, interiorFiles, user) {
 
     const coverIndex = draft.coverIndex || 0;
     const allImageUrls = [...exteriorUrls, ...interiorUrls];
-
-    // Build the title
-    const title = itemType === 'tire'
-        ? `${draft.brand || ''} ${draft.tireSize || ''}`.trim() || 'Pnevmatike'
-        : itemType === 'part'
-            ? `${draft.brand || ''} ${draft.partTypeLabel || draft.partType || ''}`.trim() || 'Avtodel'
-            : itemType === 'oprema'
-                ? `${draft.brand || ''} ${draft.equipmentTypeLabel || draft.equipmentType || ''}`.trim() || 'Moto oprema'
-                : `${draft.make || ''} ${draft.model || ''} ${draft.variant || ''}`.trim();
 
     // All extra fields go into data — rendered via normalizeListingRow
     const data = {
@@ -224,8 +232,8 @@ export async function createListing(draft, exteriorFiles, interiorFiles, user) {
         itemType: ['part','tire'].includes(itemType)?'parts':itemType,
         title,
         description: draft.description || '',
-        brand: draft.make || draft.brand || '',
-        model: draft.model || '',
+        brand: draft.make || draft.brand || undefined,
+        model: draft.model || undefined,
         year: Number(draft.year) || new Date().getFullYear(),
         price: data.priceEur,
         images: allImageUrls,

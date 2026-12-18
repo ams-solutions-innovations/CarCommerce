@@ -1,31 +1,25 @@
-// Presigned upload endpoints. The browser asks for a URL, then PUTs the file
-// bytes straight to R2 (public images) (public images). Keeps large
-// payloads off the API.
-//
-// Hardening: very low per-IP rate limit (#9), ownership checks so a user can't
-// mint upload URLs against someone else's listing/business (#2 IDOR), and
-// `.strip()` schemas to drop unknown keys / block prototype pollution (#10).
+// Authenticated image upload. Only re-encoded WebP is published.
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
-import { createImageUploadUrl } from '../lib/r2.js';
+import { storeImage } from '../lib/r2.js';
 import { assertOwner } from '../lib/ownership.js';
 import { enforceIpLimit, ipUploadLimiter } from '../plugins/rateLimit.js';
 
 const imageBody = z
   .object({
     scope: z.enum(['listing', 'business', 'avatar']),
-    ownerId: z.string().min(1).max(64),
+    ownerId: z.string().uuid(),
     contentType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'image/avif']),
-    ext: z.enum(['jpg', 'png', 'webp', 'avif']).default('webp'),
+    image: z.string().min(4).max(13981016).base64(),
   })
   .strip(); // drop any unexpected keys (incl. __proto__ vectors)
 
 export const uploadRoutes: FastifyPluginAsync = async (app) => {
   // Public image upload → R2. Auth + low per-IP limit + ownership.
-  app.post('/uploads/image', { preHandler: app.requireAuth }, async (req) => {
+  app.post('/uploads/image', { bodyLimit: 14_000_000, onRequest: app.requireAuth }, async (req) => {
     await enforceIpLimit(ipUploadLimiter, req.ip); // throws 429 on limit
-    const { scope, ownerId, contentType, ext } = imageBody.parse(req.body);
+    const { scope, ownerId, contentType, image } = imageBody.parse(req.body);
     const uid = req.user!.id;
 
     // The caller must own the thing they're uploading for.
@@ -39,8 +33,10 @@ export const uploadRoutes: FastifyPluginAsync = async (app) => {
       throw Object.assign(new Error('Dostop zavrnjen'), { statusCode: 403 }); // avatar
     }
 
-    const key = `${scope}s/${ownerId}/${randomUUID()}.${ext}`;
-    return createImageUploadUrl({ key, contentType });
+    const key = `${scope}s/${ownerId}/${randomUUID()}.webp`;
+    const bytes = Buffer.from(image, 'base64');
+    if (bytes.length > 10 * 1024 * 1024) throw Object.assign(new Error('Največ 10 MB.'), {statusCode:413});
+    return storeImage(key, bytes, contentType);
   });
 
 };

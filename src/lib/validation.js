@@ -31,7 +31,14 @@ export function clamp(value, max) {
 
 /** Validate a signup password. Returns null if OK, else a message. */
 export function validateSignupPassword(pw) {
-  if (!pw || pw.length < 8) return 'Geslo mora imeti vsaj 8 znakov';
-  if (pw.length > LIMITS.signupPassword) return 'Geslo je lahko dolgo največ 72 znakov';
+  if (!pw || Array.from(pw).length < 12) return 'Geslo mora imeti vsaj 12 znakov';
+  if (new TextEncoder().encode(pw).length > LIMITS.signupPassword) return 'Geslo je lahko dolgo največ 72 bajtov';
   return null;
+}
+
+export function checkedText(value, min, max, label) {
+  const clean = String(value ?? '').trim();
+  if (clean.length < min || clean.length > max || hasEmoji(clean) || /[\p{Cf}\p{Cs}]|[^\P{Cc}\t\n\r]|<\s*\/?(?:script|iframe|object|embed|svg|img|style|form|html)\b/iu.test(clean))
+    throw new Error(label + ' (' + min + '–' + max + ')');
+  return clean;
 }

@@ -24,7 +24,7 @@ const storage = new S3Client({
 });
 const users = [], photos = [], listings = [];
 const marker = 'CC' + crypto.randomUUID().slice(0, 8).toUpperCase();
-const phone = 'TEST-' + marker;
+const phone = '0000000000000';
 console.log('TEST', marker);
 async function ok(promise) {
   const { data, error } = await promise;
@@ -66,13 +66,10 @@ try {
   const bytes = readFileSync(new URL('../../public/images/brand-logos/lucid.png', import.meta.url));
   const opt = { scope: 'listing', ownerId: a.id, contentType: 'image/png', ext: 'png' };
   const upload = createUploadQueue(async file => {
-    const obj = await api(a, 'POST', 'uploads/image', opt);
+    const obj = await api(a, 'POST', 'uploads/image', { ...opt, image:file.toString('base64') });
     assert.ok(obj.key.startsWith('listings/' + a.id + '/'));
-    assert.equal(new URL(obj.uploadUrl).hostname, e.R2_BUCKET + '.' + e.R2_ACCOUNT_ID + '.r2.cloudflarestorage.com');
     photos.push(obj.key);
-    const put = await fetch(obj.uploadUrl, { method: 'PUT', body: file, headers: { 'Content-Type': opt.contentType, origin } });
-    assert.equal(put.status, 200);
-    assert.equal(put.headers.get('access-control-allow-origin'), origin);
+    assert.ok(obj.key.endsWith('.webp'));
     assert.equal(new URL(obj.publicUrl).origin, new URL(e.R2_PUBLIC_BASE_URL).origin);
     return obj.publicUrl;
   });
@@ -88,13 +85,13 @@ try {
     console.log('Uploaded', limit);
   }
   assert.equal(await upload(files[0], opt), urls[0]);
-  assert.ok(bytes.equals(Buffer.from(await (await fetch(urls[1])).arrayBuffer())));
+  assert.equal(Buffer.from(await (await fetch(urls[1])).arrayBuffer()).toString('ascii',8,12),'WEBP');
   for (const platform of ['avto', 'navtika']) {
     const boat = platform === 'navtika';
     const brand = boat ? 'Bavaria' : 'Volkswagen', model = boat ? 'Cruiser 34' : 'Golf';
     const images = boat ? urls.slice(0, 1) : urls;
     const input = {
-      platform, requestId: crypto.randomUUID(), title: 'TEST ' + marker + ' ' + brand + ' ' + model,
+      platform, description:'Testni oglas za preverjanje varne objave in obdelave fotografij.', requestId: crypto.randomUUID(), title: 'TEST ' + marker + ' ' + brand + ' ' + model,
       brand, model, price: 25000, year: 2020, images,
       data: {
         make: brand, model, priceEur: 25000, coverIndex: boat ? 0 : 1,

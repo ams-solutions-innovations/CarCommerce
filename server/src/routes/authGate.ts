@@ -1,0 +1,51 @@
+import type { FastifyPluginAsync } from 'fastify';
+import { z } from 'zod';
+import { reserve } from '../lib/abuse.js';
+import { displayNameField, emailField, loginPasswordField, signupPasswordField } from '../lib/validation.js';
+import { corsOrigins, env } from '../config/env.js';
+
+const policy = { token:[5,900], signup:[5,3600], recover:[3,3600], resend:[3,3600], otp:[3,3600] } as const;
+const actionSchema = z.enum(['token','signup','recover','resend','otp']);
+const fields = z.object({
+  email: emailField, password:z.string().optional(), data:z.record(z.string(),z.unknown()).optional(),
+  gotrue_meta_security:z.object({captcha_token:z.string().max(2048).optional()}).optional(),
+  code_challenge:z.string().max(256).nullable().optional(),
+  code_challenge_method:z.string().max(16).nullable().optional(),
+});
+export const authGate: FastifyPluginAsync = async app => {
+  app.post('/auth/:action',{bodyLimit:16384},async (req,reply)=>{
+    reply.header('Cache-Control','no-store');
+    const {action}=z.object({action:actionSchema}).parse(req.params);
+    const input=fields.parse(req.body);
+    const target=new URL('/auth/v1/'+action,env.SUPABASE_URL);
+    if(action==='token') {
+      target.searchParams.set('grant_type','password');
+      loginPasswordField.parse(input.password);
+    } else {
+      const {redirect_to}=z.object({redirect_to:z.string().url().optional()}).parse(req.query);
+      if(redirect_to) {
+        const redirect=new URL(redirect_to);
+        if(!corsOrigins.includes(redirect.origin)||redirect.username||redirect.password) return reply.code(400).send({error:'Invalid redirect'});
+        target.searchParams.set('redirect_to',redirect.href);
+      }
+    }
+    if(action==='signup') {
+      signupPasswordField.parse(input.password);
+      if(input.data?.display_name!==undefined) displayNameField.parse(input.data.display_name);
+    }
+    if(action!=='signup' && action!=='token') delete input.password;
+    if(action!=='signup') delete input.data;
+    const [max,window]=policy[action];
+    const release=await reserve(action,['ip:'+req.ip,'email:'+input.email],max,window);
+    const body = {...input,...(action==='otp'?{create_user:false}:{}),...(action==='resend'?{type:'signup'}:{})};
+    const upstream=await fetch(target,{
+      method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),
+      headers:{'Content-Type':'application/json',apikey:env.SUPABASE_ANON_KEY,'X-Supabase-Api-Version':'2024-01-01'},
+      body:JSON.stringify(body)
+    });
+    if(action==='token' && upstream.ok) await release().catch(()=>{});
+    const retry=upstream.headers.get('retry-after');
+    if(retry) reply.header('Retry-After',retry);
+    return reply.code(upstream.status).type('application/json').send(await upstream.text());
+  });
+};

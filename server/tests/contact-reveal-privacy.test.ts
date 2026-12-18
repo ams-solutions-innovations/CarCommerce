@@ -10,12 +10,13 @@ let prefs: Record<string, boolean> = {};
 globalThis.fetch = async (input) => {
   const url = new URL(String(input));
   assert.equal(url.hostname, 'fixture.supabase.co');
+  if (url.pathname.endsWith('/listing_contact_vault')) return Response.json({phone:contact.phone,email:contact.email});
   if (url.pathname.endsWith('/listings')) return Response.json({ owner_id: 'owner', status, data: { contact } });
   if (url.pathname.endsWith('/profiles')) return Response.json({ phone: '+386123', email: 'seller@example.invalid', prefs });
   throw new Error('Unexpected request');
 };
-const { ipUploadLimiter } = await import('../src/plugins/rateLimit.js');
-(ipUploadLimiter as any).limit = async () => ({ success: true });
+const { revealLimiter } = await import('../src/plugins/rateLimit.js');
+(revealLimiter as any).limit = async () => ({ success: true });
 const { leadRoutes } = await import('../src/routes/leads.js');
 const app = Fastify();
 app.decorate('requireAuth', async (req: any) => { req.user = { id: 'buyer' }; });

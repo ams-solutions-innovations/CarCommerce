@@ -1,3 +1,4 @@
+import { reserve } from '../lib/abuse.js';
 // Email endpoints. Most transactional mail will be triggered internally (e.g.
 // by an auction-close job), but this exposes a guarded endpoint for flows the
 // frontend initiates (e.g. "contact seller").
@@ -15,7 +16,7 @@ import { supabaseAdmin } from '../lib/supabase.js';
 const contactBody = z.object({
   // Legacy platform and toEmail are stripped and never used for routing.
   listingId: z.string().uuid(),
-  message: boundedText(1, LIMITS.message),
+  message: boundedText(10, LIMITS.message),
   turnstileToken: z.string().max(2048).optional(),
 });
 
@@ -43,6 +44,7 @@ export const emailRoutes: FastifyPluginAsync = async (app) => {
         return reply.code(404).send({ error: 'Oglas ni na voljo' });
       }
       if (!emailAvailable(listing.platform)) return reply.code(503).send({ error: 'Transactional email is not configured' });
+      const release = await reserve('duplicate-message',[JSON.stringify([req.user!.id,body.listingId,body.message.normalize('NFKC').toLowerCase().replace(/\s+/g,' ')])],1,300);
       const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
       try {
         const result = await sendEmail({
@@ -55,6 +57,7 @@ export const emailRoutes: FastifyPluginAsync = async (app) => {
         if (result.error || !result.data?.id) throw new Error('Email provider rejected the request');
         return { id: result.data.id };
       } catch {
+        await release().catch(()=>{});
         // Do not log provider exceptions: they may contain request payloads or credentials.
         req.log.warn('Transactional email could not be sent');
         return reply.code(502).send({ error: 'Could not send transactional email' });

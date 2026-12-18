@@ -82,6 +82,7 @@ const schema = z.object({
   // ── Internal cron auth ────────────────────────────────────────────────
   // Shared secret the scheduler (EventBridge / Cloudflare cron) sends as
   // `X-Cron-Secret` to POST /internal/cron/*. Unset → those routes 503.
+  GATEWAY_SECRET: z.string().min(32).optional(),
   CRON_SECRET: z.string().optional(),
 
   // ── Google Gemini AI (server-side listing text extraction) ─────────────
@@ -104,6 +105,7 @@ function load() {
     const hostnames = (parsed.data.TURNSTILE_HOSTNAMES ?? '').split(',').map(h => h.trim().toLowerCase()).filter(Boolean);
     if (!parsed.data.TURNSTILE_SECRET_KEY || /^[123]x0{20,}/.test(parsed.data.TURNSTILE_SECRET_KEY)) missing.push('TURNSTILE_SECRET_KEY');
     if (!hostnames.length || hostnames.some(h => !/^[a-z0-9.-]+$/.test(h) || h === 'localhost' || h === '127.0.0.1')) missing.push('TURNSTILE_HOSTNAMES');
+    if (!parsed.data.GATEWAY_SECRET) missing.push('GATEWAY_SECRET');
     if (!parsed.data.BREVO_API_KEY) missing.push('BREVO_API_KEY');
     if (missing.length) {
       console.error(`Invalid production security configuration: ${missing.join(', ')}`);

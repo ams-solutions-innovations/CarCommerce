@@ -20,7 +20,9 @@ test('gateway streams bytes to Railway, preserves CORS and replaces forwarded he
     assert.equal(init.redirect, 'manual');
     assert.equal(init.cache, 'no-store');
     assert.equal(init.headers.get('authorization'), 'Bearer test');
-    assert.equal(init.headers.get('x-forwarded-for'), '192.0.2.1');
+    assert.equal(init.headers.has('x-forwarded-for'), false);
+    assert.equal(init.headers.get('x-cc-ip'), '192.0.2.1');
+    assert.equal(init.headers.get('x-cc-gateway'), 'secret');
     assert.equal(init.headers.has('x-cron-secret'), false);
     assert.equal(await new Response(init.body).text(), body);
     return new Response('limited', { status: 429, headers: { 'Retry-After': '4', 'Access-Control-Allow-Origin': origin } });
@@ -28,9 +30,9 @@ test('gateway streams bytes to Railway, preserves CORS and replaces forwarded he
   const result = await gateway.fetch(new Request('https://api.carcommerce.net/api/uploads/image?x=a%2Fb', {
     method: 'POST', body, headers: {
       origin, authorization: 'Bearer test', 'cf-connecting-ip': '192.0.2.1',
-      'x-forwarded-for': '192.0.2.2', 'x-cron-secret': 'test',
+      'x-cc-ip':'192.0.2.2', 'x-cc-gateway':'bad', 'x-forwarded-for': '192.0.2.2', 'x-cron-secret': 'test',
     },
-  }));
+  }), {GATEWAY_SECRET:'secret'});
   assert.equal(fetchMock.mock.callCount(), 1);
   assert.equal(result.status, 429);
   assert.equal(result.headers.get('access-control-allow-origin'), origin);

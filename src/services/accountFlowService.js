@@ -1,3 +1,4 @@
+import {validateSignupPassword,checkedText} from '../lib/validation.js';
 import { authRedirect } from '../lib/authRedirect.js';
 import { supabase } from '../lib/supabase.js';
 import { setAuthPersistence } from '../lib/authStorage.js';
@@ -14,6 +15,9 @@ export function safeAccountReturn(value,fallback='/dashboard'){try{const url=new
 export function authFailure(error){const message=weakPasswordMessage(error)||(typeof error?.message==='string'?error.message.trim():'');const result=new Error(!message||message==='{}'?'Dejanje ni uspelo. Poskusite znova ali se obrnite na podporo.':message);result.code=error?.code;result.status=error?.status;return result;}
 const must=result=>{if(result.error)throw authFailure(result.error);return result.data;};
 export async function createAccount({name,email,password,region,kind='private',marketing=false,captchaToken}){
+ name=checkedText(name,2,60,'Ime');
+ if(email.trim().length<6||email.trim().length>254)throw new Error('Neveljaven e-poštni naslov.');
+ const problem=validateSignupPassword(password);if(problem)throw new Error(problem);
  if(!String(name||'').trim())throw new Error('Vnesite ime in priimek.');
  setAuthPersistence(true);const normalized=email.trim().toLowerCase();const termsAt=new Date().toISOString();
  const data=must(await supabase.auth.signUp({email:normalized,password,options:{emailRedirectTo:authRedirect(`/zacetek?kind=${encodeURIComponent(kind)}`),data:{display_name:name.trim(),region,autohub_intro:kind,terms_accepted_at:termsAt,marketing_consent:marketing},...(captchaToken?{captchaToken}:{})}}));
@@ -27,7 +31,7 @@ export async function resendConfirmation(email,kind='private',captchaToken){retu
 export async function authenticatedAccount(){const data=must(await supabase.auth.getUser());if(!data?.user)throw new Error('Za nadaljevanje se prijavite.');return data.user;}
 export async function accountMfa(){const {data,error}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();if(error)throw authFailure(error);if(data?.nextLevel!=='aal2'||data.currentLevel==='aal2')return null;const factors=must(await supabase.auth.mfa.listFactors());const factor=(factors.totp||[]).find(item=>item.status==='verified');if(!factor)throw new Error('Za ta račun je zahtevan drug način dodatne potrditve. Obrnite se na podporo.');return factor.id;}
 export async function verifyAccountMfa(factorId,code){return must(await supabase.auth.mfa.challengeAndVerify({factorId,code}));}
-export async function saveAccountPassword(password){return must(await supabase.auth.updateUser({password}));}
+export async function saveAccountPassword(password){const problem=validateSignupPassword(password);if(problem)throw new Error(problem);return must(await supabase.auth.updateUser({password}));}
 export async function savePrivateIntro(uid,value){return mutateProfilePrefs(uid,prefs=>({...prefs,region:value.region||prefs.region||'',autohubOnboarding:{...prefs.autohubOnboarding,...value,updatedAt:new Date().toISOString()}}));}
 export async function readPrivateIntro(uid){const prefs=await readProfilePrefs(uid);return {prefs,intro:prefs.autohubOnboarding||{}};}
 export async function saveBusinessIntro(uid,{company,roles,primaryRole}){

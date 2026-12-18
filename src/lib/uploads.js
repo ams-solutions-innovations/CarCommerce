@@ -1,6 +1,4 @@
-// Image uploads → Cloudflare R2 via presigned URLs minted by the API.
-// Flow: ask the API for a URL → PUT the file straight to R2 → use the returned
-// public CDN URL. Bytes never pass through our server.
+// Image bytes are verified and stripped of metadata by the API before publishing.
 import { api } from './apiClient.js';
 import { createUploadQueue, createPresignGate } from './uploadQueue.js';
 
@@ -27,6 +25,7 @@ const EXT_BY_TYPE = {
  * @returns {Promise<string>} the public CDN URL of the uploaded image
  */
 async function putImage(file, { scope, ownerId, requestId }) {
+  if (!file.size || file.size > 10 * 1024 * 1024) throw new Error("Največ 10 MB na fotografijo.");
   const ext = EXT_BY_TYPE[file.type];
   if (!ext) throw new Error(`Unsupported image type: ${file.type}`);
 
@@ -39,19 +38,14 @@ async function putImage(file, { scope, ownerId, requestId }) {
   }
 
   await reserveSignature();
-  const { uploadUrl, publicUrl } = await api.post('/api/uploads/image', {
-    scope,
-    ownerId,
-    contentType: file.type,
-    ext,
+  const image = await new Promise((resolve,reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error);
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.readAsDataURL(file);
   });
-
-  const put = await fetch(uploadUrl, {
-    method: 'PUT',
-    headers: { 'Content-Type': file.type },
-    body: file,
-  });
-  if (!put.ok) throw new Error('Upload to storage failed');
+  const { publicUrl } = await api.post('/api/uploads/image', {scope, ownerId, contentType:file.type, image});
+  if (!publicUrl) throw new Error('Nalaganje fotografije ni uspelo.');
 
   if (key) {
     try {

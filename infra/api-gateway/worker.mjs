@@ -3,7 +3,7 @@ const hostname = 'api.carcommerce.net';
 const origin = 'carcommerce-production.up.railway.app';
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     if (url.hostname !== hostname) return new Response(null, { status: 404 });
     url.port = '';
@@ -20,8 +20,10 @@ export default {
     const headers = new Headers(request.headers);
     const ip = headers.get('cf-connecting-ip');
     for (const name of ['host', 'forwarded', 'x-forwarded-host', 'x-forwarded-for',
-      'x-forwarded-proto', 'x-real-ip', 'x-cron-secret']) headers.delete(name);
-    if (ip) headers.set('x-forwarded-for', ip);
+      'x-forwarded-proto', 'x-real-ip', 'x-cron-secret', 'x-cc-ip', 'x-cc-gateway']) headers.delete(name);
+    if (!ip || !env.GATEWAY_SECRET) return new Response(null, { status: 503 });
+    headers.set('x-cc-ip', ip);
+    headers.set('x-cc-gateway', env.GATEWAY_SECRET);
 
     try {
       const upstream = await fetch(url.href, {

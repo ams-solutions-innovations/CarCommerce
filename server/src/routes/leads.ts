@@ -4,20 +4,20 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { supabaseAdmin } from '../lib/supabase.js';
-import { boundedText, emailField, LIMITS } from '../lib/validation.js';
+import { boundedText, phoneField, emailField, LIMITS } from '../lib/validation.js';
 import { requireTurnstile } from '../lib/turnstile.js';
 import { honeypotGuard } from '../lib/honeypot.js';
 import { requireIdempotency } from '../lib/idempotency.js';
 import { enforceIpLimit, ipEmailLimiter } from '../plugins/rateLimit.js';
-import { ipUploadLimiter } from '../plugins/rateLimit.js';
+import { revealLimiter } from '../plugins/rateLimit.js';
 
 const leadBody = z
   .object({
     businessId: z.string().uuid(),
-    name: boundedText(2, 80),
+    name: boundedText(2, 60),
     contactEmail: emailField.optional(),
-    contactPhone: z.string().max(32).regex(/^[+0-9 ()/-]*$/).optional(),
-    message: boundedText(1, LIMITS.message),
+    contactPhone: phoneField.optional(),
+    message: boundedText(10, LIMITS.message),
     turnstileToken: z.string().max(2048).optional(),
     // honeypot fields are accepted (then checked by honeypotGuard) but stripped:
   })
@@ -49,7 +49,7 @@ export const leadRoutes: FastifyPluginAsync = async (app) => {
           data: {
             name: body.name,
             message: body.message,
-            contactEmail: body.contactEmail ?? req.user!.email,
+            contactEmail: req.user!.email,
             contactPhone: body.contactPhone ?? null,
           },
         })
@@ -66,7 +66,9 @@ export const leadRoutes: FastifyPluginAsync = async (app) => {
     '/listings/:id/contact',
     { preHandler: [app.requireAuth, requireTurnstile('reveal_contact')] },
     async (req) => {
-      await enforceIpLimit(ipUploadLimiter, req.ip); // reuse the very-low limiter
+      if(req.user!.isAnonymous) throw Object.assign(Error('Authentication required'),{statusCode:401});
+      await enforceIpLimit(revealLimiter, req.ip);
+      await enforceIpLimit(revealLimiter, 'account:' + req.user!.id);
       const { id } = z.object({ id: z.string().uuid() }).strip().parse(req.params);
 
       const { data: listing, error: listingError } = await supabaseAdmin
@@ -86,10 +88,13 @@ export const leadRoutes: FastifyPluginAsync = async (app) => {
 
       if (ownerError || !owner) throw Object.assign(new Error('Contact unavailable'), { statusCode: 503 });
       const prefs = (owner?.prefs ?? {}) as { hideEmail?: boolean; hidePhone?: boolean };
+      const {data:saved,error:readError}=await supabaseAdmin.from('listing_contact_vault')
+        .select('phone,email').eq('listing_id',id).eq('owner_id',listing.owner_id).maybeSingle();
+      if(readError) throw Object.assign(new Error('Contact unavailable'),{statusCode:503});
       const contact = listing.data?.contact;
       return {
-        phone: !prefs.hidePhone && contact?.showPhone === true && typeof contact.phone === 'string' ? contact.phone : null,
-        email: !prefs.hideEmail && contact?.showEmail === true && typeof contact.email === 'string' ? contact.email : null,
+        phone: !prefs.hidePhone && contact?.showPhone === true && typeof saved?.phone === 'string' ? saved.phone : null,
+        email: !prefs.hideEmail && contact?.showEmail === true && typeof saved?.email === 'string' ? saved.email : null,
       };
     },
   );

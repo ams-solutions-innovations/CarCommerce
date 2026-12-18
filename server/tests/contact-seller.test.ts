@@ -29,6 +29,9 @@ const { supabaseAdmin } = await import('../src/lib/supabase.js');
 const { turnstileReplay } = await import('../src/lib/turnstile.js');
 const usedTokens = new Set<string>();
 turnstileReplay.claim = async (key: string) => { if (usedTokens.has(key)) return false; usedTokens.add(key); return true; };
+const { quotaStore } = await import('../src/lib/abuse.js');
+(quotaStore as any).run = async () => 0;
+(quotaStore as any).remove = async () => 1;
 const limits = await import('../src/plugins/rateLimit.js');
 for (const limiter of [limits.ipEmailLimiter, limits.contactUserLimiter, limits.contactListingLimiter, limits.contactOwnerLimiter]) {
   (limiter as any).limit = async () => ({ success: true });

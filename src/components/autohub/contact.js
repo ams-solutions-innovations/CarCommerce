@@ -1,3 +1,4 @@
+import { checkedText } from '../../lib/validation.js';
 import { openAutoHubDialog } from './dialog.js';
 import { icon } from './icons.js';
 import { t } from '../../core/i18n.js';
@@ -14,20 +15,20 @@ export function openSellerContact(listing, initialMessage = '') {
         showToast(t('contact_unavailable', 'Oglas ni več aktiven.'), 'error');
         return;
     }
-    const phone = listing.contact?.showPhone === true ? listing.contact.phone || listing.dealerDetails?.phone || listing.phone || '' : '';
+    const available = listing.contact?.showPhone === true;
     const seller = listing.contact?.name || (typeof listing.seller === 'object' ? listing.seller?.name : listing.seller) || t('private_seller','Zasebni prodajalec');
-    const questions = [t('ah_question_available','Ali je še na voljo?'),t('ah_question_viewing','Možen ogled?'),t('ah_question_price','Zadnja cena?'),t('ah_question_exchange','Menjava?')];
+    const questions = [t('ah_question_available','Ali je še na voljo?'),t('ah_question_viewing','Možen ogled?'),t('ah_question_price','Zadnja cena?'),t('ah_question_exchange','Je možna menjava?')];
     const modal = openAutoHubDialog({
         title: escHtml(seller),
         body: `<p>${escHtml(listing.title || [listing.make,listing.model].filter(Boolean).join(' '))}</p>
-        ${phone ? `<div class="ah-contact-phone"><span data-phone-number>${escHtml(String(phone).slice(0,3))} ••• •••</span><button type="button" class="ah-pill" data-reveal-phone>${t('show_phone','Pokaži številko')}</button></div>` : ''}
-        <div class="ah-contact-questions">${questions.map((question,index)=>`<button type="button" class="ah-pill" data-question="${index}">${escHtml(question)}</button>`).join('')}</div><label class="ah-form-field">${t('message','Sporočilo')}<textarea name="message" rows="4" maxlength="2000" required>${escHtml(initialMessage)}</textarea></label><div data-contact-turnstile></div>
-        ${phone ? `<a class="ah-blue-button" href="tel:${String(phone).replace(/[^\d+]/g,'')}">${icon('phone')}${t('call','Pokliči')}</a>` : ''}
+        ${available ? `<div class="ah-contact-phone"><span data-phone-number>••• •••</span><button type="button" class="ah-pill" data-reveal-phone>${t('show_phone','Pokaži številko')}</button></div>` : ''}
+        <div class="ah-contact-questions">${questions.map((question,index)=>`<button type="button" class="ah-pill" data-question="${index}">${escHtml(question)}</button>`).join('')}</div><label class="ah-form-field">${t('message','Sporočilo')}<textarea name="message" rows="4" minlength="10" maxlength="2000" required>${escHtml(initialMessage)}</textarea><small data-count></small></label><div data-contact-turnstile></div>
+        <div data-phone-check></div>
         ${!currentUser() ? `<p>Za pošiljanje sporočila se <a href="/prijava?next=${encodeURIComponent(location.pathname + location.search)}">prijavite</a>.</p>` : ''}`,
         submitLabel: t('ah_send_message','Pošlji sporočilo'),
         onSubmit: async (values, dialog) => {
             const message = String(values.get('message') || '').trim();
-            if (!message) throw new Error('Vnesite sporočilo.');
+            checkedText(message,10,2000,t('message','Sporočilo'));
             if (!await getAccessToken()) throw new Error('Za pošiljanje sporočila se najprej prijavite.');
             try {
                 const receipt = await withTurnstile(dialog.querySelector('[data-contact-turnstile]'), 'contact_seller', token => {
@@ -48,13 +49,29 @@ export function openSellerContact(listing, initialMessage = '') {
     const controller = new AbortController();
     document.addEventListener('beforeRouteChange',() => { modal.close(); controller.abort(); },{once:true,signal:controller.signal});
     modal.dialog.addEventListener('close',() => controller.abort(),{once:true});
-    modal.dialog.querySelector('[data-reveal-phone]')?.addEventListener('click',event => {
-        modal.dialog.querySelector('[data-phone-number]').textContent = phone;
-        event.currentTarget.hidden = true;
+    modal.dialog.querySelector('[data-reveal-phone]')?.addEventListener('click',async event => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+            if (!await getAccessToken()) throw Error('Za ogled številke se prijavite.');
+            const result = await withTurnstile(modal.dialog.querySelector('[data-phone-check]'),'reveal_contact',
+                token => api.post('/api/listings/'+listing.id+'/contact',{turnstileToken:token}));
+            if (!result?.phone) throw Error('Telefonska številka ni na voljo.');
+            const link = document.createElement('a');
+            link.textContent = result.phone;
+            link.href = 'tel:' + result.phone.replace(/[^\d+]/g,'');
+            modal.dialog.querySelector('[data-phone-number]').replaceChildren(link);
+            button.hidden = true;
+        } catch (error) { showToast(error.message,'error'); }
+        finally { button.disabled = false; }
     });
     const textarea = modal.dialog.querySelector('textarea');
+    const count = () => { modal.dialog.querySelector('[data-count]').textContent = textarea.value.trim().length + ' / 2000 (min. 10)'; };
+    textarea.addEventListener('input', count);
+    count();
     modal.dialog.querySelectorAll('[data-question]').forEach(button => button.addEventListener('click',() => {
         textarea.value = questions[Number(button.dataset.question)];
+        count();
         textarea.focus();
     }));
     return modal;

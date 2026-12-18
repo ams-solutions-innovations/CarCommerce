@@ -3649,8 +3649,8 @@ function renderDescriptionStep() {
 
             <div class="cl-field">
                 <label class="cl-label">${t('cl_label_desc')}</label>
-                <textarea class="cl-textarea" id="fDesc" maxlength="3000" placeholder="${t('cl_placeholder_desc')}">${escHtml(state.description || '')}</textarea>
-                <span id="descCount" style="font-size:0.75rem;color:#94a3b8;text-align:right;">${(state.description || '').length} / 3000</span>
+                <textarea class="cl-textarea" id="fDesc" maxlength="5000" placeholder="${t('cl_placeholder_desc')}">${escHtml(state.description || '')}</textarea>
+                <span id="descCount" style="font-size:0.75rem;color:#94a3b8;text-align:right;">${(state.description || '').length} / 5000</span>
             </div>
 
             ${isBusiness ? `
@@ -3671,10 +3671,12 @@ function renderDescriptionStep() {
 
     const ta = document.getElementById('fDesc');
     const cnt = document.getElementById('descCount');
-    ta.addEventListener('input', () => { cnt.textContent = `${ta.value.length} / 3000`; });
+    ta.addEventListener('input', () => { cnt.textContent = `${ta.value.length} / 5000`; });
 
     document.getElementById('btnDescBack').addEventListener('click', goPrev);
     document.getElementById('btnDescNext').addEventListener('click', () => {
+        ta.setCustomValidity(ta.value.trim().length < 30 ? t('cl_step_description','Opis') + ' (30–5000)' : '');
+        if (!ta.reportValidity()) return;
         state.description = ta.value.trim();
         goNext();
     });

@@ -1,3 +1,7 @@
+import { authGate } from './routes/authGate.js';
+import { activeBlocks } from './lib/abuse.js';
+import { timingSafeEqual } from 'node:crypto';
+import { isIP } from 'node:net';
 // Builds and configures the Fastify instance. Kept separate from index.ts so it
 // can be imported by tests without binding a port.
 import Fastify from 'fastify';
@@ -69,12 +73,23 @@ export async function buildApp() {
     logger: isProd
       ? { level: 'info' }
       : { level: 'debug', transport: { target: 'pino-pretty' } },
-    // Trust the ALB / Cloudflare proxy so req.ip is the real client IP.
-    trustProxy: true,
-    bodyLimit: 2 * 1024 * 1024, // 2 MB — uploads go direct to R2 via presigned URLs
+    trustProxy: false,
+    bodyLimit: 2 * 1024 * 1024,
   });
 
   // ── Security headers + CORS ──────────────────────────────────────────
+  // Only the authenticated edge can supply the client address. Never trust a client XFF chain.
+  app.addHook('onRequest', async (req, reply) => {
+    const supplied = Buffer.from(String(req.headers['x-cc-gateway'] ?? ''));
+    delete req.headers['x-cc-gateway'];
+    if (!env.GATEWAY_SECRET || ['/readyz','/healthz'].includes(req.url) || req.url.startsWith('/internal/')) return;
+    const secret = Buffer.from(env.GATEWAY_SECRET);
+    const ip = req.headers['x-cc-ip'];
+    if (typeof ip !== 'string' || !isIP(ip) || supplied.length !== secret.length || !timingSafeEqual(secret, supplied)) {
+      return reply.code(403).send({ error: 'Forbidden' });
+    }
+    Object.defineProperty(req, 'ip', { value: ip });
+  });
   await app.register(helmet, {
     contentSecurityPolicy: buildCsp(),
     hsts: isProd ? { maxAge: 31536000, includeSubDomains: true, preload: true } : false,
@@ -102,6 +117,14 @@ export async function buildApp() {
   await app.register(internalRoutes, { prefix: '/internal' }); // cron-secret guarded
   await app.register(
     async (api) => {
+      api.get('/admin/security', {preHandler:api.requireAdmin},async (_req, reply) => {
+        reply.header('Cache-Control','no-store');
+        return { blocks: await activeBlocks() };
+      });
+      api.addHook('onResponse',async (req,reply)=>{
+        if(reply.statusCode===429) req.log.warn({ route:req.routeOptions.url, status:429 },'Request limited');
+      });
+      await api.register(authGate);
       await api.register(uploadRoutes);
       await api.register(searchRoutes);
       await api.register(listingRoutes);
