@@ -1190,9 +1190,6 @@ function renderSellerCardHtml(l) {
                                 <span class="lp-dealer-data-lbl">Matična št.:</span>
                                 <span class="lp-dealer-data-val font-mono">${escHtml(dd.regNumber)}</span>
                             </div>` : ''}
-                            <div class="lp-dealer-verified-badge">
-                                <i data-lucide="shield-check"></i> Preverjen navtični trgovec
-                            </div>
                         </div>
                     </div>
                 </div>

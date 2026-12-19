@@ -402,7 +402,7 @@ function renderListing(l, preloadedAll = []) {
 
         // Report listing
         void showTrust(l.id);
-    document.getElementById('lpReportBtn')?.addEventListener('click', (e) => {
+        document.getElementById('lpReportBtn')?.addEventListener('click', (e) => {
             e.preventDefault();
             showReportModal(l.id);
         });
@@ -1489,9 +1489,6 @@ function renderSellerCardHtml(l) {
                                 <span class="lp-dealer-data-lbl">Matična št.:</span>
                                 <span class="lp-dealer-data-val font-mono">${escHtml(dd.regNumber)}</span>
                             </div>` : ''}
-                            <div class="lp-dealer-verified-badge">
-                                <i data-lucide="shield-check"></i> Preverjen trgovec Carcommerce
-                            </div>
                         </div>
                     </div>
                 </div>

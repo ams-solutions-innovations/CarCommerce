@@ -29,7 +29,7 @@ async function save(name,params) {
 }
 
 export async function showTrust(listing) {
-  const anchor = document.querySelector('.lp-seller-pill-info')?.parentElement?.parentElement;
+  const anchor = document.querySelector('.lp-seller-pill-info')?.parentElement?.parentElement || document.querySelector('#lpReportBtn');
   if (!anchor || !listing) return;
   const {data,error} = await supabase.rpc('seller_summary',{listing});
   if (error || !data || !Number.isInteger(data.count) || !anchor.isConnected) return;

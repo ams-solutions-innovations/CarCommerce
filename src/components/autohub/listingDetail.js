@@ -291,7 +291,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
     const sellerAddress = dealer?.address || [area, country].filter(Boolean).join(', ');
     const sellerHours = dealer?.hours || formatWorkingHours(dealer?.workingHours);
     const sellerServices = Array.isArray(dealer?.services) ? dealer.services.filter(Boolean) : [];
-    const sellerTag = dealer ? (dealer.verified ? 'Preverjena avtohiša' : 'Avtohiša') : '';
+    const sellerTag = dealer ? 'Avtohiša' : '';
 
     // Views stats
     const viewStats = getListingViewStats(l);
@@ -506,7 +506,6 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                             <div>
                                 <div class="d" style="font-weight:800;font-size:17px;line-height:1.2">${escHtml(sellerName)}</div>
                                 ${sellerTag ? `<span style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;font-weight:700;color:#1d4ed8">
-                                    <svg class="i" style="width:15px;height:15px"><use href="#i-verified"></use></svg>
                                     ${sellerTag}
                                 </span>` : ''}
                             </div>
