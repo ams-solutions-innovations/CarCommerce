@@ -1,3 +1,5 @@
+import { staffReady } from '../services/staffMfa.js';
+import { scoreCases } from '../services/trust.js';
 // ═══════════════════════════════════════════════════════════════════════════════
 // Admin Panel — Carcommerce
 // Modular admin controller: 12 modules, sidebar SPA navigation
@@ -64,6 +66,7 @@ export async function initAdminPage() {
         return;
     }
 
+    if (!await staffReady(user)) return;
     _adminUser = user;
     _adminRole = await getUserRole(user.id);
     if (!['admin', 'moderator'].includes(_adminRole)) { navigateTo('/'); return; }
@@ -2650,6 +2653,7 @@ function renderReports() {
         </div>
         <div id="reports-table" aria-live="polite"></div>
       </section>`;
+    if (_adminRole === 'admin') void scoreCases(c,true);
     const wrap = c.querySelector('#reports-table');
     let page = 0, version = 0;
     async function refresh() {
@@ -2696,6 +2700,7 @@ function renderReports() {
 }
 
 const signalLabels = {
+    duplicate_photo:'Ista fotografija v drugem aktivnem oglasu',
     advance:'Zahteva za predplačilo', payment:'Tvegana oblika plačila',
     redirect:'Zunanja povezava za stik ali preusmeritev', credentials:'Zahteva za kodo ali podatke kartice',
 };

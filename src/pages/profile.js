@@ -1,3 +1,4 @@
+import { scoreCases } from '../services/trust.js';
 import { PLATFORM } from '../config/platform.js';
 // Profile page — Carcommerce
 // Moja garaža: add/manage vehicles with tire info
@@ -13,6 +14,11 @@ import { downloadMyGdprExport, incompleteExportMessage } from '../services/priva
 import { mountContactPrivacy } from '../components/contactPrivacy.js';
 
 export async function initProfilePage() {
+    await renderProfile();
+    const host = document.querySelector('.ah-profile-page, #app-container > div');
+    if (host && location.pathname.endsWith('/profil')) void scoreCases(host);
+}
+async function renderProfile() {
     if(PLATFORM.id==='avto')return import('./profile.autohub.js').then(module=>module.initAutoHubProfilePage());
     const container = document.getElementById('app-container');
     if (!container) return;

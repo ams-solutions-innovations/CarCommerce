@@ -1,3 +1,4 @@
+import { showTrust } from '../services/trust.js';
 import { coverFirst } from '../lib/listingDisplay.js';
 import { PLATFORM } from '../config/platform.js';
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -533,6 +534,7 @@ function renderListing(l, preloadedAll = []) {
     initCompareBtn(l);
 
     // Report listing button (DSA Notice & Action)
+    void showTrust(l.id);
     document.getElementById('lpReportBtn')?.addEventListener('click', () => showReportModal(l.id));
     page.querySelectorAll('[data-seller-message]').forEach(button => button.addEventListener('click', () => openSellerContact(l)));
 

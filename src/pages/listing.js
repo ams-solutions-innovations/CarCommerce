@@ -1,3 +1,4 @@
+import { showTrust } from '../services/trust.js';
 import { isTabletDown } from '../utils/viewport.js';
 // ═══════════════════════════════════════════════════════════════════════════════
 // Listing Detail Page — Carcommerce
@@ -400,7 +401,8 @@ function renderListing(l, preloadedAll = []) {
         initCompareBtn(l);
 
         // Report listing
-        document.getElementById('lpReportBtn')?.addEventListener('click', (e) => {
+        void showTrust(l.id);
+    document.getElementById('lpReportBtn')?.addEventListener('click', (e) => {
             e.preventDefault();
             showReportModal(l.id);
         });
@@ -604,6 +606,7 @@ function renderListing(l, preloadedAll = []) {
     initCompareBtn(l);
 
     // Report listing
+    void showTrust(l.id);
     document.getElementById('lpReportBtn')?.addEventListener('click', () => showReportModal(l.id));
 
     // Phone reveal

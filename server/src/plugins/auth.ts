@@ -12,7 +12,7 @@
 import fp from 'fastify-plugin';
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import { jwtVerify } from 'jose';
-import { supabaseAdmin } from '../lib/supabase.js';
+import { supabaseAdmin, supabaseForUser } from '../lib/supabase.js';
 import { env } from '../config/env.js';
 
 export interface AuthUser {
@@ -102,7 +102,10 @@ const plugin: FastifyPluginAsync = async (app) => {
     if (!req.user) {
       return reply.code(401).send({ error: 'Authentication required', statusCode: 401 });
     }
-    if (!req.user.isAdmin) {
+    if (!req.accessToken) return reply.code(403).send({error:'Admin only'});
+    // Verify both the database role and the assurance of this exact token.
+    const { data, error } = await supabaseForUser(req.accessToken).rpc('is_admin');
+    if (error || data !== true) {
       reply.code(403).send({ error: 'Admin only', statusCode: 403 });
     }
   });

@@ -55,6 +55,10 @@ export const emailRoutes: FastifyPluginAsync = async (app) => {
           html: `<p>${escapeHtml(body.message)}</p><p>— Pošiljatelj: ${escapeHtml(req.user!.email ?? 'neznan')}</p>`,
         });
         if (result.error || !result.data?.id) throw new Error('Email provider rejected the request');
+        try {
+          const receipt = await supabaseAdmin.rpc('record_contact',{b:req.user!.id,s:listing.owner_id});
+          if (receipt.error) throw receipt.error;
+        } catch { req.log.warn('Rating eligibility unavailable'); }
         return { id: result.data.id };
       } catch {
         await release().catch(()=>{});

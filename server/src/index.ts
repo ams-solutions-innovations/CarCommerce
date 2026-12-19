@@ -1,3 +1,4 @@
+import { reviewDigest } from './lib/reviewDigest.js';
 // Entry point. Builds the Fastify app and starts listening on 0.0.0.0:PORT
 // (0.0.0.0 is required so the container is reachable from outside).
 import { buildApp } from './app.js';
@@ -8,6 +9,13 @@ import { shutdownPosthog } from './lib/posthog.js';
 initSentry();
 
 const app = await buildApp();
+if (env.APP_ENV === 'production' && env.BREVO_API_KEY) {
+  const timer = setInterval(() => {
+    void reviewDigest().catch(() => app.log.warn('Review notification pending'));
+  }, 60000);
+  timer.unref();
+  app.addHook('onClose',async () => { clearInterval(timer); });
+}
 
 const shutdown = async (signal: string) => {
   app.log.info({ signal }, 'shutting down');

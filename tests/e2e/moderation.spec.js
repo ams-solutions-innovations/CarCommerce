@@ -6,7 +6,7 @@ const listingId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const seller = '11111111-1111-4111-8111-111111111111';
 const when = '2026-10-13T08:00:00Z';
 
-async function fixture(page, platform, role) {
+async function fixture(page, platform, role, aal='aal2') {
   const user = {id:uid,aud:'authenticated',role:'authenticated',email:'qa@example.invalid',
     email_confirmed_at:when,user_metadata:{display_name:'QA',terms_accepted_at:when}};
   const row = {id:listingId,owner_id:seller,platform,status:'active',title:'Primer oglasa',
@@ -16,20 +16,22 @@ async function fixture(page, platform, role) {
   const writes = [];
   let cases = [{id:'33333333-3333-4333-8333-333333333333',listing_id:listingId,seller_id:seller,
     platform,status:'open',target_type:'user',reason:'scam',created_at:when,note:'<b>Nezaupanja vreden opis</b>'}];
-  await page.addInitScript(user => {
+  await page.addInitScript(({user,aal}) => {
     const enc = x => btoa(JSON.stringify(x)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
     const exp = Math.floor(Date.now()/1000)+3600;
     localStorage.setItem('sb-placeholder-auth-token',JSON.stringify({user,expires_at:exp,expires_in:3600,
-      access_token:enc({alg:'HS256',typ:'JWT'})+'.'+enc({sub:user.id,aud:'authenticated',role:'authenticated',exp,aal:'aal1'})+'.fixture',
+      access_token:enc({alg:'HS256',typ:'JWT'})+'.'+enc({sub:user.id,aud:'authenticated',role:'authenticated',exp,aal})+'.fixture',
       refresh_token:'fixture',token_type:'bearer'}));
     localStorage.setItem('avto_lang','sl');
-  }, user);
+  }, {user,aal});
   await page.route(/cdn\.jsdelivr\.net/,r=>r.abort());
   await page.route(/\/api\//,r=>r.fulfill({json:r.request().url().includes('security')?{blocks:[]}:row}));
   await page.route(/supabase\.co/,r=>{
     const req=r.request(),path=new URL(req.url()).pathname;
     let json=[];
     if(path==='/auth/v1/user') json=user;
+    if(path==='/rest/v1/rpc/seller_summary') json={email:true,identity:false,count:2,average:4,eligible:true};
+    if(path==='/rest/v1/rpc/rate_seller') writes.push(req.postDataJSON());
     if(path==='/rest/v1/profiles') json=profile;
     if(path==='/rest/v1/listings') json=[row];
     if(path==='/rest/v1/reports'){
@@ -48,6 +50,21 @@ async function fixture(page, platform, role) {
 }
 
 for(const [platform,base] of [['avto','http://localhost:4173'],['navtika','http://localhost:4174']]){
+  test(platform+' staff must step up',async({page})=>{
+    await fixture(page,platform,'admin','aal1');
+    await page.goto(base+'/admin');
+    await expect(page.getByRole('heading',{name:'Dvostopenjska prijava'})).toBeVisible();
+    await expect(page.locator('#adm-content')).toHaveCount(0);
+  });
+  test(platform+' rating after contact',async({page})=>{
+    const writes=await fixture(page,platform,'user');
+    await page.goto(base+'/oglas?id='+listingId);
+    await expect(page.getByText('Identiteta ni preverjena')).toBeVisible();
+    await page.getByLabel('Ocena stika',{exact:true}).selectOption('4');
+    page.once('dialog',d=>d.accept());
+    await page.getByRole('button',{name:'Oceni stik'}).click();
+    await expect.poll(()=>writes).toEqual([{listing:listingId,score:4}]);
+  });
   test(platform+' seller report goes through the source listing', async({page})=>{
     const writes=await fixture(page,platform,'user');
     await page.goto(base+'/oglas?id='+listingId);

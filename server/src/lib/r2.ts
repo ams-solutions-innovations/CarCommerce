@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 // Re-encode validated images before any bytes enter the public bucket.
 import sharp from 'sharp';
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
@@ -28,6 +29,10 @@ export async function cleanImage(bytes: Buffer, type: string) {
 
 export async function storeImage(key: string, bytes: Buffer, type: string) {
   const Body = await cleanImage(bytes,type);
+  if (key.startsWith('listings/')) {
+    const digest = createHash('sha256').update(Body).digest('hex');
+    key = key.replace('.webp','-' + digest + '.webp');
+  }
   await r2.send(new PutObjectCommand({Bucket: env.R2_BUCKET, Key:key, Body, ContentType:'image/webp'}));
   return { key, publicUrl: env.R2_PUBLIC_BASE_URL.replace(/\/$/,'') + '/' + key };
 }

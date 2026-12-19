@@ -45,6 +45,10 @@ do $$ begin
 end $$;
 select set_config('request.jwt.claim.sub',current_setting('qa.mod'),true);
 do $$ begin
+ if exists(select from public.reports) then raise exception 'aal1 staff sees cases'; end if;
+end $$;
+select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+do $$ begin
  if (select count(*) from public.reports where seller_id=current_setting('qa.seller')::uuid)<>3
  or not exists(select from public.reports where listing_id=current_setting('qa.navtika')::uuid
    and automatic and signals @> array['advance','payment','credentials']) then raise exception 'queue wrong'; end if;
