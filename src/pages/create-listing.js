@@ -1,3 +1,4 @@
+import { carPilot } from '../carPilot.js';
 import { sellerProgress,sellerCategory,enhanceSellerStep,sellerMedia } from '../components/autohub/sellerWizard.js';
 import { saveSellerDraft,readSellerDraft,clearSellerDraft } from '../services/sellerDraftService.js';
 import { navigateTo,registerNavigationGuard } from '../router.js';
@@ -5161,6 +5162,12 @@ function renderAuthStep() {
 // ── Submit ────────────────────────────────────────────────────────────────────
 async function submitListing(user) {
     if (state.entryType === 'auction') return renderCurrentStep();
+    if (carPilot && (state.category !== 'avto' || state.itemType !== 'vehicle' ||
+        state.listingType !== 'sale' || state.sellerType !== 'private')) {
+        await saveDraft(state);
+        setHtml('<div class="cl-card"><h2>Objava ni na voljo</h2><p>V pilotu lahko zasebniki objavijo avtomobil za prodajo. Osnutek je ohranjen.</p><a href="/kontakt">Kontakt in pomoč</a></div>');
+        return;
+    }
     const submitSignal=wizardController?.signal;
     state._requestId ||= crypto.randomUUID();
     await saveDraft(state);

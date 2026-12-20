@@ -28,3 +28,11 @@ test('sitemap excludes sold cars and fails closed on upstream errors', async () 
   assert.ok(!xml.includes(items[1].id));
   assert.equal((await sitemap(() => Response.error())).status, 503);
 });
+import { outsidePilot } from '../../src/carPilot.js';
+
+test('pilot keeps private sales, contact and account recovery available', () => {
+  for (const path of ['/kontakt', '/oglasi', '/oglas', '/novi-oglas', '/ponastavi-geslo', '/admin'])
+    assert.equal(outsidePilot(path), false);
+  for (const path of ['/b2b/zaloga', '/drazbe', '/drazba', '/iskanje-najem', '/avtohise'])
+    assert.equal(outsidePilot(path), true);
+});

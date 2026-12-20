@@ -1,3 +1,4 @@
+import { carPilot, installPilotNavigation, outsidePilot } from './carPilot.js';
 import { setupSupport } from './support.js';
 // SPA Router — platform-aware (Carcommerce / MojaNavtika)
 import { supabase } from './lib/supabase.js';
@@ -63,6 +64,8 @@ const routes = {
     '/b2b/hotel-gum': { view: 'b2b-tire-hotel', protected: true, b2bOnly: true, title: 'Hotel gum' },
     '/b2b/bulk-import': { view: 'bulk-import', protected: true, b2bOnly: true, title: 'Uvoz oglasov' },
 };
+
+if (carPilot) installPilotNavigation();
 
 const PROTECTED_REDIRECT = '/prijava';
 const APP = document.getElementById('app-container');
@@ -221,6 +224,11 @@ async function router(guardApproved=false) {
             path = path.slice(cleanBase.length);
             if (!path.startsWith('/')) path = '/' + path;
         }
+    }
+
+    if (carPilot && outsidePilot(path)) {
+        path = '/oglasi';
+        history.replaceState(null, '', path);
     }
 
     // If only query params changed (same path already loaded), let the page
