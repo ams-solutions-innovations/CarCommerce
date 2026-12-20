@@ -37,7 +37,17 @@ export async function initAutoHubAccountsPage(initial='login'){
   }catch(failure){if(!signal.aborted){error(failure.code==='email_not_confirmed'?text('ac_not_confirmed','E-pošta še ni potrjena. Preverite povezavo ali zahtevajte novo.'):failure.status===429?text('ac_rate_limit','Preveč poskusov. Počakajte in poskusite znova.'):failure.message);if(failure.code==='email_not_confirmed'){storePendingAccount({email,kind});const link=document.createElement('a');link.className='ah-pill';link.href='/potrdi-eposto';link.textContent=text('ac_check_email','Preverite svojo e-pošto');area?.after(link);}}}finally{if(!signal.aborted)setBusy(false);}
  },{signal});
  draw();
- if(initial==='confirm'){await window.__authReady;const {data}=await supabase.auth.getUser();if(signal.aborted)return;if(data?.user?.email_confirmed_at){email=data.user.email;mode='confirmed';draw();}}
+ if (initial === 'confirm') {
+  await window.__authReady;
+  const { data } = await supabase.auth.getUser();
+  if (signal.aborted) return;
+  const signedInEmail = data?.user?.email?.trim().toLowerCase();
+  if (data?.user?.email_confirmed_at && signedInEmail && signedInEmail === email.trim().toLowerCase()) {
+   email = signedInEmail;
+   mode = 'confirmed';
+   draw();
+  }
+ }
  if(initial==='login'&&query.get('mode')==='mfa'){try{factor=await accountMfa();if(signal.aborted)return;if(factor){mode='mfa';draw();}}catch(failure){if(!signal.aborted)error(failure.message);}}
  const callbackError=new URLSearchParams(location.hash.slice(1)).get('error')||query.get('error');if(callbackError)error(callbackError==='access_denied'?text('ac_google_cancelled','Prijava z Googlom je bila preklicana. Poskusite znova.'):callbackError==='oauth_failed'?text('ac_google_failed','Prijava z Googlom ni uspela. Poskusite znova ali uporabite e-pošto.'):text('ac_expired','Povezava ni veljavna oziroma je potekla. Zahtevajte novo povezavo.'));
 }

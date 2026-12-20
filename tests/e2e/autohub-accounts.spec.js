@@ -111,3 +111,13 @@ test('mobile onboarding has a readable dark form and opens results from the firs
         await context.close();
     }
 });
+test('a different signed-in account cannot confirm the pending registration', async ({page}) => {
+  await fixture(page, {signed:true});
+  await registration(page);
+  await page.locator('#registerForm [type="submit"]').click();
+  await expect(page).toHaveURL(/potrdi-eposto/);
+  await page.reload();
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('.ah-account-email')).toHaveText('new@example.test');
+  await expect(page.locator('[data-resend]')).toBeVisible();
+});

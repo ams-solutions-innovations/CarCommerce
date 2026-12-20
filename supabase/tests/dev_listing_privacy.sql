@@ -43,20 +43,53 @@ begin
 
   update public.profiles set prefs = prefs || '{"hideEmail":false}'::jsonb where id=seller_id;
   select data into payload from public.listings where id=listing_id;
-  if payload #>> '{contact,email}' is distinct from 'hidden@example.invalid' or payload ->> 'contactEmail' is distinct from 'other@example.invalid' then
-    raise exception 'Unhiding did not restore the preserved values';
+  if payload is null or payload::text like '%@example.invalid%' then
+    raise exception 'Unhiding exposed a contact in listing JSON';
   end if;
   if (select updated_at from public.listings where id=listing_id) is distinct from stamp then
     raise exception 'Privacy-only update modified listing timestamp';
   end if;
+  if has_table_privilege('authenticated','public.listing_contact_vault','SELECT')
+     or has_table_privilege('anon','public.listing_contact_vault','SELECT') then
+    raise exception 'Contact vault accessible to a public client';
+  end if;
+end;
+$$;
+reset role;
+do $$
+begin
+  if not exists (select from public.listing_contact_vault
+                 where listing_id=current_setting('test.listing')::uuid
+                   and owner_id=current_setting('test.seller')::uuid and email='hidden@example.invalid') then
+    raise exception 'Opted-in email missing from contact vault';
+  end if;
+end;
+$$;
+set local role authenticated;
+do $$
+declare
+  seller_id uuid := current_setting('test.seller')::uuid;
+  listing_id uuid := current_setting('test.listing')::uuid;
+  payload jsonb;
+begin
+  perform set_config('request.jwt.claims', jsonb_build_object('sub',seller_id,'role','authenticated')::text, true);
   update public.profiles set prefs = prefs || '{"hideEmail":true}'::jsonb where id=seller_id;
   update public.listings set data = jsonb_set(data,'{contact,email}','"new@example.invalid"'::jsonb,true) where id=listing_id;
   select data into payload from public.listings where id=listing_id;
   if payload #> '{contact,email}' is not null or payload ? 'contactEmail' then raise exception 'Updated hidden email leaked'; end if;
   update public.profiles set prefs = prefs || '{"hideEmail":false}'::jsonb where id=seller_id;
   select data into payload from public.listings where id=listing_id;
-  if payload #>> '{contact,email}' is distinct from 'new@example.invalid' then raise exception 'Latest preserved email not restored'; end if;
+  if payload is null or payload::text like '%@example.invalid%' then raise exception 'Updated email exposed'; end if;
 end;
 $$;
 reset role;
+do $$
+begin
+  if not exists (select from public.listing_contact_vault
+                 where listing_id=current_setting('test.listing')::uuid
+                   and owner_id=current_setting('test.seller')::uuid and email='new@example.invalid') then
+    raise exception 'Latest preserved email not restored to contact vault';
+  end if;
+end;
+$$;
 rollback;
