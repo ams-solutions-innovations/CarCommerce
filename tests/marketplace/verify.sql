@@ -37,3 +37,18 @@ begin
  page := marketplace_page('avto','{"sort":"price-asc"}',page->'next',5);
  if page->>'total'<>'9999' or (page->'items'->0->>'id')::uuid >= cur_id then raise exception 'Sold cursor'; end if;
 end $$;
+insert into listings(platform,brand,status,item_type,data) values
+ ('avto','Toyota','sold','vehicle','{"category":"avto"}'),
+ ('avto','Toyota','active','parts','{"category":"avto"}'),
+ ('avto','Toyota','active','vehicle','{"category":"avto","isRental":true}'),
+ ('avto','Toyota','active','vehicle','{"category":"avto","entryType":"auction"}'),
+ ('avto','Honda','active','vehicle','{"category":"motor"}');
+set role anon;
+do $$
+begin
+ if avto_brand_inventory('avto') is distinct from '{"Volkswagen":9999}'::jsonb
+    or avto_brand_inventory('moto') is distinct from '{"Honda":1}'::jsonb
+    or avto_brand_inventory('unknown') is distinct from '{}'::jsonb
+ then raise exception 'Incorrect public brand inventory'; end if;
+end $$;
+reset role;
