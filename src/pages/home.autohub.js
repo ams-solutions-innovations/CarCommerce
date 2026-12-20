@@ -4,7 +4,7 @@ import { escHtml } from '../utils/escHtml.js';
 import { createCustomSelect } from '../utils/customSelect.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
 import { brandsFileFor } from '../data/brandFiles.js';
-import { popularBrandsFor, getBrandCount } from '../data/popularBrands.js';
+import { popularBrandsFor } from '../data/popularBrands.js';
 import { appendModelOptions } from '../data/popularModels.js';
 import { COUNTRIES, getRegions } from '../data/locationData.js';
 import { getVehicleSearchInventory } from '../services/vehicleSearchInventory.js';

@@ -3,6 +3,7 @@ import { icon } from '../components/autohub/icons.js';
 import { getBrandLogo, getBrandInitial, isBrandMonochrome } from '../data/brandLogos.js';
 import { getBrandRgb } from '../data/brandColors.js';
 import { getCountryRgb, getCountryOptionHtml, getCountryTriggerHtml } from '../data/countryFlags.js';
+import { PLATFORM } from '../config/platform.js';
 import { getBrandCount } from '../data/popularBrands.js';
 import { isPhone } from './viewport.js';
 import '../../css/custom-select-sheet.css';
@@ -33,7 +34,7 @@ function getBrandOptionHtml(optText, optValue, customCount, brandContext) {
     const initial = getBrandInitial(optText);
     const isAdaptive = isBrandMonochrome(optValue || optText, brandContext);
     const adaptiveClass = isAdaptive ? 'logo-adaptive' : '';
-    const formattedCount = customCount || getBrandCount(optValue || optText) || '';
+    const formattedCount = customCount || (PLATFORM.id === 'navtika' && getBrandCount(optValue || optText)) || '';
     const countHtml = formattedCount ? `<span class="custom-select-brand-count">${formattedCount}</span>` : '';
     const watermarkHtml = logoUrl 
         ? `<div class="custom-select-brand-watermark"><img src="${logoUrl}" class="custom-select-brand-logo ${adaptiveClass}" alt="" loading="lazy" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" /><span class="custom-select-brand-badge" style="display:none;">${initial}</span></div>`

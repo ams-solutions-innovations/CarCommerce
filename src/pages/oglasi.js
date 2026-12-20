@@ -1,3 +1,4 @@
+import { showBrandInventory } from '../services/brandInventory.js';
 import { coverFirst } from '../lib/listingDisplay.js';
 // Oglasi (Listings Board) page — Carcommerce
 // Renders car listing cards + comparison tray logic
@@ -1659,6 +1660,7 @@ function loadSidebarBrands(category, onReady) {
         });
 
         const formatBrandText = (brand) => {
+            if (PLATFORM.id === 'avto') return brand;
             const cnt = brandCounts[brand] || 0;
             return cnt > 0 ? `${brand} (${cnt})` : brand;
         };
@@ -1706,6 +1708,7 @@ function loadSidebarBrands(category, onReady) {
         }
         initCustomSelects();
         makeSelect._syncCustomSelect?.();
+        if (PLATFORM.id === 'avto') void showBrandInventory(makeSelect, cat);
         if (typeof onReady === 'function') onReady();
     };
 

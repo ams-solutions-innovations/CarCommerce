@@ -1,3 +1,4 @@
+import { showBrandInventory } from '../services/brandInventory.js';
 import { isPhone } from '../utils/viewport.js';
 // Advanced Search page — platform-aware (vehicles / vessels)
 // Category-aware: reads ?cat=, ?sub=, ?searchType=, ?vtype=, ?najem= from URL
@@ -940,6 +941,7 @@ function bindSearchLogic(catContext) {
             modelSelect.innerHTML = '<option value="">Model</option>'; modelSelect.disabled = true;
             variantSelect.innerHTML = '<option value="">Različica</option>'; variantSelect.disabled = true;
         }
+        if (PLATFORM.id === 'avto' && searchMode === 'oglasi') void showBrandInventory(makeSelect, category);
         // The custom-select wrapper auto-syncs via its MutationObserver on <option> changes.
     }
 
