@@ -1,3 +1,4 @@
+import { setupSupport } from './support.js';
 // SPA Router — platform-aware (Carcommerce / MojaNavtika)
 import { supabase } from './lib/supabase.js';
 import { fetchB2BProfile } from './core/b2bContext.js';
@@ -160,7 +161,7 @@ async function loadView(viewName) {
             // Prefer a platform-specific view variant (e.g. advanced-search.navtika.html)
             // only when one is known to exist; otherwise load the shared view.
             const hasVariant = PLATFORM_VIEW_VARIANTS[PLATFORM.id]?.has(viewName);
-            const file = hasVariant ? `${viewName}.${PLATFORM.id}` : viewName;
+            const file = (hasVariant || (viewName === 'contact' && PLATFORM.id === 'avto')) ? `${viewName}.${PLATFORM.id}` : viewName;
             const res = await fetch(`views/${file}.html${v}`);
             if (!res.ok) throw new Error(`View not found: ${viewName}`);
             
@@ -181,6 +182,7 @@ async function loadView(viewName) {
         translatePage(APP);
         // Inject active platform identity (brand, domain, emails, company info) into legal/info pages
         applyLegalPlatformTokens(APP);
+        if (PLATFORM.id === 'avto' && viewName === 'contact') setupSupport(APP);
 
         // Track the loaded path so filter-only param changes skip a full reload.
         _lastLoadedPath = decodeURIComponent(window.location.pathname);
@@ -331,6 +333,11 @@ function applyLegalPlatformTokens(root) {
 
     const bindMail = (sel, addr) => {
         root.querySelectorAll(sel).forEach((el) => {
+            if (PLATFORM.id === 'avto') {
+                el.textContent = 'Kontaktni obrazec';
+                el.setAttribute('href', '/kontakt');
+                return;
+            }
             el.textContent = addr;
             if (el.tagName === 'A') el.setAttribute('href', `mailto:${addr}`);
         });

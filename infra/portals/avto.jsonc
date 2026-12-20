@@ -8,6 +8,8 @@
     { "pattern": "carcommerce.net", "custom_domain": true },
     { "pattern": "www.carcommerce.net", "custom_domain": true }
   ],
+  "kv_namespaces": [{ "binding": "CC_SUPPORT", "id": "de6652006e22476ebd10aae72640dc4f" }],
+  "ratelimits": [{ "name": "SUPPORT_LIMIT", "namespace_id": "13001", "simple": { "limit": 4, "period": 60 } }],
   "assets": {
     "directory": "../../dist-avto",
     "binding": "ASSETS",

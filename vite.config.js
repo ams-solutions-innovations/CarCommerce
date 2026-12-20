@@ -32,6 +32,9 @@ function injectHtmlMeta() {
   const meta = HTML_META[PLATFORM] || HTML_META.avto;
   return {
     name: 'inject-html-meta',
+    writeBundle() {
+      if (PLATFORM === 'avto') cpSync('public/views/contact.avto.html', OUT_DIR + '/views/contact.html');
+    },
     transformIndexHtml(html) {
       return html
         .replaceAll('%APP_TITLE%', meta.title)

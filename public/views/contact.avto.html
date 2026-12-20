@@ -1,0 +1,22 @@
+<section class="legal-container" style="max-width:680px;margin:auto;padding:2rem 1rem">
+  <h1>Kontakt in podpora</h1>
+  <p>Za vprašanja o vozilu uporabite kontakt prodajalca v oglasu. Ekipi CarCommerce lahko pišete brez prijave.</p>
+  <form id="supportForm" method="post" action="/api/support" style="display:grid;gap:12px">
+    <label for="topic">Kako vam lahko pomagamo?</label>
+    <select name="topic" id="topic" style="padding:12px">
+      <option value="support">Vprašanje ali pomoč</option>
+      <option value="report">Prijava vsebine ali prevare</option>
+      <option value="appeal">Ugovor zoper odločitev</option>
+      <option value="privacy">Varstvo osebnih podatkov</option>
+    </select>
+    <label for="replyEmail">E-pošta za odgovor</label>
+    <input id="replyEmail" type="email" name="email" required maxlength="254" autocomplete="email" style="padding:12px">
+    <input hidden name="website" autocomplete="off" tabindex="-1">
+    <label for="supportMessage">Sporočilo</label>
+    <textarea id="supportMessage" name="message" rows="6" required minlength="10" maxlength="3000" style="padding:12px;resize:vertical"></textarea>
+    <small>Pri prijavi navedite povezavo do oglasa, razloge, svoje ime in potrditev, da so podatki po vaši najboljši vednosti točni in popolni. Pri ugovoru navedite odločitev in razlog za ponovni pregled.</small>
+    <small>Ne pošiljajte gesel ali dokumentov. AMS Solutions d.o.o. shrani sporočilo in e-pošto za obravnavo do 30 dni v zasebnem predalu Cloudflare. <a href="/zasebnost">Več o zasebnosti</a></small>
+    <button type="submit" disabled style="background:#1246ab;color:white;border:0;border-radius:10px;padding:14px;cursor:pointer">Pošlji sporočilo</button>
+    <p role="status" style="overflow-wrap:anywhere"></p>
+  </form>
+</section>

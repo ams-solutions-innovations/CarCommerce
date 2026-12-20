@@ -1,3 +1,4 @@
+import { carPage } from './car.js';
 const sites = {
   'carcommerce.net': { platform: 'avto', name: 'CarCommerce.net' },
   'navtika.carcommerce.net': { platform: 'navtika', name: 'MojaNavtika.si' },
@@ -89,6 +90,7 @@ export default {
     if (sites[url.hostname] && /^\/oglas\/?$/.test(url.pathname) && ['GET','HEAD'].includes(request.method)) {
       return listingResponse(request, env.ASSETS);
     }
+    if (url.hostname === 'carcommerce.net') return carPage(request, env, url.pathname);
     return env.ASSETS.fetch(request);
   },
 };

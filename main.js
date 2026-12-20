@@ -235,7 +235,13 @@ function applyPlatformFooter(footerEl) {
     set('footerCompanyName', el => { el.textContent = PLATFORM.company.name; });
     set('footerTaxNo', el => { el.textContent = PLATFORM.company.taxNo; });
     set('footerRegNo', el => { el.textContent = PLATFORM.company.regNo; });
-    set('footerEmail', el => { el.textContent = PLATFORM.company.email; el.href = `mailto:${PLATFORM.company.email}`; });
+    set('footerEmail', el => {
+        if (PLATFORM.id === 'avto') {
+            el.textContent = 'Kontakt in prijava vsebine';
+            el.href = '/kontakt';
+            return;
+        }
+        el.textContent = PLATFORM.company.email; el.href = `mailto:${PLATFORM.company.email}`; });
     set('footerCopyrightBrand', el => { el.textContent = `${PLATFORM.brandName}${PLATFORM.tld}`; });
     // Cross-promo link to the sibling portal (Carcommerce ⇄ MojaNavtika) — rendered as logo emblem.
     set('footerSibling', el => {
