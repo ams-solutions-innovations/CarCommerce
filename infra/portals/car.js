@@ -1,5 +1,5 @@
 const pages = {
-  '/': ['CarCommerce.net', 'Nakup in prodaja avtomobilov med zasebnimi uporabniki.'],
+  '/': ['Zasebni avtomobilski oglasi', 'Nakup in prodaja avtomobilov med zasebnimi uporabniki.'],
   '/oglasi': ['Avtomobili', 'Preiščite zasebne oglase po znamki, modelu in ceni.'],
   '/kontakt': ['Kontakt', 'Pišite podpori, prijavite vsebino ali vložite ugovor.'],
   '/pravno-obvestilo': ['Pogoji uporabe', 'Pravila za objavo, prijave in ugovore.'],
@@ -60,8 +60,9 @@ export async function carPage(request, env, path) {
   if (path === '/sitemap.xml') return sitemap();
   if (path === '/robots.txt') return new Response('User-agent: *\nAllow: /\nSitemap: ' + origin + '/sitemap.xml\n');
   if (!Object.hasOwn(pages, path)) return env.ASSETS.fetch(request);
-  const shell = await env.ASSETS.fetch(new Request(origin + '/'));
+  const shell = await env.ASSETS.fetch(request);
   if (!shell.ok) return shell;
+  if (!shell.headers.get('content-type')?.includes('text/html')) return shell;
   const [title, description] = pages[path];
   const html = (await shell.text()).replace(/<meta name="description"[^>]*>/i, '')
     .replace(/<title>[^<]*<\/title>/i, `<title>${title} | CarCommerce.net</title>
