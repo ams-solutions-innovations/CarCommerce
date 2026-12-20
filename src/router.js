@@ -132,6 +132,9 @@ const defaultDescription = document.querySelector('link[rel="canonical"]') ? nul
 function applyRouteMeta(route) {
     // Drop server-rendered listing metadata when the SPA navigates elsewhere.
     const canonical = document.querySelector('link[rel="canonical"]');
+    // Keep the worker's canonical and social tags on a direct public page load.
+    if (carPilot && canonical && route.view !== 'listing' &&
+        new URL(canonical.href).pathname === location.pathname) return;
     if (canonical && (route.view !== 'listing' || new URL(canonical.href).searchParams.get('id') !== new URLSearchParams(location.search).get('id'))) {
         canonical.remove();
         document.querySelectorAll('meta[property^="og:"], meta[name="twitter:card"]').forEach(el => el.remove());
