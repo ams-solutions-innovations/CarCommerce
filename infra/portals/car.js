@@ -37,7 +37,7 @@ export async function sitemap(fetchPublic = fetch) {
   try {
     for (let offset = 0; ; offset += 50) {
       const result = await fetchPublic('https://api.carcommerce.net/api/listings?platform=avto&itemType=vehicle&limit=50&offset=' + offset,
-        { signal: AbortSignal.timeout(4500), redirect: 'error' });
+        { signal: AbortSignal.timeout(4500), redirect: 'manual' });
       if (!result.ok) throw Error();
       const { items, total } = await result.json();
       if (!Array.isArray(items) || !Number.isInteger(total) || total < 0 || total > 10000) throw Error();

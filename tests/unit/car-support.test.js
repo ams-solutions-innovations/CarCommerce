@@ -23,7 +23,10 @@ test('contact only acknowledges a successful private write', async () => {
 test('sitemap excludes sold cars and fails closed on upstream errors', async () => {
   const car = { id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', platform: 'avto', item_type: 'vehicle', status: 'active' };
   const items = [car, { ...car, id: 'bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee', status: 'sold' }];
-  const xml = await (await sitemap(() => Response.json({ items, total: 2 }))).text();
+  const xml = await (await sitemap((url, options) => {
+    assert.equal(options.redirect, 'manual');
+    return Response.json({ items, total: 2 });
+  })).text();
   assert.ok(xml.includes(car.id));
   assert.ok(!xml.includes(items[1].id));
   assert.equal((await sitemap(() => Response.error())).status, 503);
