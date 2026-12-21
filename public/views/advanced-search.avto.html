@@ -308,7 +308,7 @@
                 </div>
 
                 <!-- Znamka in model -->
-                <div class="fg" style="margin-top:4px;">
+                <div class="fg">
                     <div class="fl">
                         <svg class="i"><use href="/icons/filter-custom.svg#znamka-in-model"></use></svg>
                         <span>Znamka in model</span>
@@ -374,7 +374,7 @@
                         <label class="chip"><input type="checkbox" name="condition" value="Starodobnik" >Starodobnik</label>
                     </div>
 
-                    <div class="fl" style="margin-top:8px;">
+                    <div class="fl">
                         <svg class="i"><use href="/icons/filter-custom.svg#poskodovana-in-zalita"></use></svg>
                         <span>Poškodovana in zalita vozila</span>
                     </div>
@@ -516,7 +516,7 @@
                 </div>
 
                 <!-- Price options checkboxes -->
-                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+                <div class="chips">
                     <label class="chip"><input type="checkbox" name="hideVAT" value="1" >Prikaži cene brez DDV</label>
                     <label class="chip"><input type="checkbox" name="includeCallForPrice" value="1" >Prikaži tudi oglase brez cene</label>
                 </div>
@@ -740,16 +740,16 @@
                         <div style="display:flex;gap:10px;margin-top:6px">
                             <div style="flex:1">
                                 <div class="lbl">Od</div>
-                                <div class="fld num sm" style="display:flex;align-items:center;padding:0 14px;height:44px;border-radius:9999px;border:1px solid #d5e0ee;background:#fff;">
-                                    <input type="number" name="powerFrom" id="powerFromInput" value="" placeholder="0" class="adv-input fld-raw" style="border:0;background:transparent;width:100%;font-size:14px;font-weight:600;outline:none;">
-                                    <span id="powerUnitSuffixFrom" style="margin-left:auto;color:#5a6b83;font-size:13px;font-weight:600;">kW</span>
+                                <div class="fld num sm">
+                                    <input type="number" name="powerFrom" id="powerFromInput" value="" placeholder="0" class="adv-input fld-raw">
+                                    <span id="powerUnitSuffixFrom" class="fld-unit">kW</span>
                                 </div>
                             </div>
                             <div style="flex:1">
                                 <div class="lbl">Do</div>
-                                <div class="fld num sm" style="display:flex;align-items:center;padding:0 14px;height:44px;border-radius:9999px;border:1px solid #d5e0ee;background:#fff;">
-                                    <input type="number" name="powerTo" id="powerToInput" value="" placeholder="Brez omejitve" class="adv-input fld-raw" style="border:0;background:transparent;width:100%;font-size:14px;font-weight:600;outline:none;">
-                                    <span id="powerUnitSuffixTo" style="margin-left:auto;color:#5a6b83;font-size:13px;font-weight:600;">kW</span>
+                                <div class="fld num sm">
+                                    <input type="number" name="powerTo" id="powerToInput" value="" placeholder="Brez omejitve" class="adv-input fld-raw">
+                                    <span id="powerUnitSuffixTo" class="fld-unit">kW</span>
                                 </div>
                             </div>
                         </div>
@@ -774,16 +774,16 @@
                         <div style="display:flex;gap:10px;margin-top:6px">
                             <div style="flex:1">
                                 <div class="lbl">Od</div>
-                                <div class="fld num sm" style="display:flex;align-items:center;padding:0 14px;height:44px;border-radius:9999px;border:1px solid #d5e0ee;background:#fff;">
-                                    <input type="number" name="displacementFrom" id="dispFromInput" aria-label="Prostornina motorja od" value="" placeholder="0" class="adv-input fld-raw" style="border:0;background:transparent;width:100%;font-size:14px;font-weight:600;outline:none;">
-                                    <span style="margin-left:auto;color:#5a6b83;font-size:13px;font-weight:600;">ccm</span>
+                                <div class="fld num sm">
+                                    <input type="number" name="displacementFrom" id="dispFromInput" aria-label="Prostornina motorja od" value="" placeholder="0" class="adv-input fld-raw">
+                                    <span class="fld-unit">ccm</span>
                                 </div>
                             </div>
                             <div style="flex:1">
                                 <div class="lbl">Do</div>
-                                <div class="fld num sm" style="display:flex;align-items:center;padding:0 14px;height:44px;border-radius:9999px;border:1px solid #d5e0ee;background:#fff;">
-                                    <input type="number" name="displacementTo" id="dispToInput" aria-label="Prostornina motorja do" value="" placeholder="Brez omejitve" class="adv-input fld-raw" style="border:0;background:transparent;width:100%;font-size:14px;font-weight:600;outline:none;">
-                                    <span style="margin-left:auto;color:#5a6b83;font-size:13px;font-weight:600;">ccm</span>
+                                <div class="fld num sm">
+                                    <input type="number" name="displacementTo" id="dispToInput" aria-label="Prostornina motorja do" value="" placeholder="Brez omejitve" class="adv-input fld-raw">
+                                    <span class="fld-unit">ccm</span>
                                 </div>
                             </div>
                         </div>
@@ -820,7 +820,7 @@
                             <button type="button" class="unit-btn" data-a2="yes">Samo A2</button>
                         </div>
                         <input type="hidden" name="a2Eligible" id="a2EligibleInput" value="">
-                        <div style="font-size:12.5px;color:#5a6b83;display:flex;align-items:center;gap:6px;margin-top:2px;">
+                        <div class="adv-field-hint">
                             <svg class="i" style="width:14px;height:14px;flex-shrink:0;"><use href="#i-info"></use></svg>
                             <span>Motorji do 35 kW, primerni za kategorijo A2.</span>
                         </div>
@@ -912,9 +912,9 @@
 
                     <!-- Vrsta motorja · postavitev valjev -->
                     <div class="sub" id="motoLayoutSub" data-combustion-filter style="display:none; margin-top:16px;">
-                        <div style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6b7b93">
+                        <div class="adv-sub-heading">
                             Vrsta motorja · postavitev valjev (<span id="motoLayoutCylLabel">2 valja</span>)
-                            <b id="motoLayoutChosenBadge" style="color:#1d4ed8;letter-spacing:0;text-transform:none;font-size:12.5px;margin-left:6px"></b>
+                            <b id="motoLayoutChosenBadge" class="adv-sub-heading-badge"></b>
                         </div>
                         <div class="chips" id="motoLayoutChips"></div>
                         <div id="cylinder-layout-group" style="display:none;">
@@ -923,7 +923,7 @@
                         <div id="cylFilterChips" class="cyl-chips-container" style="display:none;"></div>
                     </div>
 
-                    <div class="dv" id="motoDrivetrainDivider" style="margin:20px 0;"></div>
+                    <div class="dv" id="motoDrivetrainDivider"></div>
 
                     <!-- Prenos moči -->
                     <div class="fg" id="motoDrivetrainField">
@@ -1025,7 +1025,7 @@
                     </div>
                 </div>
 
-                <div class="car-only-field fg" id="drivetrainFieldGroup" style="margin-top:12px;">
+                <div class="car-only-field fg" id="drivetrainFieldGroup">
                     <div class="fl">
                         <svg class="i"><use href="/icons/filter-custom.svg#pogon"></use></svg>
                         <span>Pogon</span>
@@ -1354,29 +1354,29 @@
             
             <div class="acc-b adv-acc-body" style="display:none;">
                 <div class="car-only-field">
-                    <div class="srch" style="display:flex;align-items:center;gap:10px;height:48px;padding:0 18px;border-radius:9999px;border:1px solid #d5e0ee;background:#f6f9fd;color:#5f7089;font-size:14px;">
-                    <svg class="i" style="width:18px;height:18px"><use href="#i-search"></use></svg>
-                    <input type="text" id="equipmentSearchInput" placeholder="Poišči opremo, npr. panoramska streha, head-up zaslon" style="border:0;background:transparent;outline:none;font:inherit;color:inherit;width:100%;">
+                    <div class="srch">
+                    <svg class="i" style="width:18px;height:18px;flex-shrink:0;"><use href="#i-search"></use></svg>
+                    <input type="text" id="equipmentSearchInput" placeholder="Poišči opremo, npr. panoramska streha, head-up zaslon">
                 </div>
 
                 <div id="car-equipment-chips" data-v2="1"></div>
                 </div>
 
                 <div class="moto-only-field" style="display:none;" id="moto-equipment">
-                    <div class="srch" style="display:flex;align-items:center;gap:10px;height:48px;padding:0 18px;border-radius:9999px;border:1px solid #d5e0ee;background:#f6f9fd;color:#5f7089;font-size:14px;margin-bottom:1.25rem;">
-                        <svg class="i" style="width:18px;height:18px"><use href="#i-search"></use></svg>
-                        <input type="text" id="equipmentSearchInputMoto" placeholder="Poišči opremo, npr. navigacija, ogrevani ročaji" style="border:0;background:transparent;outline:none;font:inherit;color:inherit;width:100%;">
+                    <div class="srch" style="margin-bottom:1.25rem;">
+                        <svg class="i" style="width:18px;height:18px;flex-shrink:0;"><use href="#i-search"></use></svg>
+                        <input type="text" id="equipmentSearchInputMoto" placeholder="Poišči opremo, npr. navigacija, ogrevani ročaji">
                     </div>
 
                     <!-- Row 1: regular feature chips — generated from equipment.js.
                          SportExhaust + the IMU sub-chips are excluded (bespoke UI below). -->
                     <div id="moto-equipment-chips"></div>
 
-                    <div class="dv" style="margin:16px 0;"></div>
+                    <div class="dv"></div>
 
                     <!-- Bespoke: Izpuh -->
                     <div class="eq-group" id="exhaust-group" style="display:flex; flex-direction:column; gap:8px;">
-                        <h4 style="font-size:14px; font-weight:700; color:#0c1b30; margin:0 0 4px;">Izpuh</h4>
+                        <h4 class="eq-group-title">Izpuh</h4>
                         <div class="chips">
                             <label class="chip" id="sport-exhaust-label">
                                 <input type="checkbox" name="features" value="SportExhaust" id="sport-exhaust-check">
@@ -1401,16 +1401,16 @@
                         </div>
                     </div>
 
-                    <div class="dv" style="margin:16px 0;"></div>
+                    <div class="dv"></div>
 
                     <!-- Bespoke: Elektronika & 6-osni IMU -->
                     <div class="eq-group" id="electronics-group" style="display:flex; flex-direction:column; gap:8px;">
-                        <h4 style="font-size:14px; font-weight:700; color:#0c1b30; margin:0 0 4px;">Elektronika</h4>
+                        <h4 class="eq-group-title">Elektronika</h4>
                         <div class="imu">
                             <svg class="i" style="width:18px;height:18px;color:#2563eb;"><use href="#i-zap"></use></svg>
                             <b>6-osni IMU</b>
                             <svg class="i" style="width:16px;height:16px;color:#7b8ba4;cursor:help;" onclick="event.preventDefault(); window.showIMUTip && window.showIMUTip()"><use href="#i-help"></use></svg>
-                            <button type="button" class="sw" role="switch" aria-checked="false" aria-label="6-osni IMU" id="imu-switch-btn" style="margin-left:14px;">
+                            <button type="button" class="sw" role="switch" aria-checked="false" aria-label="6-osni IMU" id="imu-switch-btn" style="margin-left:auto;">
                                 <input type="checkbox" name="features" value="IMU" class="remember-check" id="imu-trigger-checkbox" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
                             </button>
                         </div>
@@ -1518,20 +1518,20 @@
                             </div>
                         </div>
 
-                        <div class="fg" style="margin-top:14px;">
+                        <div class="fg">
                             <div class="fl">
                                 <svg class="i"><use href="/icons/filter-custom.svg#mesto-postna-stevilka"></use></svg>
                                 <span>Mesto / Poštna številka</span>
                             </div>
                             <div class="fld sm location-city-input-wrap">
-                                <svg class="i" style="width:16px;height:16px;color:#7b8ba4;margin-right:2px;"><use href="#i-search"></use></svg>
+                                <svg class="i location-city-search-icon" style="width:16px;height:16px;margin-right:2px;flex-shrink:0;"><use href="#i-search"></use></svg>
                                 <input type="text" name="city" id="cityInput" value="" placeholder="npr. Ljubljana, Maribor, 1000..." class="fld-raw">
                                 <button type="button" id="clearCityBtn" class="clear-city-btn" title="Počisti mesto (Vsa Slovenija)" style="display:none;">&times;</button>
                             </div>
                         </div>
 
-                        <div style="margin-top:14px;">
-                            <div class="fl" style="font-weight:600;color:#4a5b73;font-size:13px;margin-bottom:8px;">
+                        <div class="fg">
+                            <div class="fl">
                                 <svg class="i"><use href="/icons/filter-custom.svg#hitra-izbira-lokacije"></use></svg>
                                 <span>Hitra izbira lokacije</span>
                             </div>
@@ -1593,7 +1593,7 @@
             </div>
 
             <div class="acc-b adv-acc-body">
-                <div class="g3" id="warrantySwitchesRow" style="width:100%;margin-bottom:14px;">
+                <div class="g3" id="warrantySwitchesRow" style="width:100%;">
                     <div class="trow" data-warranty-field="serviceBook">
                         <span class="ti"><svg class="i"><use href="#i-book"></use></svg></span>
                         <b>Servisna knjiga potrjena</b>
@@ -1628,7 +1628,7 @@
                     </div>
                 </div>
 
-                <div class="fg" id="warrantyChipsGroup" data-warranty-field="warranty" style="margin-top:12px;">
+                <div class="fg" id="warrantyChipsGroup" data-warranty-field="warranty">
                     <div class="fl">
                         <svg class="i"><use href="/icons/filter-custom.svg#garancija"></use></svg>
                         <span>Garancija</span>

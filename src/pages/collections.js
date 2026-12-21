@@ -6,6 +6,7 @@ import { escHtml } from '../utils/escHtml.js';
 import { renderCarCard, bindCardEvents } from './oglasi.js';
 import { countLabel } from '../utils/countLabels.js';
 import { getBrandRgb } from '../data/brandColors.js';
+import { attachTabGlider, animatePanelSwitch } from '../utils/tabGlider.js';
 
 export async function initCollectionsPage() {
     const context = await collectionContext();
@@ -18,6 +19,9 @@ export async function initCollectionsPage() {
     let sortOption = localStorage.getItem('autohub_collections_sort') || 'newest';
     let folderSort = localStorage.getItem('autohub_folders_sort') || 'recent';
     const selectedForCompare = new Set();
+    let gliderController = null;
+    let filterGlider = null;
+    let viewsGlider = null;
 
     const savedIds = () => context.data.favourites.map(item => String(item.listingId));
 
@@ -114,7 +118,25 @@ export async function initCollectionsPage() {
         return list;
     }
 
-    function draw() {
+    function syncToolbarGliders() {
+        gliderController?.abort();
+        gliderController = new AbortController();
+        context.signal.addEventListener('abort', () => gliderController?.abort(), { once: true });
+        const filtersEl = context.host.querySelector('.ah-collection-filters');
+        const viewsEl = context.host.querySelector('.ah-collection-views');
+        filterGlider = filtersEl ? attachTabGlider(filtersEl, {
+            activeSelector: 'button[aria-pressed="true"]',
+            variant: 'blue-pill',
+            signal: gliderController.signal,
+        }) : null;
+        viewsGlider = viewsEl ? attachTabGlider(viewsEl, {
+            activeSelector: 'button[aria-pressed="true"]',
+            variant: 'blue-pill',
+            signal: gliderController.signal,
+        }) : null;
+    }
+
+    function draw({ stageOnly = false } = {}) {
         if (context.signal.aborted) return;
 
         const folder = context.data.folders.find(item => item.id === selected);
@@ -270,6 +292,75 @@ export async function initCollectionsPage() {
             `;
         }
 
+        const stageHtml = layout === 'compare' ? compareViewHtml : `
+            <div class="ah-collection-cars ${layout === 'list' ? 'is-list' : ''}">
+                ${sortedCars.length ? sortedCars.map(car => {
+                    const drop = dropAmount(car.id);
+                    const isChecked = selectedForCompare.has(String(car.id));
+                    return `
+                        <div class="ah-saved-car">
+                            <button type="button" class="ah-card-compare-check ${isChecked ? 'is-selected' : ''}" data-compare-toggle="${escHtml(car.id)}" aria-label="${text('ah_select_compare', 'Izberi za primerjavo')}">
+                                ${icon('check')}
+                            </button>
+                            ${car.unrefreshed ? `
+                                <div class="ah-unrefreshed-card">
+                                    ${image(car)}
+                                    <h3>${escHtml(title(car))}</h3>
+                                    <p>${text('ah_unrefreshed', 'Podatki trenutno niso osveženi.')}</p>
+                                    <a href="/oglas?id=${encodeURIComponent(car.id)}">${text('ah_open_listing', 'Odpri oglas')}</a>
+                                </div>
+                            ` : `
+                                ${renderCarCard(car)}
+                                ${drop > 0 ? `
+                                    <div class="ah-price-drop-pill">
+                                        ${icon('trend')}<span>−${money(drop)} od shranitve</span>
+                                    </div>
+                                ` : ''}
+                            `}
+                            <div class="ah-saved-actions">
+                                <button class="ah-pill" data-note="${escHtml(car.id)}">${icon('edit')}${text('ah_note', 'Opomba')}</button>
+                                ${folder ? `<button class="ah-icon-button" data-remove="${escHtml(car.id)}" aria-label="${text('ah_remove_from_folder', 'Odstrani iz mape')}">${icon('close')}</button>` : ''}
+                            </div>
+                            ${context.data.notes[car.id] ? `<p class="ah-saved-note">${escHtml(context.data.notes[car.id])}</p>` : ''}
+                        </div>
+                    `;
+                }).join('') : `
+                    <div class="ah-empty-state">
+                        ${icon('folder')}
+                        <h3>${text('ah_empty_folder', 'Tukaj še ni oglasov')}</h3>
+                        <p>${text('ah_empty_copy', 'Shranite oglase ali jih dodajte v svojo mapo.')}</p>
+                        <a class="ah-blue-button" href="/oglasi">${text('ah_find_listings', 'Poišči oglase')}</a>
+                    </div>
+                `}
+            </div>
+        `;
+
+        if (stageOnly) {
+            const stageEl = context.host.querySelector('[data-collection-stage]');
+            const filtersEl = context.host.querySelector('.ah-collection-filters');
+            const viewsEl = context.host.querySelector('.ah-collection-views');
+            if (stageEl && filtersEl && viewsEl) {
+                filtersEl.querySelectorAll('button[data-filter]').forEach(btn => {
+                    btn.setAttribute('aria-pressed', String(btn.dataset.filter === filter));
+                });
+                viewsEl.querySelectorAll('button[data-layout]').forEach(btn => {
+                    btn.setAttribute('aria-pressed', String(btn.dataset.layout === layout));
+                });
+                const countEl = context.host.querySelector('[data-folder-count]');
+                if (countEl) countEl.textContent = countLabel(sortedCars.length, 'listings');
+                const shareBtn = context.host.querySelector('[data-share]');
+                if (shareBtn) shareBtn.disabled = !filteredIds.length;
+                filterGlider?.sync();
+                viewsGlider?.sync();
+                stageEl.innerHTML = stageHtml;
+                animatePanelSwitch(stageEl);
+                if (layout !== 'compare') {
+                    bindCardEvents(stageEl.querySelector('.ah-collection-cars'), sortedCars.filter(car => !car.unrefreshed));
+                }
+                return;
+            }
+        }
+
         context.host.innerHTML = `
             <section class="ah-container ah-workspace ah-folders-page">
                 <div class="ah-breadcrumb">
@@ -345,7 +436,7 @@ export async function initCollectionsPage() {
                         <div class="ah-section-heading">
                             <div>
                                 <h2 tabindex="-1" data-folder-heading>${folder ? escHtml(heading) : heading}</h2>
-                                <p>${countLabel(sortedCars.length, 'listings')}</p>
+                                <p data-folder-count>${countLabel(sortedCars.length, 'listings')}</p>
                             </div>
                             <div class="ah-actions">
                                 ${folder ? `
@@ -382,48 +473,7 @@ export async function initCollectionsPage() {
                             </div>
                         </div>
 
-                        ${layout === 'compare' ? compareViewHtml : `
-                            <div class="ah-collection-cars ${layout === 'list' ? 'is-list' : ''}">
-                                ${sortedCars.length ? sortedCars.map(car => {
-                                    const drop = dropAmount(car.id);
-                                    const isChecked = selectedForCompare.has(String(car.id));
-                                    return `
-                                        <div class="ah-saved-car">
-                                            <button type="button" class="ah-card-compare-check ${isChecked ? 'is-selected' : ''}" data-compare-toggle="${escHtml(car.id)}" aria-label="${text('ah_select_compare', 'Izberi za primerjavo')}">
-                                                ${icon('check')}
-                                            </button>
-                                            ${car.unrefreshed ? `
-                                                <div class="ah-unrefreshed-card">
-                                                    ${image(car)}
-                                                    <h3>${escHtml(title(car))}</h3>
-                                                    <p>${text('ah_unrefreshed', 'Podatki trenutno niso osveženi.')}</p>
-                                                    <a href="/oglas?id=${encodeURIComponent(car.id)}">${text('ah_open_listing', 'Odpri oglas')}</a>
-                                                </div>
-                                            ` : `
-                                                ${renderCarCard(car)}
-                                                ${drop > 0 ? `
-                                                    <div class="ah-price-drop-pill">
-                                                        ${icon('trend')}<span>−${money(drop)} od shranitve</span>
-                                                    </div>
-                                                ` : ''}
-                                            `}
-                                            <div class="ah-saved-actions">
-                                                <button class="ah-pill" data-note="${escHtml(car.id)}">${icon('edit')}${text('ah_note', 'Opomba')}</button>
-                                                ${folder ? `<button class="ah-icon-button" data-remove="${escHtml(car.id)}" aria-label="${text('ah_remove_from_folder', 'Odstrani iz mape')}">${icon('close')}</button>` : ''}
-                                            </div>
-                                            ${context.data.notes[car.id] ? `<p class="ah-saved-note">${escHtml(context.data.notes[car.id])}</p>` : ''}
-                                        </div>
-                                    `;
-                                }).join('') : `
-                                    <div class="ah-empty-state">
-                                        ${icon('folder')}
-                                        <h3>${text('ah_empty_folder', 'Tukaj še ni oglasov')}</h3>
-                                        <p>${text('ah_empty_copy', 'Shranite oglase ali jih dodajte v svojo mapo.')}</p>
-                                        <a class="ah-blue-button" href="/oglasi">${text('ah_find_listings', 'Poišči oglase')}</a>
-                                    </div>
-                                `}
-                            </div>
-                        `}
+                        <div data-collection-stage>${stageHtml}</div>
 
                         ${floatingCompareBar}
                         <section class="ah-folder-overview" aria-label="${text('ah_overview_banners', 'Novosti v mapah')}">
@@ -445,6 +495,7 @@ export async function initCollectionsPage() {
             </section>
         `;
 
+        syncToolbarGliders();
         if (layout !== 'compare') {
             bindCardEvents(context.host.querySelector('.ah-collection-cars'), sortedCars.filter(car => !car.unrefreshed));
         }
@@ -510,11 +561,13 @@ export async function initCollectionsPage() {
             draw();
             context.host.querySelector('[data-folder-heading]')?.focus();
         } else if (button.dataset.filter) {
+            if (filter === button.dataset.filter) return;
             filter = button.dataset.filter;
-            draw();
+            draw({ stageOnly: true });
         } else if (button.dataset.layout) {
+            if (layout === button.dataset.layout) return;
             layout = button.dataset.layout;
-            draw();
+            draw({ stageOnly: true });
         } else if (button.hasAttribute('data-edit') && folder) {
             openAutoHubDialog({
                 title: text('ah_edit_folder', 'Uredi mapo'),

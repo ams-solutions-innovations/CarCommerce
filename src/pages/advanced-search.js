@@ -239,7 +239,7 @@ function populateEquipmentChips(specOrCat = 'avto', tab = 'avto', onChange = nul
             const prevChecked = new Set(
                 Array.from(carEl.querySelectorAll('input[name="features"]:checked'), i => i.value)
             );
-            const skip = carEl.dataset.v2 ? ['garancija'] : [];
+            const skip = ['garancija'];
             carEl.innerHTML = carEl.dataset.v2
                 ? renderEquipmentGroupsHtml(cats, t, { skipGroups: skip })
                 : renderEquipmentChipsHtml(cats, t, { skipGroups: skip });

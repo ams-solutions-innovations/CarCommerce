@@ -1529,6 +1529,28 @@ body.dark-mode .platform-avto .search-container .rem .tl,
 .platform-avto.dark-mode .search-container .rem .tl { color: #94a3b8; }
 body.dark-mode .platform-avto .search-container .srch,
 .platform-avto.dark-mode .search-container .srch { background: rgba(255,255,255,.06) !important; border-color: rgba(255,255,255,.14) !important; color: #cbd5e1 !important; }
+body.dark-mode .platform-avto .search-container .srch input,
+.platform-avto.dark-mode .search-container .srch input { color: #f1f5f9 !important; }
+body.dark-mode .platform-avto .search-container .srch input::placeholder,
+.platform-avto.dark-mode .search-container .srch input::placeholder { color: #7f8ea6 !important; }
+.platform-avto .search-container .fld-unit { margin-left: auto; color: #5a6b83; font-size: 13px; font-weight: 600; }
+body.dark-mode .platform-avto .search-container .fld-unit,
+.platform-avto.dark-mode .search-container .fld-unit { color: #94a3b8; }
+.platform-avto .search-container .adv-field-hint { font-size: 12.5px; color: #5a6b83; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+body.dark-mode .platform-avto .search-container .adv-field-hint,
+.platform-avto.dark-mode .search-container .adv-field-hint { color: #94a3b8; }
+.platform-avto .search-container .adv-sub-heading { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b7b93; }
+body.dark-mode .platform-avto .search-container .adv-sub-heading,
+.platform-avto.dark-mode .search-container .adv-sub-heading { color: #94a3b8; }
+.platform-avto .search-container .adv-sub-heading-badge { color: #1d4ed8; letter-spacing: 0; text-transform: none; font-size: 12.5px; margin-left: 6px; }
+body.dark-mode .platform-avto .search-container .adv-sub-heading-badge,
+.platform-avto.dark-mode .search-container .adv-sub-heading-badge { color: #60a5fa; }
+.platform-avto .search-container .eq-group-title { font-size: 14px; font-weight: 700; color: #0c1b30; margin: 0 0 4px; }
+body.dark-mode .platform-avto .search-container .eq-group-title,
+.platform-avto.dark-mode .search-container .eq-group-title { color: #e2e8f0; }
+.platform-avto .search-container .location-city-search-icon { color: #7b8ba4; }
+body.dark-mode .platform-avto .search-container .location-city-search-icon,
+.platform-avto.dark-mode .search-container .location-city-search-icon { color: #94a3b8; }
 body.dark-mode .platform-avto .search-container .chip,
 .platform-avto.dark-mode .search-container .chip { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.14); color: #e2e8f0; }
 body.dark-mode .platform-avto .search-container .chip:is(.on, .active),
@@ -1790,8 +1812,14 @@ body.dark-mode .platform-avto .search-container .vgrid .vt .vi img,
     display: grid;
     grid-template-columns: 1.15fr 1fr;
     gap: 28px;
-    margin-top: 16px;
+    margin-top: 0;
     align-items: start;
+}
+
+.platform-avto .location-controls-col {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
 }
 
 @media (max-width: 992px) {
@@ -1804,7 +1832,7 @@ body.dark-mode .platform-avto .search-container .vgrid .vt .vi img,
 .platform-avto .location-fields-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 14px;
+    gap: 16px 14px;
 }
 
 .platform-avto .flag-mini {
