@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [backend-scaffold, 'codex/faza-*-pregled']
+    branches: [dev, 'codex/faza-*-pregled']
   workflow_call:
   pull_request:
     branches: [main]

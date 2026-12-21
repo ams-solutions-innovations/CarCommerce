@@ -5,7 +5,7 @@ name: security
 
 on:
   push:
-    branches: ['codex/faza-*-pregled']
+    branches: [dev, 'codex/faza-*-pregled']
   workflow_call:
     secrets:
       SNYK_TOKEN:

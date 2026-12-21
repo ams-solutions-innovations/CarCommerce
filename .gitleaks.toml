@@ -33,6 +33,14 @@ keywords = ["resend", "re_"]
 id = "generic-api-key"
 
   [[rules.allowlists]]
+  description = "Cargo volume data field flagged in the vehicle filters commit"
+  condition = "AND"
+  commits = ["1ab1fb88498a8173175c12c803a21d3b517797d1"]
+  paths = ['''^src/data/categoryFilters\.js$''']
+  regexTarget = "line"
+  regexes = ['''listingKey: 'cargoVolumeM3',''']
+
+  [[rules.allowlists]]
   description = "Public Supabase publishable key and empty Stripe example in the historical production template"
   condition = "AND"
   commits = ["9dd843f121a62ab7fdc8879779696e91d3374659"]
