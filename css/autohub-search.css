@@ -1977,16 +1977,47 @@ body.dark-mode .platform-avto .map-reset-btn:hover {
 }
 
 .platform-avto .map-hint-text {
-    display: inline-flex;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 4px 6px;
     font-size: 11.5px;
     color: #64748b;
     font-weight: 500;
     padding-left: 4px;
 }
+.platform-avto .map-attribution-note {
+    margin-left: auto;
+    font-size: 10px;
+    opacity: 0.65;
+    white-space: nowrap;
+}
 body.dark-mode .platform-avto .map-hint-text {
     color: #94a3b8;
+}
+
+/* Interactive Slovenia regions */
+.platform-avto .location-radius-map .slovenia-region-path {
+    cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: fill-opacity 0.15s ease, stroke-opacity 0.15s ease;
+}
+.platform-avto .location-radius-map .slovenia-region-path:focus {
+    outline: none;
+}
+.leaflet-tooltip.slovenia-region-tooltip {
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    color: #f8fafc;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 9px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+}
+.leaflet-tooltip.slovenia-region-tooltip::before {
+    border-top-color: rgba(15, 23, 42, 0.92);
 }
 
 /* Map Pulse Marker */

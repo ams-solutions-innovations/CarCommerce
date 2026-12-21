@@ -1,16 +1,7 @@
-// locationRadiusMap.js — Interactive radius map and location UI for Carcommerce / MojAvto.si
-// Provides zoomed-out Slovenia with colored overlay, dynamic radius circles, and responsive controls
+// locationRadiusMap.js — Interactive Slovenia regions & radius map for Carcommerce / MojAvto.si
+// Uses official GURS statistical regions (12 regions) and dissolved outer border (CC-BY 4.0)
 
-const SLOVENIA_POLYGON = [
-    [46.52, 13.71], [46.43, 14.15], [46.42, 14.50], [46.42, 14.68], [46.54, 15.00],
-    [46.61, 15.22], [46.68, 15.65], [46.68, 15.99], [46.87, 16.33], [46.75, 16.55],
-    [46.51, 16.60], [46.48, 16.35], [46.41, 16.15], [46.39, 16.27], [46.38, 16.05],
-    [46.22, 15.70], [46.06, 15.66], [45.85, 15.69], [45.77, 15.35], [45.65, 15.32],
-    [45.45, 15.20], [45.49, 15.08], [45.52, 14.70], [45.64, 14.55], [45.57, 14.24],
-    [45.52, 14.14], [45.47, 13.89], [45.47, 13.61], [45.52, 13.56], [45.58, 13.73],
-    [45.57, 13.79], [45.71, 13.82], [45.80, 13.71], [45.95, 13.63], [46.08, 13.63],
-    [46.18, 13.73], [46.24, 13.58], [46.33, 13.55], [46.42, 13.58], [46.52, 13.71]
-];
+import { SLOVENIA_REGIONS_GEOJSON, SLOVENIA_BORDER_GEOJSON } from '../../data/sloveniaRegionsGeo.js';
 
 export const CITY_COORDINATES = {
     'ljubljana': { name: 'Ljubljana', lat: 46.0569, lng: 14.5058 },
@@ -62,6 +53,55 @@ const COUNTRY_VIEWS = {
     'HR': { center: [45.1000, 15.2000], zoom: 7, code: 'hr', title: 'Hrvaška (celotno območje)' }
 };
 
+// Region fill & border palette for clean contrast in both light and dark modes
+const REGION_STYLES = {
+    default: {
+        color: '#2563eb',
+        weight: 1.2,
+        opacity: 0.65,
+        fillColor: '#3b82f6',
+        fillOpacity: 0.14,
+        lineJoin: 'round',
+        lineCap: 'round'
+    },
+    muted: {
+        color: '#3b82f6',
+        weight: 1,
+        opacity: 0.42,
+        fillColor: '#64748b',
+        fillOpacity: 0.05,
+        lineJoin: 'round',
+        lineCap: 'round'
+    },
+    cityUnderlay: {
+        color: '#3b82f6',
+        weight: 1,
+        opacity: 0.35,
+        fillColor: '#3b82f6',
+        fillOpacity: 0.04,
+        lineJoin: 'round',
+        lineCap: 'round'
+    },
+    hover: {
+        color: '#1d4ed8',
+        weight: 2,
+        opacity: 0.9,
+        fillColor: '#3b82f6',
+        fillOpacity: 0.28,
+        lineJoin: 'round',
+        lineCap: 'round'
+    },
+    selected: {
+        color: '#1d4ed8',
+        weight: 2.5,
+        opacity: 1,
+        fillColor: '#2563eb',
+        fillOpacity: 0.38,
+        lineJoin: 'round',
+        lineCap: 'round'
+    }
+};
+
 function normalizeKey(str) {
     if (!str) return '';
     return str.split(',')[0].trim().toLowerCase()
@@ -87,8 +127,15 @@ function findNearestCity(lat, lng) {
     return nearest;
 }
 
+function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[ch]);
+}
+
 let mapInstance = null;
-let sloveniaLayer = null;
+let regionsLayer = null;
+let borderLayer = null;
 let radiusCircleLayer = null;
 let markerLayer = null;
 let isUpdating = false;
@@ -104,11 +151,25 @@ export function initLocationRadiusMap() {
     }
     mapResizeObserver?.disconnect();
     mapInstance?.remove();
+    regionsLayer = null;
+    borderLayer = null;
     radiusCircleLayer = null;
     markerLayer = null;
     isUpdating = false;
 
     const L = window.L;
+
+    // Create DOM references
+    const countrySelect = document.getElementById('vendor-country');
+    const regionSelect = document.getElementById('vendor-region');
+    const cityInput = document.getElementById('cityInput');
+    const radiusSelect = document.getElementById('search-radius');
+    const quickCityChips = document.getElementById('quickCityChips');
+    const statusText = document.getElementById('mapStatusText');
+    const resetBtn = document.getElementById('mapResetBtn');
+    const clearCityBtn = document.getElementById('clearCityBtn');
+    const locSummary = document.getElementById('locationSummary');
+    const accLocation = document.getElementById('acc-location');
 
     // Create Leaflet Map centered on Slovenia
     mapInstance = L.map(mapEl, {
@@ -130,32 +191,132 @@ export function initLocationRadiusMap() {
         attribution: '&copy; OpenStreetMap'
     }).addTo(mapInstance);
 
-    // Slovenia full-country tinted polygon overlay
-    sloveniaLayer = L.polygon(SLOVENIA_POLYGON, {
-        color: '#2563eb',
-        weight: 2.2,
-        fillColor: '#3b82f6',
-        fillOpacity: 0.20,
-        dashArray: '5, 5',
-        lineCap: 'round',
-        lineJoin: 'round',
+    // Crisp outer Slovenia national border (drawn above region fills)
+    borderLayer = L.geoJSON(SLOVENIA_BORDER_GEOJSON, {
+        style: {
+            color: '#1d4ed8',
+            weight: 2.2,
+            opacity: 0.9,
+            fill: false,
+            lineJoin: 'round',
+            lineCap: 'round'
+        },
         interactive: false
     });
 
-    // Create DOM references
-    const countrySelect = document.getElementById('vendor-country');
-    const cityInput = document.getElementById('cityInput');
-    const radiusSelect = document.getElementById('search-radius');
-    const quickCityChips = document.getElementById('quickCityChips');
-    const statusText = document.getElementById('mapStatusText');
-    const resetBtn = document.getElementById('mapResetBtn');
-    const clearCityBtn = document.getElementById('clearCityBtn');
-    const locSummary = document.getElementById('locationSummary');
-    const accLocation = document.getElementById('acc-location');
+    const regionLayersByName = new Map();
+    let lastRegionClickAt = 0;
+    let suppressMapSync = false;
+
+    function getActiveMode() {
+        const cVal = countrySelect?.value || '';
+        const rawCity = cityInput?.value?.trim() || '';
+        const region = regionSelect?.value?.trim() || '';
+        if (cVal && cVal !== 'SI' && COUNTRY_VIEWS[cVal]) return { mode: 'foreign', country: cVal };
+        if (rawCity) return { mode: 'city', city: rawCity };
+        if (region && regionLayersByName.has(region)) return { mode: 'region', region };
+        return { mode: 'all' };
+    }
+
+    function applyRegionStyles(activeState) {
+        if (!regionsLayer) return;
+        let selectedLayer = null;
+        regionLayersByName.forEach((layer, name) => {
+            if (activeState.mode === 'region') {
+                if (name === activeState.region) {
+                    layer.setStyle(REGION_STYLES.selected);
+                    selectedLayer = layer;
+                } else {
+                    layer.setStyle(REGION_STYLES.muted);
+                }
+            } else if (activeState.mode === 'city') {
+                layer.setStyle(REGION_STYLES.cityUnderlay);
+            } else {
+                layer.setStyle(REGION_STYLES.default);
+            }
+        });
+        if (borderLayer && mapInstance?.hasLayer(borderLayer)) {
+            borderLayer.bringToFront();
+        }
+        if (selectedLayer) {
+            selectedLayer.bringToFront();
+        }
+    }
+
+    // Track hover carefully (only desktop hover-capable pointers)
+    const canHover = typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover)').matches;
+
+    function setFormValues({ country, region, city }) {
+        suppressMapSync = true;
+        try {
+            if (country !== undefined && countrySelect && countrySelect.value !== country) {
+                countrySelect.value = country;
+                countrySelect._syncCustomSelect?.();
+                countrySelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            if (city !== undefined && cityInput && cityInput.value !== city) {
+                cityInput.value = city;
+                cityInput.dispatchEvent(new Event('input', { bubbles: true }));
+                cityInput.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            if (region !== undefined && regionSelect && regionSelect.value !== region) {
+                regionSelect.value = region;
+                regionSelect._syncCustomSelect?.();
+                regionSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        } finally {
+            suppressMapSync = false;
+        }
+    }
+
+    // Official 12 Slovenian statistical regions layer (interactive, tap-to-select)
+    regionsLayer = L.geoJSON(SLOVENIA_REGIONS_GEOJSON, {
+        style: REGION_STYLES.default,
+        onEachFeature: (feature, layer) => {
+            const name = feature.properties?.name || '';
+            if (!name) return;
+            regionLayersByName.set(name, layer);
+
+            layer.on('add', () => {
+                const el = layer.getElement?.();
+                if (el) el.classList.add('slovenia-region-path');
+            });
+
+            if (canHover) {
+                layer.bindTooltip(escapeHtml(name), {
+                    sticky: true,
+                    direction: 'top',
+                    offset: [0, -8],
+                    className: 'slovenia-region-tooltip'
+                });
+                layer.on('mouseover', () => {
+                    const state = getActiveMode();
+                    if (state.mode === 'region' && state.region === name) return;
+                    layer.setStyle(REGION_STYLES.hover);
+                    layer.bringToFront();
+                    if (borderLayer && mapInstance?.hasLayer(borderLayer)) borderLayer.bringToFront();
+                    if (state.mode === 'region') regionLayersByName.get(state.region)?.bringToFront();
+                });
+                layer.on('mouseout', () => {
+                    applyRegionStyles(getActiveMode());
+                });
+            }
+
+            layer.on('click', (e) => {
+                L.DomEvent.stopPropagation(e);
+                lastRegionClickAt = Date.now();
+                const currentRegion = regionSelect?.value || '';
+                const nextRegion = currentRegion === name ? '' : name;
+                setFormValues({ country: 'SI', city: '', region: nextRegion });
+                renderMapState();
+            });
+        }
+    });
 
     function syncLocationSummary() {
         if (!locSummary) return;
         const cVal = countrySelect?.value || '';
+        const region = regionSelect?.value?.trim() || '';
         const city = cityInput?.value?.trim() || '';
         const rad = radiusSelect?.value || '';
         const isTraderChecked = document.querySelector('input[name="vendor"][value="Dealer"]')?.checked;
@@ -170,6 +331,8 @@ export function initLocationRadiusMap() {
             locPart = COUNTRY_VIEWS[cVal]?.title || cVal;
         } else if (city) {
             locPart = rad ? `${city}, do ${rad} km` : city;
+        } else if (region) {
+            locPart = region;
         } else if (cVal === 'SI') {
             locPart = 'Celotna Slovenija';
         }
@@ -178,13 +341,24 @@ export function initLocationRadiusMap() {
         locSummary.textContent = full || 'Vse lokacije';
     }
 
+    function ensureSloveniaLayers(visible) {
+        if (visible) {
+            if (!mapInstance.hasLayer(regionsLayer)) regionsLayer.addTo(mapInstance);
+            if (!mapInstance.hasLayer(borderLayer)) borderLayer.addTo(mapInstance);
+        } else {
+            if (mapInstance.hasLayer(regionsLayer)) mapInstance.removeLayer(regionsLayer);
+            if (mapInstance.hasLayer(borderLayer)) mapInstance.removeLayer(borderLayer);
+        }
+    }
+
     function renderMapState(opts = {}) {
-        if (!mapInstance || isUpdating) return;
+        if (!mapInstance || isUpdating || suppressMapSync) return;
         syncLocationSummary();
         if (mapInstance.getContainer() !== mapEl || !mapEl.isConnected || !mapEl.clientWidth || !mapEl.clientHeight) return;
         isUpdating = true;
 
-        const cVal = countrySelect?.value || 'SI';
+        const cVal = countrySelect?.value || '';
+        const region = regionSelect?.value?.trim() || '';
         const rawCity = cityInput?.value?.trim() || '';
         const normCity = normalizeKey(rawCity);
         const radiusKm = Number(radiusSelect?.value) || 0;
@@ -196,49 +370,80 @@ export function initLocationRadiusMap() {
 
         // 1. Foreign country selected
         if (cVal && cVal !== 'SI' && COUNTRY_VIEWS[cVal]) {
-            if (mapInstance.hasLayer(sloveniaLayer)) mapInstance.removeLayer(sloveniaLayer);
+            ensureSloveniaLayers(false);
             if (radiusCircleLayer && mapInstance.hasLayer(radiusCircleLayer)) mapInstance.removeLayer(radiusCircleLayer);
             if (markerLayer && mapInstance.hasLayer(markerLayer)) mapInstance.removeLayer(markerLayer);
 
             const view = COUNTRY_VIEWS[cVal];
-            mapInstance.setView(view.center, view.zoom, { animate: true });
+            mapInstance.setView(view.center, view.zoom, { animate: !opts.immediate });
             if (statusText) {
                 statusText.innerHTML = `<span class="badge-flag-wrap"><img src="/images/flags/${view.code}.svg" class="badge-flag-img" alt="${cVal}"></span> <span>${view.title}</span>`;
             }
-            syncLocationSummary();
-            isUpdating = false;
-            return;
-        }
-
-        // 2. Slovenia: Check if a city is chosen
-        const cityData = normCity ? (CITY_COORDINATES[normCity] || findNearestCity(CITY_COORDINATES.ljubljana.lat, CITY_COORDINATES.ljubljana.lng)) : null;
-
-        // Case A: Whole Slovenia ("cela slovenija zbrana")
-        if (!rawCity || !cityData) {
-            if (radiusCircleLayer && mapInstance.hasLayer(radiusCircleLayer)) mapInstance.removeLayer(radiusCircleLayer);
-            if (markerLayer && mapInstance.hasLayer(markerLayer)) mapInstance.removeLayer(markerLayer);
-
-            if (!mapInstance.hasLayer(sloveniaLayer)) {
-                sloveniaLayer.addTo(mapInstance);
-            }
-
-            if (opts.immediate) {
-                mapInstance.fitBounds(sloveniaLayer.getBounds(), { padding: [16, 16] });
-            } else {
-                mapInstance.flyToBounds(sloveniaLayer.getBounds(), {
-                    padding: [16, 16],
-                    duration: 0.8
-                });
-            }
-
-            if (statusText) statusText.textContent = countrySelect?.value === 'SI' ? 'Celotna Slovenija' : 'Vse lokacije';
-            
-            // Highlight "Vsa Slovenija" chip if present
             if (quickCityChips) {
                 quickCityChips.querySelectorAll('button').forEach(b => {
-                    const isAll = (b.dataset.city === '' || b.id === 'chipAllSlovenia');
-                    b.classList.toggle('on', isAll);
-                    b.classList.toggle('active', isAll);
+                    b.classList.remove('on', 'active');
+                });
+            }
+            syncLocationSummary();
+            isUpdating = false;
+            return;
+        }
+
+        // Show official Slovenia regions & border
+        ensureSloveniaLayers(true);
+
+        // 2. City selected with optional radius
+        const cityData = normCity ? (CITY_COORDINATES[normCity] || null) : null;
+        if (rawCity && cityData) {
+            applyRegionStyles({ mode: 'city', city: rawCity });
+            const center = [cityData.lat, cityData.lng];
+
+            if (markerLayer && mapInstance.hasLayer(markerLayer)) {
+                markerLayer.setLatLng(center);
+            } else {
+                const pulseIcon = L.divIcon({
+                    className: 'map-pulse-marker-wrap',
+                    html: `<div class="map-pulse-marker"><div class="map-pulse-ring"></div><div class="map-pulse-dot"></div></div>`,
+                    iconSize: [24, 24],
+                    iconAnchor: [12, 12]
+                });
+                markerLayer = L.marker(center, { icon: pulseIcon }).addTo(mapInstance);
+            }
+
+            if (radiusKm > 0) {
+                const radiusMeters = radiusKm * 1000;
+                if (radiusCircleLayer && mapInstance.hasLayer(radiusCircleLayer)) {
+                    radiusCircleLayer.setLatLng(center);
+                    radiusCircleLayer.setRadius(radiusMeters);
+                } else {
+                    radiusCircleLayer = L.circle(center, {
+                        radius: radiusMeters,
+                        color: '#2563eb',
+                        weight: 2,
+                        fillColor: '#3b82f6',
+                        fillOpacity: 0.17,
+                        dashArray: '6, 6',
+                        interactive: false
+                    }).addTo(mapInstance);
+                }
+
+                if (opts.immediate) {
+                    mapInstance.fitBounds(radiusCircleLayer.getBounds(), { padding: [24, 24], maxZoom: 12 });
+                } else {
+                    mapInstance.flyToBounds(radiusCircleLayer.getBounds(), { padding: [24, 24], maxZoom: 12, duration: 0.7 });
+                }
+                if (statusText) statusText.innerHTML = `📍 <strong>${escapeHtml(cityData.name)}</strong> <span style="opacity:0.6;margin:0 4px;">·</span> <span>do ${radiusKm} km</span>`;
+            } else {
+                if (radiusCircleLayer && mapInstance.hasLayer(radiusCircleLayer)) mapInstance.removeLayer(radiusCircleLayer);
+                mapInstance.setView(center, 12, { animate: !opts.immediate });
+                if (statusText) statusText.innerHTML = `📍 <strong>${escapeHtml(cityData.name)}</strong> <span style="opacity:0.7;margin-left:4px;">(točna lokacija)</span>`;
+            }
+
+            if (quickCityChips) {
+                quickCityChips.querySelectorAll('button').forEach(b => {
+                    const match = normalizeKey(b.dataset.city) === normCity;
+                    b.classList.toggle('on', match);
+                    b.classList.toggle('active', match);
                 });
             }
 
@@ -247,72 +452,52 @@ export function initLocationRadiusMap() {
             return;
         }
 
-        // Case B: City selected with radius
-        if (mapInstance.hasLayer(sloveniaLayer)) {
-            mapInstance.removeLayer(sloveniaLayer);
-        }
+        // Remove city marker/radius when showing regions or whole Slovenia
+        if (radiusCircleLayer && mapInstance.hasLayer(radiusCircleLayer)) mapInstance.removeLayer(radiusCircleLayer);
+        if (markerLayer && mapInstance.hasLayer(markerLayer)) mapInstance.removeLayer(markerLayer);
 
-        const center = [cityData.lat, cityData.lng];
-
-        // Center marker with pulsating ring
-        if (markerLayer && mapInstance.hasLayer(markerLayer)) {
-            markerLayer.setLatLng(center);
-        } else {
-            const pulseIcon = L.divIcon({
-                className: 'map-pulse-marker-wrap',
-                html: `<div class="map-pulse-marker"><div class="map-pulse-ring"></div><div class="map-pulse-dot"></div></div>`,
-                iconSize: [24, 24],
-                iconAnchor: [12, 12]
-            });
-            markerLayer = L.marker(center, { icon: pulseIcon }).addTo(mapInstance);
-        }
-
-        // Radius circle
-        if (radiusKm > 0) {
-            const radiusMeters = radiusKm * 1000;
-            if (radiusCircleLayer && mapInstance.hasLayer(radiusCircleLayer)) {
-                radiusCircleLayer.setLatLng(center);
-                radiusCircleLayer.setRadius(radiusMeters);
-            } else {
-                radiusCircleLayer = L.circle(center, {
-                    radius: radiusMeters,
-                    color: '#2563eb',
-                    weight: 2,
-                    fillColor: '#3b82f6',
-                    fillOpacity: 0.17,
-                    dashArray: '6, 6'
-                }).addTo(mapInstance);
-            }
-
+        // 3. Specific statistical region selected
+        const regionLayer = region ? regionLayersByName.get(region) : null;
+        if (region && regionLayer) {
+            applyRegionStyles({ mode: 'region', region });
+            const targetBounds = regionLayer.getBounds();
             if (opts.immediate) {
-                mapInstance.fitBounds(radiusCircleLayer.getBounds(), {
-                    padding: [24, 24],
-                    maxZoom: 12
-                });
+                mapInstance.fitBounds(targetBounds, { padding: [26, 26], maxZoom: 9.6 });
             } else {
-                mapInstance.flyToBounds(radiusCircleLayer.getBounds(), {
-                    padding: [24, 24],
-                    maxZoom: 12,
-                    duration: 0.8
+                mapInstance.flyToBounds(targetBounds, { padding: [26, 26], maxZoom: 9.6, duration: 0.65 });
+            }
+
+            if (statusText) {
+                statusText.innerHTML = `<span class="badge-flag-wrap"><img src="/images/flags/si.svg" class="badge-flag-img" alt="SI"></span> <span>${escapeHtml(region)}</span>`;
+            }
+            if (quickCityChips) {
+                quickCityChips.querySelectorAll('button').forEach(b => {
+                    b.classList.remove('on', 'active');
                 });
             }
 
-            if (statusText) statusText.innerHTML = `📍 <strong>${cityData.name}</strong> <span style="opacity:0.6;margin:0 4px;">·</span> <span>do ${radiusKm} km</span>`;
-        } else {
-            // Exact location without radius circle
-            if (radiusCircleLayer && mapInstance.hasLayer(radiusCircleLayer)) {
-                mapInstance.removeLayer(radiusCircleLayer);
-            }
-            mapInstance.setView(center, 12, { animate: true });
-            if (statusText) statusText.innerHTML = `📍 <strong>${cityData.name}</strong> <span style="opacity:0.7;margin-left:4px;">(točna lokacija)</span>`;
+            syncLocationSummary();
+            isUpdating = false;
+            return;
         }
 
-        // Highlight matching quick city chip
+        // 4. Whole Slovenia ("Vse lokacije" / "Celotna Slovenija")
+        applyRegionStyles({ mode: 'all' });
+        const sloveniaBounds = borderLayer.getBounds();
+        if (opts.immediate) {
+            mapInstance.fitBounds(sloveniaBounds, { padding: [14, 14] });
+        } else {
+            mapInstance.flyToBounds(sloveniaBounds, { padding: [14, 14], duration: 0.7 });
+        }
+
+        if (statusText) {
+            statusText.textContent = countrySelect?.value === 'SI' ? 'Celotna Slovenija' : 'Vse lokacije';
+        }
         if (quickCityChips) {
             quickCityChips.querySelectorAll('button').forEach(b => {
-                const match = normalizeKey(b.dataset.city) === normCity;
-                b.classList.toggle('on', match);
-                b.classList.toggle('active', match);
+                const isAll = (b.dataset.city === '' || b.id === 'chipAllSlovenia');
+                b.classList.toggle('on', isAll);
+                b.classList.toggle('active', isAll);
             });
         }
 
@@ -320,42 +505,45 @@ export function initLocationRadiusMap() {
         isUpdating = false;
     }
 
-    // Interactive map click: Click anywhere on Slovenia to set radius origin!
+    // Fallback click outside regions → pick nearest city
     mapInstance.on('click', (e) => {
+        if (Date.now() - lastRegionClickAt < 120) return;
         const nearest = findNearestCity(e.latlng.lat, e.latlng.lng);
         if (nearest) {
-            if (countrySelect && countrySelect.value !== 'SI') {
-                countrySelect.value = 'SI';
-                countrySelect.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-            if (cityInput) {
-                cityInput.value = nearest.name;
-                cityInput.dispatchEvent(new Event('input', { bubbles: true }));
-                cityInput.dispatchEvent(new Event('change', { bubbles: true }));
-            }
+            setFormValues({ country: 'SI', region: '', city: nearest.name });
             renderMapState();
         }
     });
 
     // Wire listeners
-    cityInput?.addEventListener('input', () => renderMapState());
+    cityInput?.addEventListener('input', () => {
+        if (cityInput.value.trim() && regionSelect?.value) {
+            regionSelect.value = '';
+            regionSelect._syncCustomSelect?.();
+        }
+        renderMapState();
+    });
     cityInput?.addEventListener('change', () => renderMapState());
     radiusSelect?.addEventListener('change', () => renderMapState());
-    countrySelect?.addEventListener('change', () => renderMapState());
+    regionSelect?.addEventListener('change', () => {
+        if (regionSelect.value && cityInput?.value.trim()) {
+            cityInput.value = '';
+        }
+        renderMapState();
+    });
+    countrySelect?.addEventListener('change', () => {
+        if (countrySelect.value && countrySelect.value !== 'SI' && regionSelect?.value) {
+            regionSelect.value = '';
+            regionSelect._syncCustomSelect?.();
+        }
+        renderMapState();
+    });
 
     // Reset button on map
     resetBtn?.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (countrySelect) {
-            countrySelect.value = 'SI';
-            countrySelect.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-        if (cityInput) {
-            cityInput.value = '';
-            cityInput.dispatchEvent(new Event('input', { bubbles: true }));
-            cityInput.dispatchEvent(new Event('change', { bubbles: true }));
-        }
+        setFormValues({ country: 'SI', region: '', city: '' });
         renderMapState();
     });
 
@@ -363,11 +551,7 @@ export function initLocationRadiusMap() {
     clearCityBtn?.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (cityInput) {
-            cityInput.value = '';
-            cityInput.dispatchEvent(new Event('input', { bubbles: true }));
-            cityInput.dispatchEvent(new Event('change', { bubbles: true }));
-        }
+        setFormValues({ city: '' });
         renderMapState();
     });
 
@@ -377,15 +561,7 @@ export function initLocationRadiusMap() {
             btn.addEventListener('click', (e) => {
                 e.preventDefault();
                 const city = btn.dataset.city || '';
-                if (countrySelect && countrySelect.value !== 'SI') {
-                    countrySelect.value = 'SI';
-                    countrySelect.dispatchEvent(new Event('change', { bubbles: true }));
-                }
-                if (cityInput) {
-                    cityInput.value = city;
-                    cityInput.dispatchEvent(new Event('input', { bubbles: true }));
-                    cityInput.dispatchEvent(new Event('change', { bubbles: true }));
-                }
+                setFormValues({ country: 'SI', region: '', city });
                 renderMapState();
             });
         });

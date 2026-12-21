@@ -3590,7 +3590,7 @@ function prefillSidebarFromUrl(refresh = true) {
             localStorage.setItem(lsKey('filterCountry'), countryParam);
             countrySel._syncCustomSelect?.();
         }
-        const codeToUse = countryParam || countrySel.value;
+        const codeToUse = countryParam || countrySel.value || (regionParam ? 'SI' : '');
         if (codeToUse && regionSel) {
             regionSel.innerHTML = '<option value="">Vse regije</option>';
             getRegions(codeToUse).forEach(r => {

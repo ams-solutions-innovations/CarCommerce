@@ -19,7 +19,7 @@ const UNSUPPORTED_KEYS = [
 const UNSUPPORTED_SCALARS = [
   'variant', 'linija', 'stroke', 'cylinders', 'cylinderLayout', 'a2Eligible', 'rangeKmFrom',
   'batteryKwhFrom', 'batteryHealthFrom', 'chargeTimeTo', 'consumptionTo',
-  'city', 'radius', 'damaged', 'sub', 'searchType', 'najem', 'vtype', ...SPEC_SCALAR_KEYS,
+  'city', 'radius', 'region', 'damaged', 'sub', 'searchType', 'najem', 'vtype', ...SPEC_SCALAR_KEYS,
 ];
 const UNSUPPORTED_RANGES = [
   ['mileageFrom', 'mileageTo'], ['powerFrom', 'powerTo'],

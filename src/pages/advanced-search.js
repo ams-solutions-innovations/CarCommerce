@@ -585,7 +585,7 @@ function bindSearchLogic(catContext) {
             activeTab, vehicles, excludedVehicles, cylFilters: window._cylFilters || [], powerUnit: activePowerUnit,
         });
         if (initialParams.has('sort')) params.set('sort', initialParams.get('sort'));
-        if (initialParams.has('region') && params.get('country') === initialParams.get('country')) {
+        if (initialParams.has('region') && !searchForm.elements.namedItem('region') && params.get('country') === initialParams.get('country')) {
             params.set('region', initialParams.get('region'));
         }
         return params;
@@ -1128,6 +1128,14 @@ function bindSearchLogic(catContext) {
             const enabled = Boolean(document.getElementById('cityInput')?.value.trim());
             radius.disabled = !enabled;
             const group = radius.closest('.fg');
+            if (group) group.hidden = !enabled;
+        }
+        const regionSel = document.getElementById('vendor-region');
+        if (regionSel) {
+            const countryVal = document.getElementById('vendor-country')?.value || '';
+            const enabled = !countryVal || countryVal === 'SI';
+            regionSel.disabled = !enabled;
+            const group = regionSel.closest('.fg');
             if (group) group.hidden = !enabled;
         }
 
@@ -2782,12 +2790,14 @@ bindCardDrag(excludedVehicleCardsEl);
             const hashParams = parseHashParams();
             const cityVal = hashParams.get('city') || fd.get('city') || '';
             const radiusVal = hashParams.get('radius') || fd.get('radius') || '';
+            const regionVal = hashParams.get('region') || fd.get('region') || '';
 
             const filters = {
                 vehicles,
                 excludedVehicles,
                 city: cityVal,
                 radius: radiusVal,
+                region: regionVal,
                 make: fd.get('make') || '',
                 model: fd.get('model') || '',
                 variant: fd.get('variant') || '',
@@ -3286,6 +3296,12 @@ bindCardDrag(excludedVehicleCardsEl);
                     if (b) b.style.display = 'none';
                 }
             });
+            const regionSelReset = document.getElementById('vendor-region');
+            if (regionSelReset) {
+                regionSelReset.value = '';
+                regionSelReset._syncCustomSelect?.();
+                regionSelReset.dispatchEvent(new Event('change'));
+            }
             applyCategoryFilterSpec();
             applyRelevance();
             updateLiveCount();
@@ -3485,8 +3501,10 @@ bindCardDrag(excludedVehicleCardsEl);
         const hashParams = parseHashParams();
         const city = hashParams.get('city') || fd.get('city');
         const radius = hashParams.get('radius') || fd.get('radius');
+        const region = hashParams.get('region') || fd.get('region');
         if (city) params.set('city', city);
         if (city && radius) params.set('radius', radius);
+        if (region) params.set('region', region);
 
         const paramStr = params.toString();
         const target = searchMode === 'drazbe' ? '/drazbe' : '/oglasi';
@@ -3521,6 +3539,12 @@ function matchesFilters(l, filters) {
     // Parts & tires are listed separately under "Gume in deli" — never show them
     // in the regular vehicle search.
     if (l.itemType && l.itemType !== 'vehicle') return false;
+
+    // Region filter
+    if (filters.region) {
+        const reg = String(l.location?.region || l.data?.location?.region || l.region || '').trim();
+        if (reg !== filters.region) return false;
+    }
 
     // City and radius filter
     if (filters.city) {
