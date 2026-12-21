@@ -260,7 +260,7 @@ test('matchesAdvancedSearch filters accurately on new dimension, weight, axle, b
     assert.equal(matchesAdvancedSearch(carEuro6, new URLSearchParams({ cat: 'avto', emissionClass: 'Euro 4' })), false);
 
     assert.equal(formatSpecChipLabel('gvwTo', '12000'), 'NDM do 12.000 kg');
-    assert.equal(formatSpecChipLabel('gvwTo', '3500'), `NDM do ${(3500).toLocaleString('sl-SI')} kg`);
+    assert.equal(formatSpecChipLabel('gvwTo', '3500'), `NDM do ${(3500).toLocaleString('sl-SI', { useGrouping: 'always' })} kg`);
     assert.equal(formatSpecChipLabel('lengthFrom', '4.5'), 'Dolžina od 4,5 m');
     assert.equal(formatSpecChipLabel('brakeType', 'Naletna'), 'Zavore: Naletna zavora');
     assert.ok(Object.keys(DIMENSION_FIELD_DEFS).length >= 35);
