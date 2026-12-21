@@ -2532,6 +2532,8 @@
     flex-wrap: wrap;
     gap: 6px 8px !important;
   }
+  /* Breathing room between a filter title and its pills */
+  .platform-avto .ah-advanced-search .fl + :is(.chips, .chip-group, .pills) { margin-top: 10px !important; }
 
   /* Subtle separation between stacked range sliders in .g2 & .g3 */
   .platform-avto .ah-advanced-search :is(.g2, .g3) > .fg + .fg {
