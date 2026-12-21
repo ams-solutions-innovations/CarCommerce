@@ -395,17 +395,17 @@
     height: 64px;
     padding: 4px 8px;
     border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.78);
+    background: rgba(255, 255, 255, 0.96);
     backdrop-filter: blur(18px) saturate(160%);
     -webkit-backdrop-filter: blur(18px) saturate(160%);
-    border: 1px solid rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.9);
     box-shadow: 0 12px 32px -8px rgba(9, 22, 42, 0.22), 0 2px 8px rgba(9, 22, 42, 0.08);
     z-index: 890;
   }
   .platform-avto .ah-bottom-nav.is-guest { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   body.dark-mode .platform-avto .ah-bottom-nav,
   .platform-avto.dark-mode .ah-bottom-nav {
-    background: rgba(15, 29, 50, 0.76);
+    background: rgba(15, 29, 50, 0.97);
     border-color: rgba(255, 255, 255, 0.14);
     box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.55);
   }
