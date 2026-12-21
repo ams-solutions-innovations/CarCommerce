@@ -130,7 +130,7 @@ function bindEvaluationLogic() {
     });
 
     function renderResults(estimatedPrice, comparables, rating) {
-        const formattedPrice = new Intl.NumberFormat('sl-SI', {
+        const formattedPrice = new Intl.NumberFormat('sl-SI', { useGrouping: 'always',
             style: 'currency',
             currency: 'EUR',
             maximumFractionDigits: 0,
@@ -186,7 +186,7 @@ function bindEvaluationLogic() {
             let html = '';
             topComps.forEach(l => {
                 const imgUrl = l.images && l.images.exterior ? l.images.exterior[0] : 'https://via.placeholder.com/300x200?text=Ni+slike';
-                const lPrice = new Intl.NumberFormat('sl-SI', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(l.priceEur || l.price || 0);
+                const lPrice = new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(l.priceEur || l.price || 0);
                 const km = l.mileageKm || l.mileage || l.engineHours;
                 const unit = PLATFORM.id === 'navtika' ? ' ur' : ' km';
                 html += `
@@ -197,7 +197,7 @@ function bindEvaluationLogic() {
                         <div style="padding:10px;">
                             <div style="font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(l.make)} ${escHtml(l.model)}</div>
                             <div style="font-size:16px; font-weight:bold; color:var(--color-primary-start); margin:4px 0;">${lPrice}</div>
-                            <div style="font-size:12px; color:#6b7280;">L. ${l.year} • ${km ? new Intl.NumberFormat('sl-SI').format(km) + unit : '—'}</div>
+                            <div style="font-size:12px; color:#6b7280;">L. ${l.year} • ${km ? new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(km) + unit : '—'}</div>
                         </div>
                     </a>
                 `;

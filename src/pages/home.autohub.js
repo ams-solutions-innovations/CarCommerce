@@ -18,7 +18,7 @@ import { icon, brandAsset, AUTOHUB_HERO } from '../components/autohub/icons.js';
 import { attachTabGlider, animatePanelSwitch } from '../utils/tabGlider.js';
 
 let dispose;
-const money = value => new Intl.NumberFormat('sl-SI').format(value);
+const money = value => new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(value);
 
 export async function initAutoHubHomePage() {
     dispose?.();

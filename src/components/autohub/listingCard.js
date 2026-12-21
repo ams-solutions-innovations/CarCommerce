@@ -17,7 +17,7 @@ import {
 } from '../../utils/listingUtils.js';
 import { icon } from './icons.js';
 
-const fmt = value => new Intl.NumberFormat('sl-SI').format(value);
+const fmt = value => new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(value);
 const price = value => `${fmt(value)} €`;
 
 const visAttr = (prefs, fieldKey) => {

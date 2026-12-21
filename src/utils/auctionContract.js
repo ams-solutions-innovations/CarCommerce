@@ -56,7 +56,7 @@ export function buildAuctionContract(o = {}) {
     const vehicleLine = [v.title, v.year ? `(${v.year})` : '', v.vin ? `VIN: ${v.vin}` : '']
         .filter(Boolean).join(' ') || '(vozilo iz oglasa dražbe)';
     const priceLine = o.finalPriceEur
-        ? `Dosežena (končna) cena: ${Number(o.finalPriceEur).toLocaleString('sl-SI')} €.`
+        ? `Dosežena (končna) cena: ${Number(o.finalPriceEur).toLocaleString('sl-SI', { useGrouping: 'always' })} €.`
         : 'Končna cena se določi ob zaključku dražbe kot najvišja veljavna ponudba.';
     const deadline = Number(o.paymentDeadlineDays) || 7;
 

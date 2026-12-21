@@ -44,11 +44,11 @@ export async function initB2bLeadsPage() {
     let _selected = null;
 
     function formatLeadDate(l) {
-        if (l.createdAt?.seconds) return new Date(l.createdAt.seconds * 1000).toLocaleString('sl-SI');
+        if (l.createdAt?.seconds) return new Date(l.createdAt.seconds * 1000).toLocaleString('sl-SI', { useGrouping: 'always' });
         const raw = l.created_at || l.createdAt;
         if (!raw) return '—';
         const parsed = new Date(raw);
-        return Number.isNaN(parsed.getTime()) ? '—' : parsed.toLocaleString('sl-SI');
+        return Number.isNaN(parsed.getTime()) ? '—' : parsed.toLocaleString('sl-SI', { useGrouping: 'always' });
     }
 
     function filteredLeads() {

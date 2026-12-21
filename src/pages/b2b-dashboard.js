@@ -107,7 +107,7 @@ function setKpi(key, value, sub) {
 }
 
 function fmtEur(n) {
-    return new Intl.NumberFormat('sl-SI', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n || 0);
+    return new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n || 0);
 }
 
 function roleLabel(r) {

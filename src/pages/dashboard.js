@@ -156,7 +156,7 @@ function renderUserListings(listingsContainer, listings) {
         const imgUrl = listing.images?.exterior?.[0] || 'https://via.placeholder.com/150?text=Ni+slike';
         const priceVal = listing.priceEur ?? listing.price;
         const price = priceVal
-            ? new Intl.NumberFormat('sl-SI', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(priceVal)
+            ? new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(priceVal)
             : '—';
         const km = listing.mileageKm ?? listing.mileage;
         const isSold = listing.status === 'sold';
@@ -171,7 +171,7 @@ function renderUserListings(listingsContainer, listings) {
                   <h3>${listing.make} ${listing.model} ${listing.variant || listing.type || ''}</h3>
                   <div class="item-specs">
                       <span>${listing.year}</span>
-                      <span>${km ? new Intl.NumberFormat('sl-SI').format(Math.round(km)) + ' km' : ''}</span>
+                      <span>${km ? new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.round(km)) + ' km' : ''}</span>
                       <span>${listing.fuel}</span>
                   </div>
               </div>
@@ -216,7 +216,7 @@ async function printListing(listing) {
   const imgUrl = listing.images?.exterior?.[0] || '';
   const priceVal = listing.priceEur ?? listing.price;
   const price = priceVal
-      ? new Intl.NumberFormat('sl-SI', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(priceVal)
+      ? new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(priceVal)
       : '—';
   const km = listing.mileageKm ?? listing.mileage;
 
@@ -224,7 +224,7 @@ async function printListing(listing) {
   document.getElementById('print-price').textContent = price;
   document.getElementById('print-image').src = imgUrl;
   document.getElementById('print-year').textContent = listing.year || '—';
-  document.getElementById('print-mileage').textContent = km ? new Intl.NumberFormat('sl-SI').format(Math.round(km)) + ' km' : '—';
+  document.getElementById('print-mileage').textContent = km ? new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.round(km)) + ' km' : '—';
   document.getElementById('print-fuel').textContent = listing.fuel || '—';
   document.getElementById('print-transmission').textContent = listing.transmission || '—';
   document.getElementById('print-power').textContent = listing.power ? t('hp_val', { val: Math.round(listing.power * 1.34102) }) : '—';

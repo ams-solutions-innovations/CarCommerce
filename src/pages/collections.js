@@ -210,7 +210,7 @@ export async function initCollectionsPage() {
                             ${carsToCompare.map(c => {
                                 const km = Number(c.mileageKm || c.mileage || 0);
                                 const isWin = km > 0 && km === minMileage;
-                                return `<div class="ah-cmp-cell ${isWin ? 'is-win' : ''}">${isWin ? icon('check') : ''}${km ? `${km.toLocaleString('sl-SI')} km` : '/'}</div>`;
+                                return `<div class="ah-cmp-cell ${isWin ? 'is-win' : ''}">${isWin ? icon('check') : ''}${km ? `${km.toLocaleString('sl-SI', { useGrouping: 'always' })} km` : '/'}</div>`;
                             }).join('')}
                         </div>
                         <div class="ah-cmp-row">

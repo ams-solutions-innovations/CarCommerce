@@ -289,7 +289,7 @@ async function renderDashboard() {
             <button class="adm-btn adm-btn-green" id="adm-review-link">Prijave in tveganja →</button>
           </div>
           <details class="adm-kpi-grid"><summary>Varnost · aktivne omejitve (${security?.blocks?.length ?? 'ni podatkov'})</summary>
-          <ul>${(security?.blocks || []).map(b=>`<li>${escHtml(b.reason)} · ${escHtml(b.subject)} · do ${new Date(b.until).toLocaleString('sl-SI')}</li>`).join('')}</ul></details>
+          <ul>${(security?.blocks || []).map(b=>`<li>${escHtml(b.reason)} · ${escHtml(b.subject)} · do ${new Date(b.until).toLocaleString('sl-SI', { useGrouping: 'always' })}</li>`).join('')}</ul></details>
           <div class="adm-kpi-grid">
             ${kpi('Skupaj oglasov', stats.totalListings, '📋', 'blue')}
             ${kpi('Aktivnih',       stats.activeCount,   '✅', 'green')}
@@ -2767,7 +2767,7 @@ async function loadDrazbeTable() {
     try {
         const auctions = await getAdminAuctions();
         if (!auctions.length) { wrap.innerHTML = '<div class="adm-empty">Ni dražb.</div>'; return; }
-        const eur = n => (Number(n) || 0).toLocaleString('sl-SI') + ' €';
+        const eur = n => (Number(n) || 0).toLocaleString('sl-SI', { useGrouping: 'always' }) + ' €';
         wrap.innerHTML = `
           <table class="adm-table">
             <thead><tr><th>Oglas ID</th><th>Izklicna</th><th>Trenutna</th><th>Ponudb</th><th>Konec</th><th>Status</th><th>Akcije</th></tr></thead>
@@ -2790,7 +2790,7 @@ async function loadDrazbeTable() {
         window.__aucBids = async (id) => {
             const bids = await getAdminAuctionBids(id);
             alert(bids.length
-                ? bids.map(b => `${b.bidderName || b.bidderId?.slice(0,6)} — ${(Number(b.amountEur)||0).toLocaleString('sl-SI')} €`).join('\n')
+                ? bids.map(b => `${b.bidderName || b.bidderId?.slice(0,6)} — ${(Number(b.amountEur)||0).toLocaleString('sl-SI', { useGrouping: 'always' })} €`).join('\n')
                 : 'Ni ponudb.');
         };
     } catch (e) { wrap.innerHTML = errBox(e); }
@@ -3812,19 +3812,19 @@ function reportStatusBadge(status) {
 
 function fmtPrice(eur) {
     if (!eur && eur !== 0) return '—';
-    return new Intl.NumberFormat('sl-SI', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(eur);
+    return new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(eur);
 }
 
 function fmtMileage(km) {
     if (!km && km !== 0) return '—';
-    return new Intl.NumberFormat('sl-SI').format(km) + ' km';
+    return new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(km) + ' km';
 }
 
 function fmtDate(ts) {
     if (!ts) return '—';
     const d = ts?.toDate ? ts.toDate() : (ts?.seconds ? new Date(ts.seconds * 1000) : new Date(ts));
     if (isNaN(d)) return '—';
-    return d.toLocaleDateString('sl-SI', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    return d.toLocaleDateString('sl-SI', { useGrouping: 'always', day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
 

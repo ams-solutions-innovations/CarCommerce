@@ -35,13 +35,13 @@ const _filters = {
 };
 
 function fmtEur(n) {
-    return (Number(n) || 0).toLocaleString('sl-SI') + ' €';
+    return (Number(n) || 0).toLocaleString('sl-SI', { useGrouping: 'always' }) + ' €';
 }
 
 function fmtMileage(km) {
     if (typeof km === 'string' && km.includes('km')) return km;
     const num = Number(km) || 0;
-    return num.toLocaleString('sl-SI') + ' km';
+    return num.toLocaleString('sl-SI', { useGrouping: 'always' }) + ' km';
 }
 
 function fmtPower(listing) {

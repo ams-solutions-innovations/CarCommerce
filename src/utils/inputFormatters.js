@@ -14,7 +14,7 @@ export function formatNumberWithCommas(value) {
     const cleanValue = value.toString().replace(/\D/g, "");
     if (!cleanValue) return "";
     // Format with dots (Slovenian style)
-    return new Intl.NumberFormat('sl-SI').format(parseInt(cleanValue, 10));
+    return new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(parseInt(cleanValue, 10));
 }
 
 /**
@@ -71,7 +71,7 @@ export function setupNumericFormatter(input,{appendUnit=true}={}) {
         }
 
         // Format with dots
-        const formattedNum = new Intl.NumberFormat('sl-SI').format(parseInt(digits, 10));
+        const formattedNum = new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(parseInt(digits, 10));
         const finalValue = `${formattedNum}${suffix}`;
 
         const originalCursor = e.target.selectionStart;
@@ -120,7 +120,7 @@ export function setupNumericFormatter(input,{appendUnit=true}={}) {
                         const newDigits = digits.slice(0, -1);
                         input._formatting = true;
                         if (newDigits) {
-                            const formattedNum = new Intl.NumberFormat('sl-SI').format(parseInt(newDigits, 10));
+                            const formattedNum = new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(parseInt(newDigits, 10));
                             e.target.value = `${formattedNum}${suffix}`;
                             e.target.setSelectionRange(formattedNum.length, formattedNum.length);
                         } else {

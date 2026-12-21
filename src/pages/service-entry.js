@@ -233,7 +233,7 @@ async function loadHistory(mechanicId) {
                                 ${esc(typeLabel[r.serviceType] || r.serviceType || '—')}
                                 ${r.description ? `<div class="b2b-cell-sub">${esc(r.description)}</div>` : ''}
                             </td>
-                            <td>${r.mileage != null ? esc(Number(r.mileage).toLocaleString('sl-SI')) : '—'}</td>
+                            <td>${r.mileage != null ? esc(Number(r.mileage).toLocaleString('sl-SI', { useGrouping: 'always' })) : '—'}</td>
                             <td><button type="button" class="b2b-icon-btn danger" data-del-record="${esc(r.id)}" title="${t('delete', 'Izbriši')}"><i data-lucide="trash-2"></i></button></td>
                         </tr>`).join('')}
                 </tbody>

@@ -34,12 +34,12 @@ export function formatPrice(value) {
     if (value === undefined || value === null || value === '') return '';
     const n = typeof value === 'number' ? value : parseFloat(String(value).replace(/[^\d.-]/g, ''));
     if (isNaN(n)) return '';
-    return new Intl.NumberFormat('sl-SI', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
+    return new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
 }
 
 export function formatMiles(km) {
     if (km === null || km === undefined) return '';
-    return new Intl.NumberFormat('sl-SI').format(Math.round(Number(km))) + ' km';
+    return new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.round(Number(km))) + ' km';
 }
 
 export function formatHp(kw) {
@@ -256,7 +256,7 @@ export function getChargingPills(car) {
 export function getKmPill(km) {
     if (km === undefined || km === null) return '';
     const formatted = typeof km === 'number'
-        ? new Intl.NumberFormat('sl-SI').format(Math.round(km)) + ' km'
+        ? new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.round(km)) + ' km'
         : km;
     return `<div class="spec-pill km-pill">
         <i data-lucide="gauge"></i>
@@ -270,10 +270,10 @@ export function formatDisplacement(cc, unit, lang = 'sl') {
     if (unit === 'l') {
         const liters = cc / 1000;
         const rounded = Number(liters.toFixed(1));
-        const formatted = rounded.toLocaleString('sl-SI', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        const formatted = rounded.toLocaleString('sl-SI', { useGrouping: 'always', minimumFractionDigits: 1, maximumFractionDigits: 1 });
         return formatted + 'L';
     } else {
-        const formatted = new Intl.NumberFormat('sl-SI').format(cc);
+        const formatted = new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(cc);
         return formatted + ' cc';
     }
 }

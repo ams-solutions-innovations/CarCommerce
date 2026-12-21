@@ -85,7 +85,7 @@ function clearDraft() {
 // Formatter functions removed in favor of import from inputFormatters.js
 const formatNumberWithCommas = (n) => {
     if (n === null || n === undefined || n === '') return '';
-    return new Intl.NumberFormat('sl-SI').format(parseInt(n.toString().replace(/\D/g, ''), 10) || 0);
+    return new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(parseInt(n.toString().replace(/\D/g, ''), 10) || 0);
 };
 
 // ── Step definitions ──────────────────────────────────────────────────────────
@@ -3791,7 +3791,7 @@ function renderAuctionSetupStep() {
         <div class="cl-promo-card ${state.durationDays === p.days ? 'selected' : ''}" data-days="${p.days}">
             <span class="cl-promo-icon">${p.icon}</span>
             <p class="cl-promo-name">${p.label}</p>
-            <p class="cl-promo-price">${p.price === 0 ? '49,99 €' : '+ ' + p.price.toLocaleString('sl-SI', { minimumFractionDigits: 2 }) + ' €'}</p>
+            <p class="cl-promo-price">${p.price === 0 ? '49,99 €' : '+ ' + p.price.toLocaleString('sl-SI', { useGrouping: 'always', minimumFractionDigits: 2 }) + ' €'}</p>
             <p class="cl-promo-desc">${p.desc}</p>
         </div>`).join('');
 
@@ -3888,7 +3888,7 @@ function renderAuctionSetupStep() {
         const fee = calcListingFee({ durationDays: state.durationDays });
         const el = document.getElementById('clAucFeeSummary');
         if (!el) return;
-        const feeTxt = `${t('cl_auction_fee_total', 'Strošek objave')}: <strong>${fee.toLocaleString('sl-SI', { minimumFractionDigits: 2 })} €</strong>`;
+        const feeTxt = `${t('cl_auction_fee_total', 'Strošek objave')}: <strong>${fee.toLocaleString('sl-SI', { useGrouping: 'always', minimumFractionDigits: 2 })} €</strong>`;
         el.innerHTML = `<span>💡</span><span>${feeTxt} · ${t('cl_auction_premium_note', 'Ob prodaji kupec plača')} <strong>${BUYER_PREMIUM_PCT * 100} % ${t('cl_auction_premium_note2', 'premijo platformi')}</strong>.</span>`;
     }
 
@@ -4277,7 +4277,7 @@ function renderPriceStep() {
         const gross = parseFormattedNumber(priceInput.value);
         if (vatCheckbox.checked && gross > 0) {
             const net = Math.round(gross / 1.22);
-            vatNetHint.textContent = `Neto cena brez 22 % DDV: ${net.toLocaleString('sl-SI')} € (DDV: ${(gross - net).toLocaleString('sl-SI')} €)`;
+            vatNetHint.textContent = `Neto cena brez 22 % DDV: ${net.toLocaleString('sl-SI', { useGrouping: 'always' })} € (DDV: ${(gross - net).toLocaleString('sl-SI', { useGrouping: 'always' })} €)`;
             vatNetHint.style.display = 'block';
         } else {
             vatNetHint.style.display = 'none';
@@ -4850,7 +4850,7 @@ function reviewEquipmentSection() {
 }
 
 function renderReviewStep() {
-    const fmt = n => new Intl.NumberFormat('sl-SI').format(n);
+    const fmt = n => new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(n);
     const tierLabels = { free: t('cl_tier_free'), homepage: t('cl_tier_featured'), sponsored: t('cl_tier_sponsored') };
 
     const imgPreview = state._exteriorUrls.length > 0
@@ -4998,14 +4998,14 @@ function renderReviewStep() {
 
             ${state.entryType === 'auction' ? section(t('cl_auction_title', 'Dražba'), 'auctionSetup', [
         [t('cl_auction_start_price', 'Začetna cena'), state.startPriceEur ? fmt(state.startPriceEur) + ' €' : ''],
-        [t('cl_auction_duration', 'Trajanje'), (() => { const days = Number(state.durationDays) === 10 ? 10 : 7; const fee = calcListingFee({ durationDays: days, bindingContract: state.bindingContract }); return `${days} dni — ${fee.toLocaleString('sl-SI', { minimumFractionDigits: 2 })} €`; })()],
+        [t('cl_auction_duration', 'Trajanje'), (() => { const days = Number(state.durationDays) === 10 ? 10 : 7; const fee = calcListingFee({ durationDays: days, bindingContract: state.bindingContract }); return `${days} dni — ${fee.toLocaleString('sl-SI', { useGrouping: 'always', minimumFractionDigits: 2 })} €`; })()],
         [t('cl_auction_type_label', 'Vrsta dražbe'), state.auctionType === 'silent' ? '🔒 Tiha' : (state.auctionType === 'prebid' ? '⏱ Pred-dražba' : '👁 Živa')],
         ...(state.auctionType === 'silent' ? [[t('cl_auction_reserve_toggle', 'Minimalna cena'), state.reservePriceEur ? fmt(state.reservePriceEur) + ' €' : '—']] : []),
         [t('cl_auction_seller_contract_title', 'Zaveza k prodaji'), state.sellerContract ? (state.sellerContract.type === 'sign' ? '✓ Podpisano' : '✓ PDF potrjen') : '—'],
     ]) : section(t('cl_section_price'), 'price', [
         [t('cl_section_price'), state.callForPrice ? t('cl_label_call_for_price') : (state.priceEur ? (getCurrentLang() === 'sl' ? fmt(state.priceEur) + ' €' : '$' + fmt(state.priceEur)) : '')],
         ...(!state.callForPrice && state.salePriceEur ? [['Znižana cena (popust)', fmt(state.salePriceEur) + ' €']] : []),
-        ...(!state.callForPrice && state.priceInclVat && Number(state.priceEur) > 0 ? [['DDV izkazan (neto)', `${Math.round(Number(state.priceEur) / 1.22).toLocaleString('sl-SI')} € + 22 % DDV`]] : []),
+        ...(!state.callForPrice && state.priceInclVat && Number(state.priceEur) > 0 ? [['DDV izkazan (neto)', `${Math.round(Number(state.priceEur) / 1.22).toLocaleString('sl-SI', { useGrouping: 'always' })} € + 22 % DDV`]] : []),
         ...(!state.callForPrice && state.priceNegotiable ? [[t('cl_label_negotiable'), t('cl_val_yes')]] : []),
         ...(!state.callForPrice && state.priceIsFinal ? [[t('cl_label_final_price', 'Cena je fiksna'), t('cl_val_yes')]] : []),
         ...(state.leaseAvailable ? [['Financiranje / Leasing', state.leasingConditions ? state.leasingConditions.slice(0, 120) : t('cl_val_yes', 'Da')]] : []),

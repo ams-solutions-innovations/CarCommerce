@@ -97,8 +97,8 @@ async function injectServiceHistory(listing) {
     };
 
     const items = records.map(r => {
-        const dateStr = r.date ? new Date(r.date).toLocaleDateString('sl-SI', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
-        const km = r.mileage ? new Intl.NumberFormat('sl-SI').format(r.mileage) + ' km' : null;
+        const dateStr = r.date ? new Date(r.date).toLocaleDateString('sl-SI', { useGrouping: 'always', day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+        const km = r.mileage ? new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(r.mileage) + ' km' : null;
         const typeLabel = typeLabels[r.serviceType] || r.serviceType || t('other');
         return `
             <div class="timeline-item">
@@ -159,7 +159,7 @@ function injectRating(listing, allListings) {
 // ── View statistics card ──────────────────────────────────────────────────────
 function renderViewStatsHtml(l) {
     const stats = getListingViewStats(l);
-    const fmt = n => new Intl.NumberFormat('sl-SI').format(n);
+    const fmt = n => new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(n);
 
     const cell = (num, label) => `
         <div class="lp-view-stat">
@@ -1593,13 +1593,13 @@ function catLabel(cat) {
 }
 
 function fmtKm(n) {
-    return new Intl.NumberFormat('sl-SI').format(Math.round(n)) + ' km';
+    return new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.round(n)) + ' km';
 }
 
 function formatDate(ts) {
     const d = ts?.toDate ? ts.toDate() : new Date(ts?.seconds * 1000 || ts);
     const lang = getCurrentLang();
-    return d.toLocaleDateString('sl-SI', { day: 'numeric', month: 'long', year: 'numeric' });
+    return d.toLocaleDateString('sl-SI', { useGrouping: 'always', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 

@@ -486,9 +486,9 @@ export function formatPrice(val, callForPrice) {
     if (callForPrice) return 'Pokličite za ceno';
     let num = typeof val === 'number' ? val : parseFloat(String(val).replace(/[^0-9.]/g, ''));
     if (isNaN(num) || num <= 0) return 'Pokličite za ceno';
-    return new Intl.NumberFormat('sl-SI', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(num);
+    return new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(num);
 }
 
 export function formatMileage(km) {
-    return new Intl.NumberFormat('sl-SI').format(Math.round(Number(km))) + ' km';
+    return new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.round(Number(km))) + ' km';
 }

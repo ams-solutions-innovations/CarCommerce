@@ -193,7 +193,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
     const returnTo = new URLSearchParams(window.location.search).get('from');
     const searchHref = returnTo === '/oglasi' || returnTo?.startsWith('/oglasi?')
         ? returnTo : `/oglasi?cat=${encodeURIComponent(l.category || 'avto')}`;
-    const fmtNum = n => new Intl.NumberFormat('sl-SI').format(n);
+    const fmtNum = n => new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(n);
     const make = l.make || l.brand || '';
     const model = l.model || '';
     const variant = l.variant || l.data?.variant || '';
@@ -213,7 +213,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
     const createdRaw = l.created_at || l.createdAt;
     const createdDate = createdRaw ? new Date(createdRaw) : null;
     const dateFormatted = createdDate && !isNaN(createdDate.getTime())
-        ? createdDate.toLocaleDateString('sl-SI', { day: 'numeric', month: 'numeric', year: 'numeric' })
+        ? createdDate.toLocaleDateString('sl-SI', { useGrouping: 'always', day: 'numeric', month: 'numeric', year: 'numeric' })
         : '';
     const metaText = [l.year ? String(l.year) : '', dateFormatted].filter(Boolean).join(' · ');
 
@@ -868,13 +868,13 @@ export async function loadAutoHubSimilar(current, allListings = []) {
         grid.innerHTML = similar.map(l => {
             const img = l.images?.exterior?.[0] || (Array.isArray(l.images) ? l.images[0] : null) || 'brand/autohub/33fcc153d1461b1858fc0ed2282bfe1d.jpg';
             const priceVal = Number(l.salePriceEur || l.priceEur || l.priceRaw || l.price || 0);
-            const priceFormatted = new Intl.NumberFormat('sl-SI').format(priceVal) + ' €';
+            const priceFormatted = new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(priceVal) + ' €';
             const diff = priceVal - currentPrice;
             const diffSign = diff < 0 ? '−' : '+';
             const diffColor = diff < 0 ? '#0f766e' : '#4a5b73';
-            const diffText = diff === 0 ? 'Enaka cena' : `${diffSign}${new Intl.NumberFormat('sl-SI').format(Math.abs(diff))} € od tega oglasa`;
+            const diffText = diff === 0 ? 'Enaka cena' : `${diffSign}${new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.abs(diff))} € od tega oglasa`;
             const title = `${l.make || ''} ${l.model || ''} ${l.variant || ''}`.trim();
-            const km = l.mileageKm != null ? `${new Intl.NumberFormat('sl-SI').format(l.mileageKm)} km` : (l.mileage || '');
+            const km = l.mileageKm != null ? `${new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(l.mileageKm)} km` : (l.mileage || '');
             const power = l.powerKw ? `${l.powerKw} kW` : (l.power ? `${l.power} kW` : '');
             const meta = [l.year, km, power].filter(Boolean).join(' · ');
 

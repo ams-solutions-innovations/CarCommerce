@@ -1465,7 +1465,7 @@ export function resolveRentalFilterSpec(catTab) {
 // ── Active filter chip formatter for oglasi.js ────────────────────────────────
 export function formatSpecChipLabel(key, val) {
     const num = Number(val);
-    const fmt = (n) => (Number.isFinite(n) ? n.toLocaleString('sl-SI') : val);
+    const fmt = (n) => (Number.isFinite(n) ? n.toLocaleString('sl-SI', { useGrouping: 'always' }) : val);
     if (key === 'emissionClass') return val;
     if (key === 'engineHoursFrom') return `Delovne ure od ${fmt(num)} h`;
     if (key === 'engineHoursTo') return `Delovne ure do ${fmt(num)} h`;

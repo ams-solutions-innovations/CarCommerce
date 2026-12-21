@@ -129,7 +129,7 @@ function setupRotatingAds() {
         const img = car.images?.exterior?.[0] || 'https://via.placeholder.com/120x80?text=Ni+slike';
         const isMoto = car.category === 'motor' || car.category === 'moto';
         const price = typeof car.price === 'number'
-            ? new Intl.NumberFormat('sl-SI', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(car.price)
+            ? new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(car.price)
             : car.price;
 
         const motoSpecs = `
@@ -139,7 +139,7 @@ function setupRotatingAds() {
                     ${getKmPill(car.mileage)}
                 </div>
                 <div class="spec-row centered">
-                    ${car.engineCc ? `<div class="spec-pill displacement-pill" data-cc="${car.engineCc}"><i data-lucide="cog"></i><span>${new Intl.NumberFormat('sl-SI').format(car.engineCc)} cc</span></div>` : ''}
+                    ${car.engineCc ? `<div class="spec-pill displacement-pill" data-cc="${car.engineCc}"><i data-lucide="cog"></i><span>${new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(car.engineCc)} cc</span></div>` : ''}
                     ${car.engineStroke ? `<div class="spec-pill stroke-pill" title="Takt motorja: ${car.engineStroke}"><i data-lucide="activity"></i><strong>${car.engineStroke}</strong></div>` : ''}
                 </div>
                 ${car.engineType ? `<div class="spec-row centered"><div class="spec-pill type-pill" title="Vrsta motorja: ${car.engineType}"><i data-lucide="cpu"></i><strong>${car.engineType}</strong></div></div>` : ''}
@@ -260,7 +260,7 @@ function renderListingsSection(containerId, sectionId, listings, hideIfEmpty = f
     const html = listings.map(listing => {
         const imgUrl = listing.images?.exterior?.[0] || 'https://via.placeholder.com/300x200?text=Ni+slike';
         const price = typeof listing.price === 'number' ?
-            new Intl.NumberFormat('sl-SI', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(listing.price) :
+            new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(listing.price) :
             listing.price;
 
         return `

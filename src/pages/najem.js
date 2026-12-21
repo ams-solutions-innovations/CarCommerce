@@ -11,7 +11,7 @@ let _allRentalListings = [];
 let _activeDays = 3;
 
 function fmtEur(n) {
-    return (Number(n) || 0).toLocaleString('sl-SI') + ' €';
+    return (Number(n) || 0).toLocaleString('sl-SI', { useGrouping: 'always' }) + ' €';
 }
 
 function calcTotalRentalPrice(car, days) {

@@ -68,7 +68,7 @@ export function drawPriceChart(canvas, series, opts = {}) {
         ctx.moveTo(padL, yy);
         ctx.lineTo(cssW - padR, yy);
         ctx.stroke();
-        ctx.fillText(Math.round(v).toLocaleString('sl-SI') + ' €', padL - 6, yy + 4);
+        ctx.fillText(Math.round(v).toLocaleString('sl-SI', { useGrouping: 'always' }) + ' €', padL - 6, yy + 4);
     }
 
     // Bidders line (muted, stepped) — scaled into the same plot for shape only.

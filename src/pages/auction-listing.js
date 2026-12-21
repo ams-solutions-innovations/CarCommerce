@@ -41,7 +41,7 @@ function cleanup() {
 }
 document.addEventListener('beforeRouteChange', cleanup);
 
-const fmtEur = n => (Number(n) || 0).toLocaleString('sl-SI') + ' €';
+const fmtEur = n => (Number(n) || 0).toLocaleString('sl-SI', { useGrouping: 'always' }) + ' €';
 
 export async function initAuctionListingPage() {
     cleanup();
@@ -229,7 +229,7 @@ function hydrateFacts(listing) {
     if (!container) return;
 
     const facts = [
-        { label: 'Prevoženi kilometri', value: (listing.mileageKm ?? listing.mileage) != null ? `${Number(listing.mileageKm ?? listing.mileage).toLocaleString('sl-SI')} km` : '—', icon: '#i-gauge' },
+        { label: 'Prevoženi kilometri', value: (listing.mileageKm ?? listing.mileage) != null ? `${Number(listing.mileageKm ?? listing.mileage).toLocaleString('sl-SI', { useGrouping: 'always' })} km` : '—', icon: '#i-gauge' },
         { label: 'Moč motorja', value: (listing.powerKw ?? listing.power) != null ? `${listing.powerKw ?? listing.power} kW` : '—', icon: '#i-zap' },
         { label: 'Gorivo', value: listing.fuel || '—', icon: '#i-fuel' },
         { label: 'Prva registracija', value: listing.firstRegistration || listing.year || '—', icon: '#i-cal' },
@@ -237,7 +237,7 @@ function hydrateFacts(listing) {
         { label: 'Motor', value: listing.engineLayout || listing.engine || '—', icon: '#i-cog' },
         { label: 'Število lastnikov', value: listing.previousOwnersCount ?? listing.ownersCount ?? '—', icon: '#i-usercheck' },
         { label: 'Pogon', value: listing.driveType || listing.drivetrain || '—', icon: '#i-wheel' },
-        { label: 'Delovna prostornina', value: (listing.engineCc ?? listing.displacementCc ?? listing.displacement) != null ? `${Number(listing.engineCc ?? listing.displacementCc ?? listing.displacement).toLocaleString('sl-SI')} ccm` : '—', icon: '#i-box' },
+        { label: 'Delovna prostornina', value: (listing.engineCc ?? listing.displacementCc ?? listing.displacement) != null ? `${Number(listing.engineCc ?? listing.displacementCc ?? listing.displacement).toLocaleString('sl-SI', { useGrouping: 'always' })} ccm` : '—', icon: '#i-box' },
     ];
 
     container.innerHTML = facts.map(f => `
@@ -279,7 +279,7 @@ function hydratePriceChart(auction, bids) {
 
     const deltaPill = document.getElementById('aucDeltaPill');
     if (deltaPill) {
-        deltaPill.textContent = `+${delta.toLocaleString('sl-SI')} € (+${deltaPct} %)`;
+        deltaPill.textContent = `+${delta.toLocaleString('sl-SI', { useGrouping: 'always' })} € (+${deltaPct} %)`;
     }
 
     const minVal = Math.min(startPrice, ...series.map(s => s.amountEur)) * 0.95;
@@ -318,7 +318,7 @@ function hydratePriceChart(auction, bids) {
 
             <!-- Reserve Price Line -->
             <line x1="${padX}" y1="${reserveY.toFixed(1)}" x2="${width - padX}" y2="${reserveY.toFixed(1)}" stroke="#059669" stroke-width="1.5" stroke-dasharray="4 4"></line>
-            <text x="${width - padX - 8}" y="${(reserveY - 6).toFixed(1)}" text-anchor="end" fill="#059669" font-size="11" font-weight="700">Minimalna cena: ${startPrice.toLocaleString('sl-SI')} €</text>
+            <text x="${width - padX - 8}" y="${(reserveY - 6).toFixed(1)}" text-anchor="end" fill="#059669" font-size="11" font-weight="700">Minimalna cena: ${startPrice.toLocaleString('sl-SI', { useGrouping: 'always' })} €</text>
 
             <!-- Area & Line -->
             <path d="${dArea}" fill="url(#azPriceGrad)"></path>
@@ -328,7 +328,7 @@ function hydratePriceChart(auction, bids) {
             ${points.map((p, i) => `
                 <g class="chart-pt" tabindex="0">
                     <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6" fill="#fff" stroke="#2563eb" stroke-width="3"></circle>
-                    <title>Ponudba #${p.step}: ${(p.amount || 0).toLocaleString('sl-SI')} €</title>
+                    <title>Ponudba #${p.step}: ${(p.amount || 0).toLocaleString('sl-SI', { useGrouping: 'always' })} €</title>
                 </g>
             `).join('')}
         </svg>
@@ -362,7 +362,7 @@ function hydrateBidHistory(bids) {
         const initial = name.charAt(0).toUpperCase();
         const color = avatarColors[idx % avatarColors.length];
         const time = b.createdAt?.toDate?.();
-        const timeAgo = time && Number.isFinite(time.getTime()) ? time.toLocaleString('sl-SI') : '';
+        const timeAgo = time && Number.isFinite(time.getTime()) ? time.toLocaleString('sl-SI', { useGrouping: 'always' }) : '';
 
         return `
             <div class="az-bh">
@@ -760,7 +760,7 @@ function hydrateSimilarAndNewsletter(listing) {
                     <img src="${sim.imageUrl || sim.image || './assets/45527f0a5c14414fcd8e75ff183204db.jpg'}" alt="${sim.title}" style="width:96px;height:68px;object-fit:cover;border-radius:12px;flex:none;">
                     <div style="flex:1;min-width:0">
                         <b style="font-size:15px;color:#0f172a;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${sim.title}</b>
-                        <span style="font-size:12.5px;color:#64748b;">${sim.year || 2022} · ${sim.mileage ? sim.mileage.toLocaleString('sl-SI') : '25.000'} km</span>
+                        <span style="font-size:12.5px;color:#64748b;">${sim.year || 2022} · ${sim.mileage ? sim.mileage.toLocaleString('sl-SI', { useGrouping: 'always' }) : '25.000'} km</span>
                         <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
                             <b class="num" style="color:#2563eb;font-size:15px;">${fmtEur(sim.price || 85000)}</b>
                             <span class="az-bd liv" style="font-size:10px;padding:2px 8px;">V ŽIVO</span>

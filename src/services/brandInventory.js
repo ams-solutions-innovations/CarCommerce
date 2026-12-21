@@ -13,7 +13,7 @@ export async function showBrandInventory(select, category) {
             if (!option.value || option.disabled) continue;
             let total = 0;
             for (const [brand, n] of counts) if (makesMatch(brand, option.value)) total += n;
-            if (total) option.dataset.count = total.toLocaleString('sl-SI');
+            if (total) option.dataset.count = total.toLocaleString('sl-SI', { useGrouping: 'always' });
         }
         select._syncCustomSelect?.();
     } catch {

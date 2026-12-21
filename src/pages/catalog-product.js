@@ -116,6 +116,6 @@ function errorBlock(msg) {
 function seasonLabel(s) {
     return { letne: t('gd_season_summer', 'Letne'), zimske: t('gd_season_winter', 'Zimske'), celoletne: t('gd_season_allseason', 'Celoletne') }[s] || s || '';
 }
-function fmtNum(n) { return new Intl.NumberFormat('sl-SI').format(Math.round(n)); }
+function fmtNum(n) { return new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.round(n)); }
 function fmtEur(n) { return fmtNum(n) + ' €'; }
 const escAttr = escHtml;

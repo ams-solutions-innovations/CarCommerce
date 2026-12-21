@@ -556,7 +556,7 @@ function formatFilterChipLabel(key, val) {
     if (key === 'bodyType' && val === 'EVozila') return 'Električna motorna kolesa';
     if (key === 'radius') return `Radij ${val} km`;
     if (key === 'displacementFrom' || key === 'displacementTo') {
-        return `Prostornina ${key === 'displacementFrom' ? 'od' : 'do'} ${Number(val).toLocaleString('sl-SI')} cm³`;
+        return `Prostornina ${key === 'displacementFrom' ? 'od' : 'do'} ${Number(val).toLocaleString('sl-SI', { useGrouping: 'always' })} cm³`;
     }
     if (key === 'rangeKmFrom') return `Električni avto · doseg od ${val} km`;
     if (key === 'phevRangeKmFrom') return `Priključni hibrid · doseg od ${val} km`;
@@ -565,19 +565,19 @@ function formatFilterChipLabel(key, val) {
     if (key === 'includeCallForPrice') return 'Tudi oglasi brez cene';
     if (key === 'priceFrom') {
         const num = Number(val);
-        return !isNaN(num) && num > 0 ? `Od ${num.toLocaleString('sl-SI')} €` : `Od ${val} €`;
+        return !isNaN(num) && num > 0 ? `Od ${num.toLocaleString('sl-SI', { useGrouping: 'always' })} €` : `Od ${val} €`;
     }
     if (key === 'priceTo') {
         const num = Number(val);
-        return !isNaN(num) && num > 0 ? `Do ${num.toLocaleString('sl-SI')} €` : `Do ${val} €`;
+        return !isNaN(num) && num > 0 ? `Do ${num.toLocaleString('sl-SI', { useGrouping: 'always' })} €` : `Do ${val} €`;
     }
     if (key === 'mileageFrom') {
         const num = Number(val);
-        return !isNaN(num) && num > 0 ? `Od ${num.toLocaleString('sl-SI')} km` : `Od ${val} km`;
+        return !isNaN(num) && num > 0 ? `Od ${num.toLocaleString('sl-SI', { useGrouping: 'always' })} km` : `Od ${val} km`;
     }
     if (key === 'mileageTo') {
         const num = Number(val);
-        return !isNaN(num) && num > 0 ? `Do ${num.toLocaleString('sl-SI')} km` : `Do ${val} km`;
+        return !isNaN(num) && num > 0 ? `Do ${num.toLocaleString('sl-SI', { useGrouping: 'always' })} km` : `Do ${val} km`;
     }
     if (key === 'consumptionTo') return `Poraba do ${val} L/100 km`;
     if (key === 'yearFrom') return `Letnik od ${val}`;
@@ -3202,7 +3202,7 @@ function updateFiltersUI() {
         });
     }
     renderActivePills('activeCenaLetnik', cenaPills);
-    renderActivePills('activeMileage', mToEl && mToEl.value ? [`do ${Number(mToEl.value).toLocaleString('sl-SI')} km`] : [], () => {
+    renderActivePills('activeMileage', mToEl && mToEl.value ? [`do ${Number(mToEl.value).toLocaleString('sl-SI', { useGrouping: 'always' })} km`] : [], () => {
         mToEl.value = '';
         mToEl._syncCustomSelect?.();
         updateUrlParamsFromInputs();

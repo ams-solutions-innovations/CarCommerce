@@ -485,7 +485,7 @@ async function renderProfile() {
             container.innerHTML = favourites.map(fav => {
                 const price = fav.priceEur ?? fav.price;
                 const priceStr = price
-                    ? new Intl.NumberFormat('sl-SI', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(price)
+                    ? new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(price)
                     : '';
                 const img = fav.image || '';
                 const title = fav.title || fav.listingId;
@@ -573,5 +573,5 @@ function fuelText(fuel) {
 }
 
 function formatNumber(num) {
-    return new Intl.NumberFormat('sl-SI').format(num);
+    return new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(num);
 }

@@ -5,7 +5,7 @@ import { fitForVehicle } from '../../services/partsModel.js';
 import { openAutoHubDialog } from './dialog.js';
 import { key as lsKey } from '../../config/storageKeys.js';
 export const text=(key,fallback)=>escHtml(t(key,fallback));
-export const money=value=>new Intl.NumberFormat(document.documentElement.lang==='en'?'en-GB':'sl-SI',{style:'currency',currency:'EUR',minimumFractionDigits:Number.isInteger(Number(value))?0:2,maximumFractionDigits:2}).format(Number(value));
+export const money=value=>new Intl.NumberFormat(document.documentElement.lang==='en'?'en-GB':'sl-SI', { useGrouping: 'always',style:'currency',currency:'EUR',minimumFractionDigits:Number.isInteger(Number(value))?0:2,maximumFractionDigits:2}).format(Number(value));
 export const seasonLabel=value=>({letne:t('gd_season_summer','Letne'),zimske:t('gd_season_winter','Zimske'),celoletne:t('gd_season_allseason','Celoletne')})[value]||'';
 export const itemUrl=item=>`/katalog?id=${encodeURIComponent(item.id)}${item.source==='peer'?'&source=peer':''}`;
 export function productImage(item){return item.imageUrl||item.images?.[0]||(item.itemType==='tire'?brandAsset('tire-illustration.svg'):/žaromet|zaromet|headlight/i.test(item.title)?brandAsset('headlight-illustration.svg'):null);}

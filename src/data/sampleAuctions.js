@@ -131,7 +131,7 @@ function buildAuction(listing, {
         endsAt: new Date(endsAt),
         priceEur: currentBidEur,
         priceRaw: currentBidEur,
-        price: `${currentBidEur.toLocaleString('sl-SI')} €`,
+        price: `${currentBidEur.toLocaleString('sl-SI', { useGrouping: 'always' })} €`,
         status: 'active',
     };
 

@@ -1657,11 +1657,11 @@ function bindSearchLogic(catContext) {
             const dTo = parseFloat(dispTo?.value);
             if (dispNote) {
                 if (dFrom > 0 && !isNaN(dTo)) {
-                    dispNote.textContent = `${dFrom.toLocaleString('sl-SI')} – ${dTo.toLocaleString('sl-SI')} ccm`;
+                    dispNote.textContent = `${dFrom.toLocaleString('sl-SI', { useGrouping: 'always' })} – ${dTo.toLocaleString('sl-SI', { useGrouping: 'always' })} ccm`;
                 } else if (dFrom > 0) {
-                    dispNote.textContent = `od ${dFrom.toLocaleString('sl-SI')} ccm`;
+                    dispNote.textContent = `od ${dFrom.toLocaleString('sl-SI', { useGrouping: 'always' })} ccm`;
                 } else if (!isNaN(dTo)) {
-                    dispNote.textContent = `do ${dTo.toLocaleString('sl-SI')} ccm`;
+                    dispNote.textContent = `do ${dTo.toLocaleString('sl-SI', { useGrouping: 'always' })} ccm`;
                 } else {
                     dispNote.textContent = 'Vse prostornine';
                 }
@@ -2961,7 +2961,7 @@ bindCardDrag(excludedVehicleCardsEl);
     // `single: true` → only the min handle is used (WLTP range, battery capacity).
     // Min/max extremes clear the bound ("no limit") instead of writing the edge value.
     const sliderResetters = [];
-    function setupDualSlider({ sliderId, inputFromId, inputToId, min, max, step = 1, unit = '', formatNum = false, summaryId, single = false }) {
+    function setupDualSlider({ sliderId, inputFromId, inputToId, min, max, step = 1, unit = '', formatNum = false, summaryId, single = false, ticks = null }) {
         const slider = document.getElementById(sliderId);
         if (!slider) return;
         const inputFrom = inputFromId ? document.getElementById(inputFromId) : null;
@@ -2973,13 +2973,29 @@ bindCardDrag(excludedVehicleCardsEl);
         if (slider.dataset.slBound) return;
         slider.dataset.slBound = '1';
 
+        // Tick labels sit at their true value position (not evenly spaced), so they always match the handles.
+        const tickEl = ticks && slider.nextElementSibling && slider.nextElementSibling.classList.contains('tk') ? slider.nextElementSibling : null;
+        if (tickEl) {
+            const mn0 = typeof min === 'function' ? min() : min;
+            const mx0 = typeof max === 'function' ? max() : max;
+            tickEl.style.cssText += ';display:block;position:relative;height:16px';
+            tickEl.innerHTML = '';
+            ticks.forEach((t) => {
+                const pct = ((t.v - mn0) / (mx0 - mn0)) * 100;
+                const s = document.createElement('span');
+                s.textContent = t.label;
+                s.style.cssText = `position:absolute;top:0;white-space:nowrap;left:${pct}%;transform:translateX(-50%)`;
+                tickEl.appendChild(s);
+            });
+        }
+
         const handleMin = handles[0];
         const handleMax = single ? null : handles[1];
         if (single && handles[1]) handles[1].style.display = 'none';
         const getMin = () => (typeof min === 'function' ? min() : min);
         const getMax = () => (typeof max === 'function' ? max() : max);
         const getStep = () => (typeof step === 'function' ? step() : step);
-        const fmt = (v) => (formatNum ? v.toLocaleString('sl-SI') : String(v));
+        const fmt = (v) => (formatNum ? v.toLocaleString('sl-SI', { useGrouping: 'always' }) : String(v));
         let pMin = 0;
         let pMax = 100;
 
@@ -3116,14 +3132,14 @@ bindCardDrag(excludedVehicleCardsEl);
         sliderResetters.push(() => { pMin = 0; pMax = 100; render(); });
     }
 
-    setupDualSlider({ sliderId: 'priceSlider', inputFromId: 'priceFromInput', inputToId: 'priceToInput', min: 0, max: 200000, step: 1000, unit: '€', formatNum: true, summaryId: 'priceRangeSummary' });
-    setupDualSlider({ sliderId: 'yearSlider', inputFromId: 'year-from', inputToId: 'year-to', min: 2000, max: curYear, step: 1, summaryId: 'yearRangeSummary' });
-    setupDualSlider({ sliderId: 'kmSlider', inputFromId: 'mileageFromInput', inputToId: 'mileage-to', min: 0, max: 300000, step: 5000, unit: 'km', formatNum: true, summaryId: 'mileageRangeSummary' });
+    setupDualSlider({ sliderId: 'priceSlider', inputFromId: 'priceFromInput', inputToId: 'priceToInput', min: 0, max: 100000, step: 1000, unit: '€', formatNum: true, summaryId: 'priceRangeSummary', ticks: [{ v: 0, label: '0' }, { v: 25000, label: '25.000' }, { v: 50000, label: '50.000' }, { v: 75000, label: '75.000' }, { v: 100000, label: '100.000+ €' }] });
+    setupDualSlider({ sliderId: 'yearSlider', inputFromId: 'year-from', inputToId: 'year-to', min: 2000, max: curYear, step: 1, summaryId: 'yearRangeSummary', ticks: [{ v: 2000, label: '2000' }, { v: 2010, label: '2010' }, { v: 2020, label: '2020' }, { v: curYear, label: String(curYear) }] });
+    setupDualSlider({ sliderId: 'kmSlider', inputFromId: 'mileageFromInput', inputToId: 'mileage-to', min: 0, max: 150000, step: 5000, unit: 'km', formatNum: true, summaryId: 'mileageRangeSummary', ticks: [{ v: 0, label: '0' }, { v: 50000, label: '50.000' }, { v: 100000, label: '100.000' }, { v: 150000, label: '150.000+' }] });
     setupDualSlider({ sliderId: 'powerSlider', inputFromId: 'powerFromInput', inputToId: 'powerToInput', min: 0, max: () => (activePowerUnit === 'km' ? 200 : 150), step: 5 });
     setupDualSlider({ sliderId: 'dispSlider', inputFromId: 'dispFromInput', inputToId: 'dispToInput', min: () => (activeTab === 'moto' ? 50 : 500), max: () => (activeTab === 'moto' ? 1800 : 5000), step: () => (activeTab === 'moto' ? 50 : 100) });
     setupDualSlider({ sliderId: 'seatsSlider', inputFromId: 'seatsFromInput', inputToId: 'seatsToInput', min: () => currentSeatsRange.min, max: () => currentSeatsRange.max, step: 1, summaryId: 'seatsRangeSummary' });
     setupDualSlider({ sliderId: 'wltpSlider', inputFromId: 'rangeKmFromInput', min: 100, max: 700, step: 10, unit: 'km', summaryId: 'wltpSummary', single: true });
-    setupDualSlider({ sliderId: 'batterySlider', inputFromId: 'batteryKwhFromInput', min: 20, max: 130, step: 5, unit: 'kWh', summaryId: 'batterySummary', single: true });
+    setupDualSlider({ sliderId: 'batterySlider', inputFromId: 'batteryKwhFromInput', min: 20, max: 130, step: 5, unit: 'kWh', summaryId: 'batterySummary', single: true, ticks: [{ v: 20, label: '20' }, { v: 60, label: '60' }, { v: 100, label: '100' }, { v: 130, label: '130+ kWh' }] });
 
     searchForm.querySelectorAll('input, select').forEach(el => {
         el.addEventListener('change', updateLiveCount);

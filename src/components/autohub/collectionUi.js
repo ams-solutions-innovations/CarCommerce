@@ -9,7 +9,7 @@ import { icon } from './icons.js';
 import { openAutoHubDialog } from './dialog.js';
 
 export const text=(key,fallback)=>escHtml(t(key,fallback));
-export const money=value=>new Intl.NumberFormat('sl-SI',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(Number(value)||0);
+export const money=value=>new Intl.NumberFormat('sl-SI', { useGrouping: 'always',style:'currency',currency:'EUR',maximumFractionDigits:0}).format(Number(value)||0);
 export const price=car=>Number(car.salePriceEur||car.priceEur||car.priceRaw)||0;
 export const photo=car=>car.images?.exterior?.[0]||car.image||'';
 export const title=car=>car.title||[car.make,car.model].filter(Boolean).join(' ');

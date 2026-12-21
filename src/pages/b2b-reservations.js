@@ -359,7 +359,7 @@ function formatCalendarDay(ymdStr) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ymdStr)) return esc(ymdStr);
     const [y, m, d] = ymdStr.split('-').map(Number);
     const dt = new Date(y, m - 1, d);
-    const label = dt.toLocaleDateString('sl-SI', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' });
+    const label = dt.toLocaleDateString('sl-SI', { useGrouping: 'always', weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' });
     return esc(label.charAt(0).toUpperCase() + label.slice(1));
 }
 
@@ -405,7 +405,7 @@ function renderTireOrderCard(order) {
     const td = order.tireData || {};
     const submittedDate = order.submittedAt ? new Date(order.submittedAt) : null;
     const submittedLabel = submittedDate && !isNaN(submittedDate)
-        ? submittedDate.toLocaleString('sl-SI')
+        ? submittedDate.toLocaleString('sl-SI', { useGrouping: 'always' })
         : '—';
     return `
         <div class="b2b-tire-order-card" data-order-id="${order.id}">

@@ -1108,6 +1108,6 @@ function setupMultiVehicleSelector() {
 }
 
 function fmt(n) {
-    return new Intl.NumberFormat('sl-SI').format(n);
+    return new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(n);
 }
 

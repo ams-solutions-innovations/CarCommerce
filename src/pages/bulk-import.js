@@ -260,7 +260,7 @@ function renderTableRows(rows) {
             ? t('bi_valid', 'Veljavno')
             : t('bi_invalid', `Manjka: ${r.missing.join(', ')}`);
         const vehicleName = [r.draft.make, r.draft.model, r.draft.variant].filter(Boolean).join(' ') || '—';
-        const price = r.draft.priceEur ? `${Number(r.draft.priceEur).toLocaleString('sl-SI')} €` : '—';
+        const price = r.draft.priceEur ? `${Number(r.draft.priceEur).toLocaleString('sl-SI', { useGrouping: 'always' })} €` : '—';
         return `
             <tr class="bi-row ${!valid ? 'bi-row-invalid' : ''} ${r.selected ? 'bi-row-selected' : ''}" data-idx="${r.idx}">
                 <td class="bi-col-check">

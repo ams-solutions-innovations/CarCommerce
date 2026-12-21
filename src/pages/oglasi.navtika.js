@@ -469,7 +469,7 @@ function renderCarCard(car) {
                 
                 <div class="car-price-box">
                     <div style="display:flex;align-items:center;gap:0.4rem;">
-                        <span class="price-value">${escHtml(typeof car.price === 'number' ? car.price.toLocaleString('sl-SI') + ' €' : car.price || '—')}</span>
+                        <span class="price-value">${escHtml(typeof car.price === 'number' ? car.price.toLocaleString('sl-SI', { useGrouping: 'always' }) + ' €' : car.price || '—')}</span>
                         ${car.salePriceEur ? `
                         <span class="discount-tag-icon" title="${t('discount_reduced_price', 'Znižana cena')}">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
