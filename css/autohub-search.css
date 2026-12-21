@@ -495,9 +495,35 @@ body.platform-avto.dark-mode .ah-search-body-tiles img,
  .platform-avto #carListingsContainer.list-layout .ah-card-quick-actions button span,.platform-avto #carListingsContainer.list-layout .ah-card-heart,.platform-avto #carListingsContainer.list-layout .ah-photo-brand{display:none}
  .platform-avto #carListingsContainer.list-layout .ah-photo-count{font-size:11px;height:22px;padding:0 8px;right:8px;bottom:8px}
  .platform-avto #carListingsContainer.list-layout .ah-photo-badge{font-size:11px;height:24px;top:8px;left:8px;padding:0 10px}
- .platform-avto #carListingsContainer.grid-layout .ah-card-photo{aspect-ratio:16/10}
- .platform-avto #carListingsContainer.grid-layout .ah-card-content{padding:14px 14px 16px;gap:10px}
- .platform-avto #carListingsContainer.grid-layout .ah-card-heading h2{font-size:16px}
+}
+@media(min-width:1024px){
+ .platform-avto #carListingsContainer.grid-layout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+ .platform-avto #carListingsContainer.grid-layout .search-results-skeleton-wrap.skeleton-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+}
+@media(min-width:700px){
+ .platform-avto #carListingsContainer.grid-layout .ah-listing-card{width:100%;max-width:none;height:100%;padding:0;border-radius:22px;display:flex;flex-direction:column}
+ body.platform-avto.dark-mode #carListingsContainer.grid-layout .ah-listing-card,
+ .platform-avto.dark-mode #carListingsContainer.grid-layout .ah-listing-card{border:1px solid rgba(255,255,255,0.08)}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-photo{aspect-ratio:16/10;border-radius:0}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-content{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 16px 16px;gap:9px}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-heading{width:100%;justify-content:center}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-heading>div{width:100%;text-align:center}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-heading h2{font-size:16px;line-height:1.25;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-subtitle{margin-top:3px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-price{justify-content:center;align-items:baseline;gap:8px;width:100%}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-price strong{font-size:22px;line-height:1.15}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-rating{width:100%;align-items:center;text-align:center;gap:6px;font-size:11.5px}
+ .platform-avto #carListingsContainer.grid-layout .ah-rating-track{width:100%;max-width:176px;margin-inline:auto}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-specs{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:100%}
+ .platform-avto #carListingsContainer.grid-layout .ah-spec{font-size:11px;padding:4px 8px;gap:4px;line-height:1.25}
+ .platform-avto #carListingsContainer.grid-layout .ah-spec .ah-icon{width:12px;height:12px}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-seller{margin-top:auto;padding-top:10px;border-top:1px solid var(--ah-line);width:100%;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 12px;font-size:11.5px}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-seller span{width:auto;justify-content:center;gap:5px}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-seller .ah-icon{width:13px;height:13px}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-quick-actions{width:100%;justify-content:center;gap:10px;padding-top:2px}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-quick-actions button{flex:0 0 38px;width:38px;height:38px;min-height:38px;transition:background .15s,color .15s,border-color .15s,transform .15s}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-quick-actions button:hover{transform:translateY(-1px)}
+ .platform-avto #carListingsContainer.grid-layout .ah-card-quick-actions button .ah-icon{width:17px;height:17px}
 }
 @media(max-width:1150px) and (min-width:1000px){
  .platform-avto #carListingsContainer.list-layout .ah-listing-card{grid-template-columns:190px minmax(0,1fr) 140px;gap:8px 12px;padding:12px}

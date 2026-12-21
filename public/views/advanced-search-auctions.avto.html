@@ -395,6 +395,24 @@
             </div>
         </div>
 
+        <!-- ══ 1B. DIMENSIONS, WEIGHT & CAPACITY (DYNAMIC BY CATEGORY) ════════ -->
+        <div class="adv-accordion glass-card" id="acc-dimensions" style="border-radius:2rem; margin-bottom:1rem; display:none;">
+            <div class="adv-acc-header" style="display:flex; align-items:center; gap:0.75rem;">
+                <button type="button" class="adv-acc-trigger" aria-expanded="false" style="flex:1;">
+                    <span class="adv-acc-title"><i data-lucide="sliders-horizontal"></i> Dimenzije, masa in zmogljivost</span>
+                    <i data-lucide="chevron-down" class="adv-acc-chevron"></i>
+                </button>
+                <label class="remember-toggle" title="Zapomni si izbiro" onclick="event.stopPropagation()" style="flex-shrink:0;">
+                    <span class="toggle-label">Zapomni</span>
+                    <input type="checkbox" class="remember-check" data-category="dimenzije">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="adv-acc-body" style="display:none;">
+                <div id="dynamicDimensionsContainer" class="adv-grid-2"></div>
+            </div>
+        </div>
+
         <!-- ══ 2. ENGINE & DRIVETRAIN ════════════════════════════════════════ -->
         <div class="adv-accordion glass-card" id="acc-engine" style="border-radius:2rem; margin-bottom:1rem;">
             <div class="adv-acc-header" style="display:flex; align-items:center; gap:0.75rem;">
@@ -409,7 +427,7 @@
                 </label>
             </div>
             <div class="adv-acc-body" style="display:none;">
-                <div class="adv-field-group car-only-field" style="margin-bottom: 0.75rem;">
+                <div class="adv-field-group car-only-field" id="fuelFieldGroup" style="margin-bottom: 0.75rem;">
                     <label class="adv-label">Vrsta goriva</label>
                     <div class="adv-chip-group">
                         <label class="adv-chip"><input type="checkbox" name="fuel" value="Petrol"> Bencin</label>
@@ -442,6 +460,7 @@
                     </div>
                 </div>
 
+                <div id="powerFieldGroup">
                 <div class="power-unit-toggle-wrapper">
                     <span class="adv-sub-label" style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin: 0;">Enota za moč:</span>
                     <div class="unit-toggle-pill" id="advPowerUnitToggle">
@@ -460,9 +479,10 @@
                         <input type="number" name="powerTo" id="powerToInput" placeholder="Brez omejitve" class="adv-input">
                     </div>
                 </div>
+                </div>
 
                 <div class="adv-grid-2 adv-engine-row">
-                    <div class="adv-field-group">
+                    <div class="adv-field-group" id="transmissionFieldGroup" data-combustion-filter>
                         <label class="adv-label">Menjalnik</label>
                         <select name="transmission" class="glass-select" data-no-search="true">
                             <option value="">Vsi menjalniki</option>
@@ -471,12 +491,12 @@
                             <option value="Polavtomatski">Polavtomatski</option>
                         </select>
                     </div>
-                    <div class="adv-field-group car-only-field">
+                    <div class="adv-field-group car-only-field" id="consumptionFieldGroup" data-combustion-filter>
                         <label class="adv-label">Poraba goriva do (L/100 km)</label>
                         <input type="number" name="consumptionTo" placeholder="npr. 6.0" step="0.1"
                             class="adv-input">
                     </div>
-                    <div class="adv-field-group moto-only-field" style="display:none;">
+                    <div class="adv-field-group moto-only-field" id="motoStrokeField" style="display:none;">
                         <label class="adv-label">Takt motorja</label>
                         <select name="stroke" class="glass-select" data-no-search="true">
                             <option value="">Vsi takti</option>
@@ -484,7 +504,7 @@
                             <option value="4T">4-taktni</option>
                         </select>
                     </div>
-                    <div class="adv-field-group moto-only-field adv-a2-cell" style="display:none;">
+                    <div class="adv-field-group moto-only-field adv-a2-cell" id="a2FieldGroup" style="display:none;">
                         <label class="adv-label">A2 izpit</label>
                         <div class="adv-a2-pill-wrap">
                             <div class="unit-toggle-pill" id="advA2Toggle">
@@ -496,18 +516,18 @@
                     </div>
                 </div>
 
-                <div class="adv-grid-2">
+                <div class="adv-grid-2" id="displacementFieldGroup" data-combustion-filter>
                     <div class="adv-field-group">
                         <label class="adv-label">Prostornina motorja od (ccm)</label>
-                        <input type="number" name="displacementFrom" placeholder="npr. 1200" class="adv-input">
+                        <input type="number" name="displacementFrom" id="dispFromInput" placeholder="npr. 1200" class="adv-input">
                     </div>
                     <div class="adv-field-group">
                         <label class="adv-label">Prostornina motorja do (ccm)</label>
-                        <input type="number" name="displacementTo" placeholder="npr. 3000" class="adv-input">
+                        <input type="number" name="displacementTo" id="dispToInput" placeholder="npr. 3000" class="adv-input">
                     </div>
                 </div>
 
-                <div class="car-only-field" style="width: 100%;">
+                <div class="car-only-field" id="carEngineConfigSection" data-combustion-filter style="width: 100%;">
                     <div class="adv-field-group" style="margin-bottom: 1rem;">
                         <label class="adv-label">Konfiguracija motorja</label>
                         <div class="adv-chip-group" style="gap: 0.35rem;">
@@ -526,7 +546,7 @@
                     </div>
                 </div>
 
-                <div class="car-only-field" style="width: 100%;">
+                <div class="car-only-field" id="drivetrainFieldGroup" style="width: 100%;">
                     <div class="adv-field-group" style="margin-bottom: 1.5rem;">
                         <label class="adv-label">Pogonski sklop</label>
                         <div class="adv-chip-group">
@@ -538,8 +558,8 @@
                 </div>
 
                 <!-- Motorcycle Specific Engine Fields -->
-                <div class="moto-only-field" style="display:none;">
-                    <div class="adv-field-group engine-cyl-field" style="margin-bottom: 1.25rem;">
+                <div class="moto-only-field" data-moto-engine style="display:none;">
+                    <div class="adv-field-group engine-cyl-field" id="motoCylField" style="margin-bottom: 1.25rem;">
                         <label class="adv-label">Vrsta motorja / Valji</label>
                         <div class="cyl-controls-row">
                             <div class="cyl-count">
@@ -572,7 +592,7 @@
                     </div>
 
                     <!-- Prenos moči (drivetrain) -->
-                    <div class="adv-field-group" style="margin-top:1.25rem;">
+                    <div class="adv-field-group" id="motoDrivetrainField" style="margin-top:1.25rem;">
                         <label class="adv-label">Prenos moči</label>
                         <div class="adv-chip-group">
                             <label class="adv-chip"><input type="checkbox" name="motoDrivetrain" value="veriga"> Veriga</label>
@@ -630,7 +650,7 @@
                 </div>
 
                 <div class="car-only-field">
-                    <div class="adv-field-group">
+                    <div class="adv-field-group" id="paintworkGroup">
                         <label class="adv-label">Vrsta barve</label>
                         <div class="adv-chip-group adv-paintwork-chip-group" id="paintworkChipGroup">
                             <label class="adv-chip adv-chip-paintwork" data-paint="Metallic"><input type="checkbox" name="paintwork" value="Metallic"> Kovinska</label>
@@ -640,7 +660,7 @@
                         </div>
                     </div>
 
-                    <div class="adv-field-group">
+                    <div class="adv-field-group" id="towBarField">
                         <label class="adv-label">Vlečna kljuka</label>
                         <div class="adv-chip-group">
                             <label class="adv-chip"><input type="checkbox" name="trailerCoupling" value="Fiksna">
@@ -670,18 +690,18 @@
                 </label>
             </div>
             <div class="adv-acc-body" style="display:none;">
-                <div class="adv-grid-2">
+                <div class="adv-grid-2" id="seatsField">
                     <div class="adv-field-group">
                         <label class="adv-label">Število sedežev od</label>
-                        <input type="number" name="seatsFrom" placeholder="2" min="1" max="9" class="adv-input">
+                        <input type="number" name="seatsFrom" id="seatsFromInput" placeholder="2" min="1" max="9" class="adv-input">
                     </div>
                     <div class="adv-field-group">
                         <label class="adv-label">Število sedežev do</label>
-                        <input type="number" name="seatsTo" placeholder="9" min="1" max="9" class="adv-input">
+                        <input type="number" name="seatsTo" id="seatsToInput" placeholder="9" min="1" max="9" class="adv-input">
                     </div>
                 </div>
 
-                <div class="adv-field-group">
+                <div class="adv-field-group" id="upholsteryField">
                     <label class="adv-label">Material notranjosti</label>
                     <div class="adv-chip-group">
                         <label class="adv-chip"><input type="checkbox" name="interior" value="Usnje"> Usnje</label>
@@ -693,7 +713,7 @@
                     </div>
                 </div>
 
-                <div class="adv-field-group">
+                <div class="adv-field-group" id="acField">
                     <label class="adv-label">Klimatska naprava</label>
                     <div class="adv-chip-group">
                         <label class="adv-chip"><input type="checkbox" name="ac" value="Brez"> Brez klime</label>
@@ -704,7 +724,7 @@
                     </div>
                 </div>
 
-                <div class="adv-field-group">
+                <div class="adv-field-group" id="parkingField">
                     <label class="adv-label">Parkirni senzorji</label>
                     <div class="adv-chip-group">
                         <label class="adv-chip"><input type="checkbox" name="parking" value="Spredaj"> Spredaj</label>
@@ -714,7 +734,7 @@
                     </div>
                 </div>
 
-                <div class="adv-field-group">
+                <div class="adv-field-group" id="airbagsField">
                     <label class="adv-label">Zračne blazine</label>
                     <div class="adv-chip-group">
                         <label class="adv-chip"><input type="checkbox" name="airbags" value="Sprednje"> Sprednje</label>
@@ -724,7 +744,7 @@
                     </div>
                 </div>
 
-                <div class="adv-field-group">
+                <div class="adv-field-group" id="cruiseField">
                     <label class="adv-label">Tempomat</label>
                     <div class="adv-chip-group">
                         <label class="adv-chip"><input type="checkbox" name="cruiseControl" value="Tempomat">
@@ -736,7 +756,7 @@
         </div>
 
         <!-- ══ 6. EQUIPMENT ════════════════════════════════════════════════ -->
-        <div class="adv-accordion glass-card" style="border-radius:2rem; margin-bottom:1rem;">
+        <div class="adv-accordion glass-card" id="acc-equipment" style="border-radius:2rem; margin-bottom:1rem;">
             <div class="adv-acc-header" style="display:flex; align-items:center; gap:0.75rem;">
                 <button type="button" class="adv-acc-trigger" aria-expanded="false" style="flex:1;">
                     <span class="adv-acc-title"><i data-lucide="star"></i> Oprema</span>
@@ -829,9 +849,11 @@
                         <label class="adv-label" for="vendor-country">Država</label>
                         <select id="vendor-country" name="country" class="glass-select">
                             <option value="">Vse države</option>
-                            <option value="US">ZDA</option>
-                            <option value="CA">Kanada</option>
-                            <option value="MX">Mehika</option>
+                            <option value="SI">Slovenija</option>
+                            <option value="DE">Nemčija</option>
+                            <option value="AT">Avstrija</option>
+                            <option value="IT">Italija</option>
+                            <option value="HR">Hrvaška</option>
                         </select>
                     </div>
                     <div class="adv-field-group">
@@ -854,7 +876,7 @@
         </div>
 
         <!-- ══ 8. WARRANTY & SERVICE ═══════════════════════════════════ -->
-        <div class="adv-accordion glass-card" style="border-radius:2rem; margin-bottom:2rem;">
+        <div class="adv-accordion glass-card" id="acc-warranty" style="border-radius:2rem; margin-bottom:2rem;">
             <div class="adv-acc-header" style="display:flex; align-items:center; gap:0.75rem;">
                 <button type="button" class="adv-acc-trigger" aria-expanded="false" style="flex:1;">
                     <span class="adv-acc-title"><i data-lucide="badge-check"></i> Garancija in servis</span>
@@ -868,21 +890,21 @@
             </div>
             <div class="adv-acc-body" style="display:none;">
                 <div style="display:flex; flex-direction:column; gap:0.5rem;">
-                    <div class="adv-toggle-row">
+                    <div class="adv-toggle-row" data-warranty-field="serviceBook">
                         <div class="adv-toggle-label"><i data-lucide="book-open"></i> Servisna knjiga potrjena</div>
                         <label class="remember-toggle" style="padding:0;">
                             <input type="checkbox" name="history" value="ServiceBook" class="remember-check">
                             <span class="toggle-slider"></span>
                         </label>
                     </div>
-                    <div class="adv-toggle-row">
+                    <div class="adv-toggle-row" data-warranty-field="warranty">
                         <div class="adv-toggle-label"><i data-lucide="shield"></i> Z garancijo</div>
                         <label class="remember-toggle" style="padding:0;">
                             <input type="checkbox" name="history" value="Warranty" class="remember-check">
                             <span class="toggle-slider"></span>
                         </label>
                     </div>
-                    <div class="adv-toggle-row">
+                    <div class="adv-toggle-row" data-warranty-field="nonSmoker">
                         <div class="adv-toggle-label"><i data-lucide="wind"></i> Nekadilsko vozilo</div>
                         <label class="remember-toggle" style="padding:0;">
                             <input type="checkbox" name="history" value="NonSmoker" class="remember-check">

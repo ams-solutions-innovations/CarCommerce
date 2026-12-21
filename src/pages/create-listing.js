@@ -11,6 +11,7 @@ import { icon as ahIcon } from '../components/autohub/icons.js';
 import { escHtml } from '../utils/escHtml.js';
 import { createListing, updateListing, getOwnedListingById } from '../services/listingService.js';
 import { EQUIPMENT_GROUPS, getEquipmentForCategory } from '../data/equipment.js';
+import { DIMENSION_FIELD_DEFS, getCreateListingSpecFields } from '../data/categoryFilters.js';
 import { tireBrandOptionsHtml } from '../data/tireBrands.js';
 import { appendBrandOptions } from '../data/popularBrands.js';
 import { appendModelOptions } from '../data/popularModels.js';
@@ -154,6 +155,7 @@ let state = {
     engineHoursUsed: '', lengthM: '', beamM: '', draughtM: '',
     hullMaterial: '', engineCount: '1', driveSystem: '', maxSpeedKn: '',
     fuelTankL: '', waterTankL: '', cabins: '', berths: '',
+    specs: {},
     equipment: [],
     customEquipment: [],  // [{category, value}] — user-submitted, brand-specific
     _customLinija: '',    // raw text when user picks "+ Dodaj lastno linijo"
@@ -463,7 +465,8 @@ function hydrateStateFromListing(l) {
         tireRim: l.tireRim ? String(l.tireRim) : '',
         tireSeason: l.tireSeason || '',
         treadDepthMm: l.treadDepthMm ? String(l.treadDepthMm) : '',
-        // Equipment
+        // Equipment & category specs
+        specs: { ...(l.specs || {}) },
         equipment: l.equipment || [],
         customEquipment: l.customEquipment || [],
         // Media — keep existing image URLs, no files (user must re-upload to change)
@@ -1858,6 +1861,8 @@ function renderBasicStep() {
                 </div>
             </div>
 
+            <div id="clSpecFieldsWrap" style="margin-top:0.5rem;"></div>
+
             <div class="cl-nav">
                 <button class="cl-btn cl-btn--ghost" id="btnBasicBack">${t('cl_back')}</button>
                 <button class="cl-btn cl-btn--primary" id="btnBasicNext">${t('cl_continue')}</button>
@@ -2033,13 +2038,57 @@ function renderBasicStep() {
 
     updateModels(); // Initialize visibility
 
+    const renderBasicSpecFields = () => {
+        const wrap = document.getElementById('clSpecFieldsWrap');
+        if (!wrap) return;
+        const fieldIds = getCreateListingSpecFields(state.category, state.bodyType)
+            .filter(id => DIMENSION_FIELD_DEFS[id]);
+        if (!fieldIds.length) {
+            wrap.innerHTML = '';
+            return;
+        }
+        state.specs = state.specs || {};
+        const rows = fieldIds.map(id => {
+            const def = DIMENSION_FIELD_DEFS[id];
+            const curVal = state.specs[def.listingKey] ?? state[def.listingKey] ?? '';
+            const unitSuffix = def.unit ? ` (${def.unit})` : '';
+            if (def.type === 'chips') {
+                return `<div class="cl-field">
+                    <label class="cl-label">${escHtml(def.label)}</label>
+                    <select class="cl-select" data-cl-spec="${escHtml(def.listingKey)}">
+                        <option value="">—</option>
+                        ${(def.options || []).map(o => `<option value="${escHtml(o.value)}" ${String(curVal) === o.value ? 'selected' : ''}>${escHtml(o.label)}</option>`).join('')}
+                    </select>
+                </div>`;
+            }
+            return `<div class="cl-field">
+                <label class="cl-label">${escHtml(def.label)}${escHtml(unitSuffix)}</label>
+                <input class="cl-input" type="number" min="0" step="${def.step || 1}" data-cl-spec="${escHtml(def.listingKey)}"
+                    value="${escHtml(curVal)}" placeholder="${escHtml(def.placeholder || def.placeholderFrom || '')}" />
+            </div>`;
+        });
+        const paired = [];
+        for (let i = 0; i < rows.length; i += 2) {
+            paired.push(`<div class="cl-row">${rows[i]}${rows[i + 1] || '<div class="cl-field"></div>'}</div>`);
+        }
+        wrap.innerHTML = `
+            <p class="cl-section-label" style="margin:1rem 0 0.5rem;font-size:0.85rem;font-weight:700;color:#475569;">
+                Dimenzije, masa in tehnične lastnosti (neobvezno)
+            </p>
+            ${paired.join('')}
+        `;
+    };
+
     const syncTrailerFields = () => {
         const trailer = isUnpoweredTrailer(state);
         const mileageWrap = document.getElementById('fMileageWrap');
         const doorsRow = document.getElementById('fDoorsSeatsRow');
         if (mileageWrap) mileageWrap.style.display = trailer ? 'none' : '';
         if (doorsRow) doorsRow.style.display = (state.category === 'moto' || state.category === 'mehanizacija' || trailer) ? 'none' : '';
+        renderBasicSpecFields();
     };
+
+    syncTrailerFields();
 
     document.getElementById('fBodyType')?.addEventListener('change', (e) => {
         state.bodyType = e.target.value;
@@ -2108,6 +2157,18 @@ function renderBasicStep() {
         const vinEl = document.getElementById('fVin');
         if (vinEl) state.vin = vinEl.value.trim().toUpperCase();
         if (bodyType) { state.bodyType = bodyType; state.subcategory = bodyType; }
+        state.specs = state.specs || {};
+        document.querySelectorAll('#clSpecFieldsWrap [data-cl-spec]').forEach(el => {
+            const key = el.dataset.clSpec;
+            const raw = el.value.trim();
+            if (!raw) {
+                delete state.specs[key];
+            } else {
+                const val = el.type === 'number' ? Number(raw) : raw;
+                state.specs[key] = val;
+                if (key === 'lengthM' || key === 'berths' || key === 'towingKg') state[key] = val;
+            }
+        });
         goNext();
     });
 }
@@ -2353,6 +2414,8 @@ function renderNavtikaBasicStep() {
                     </select>
                 </div>
             </div>
+
+            <div id="clSpecFieldsWrap" style="margin-top:0.5rem;"></div>
 
             <div class="cl-nav">
                 <button class="cl-btn cl-btn--ghost" id="btnBasicBack">${t('cl_back')}</button>
@@ -3272,9 +3335,41 @@ function renderNavtikaTechnicalStep() {
     });
 }
 
+// Resolve the most specific equipment category for the create-listing wizard.
+function resolveCreateListingEquipmentCat(s) {
+    const bt = s.bodyType || s.subcategory || '';
+    if (s.category === 'gospodarska') {
+        if (bt === 'cl_sub_prikolice' || bt === 'TovornePrikolice') return 'prikolice';
+        if (bt === 'cl_sub_dostavna' || bt === 'Dostavna') return 'gospodarska_dostavna';
+        if (bt === 'cl_sub_tovorna' || bt === 'Tovorna') return 'gospodarska_tovorna';
+        if (bt === 'cl_sub_avtobus' || bt === 'Avtobus') return 'avtobusi';
+    }
+    if (s.category === 'mehanizacija') {
+        if (bt === 'cl_sub_forklifts' || bt === 'Vilicarji') return 'vilicarji';
+        if (bt === 'cl_sub_construction' || bt === 'Gradbena') return 'mehanizacija_gradbena';
+        if (bt === 'cl_sub_municipal' || bt === 'Komunalna') return 'komunalna';
+        return 'mehanizacija';
+    }
+    if (s.category === 'prosti-cas') {
+        if (bt === 'cl_sub_pocitniska' || bt === 'PocitniiskaPrikolica') return 'prosti_cas_prikolica';
+        if (bt === 'cl_sub_mobilna' || bt === 'MobilnaHisica') return 'prosti_cas_hisica';
+        if (bt === 'cl_sub_sotorska' || bt === 'SotorskaPrikolica') return 'prosti_cas_sotorska';
+        return 'prosti_cas_avtodom';
+    }
+    if (s.category === 'moto') {
+        if (bt === 'EVozila' || bt === 'EMoto' || bt === 'EMoped' || bt === 'ESkiro' || bt === 'EKolo') return 'moto_ev';
+        if (bt === 'MotorneSani') return 'motorne_sani';
+        if (bt === 'ATV' || bt === 'UTV') return 'atv_utv';
+        if (bt === 'Gocart') return 'gokart';
+        if (bt === 'Skuter' || bt === 'Moped') return 'moto_scooter';
+        if (bt === 'Cross' || bt === 'Motokros' || bt === 'Trial' || bt === 'Minimoto') return 'moto_offroad';
+    }
+    return s.category;
+}
+
 // ── Step 5: Equipment ─────────────────────────────────────────────────────────
 function renderEquipmentStep() {
-    const groups = getEquipmentForCategory(state.category);
+    const groups = getEquipmentForCategory(resolveCreateListingEquipmentCat(state));
     const isMoto = state.category === 'moto';
     const showExhaustSub = isMoto && state.equipment.includes('SportExhaust');
 
@@ -4700,7 +4795,7 @@ function reviewEquipmentSection() {
 
     if (editing) {
         // Editable: every group's full item set as toggle chips + custom add/remove.
-        const groups = getEquipmentForCategory(state.category);
+        const groups = getEquipmentForCategory(resolveCreateListingEquipmentCat(state));
         const groupBlocks = groups.map(g => {
             const chips = g.items.map(i => `
                 <button type="button" class="cl-review-eq-chip cl-review-eq-chip--toggle ${eq.includes(i.value) ? 'active' : ''}" data-eq-toggle="${esc(i.value)}">${esc(t(i.label, i.value))}</button>`).join('');
@@ -5244,6 +5339,7 @@ async function submitListing(user) {
                 chargeTimeMinutes: state.chargeTimeMinutes ? Number(state.chargeTimeMinutes) : null,
                 connectors: state.connectors || [],
                 connector: state.connectors?.[0] || null,
+                specs: state.specs && Object.keys(state.specs).length ? state.specs : null,
                 equipment: state.equipment,
                 description: state.description,
                 priceEur: Number(state.priceEur) || 0,

@@ -21,6 +21,7 @@ import { buildCountFilter } from '../lib/searchFilter.js';
 import { getEquivalentModels, makesMatch, matchesAdvancedSearch, matchesSearchBodyType, matchesVehicleOffer, modelsMatch, normalizeSearchFuel, normalizeSearchParams, variantsMatch } from '../services/advancedSearchFilters.js';
 import { createResultFeed } from '../services/marketplacePage.js';
 import { getAvtoVariants } from '../data/searchRelevance.js';
+import { formatSpecChipLabel } from '../data/categoryFilters.js';
 import { renderLoading } from '../utils/uiState.js';
 import { initCustomSelects } from '../utils/customSelect.js';
 import { getCurrentLang, t } from '../core/i18n.js';
@@ -570,10 +571,15 @@ function formatFilterChipLabel(key, val) {
         const num = Number(val);
         return !isNaN(num) && num > 0 ? `Do ${num.toLocaleString('sl-SI')} €` : `Do ${val} €`;
     }
+    if (key === 'mileageFrom') {
+        const num = Number(val);
+        return !isNaN(num) && num > 0 ? `Od ${num.toLocaleString('sl-SI')} km` : `Od ${val} km`;
+    }
     if (key === 'mileageTo') {
         const num = Number(val);
         return !isNaN(num) && num > 0 ? `Do ${num.toLocaleString('sl-SI')} km` : `Do ${val} km`;
     }
+    if (key === 'consumptionTo') return `Poraba do ${val} L/100 km`;
     if (key === 'yearFrom') return `Letnik od ${val}`;
     if (key === 'yearTo') return `Letnik do ${val}`;
     if (key === 'powerFrom') return `Od ${val} kW`;
@@ -582,6 +588,8 @@ function formatFilterChipLabel(key, val) {
     if (key === 'sellerType') return val === 'private' ? 'Fizična oseba' : 'Trgovec';
     if (key === 'country') return COUNTRIES.find(c => c.code === val)?.label || val;
     if (key === 'bodyType' && val === 'Terensko') return 'SUV / Terensko';
+    const specLabel = formatSpecChipLabel(key, val);
+    if (specLabel) return specLabel;
     return val;
 }
 

@@ -195,7 +195,7 @@
                     </div>
                 </div>
 
-                <div class="adv-field-group">
+                <div class="adv-field-group" id="rentalSeatsGroup">
                     <label class="adv-label" style="font-weight:700; font-size:0.85rem; margin-bottom:0.5rem; display:block;">Število sedežev</label>
                     <div class="adv-chip-group" style="display:flex; flex-wrap:wrap; gap:0.4rem;">
                         <label class="adv-chip"><input type="checkbox" name="seats" value="2"> 2 sedeža</label>
@@ -205,15 +205,43 @@
                     </div>
                 </div>
 
-                <div class="adv-field-group">
+                <div class="adv-field-group" id="rentalCarGearGroup">
                     <label class="adv-label" style="font-weight:700; font-size:0.85rem; margin-bottom:0.5rem; display:block;">Praktična oprema za potovanje</label>
                     <div class="adv-chip-group" style="display:flex; flex-wrap:wrap; gap:0.5rem;">
                         <label class="adv-chip"><input type="checkbox" name="vignette" value="1"> 🛣️ Slovenska e-vinjeta vključena</label>
                         <label class="adv-chip"><input type="checkbox" name="towHitch" value="1"> ⚓ Vlečna kljuka</label>
-                        <label class="adv-chip"><input type="checkbox" name="childSeat" value="1"> 👶 Otroški varnostni sedež na voljo</label>
-                        <label class="adv-chip"><input type="checkbox" name="roofBox" value="1"> 📦 Strešni kovček / nosilci</label>
+                        <label class="adv-chip" data-rental-car-only><input type="checkbox" name="childSeat" value="1"> 👶 Otroški varnostni sedež na voljo</label>
+                        <label class="adv-chip" data-rental-car-only><input type="checkbox" name="roofBox" value="1"> 📦 Strešni kovček / nosilci</label>
                         <label class="adv-chip"><input type="checkbox" name="winterTires" value="1"> ❄️ Zimska oprema vključena</label>
-                        <label class="adv-chip"><input type="checkbox" name="allWheelDrive" value="1"> 4x4 štirikolesni pogon</label>
+                        <label class="adv-chip" data-rental-awd><input type="checkbox" name="allWheelDrive" value="1"> 4x4 štirikolesni pogon</label>
+                    </div>
+                </div>
+
+                <!-- Dostavniki (gospodarska) spec -->
+                <div class="adv-field-group" id="rentalVanGroup" style="display:none;">
+                    <label class="adv-label" style="font-weight:700; font-size:0.85rem; margin-bottom:0.5rem; display:block;">Dimenzije in oprema dostavnika</label>
+                    <div class="adv-chip-group" style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+                        <label class="adv-chip"><input type="checkbox" name="vanSize" value="L1H1"> L1H1 (kratki)</label>
+                        <label class="adv-chip"><input type="checkbox" name="vanSize" value="L2H2"> L2H2 (srednji)</label>
+                        <label class="adv-chip"><input type="checkbox" name="vanSize" value="L3H2"> L3H2 (dolgi)</label>
+                        <label class="adv-chip"><input type="checkbox" name="vanSize" value="L4H3"> L4H3 (maxi)</label>
+                        <label class="adv-chip"><input type="checkbox" name="vanTailLift" value="1"> Dvižna rampa / ploščad</label>
+                        <label class="adv-chip"><input type="checkbox" name="vanStraps" value="1"> Vezni pasovi in zaščita tovora</label>
+                        <label class="adv-chip"><input type="checkbox" name="bCategory" value="1"> Vožnja z B kategorijo (do 3,5 t)</label>
+                    </div>
+                </div>
+
+                <!-- Motorna kolesa (moto) spec -->
+                <div class="adv-field-group" id="rentalMotoGroup" style="display:none;">
+                    <label class="adv-label" style="font-weight:700; font-size:0.85rem; margin-bottom:0.5rem; display:block;">Izpit in motoristična oprema</label>
+                    <div class="adv-chip-group" style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+                        <label class="adv-chip"><input type="checkbox" name="motoLicense" value="A1"> Izpit A1 / koda 125</label>
+                        <label class="adv-chip"><input type="checkbox" name="motoLicense" value="A2"> Izpit A2 (do 35 kW)</label>
+                        <label class="adv-chip"><input type="checkbox" name="motoLicense" value="A"> Izpit A (neomejeno)</label>
+                        <label class="adv-chip"><input type="checkbox" name="motoLuggage" value="1"> Potovalni kovčki (top case / stranski)</label>
+                        <label class="adv-chip"><input type="checkbox" name="motoHelmet" value="1"> Čelada in oprema na voljo</label>
+                        <label class="adv-chip"><input type="checkbox" name="motoNavMount" value="1"> Nosilec za telefon / navigacijo</label>
+                        <label class="adv-chip"><input type="checkbox" name="vignette" value="1"> 🛣️ Slovenska e-vinjeta vključena</label>
                     </div>
                 </div>
             </div>

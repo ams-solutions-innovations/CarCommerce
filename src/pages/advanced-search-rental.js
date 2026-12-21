@@ -1,6 +1,7 @@
 // Napredno iskanje najema vozil (Advanced Search Rentals) — Carcommerce / AutoHub.si
 import { getRentalListings } from '../services/listingService.js';
 import { navigateTo } from '../router.js';
+import { resolveRentalFilterSpec } from '../data/categoryFilters.js';
 
 let _rentalListingsCache = [];
 
@@ -110,6 +111,37 @@ export async function initAdvancedSearchRentalPage() {
     const catHidden = document.getElementById('rentalCatHidden');
     const camperAccordion = document.getElementById('camperAccordion');
 
+    function setGroupVisible(el, visible) {
+        if (!el) return;
+        el.style.display = visible ? '' : 'none';
+        el.querySelectorAll('input, select').forEach(inp => {
+            inp.disabled = !visible;
+            if (!visible && (inp.type === 'checkbox' || inp.type === 'radio') && inp.name !== 'bCategory') {
+                inp.checked = false;
+            }
+        });
+    }
+
+    function applyRentalCategorySpec(cat) {
+        const spec = resolveRentalFilterSpec(cat);
+        setGroupVisible(document.getElementById('rentalSeatsGroup'), spec.showSeats);
+        setGroupVisible(document.getElementById('rentalCarGearGroup'), spec.showCarTravelGear);
+        setGroupVisible(document.getElementById('rentalVanGroup'), spec.showVanSpecs);
+        setGroupVisible(document.getElementById('rentalMotoGroup'), spec.showMotoSpecs);
+        setGroupVisible(camperAccordion, spec.showCamperAccordion);
+        form.querySelectorAll('[data-rental-car-only]').forEach(el => setGroupVisible(el, spec.showChildSeatAndRoofBox));
+        form.querySelectorAll('[data-rental-awd]').forEach(el => setGroupVisible(el, spec.showAllWheelDrive));
+
+        if (cat === 'pocitniska' && camperAccordion) {
+            const trigger = camperAccordion.querySelector('.adv-acc-trigger');
+            const body = camperAccordion.querySelector('.adv-acc-body');
+            if (trigger && body) {
+                trigger.setAttribute('aria-expanded', 'true');
+                body.style.display = 'flex';
+            }
+        }
+    }
+
     catTabs.forEach(tab => {
         tab.addEventListener('click', () => {
             catTabs.forEach(t => t.classList.remove('active'));
@@ -117,20 +149,12 @@ export async function initAdvancedSearchRentalPage() {
 
             const val = tab.dataset.tab || '';
             if (catHidden) catHidden.value = val;
-
-            // If camper tab chosen, expand camper accordion
-            if (val === 'pocitniska' && camperAccordion) {
-                const trigger = camperAccordion.querySelector('.adv-acc-trigger');
-                const body = camperAccordion.querySelector('.adv-acc-body');
-                if (trigger && body) {
-                    trigger.setAttribute('aria-expanded', 'true');
-                    body.style.display = 'flex';
-                }
-            }
-
+            applyRentalCategorySpec(val);
             updateSubmitCount(form);
         });
     });
+
+    applyRentalCategorySpec(catHidden?.value || '');
 
     // 2. Accordions logic
     document.querySelectorAll('#advancedRentalSearchForm .adv-accordion:not(.persistent-open)').forEach(acc => {
@@ -153,7 +177,10 @@ export async function initAdvancedSearchRentalPage() {
     form.addEventListener('reset', () => {
         catTabs.forEach(t => t.classList.toggle('active', t.dataset.tab === ''));
         if (catHidden) catHidden.value = '';
-        setTimeout(() => updateSubmitCount(form), 50);
+        setTimeout(() => {
+            applyRentalCategorySpec('');
+            updateSubmitCount(form);
+        }, 50);
     });
 
     // 5. Form Submit -> navigate to /najem with URL query params

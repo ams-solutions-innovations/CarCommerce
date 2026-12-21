@@ -5,18 +5,26 @@
 // to those (and a brand is chosen). `buildCountFilter` returns null for anything else → callers fall back to
 // counting client-side. Typesense being unconfigured/unreachable also yields null.
 
+import { DIMENSION_FIELD_DEFS } from '../data/categoryFilters.js';
+
+const SPEC_CHIP_KEYS = Object.values(DIMENSION_FIELD_DEFS).filter(d => d.type === 'chips').map(d => d.param);
+const SPEC_SCALAR_KEYS = Object.values(DIMENSION_FIELD_DEFS).filter(d => d.type === 'min' || d.type === 'max').map(d => d.param);
+const SPEC_RANGE_KEYS = Object.values(DIMENSION_FIELD_DEFS).filter(d => d.type === 'range').map(d => [d.paramFrom, d.paramTo]);
+
 const UNSUPPORTED_KEYS = [
   'vehicles', 'excludedVehicles', 'bodyTypes', 'conditions', 'fuels', 'gears', 'drivetrain',
   'engineConfigs', 'cylFilters', 'motoDrivetrain', 'features', 'customEquipment',
-  'exhaustBrands', 'exhaustTypes',
+  'exhaustBrands', 'exhaustTypes', 'emissionClass', 'warranty', ...SPEC_CHIP_KEYS,
 ];
 const UNSUPPORTED_SCALARS = [
   'variant', 'linija', 'stroke', 'cylinders', 'cylinderLayout', 'a2Eligible', 'rangeKmFrom',
-  'batteryKwhFrom', 'city', 'radius', 'damaged', 'sub', 'searchType', 'najem', 'vtype',
+  'batteryKwhFrom', 'batteryHealthFrom', 'chargeTimeTo', 'consumptionTo',
+  'city', 'radius', 'damaged', 'sub', 'searchType', 'najem', 'vtype', ...SPEC_SCALAR_KEYS,
 ];
 const UNSUPPORTED_RANGES = [
   ['mileageFrom', 'mileageTo'], ['powerFrom', 'powerTo'],
   ['engineHoursFrom', 'engineHoursTo'], ['startPriceFrom', 'startPriceTo'], ['bidPriceFrom', 'bidPriceTo'],
+  ...SPEC_RANGE_KEYS,
 ];
 
 const esc = (v) => '`' + String(v).replace(/`/g, '') + '`';

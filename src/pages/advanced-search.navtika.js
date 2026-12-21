@@ -16,6 +16,7 @@ import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputForma
 import { getModelVariants } from '../utils/bodyType.js';
 import { getApprovedProposalsForBrand } from '../services/adminService.js';
 import { renderEquipmentChipsHtml } from '../data/equipment.js';
+import { resolveNavtikaFilterSpec } from '../data/categoryFilters.js';
 
 const ENGINE_CAT = 'izvenkrmni-motorji';
 
@@ -79,7 +80,6 @@ export function initNavtikaSearchPage(options = {}) {
 
     setupRentalToggle(ctx);
     renderCategoryTabs(ctx);
-    populateEquipmentChips();
     applyCategory(ctx);
     bindAccordions();
     setupMultiVehicleSelector();
@@ -114,20 +114,72 @@ function parseHashParams() {
     return new URLSearchParams(window.location.search);
 }
 
-// ── Equipment chips — generated from equipment.js so the navtika search filter and
-// the create-listing form stay in lockstep. All vessel categories share the same
-// equipment groups, so we render once. The 'all' groups (garancija/drugo) carry
-// car-oriented values, so they're skipped here. Field name 'extraEquipment' matches
-// the filter (readFilters → f.extraEquipment).
-function populateEquipmentChips() {
+// ── Equipment chips — dynamically tailored per nautical category (colni, jadrnice,
+// gumenjaki, jet-ski) so jet-skis never show yacht dishwashers/sanitation.
+function populateEquipmentChips(categories = ['colni']) {
     const el = document.getElementById('boat-equipment-chips');
-    if (!el || el.dataset.filled) return;
-    el.innerHTML = renderEquipmentChipsHtml('colni', t, {
+    if (!el) return;
+    const cats = Array.isArray(categories) ? categories : [categories];
+    const key = cats.join(',');
+    if (el.dataset.cat === key) return;
+    el.dataset.cat = key;
+    if (!cats.length) {
+        el.innerHTML = '';
+        return;
+    }
+    el.innerHTML = renderEquipmentChipsHtml(cats, t, {
         name: 'extraEquipment',
         skipGroups: ['garancija', 'drugo'],
     });
     el.dataset.filled = '1';
     if (window.lucide) window.lucide.createIcons();
+}
+
+function setNavBlock(id, visible) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.style.display = visible ? '' : 'none';
+    el.querySelectorAll('input, select').forEach(inp => {
+        if (inp.classList.contains('remember-check')) return;
+        inp.disabled = !visible;
+    });
+}
+
+function applyNavtikaSpec(ctx) {
+    const activeSubs = (document.getElementById('bodyTypeHidden')?.value || '').split(',').filter(Boolean);
+    const spec = resolveNavtikaFilterSpec(ctx.cat, activeSubs);
+
+    const rentalToggle = document.getElementById('rentalModeToggle');
+    if (rentalToggle) rentalToggle.style.display = spec.showRentalToggle ? '' : 'none';
+
+    setNavBlock('navLengthGroup', spec.showLength);
+    setNavBlock('navBeamDraftGroup', spec.showBeamDraft);
+    setNavBlock('navQuickChecksGroup', spec.showLength || spec.showJetSkiFields);
+    setNavBlock('navTrailerGroup', spec.showTrailerFields);
+
+    setNavBlock('navEngineAccordion', spec.showEngineAccordion);
+    if (spec.showEngineAccordion) {
+        setNavBlock('navEngineHoursGroup', spec.showEngineHours);
+        setNavBlock('navEngineMakeGroup', spec.showEngineMake);
+        setNavBlock('navEngineCountGroup', spec.showLength && !spec.showJetSkiFields);
+        setNavBlock('navEngineMountGroup', spec.showEngineMount);
+        setNavBlock('navSailOnlyChip', spec.allowSailOption);
+        setNavBlock('navOutboardGroup', spec.showOutboardFields);
+        setNavBlock('navJetSkiGroup', spec.showJetSkiFields);
+    }
+
+    setNavBlock('navHullAccordion', spec.showHullAccordion);
+    if (spec.showHullAccordion) {
+        setNavBlock('navHullMaterialGroup', spec.hullMaterials === 'vessel');
+        setNavBlock('navInflatableGroup', spec.showInflatableFields);
+        setNavBlock('navSailGroup', spec.showSailFields);
+        setNavBlock('navCabinsBerthsGroup', spec.showCabinsBerths);
+    }
+
+    setNavBlock('navEquipmentAccordion', spec.showEquipmentAccordion);
+    if (spec.showEquipmentAccordion) {
+        populateEquipmentChips(spec.equipmentCategories);
+    }
 }
 
 // ── Inline Prodaja / Najem toggle ───────────────────────────────────────────────
@@ -239,17 +291,6 @@ function applyCategory(ctx) {
     const isOprema = ctx.cat === 'oprema';
     const isEngine = ctx.cat === ENGINE_CAT;
 
-    // Equipment page: hide boat/engine-specific field groups + rental toggle.
-    document.querySelectorAll('.boat-only-field').forEach(el => {
-        el.style.display = (isEngine || isOprema) ? 'none' : '';
-    });
-    document.querySelectorAll('.engine-only-field').forEach(el => {
-        el.style.display = isEngine ? '' : 'none';
-    });
-    // Hide rental toggle on equipment (equipment is sale-only for now)
-    const rentalToggle = document.getElementById('rentalModeToggle');
-    if (rentalToggle) rentalToggle.style.display = isOprema ? 'none' : '';
-
     // Accordion title + icon
     const titleEl = document.getElementById('searchAccordionTitle');
     const iconEl = document.getElementById('searchAccordionIcon');
@@ -297,10 +338,12 @@ function applyCategory(ctx) {
                 card.classList.toggle('active');
                 const active = [...grid.querySelectorAll('.body-type-card.active')].map(c => c.dataset.value);
                 if (hidden) hidden.value = active.join(',');
+                applyNavtikaSpec(ctx);
             });
         });
     }
 
+    applyNavtikaSpec(ctx);
     loadBrands(ctx.cat);
     loadEngineMakeDropdown();
     if (window.lucide) window.lucide.createIcons();
@@ -556,35 +599,33 @@ function bindForm(ctx) {
             params.set('excludedVehicles', JSON.stringify(excludedVehicles));
         }
 
-        // Include other common fields if they have a value
-        const fieldsToMap = ['powerFrom', 'powerTo', 'engineHoursTo', 'berthsFrom', 'cabinsFrom', 'yearFrom', 'yearTo', 'priceTo', 'bodyType', 'najem', 'prodaja', 'engineMake', 'engineType'];
+        // Include scalar fields if active (FormData automatically skips disabled fields)
+        const fieldsToMap = [
+            'priceFrom', 'priceTo', 'yearFrom', 'yearTo',
+            'lengthFrom', 'lengthTo', 'beamFrom', 'beamTo', 'draftTo',
+            'powerFrom', 'powerTo', 'engineHoursTo', 'berthsFrom', 'cabinsFrom', 'maxPersonsFrom',
+            'bodyType', 'najem', 'prodaja', 'engineMake',
+            'euVatPaid', 'withTrailer', 'trailerGvwTo', 'trailerBoatLenTo',
+        ];
         for (const field of fieldsToMap) {
             const val = fd.get(field);
-            if (val) params.set(field, val);
+            if (val) {
+                const clean = ['priceFrom', 'priceTo'].includes(field) ? String(parseFormattedNumber(val) || val) : val;
+                if (clean && clean !== '0') params.set(field, clean);
+            }
         }
 
-        const hull = fd.get('hull');
-        if (hull) params.set('hull', hull);
-
-        // Include array-based fields
-        const extraEqs = fd.getAll('extraEquipment').filter(Boolean);
-        if (extraEqs.length > 0) params.set('extraEquipment', extraEqs.join(','));
-
-        // Include array-based fields
-        const fuels = fd.getAll('fuel').filter(Boolean);
-        if (fuels.length > 0) params.set('fuel', fuels.join(','));
-
-        const engineMounts = fd.getAll('engineMount').filter(Boolean);
-        if (engineMounts.length > 0) params.set('engineMount', engineMounts.join(','));
-
-        const strokes = fd.getAll('stroke').filter(Boolean);
-        if (strokes.length > 0) params.set('stroke', strokes.join(','));
-
-        const shafts = fd.getAll('shaft').filter(Boolean);
-        if (shafts.length > 0) params.set('shaft', shafts.join(','));
-
-        const ces = fd.getAll('ce').filter(Boolean);
-        if (ces.length > 0) params.set('ce', ces.join(','));
+        // Include multi-select chip fields
+        const arrayFields = [
+            'condition', 'hull', 'extraEquipment', 'fuel', 'engineMount', 'engineCount',
+            'stroke', 'shaft', 'startType', 'controlType', 'trimType',
+            'ce', 'keelType', 'mainsailType', 'tubeMaterial', 'floorType',
+            'jetSkiSeats', 'supercharged', 'trailerAxles', 'trailerBraked',
+        ];
+        for (const field of arrayFields) {
+            const vals = fd.getAll(field).filter(Boolean);
+            if (vals.length > 0) params.set(field, vals.join(','));
+        }
 
         const paramStr = params.toString();
         const target = searchMode === 'drazbe' ? '/drazbe' : '/oglasi';
@@ -613,15 +654,29 @@ function readFilters(ctx) {
         priceFrom: num('priceFrom'), priceTo: num('priceTo'),
         yearFrom: num('yearFrom'), yearTo: num('yearTo'),
         lengthFrom: num('lengthFrom'), lengthTo: num('lengthTo'),
+        beamFrom: num('beamFrom'), beamTo: num('beamTo'), draftTo: num('draftTo'),
         powerFrom: num('powerFrom'), powerTo: num('powerTo'),
         engineHoursTo: num('engineHoursTo'),
-        berthsFrom: num('berthsFrom'), cabinsFrom: num('cabinsFrom'),
+        berthsFrom: num('berthsFrom'), cabinsFrom: num('cabinsFrom'), maxPersonsFrom: num('maxPersonsFrom'),
+        condition: multi(form, 'condition'),
         fuel: multi(form, 'fuel'),
         engineMount: multi(form, 'engineMount'),
+        engineCount: multi(form, 'engineCount'),
         hull: multi(form, 'hull'),
         ce: multi(form, 'ce'),
         stroke: multi(form, 'stroke'),
         shaft: multi(form, 'shaft'),
+        startType: multi(form, 'startType'),
+        controlType: multi(form, 'controlType'),
+        trimType: multi(form, 'trimType'),
+        keelType: multi(form, 'keelType'),
+        mainsailType: multi(form, 'mainsailType'),
+        tubeMaterial: multi(form, 'tubeMaterial'),
+        floorType: multi(form, 'floorType'),
+        jetSkiSeats: multi(form, 'jetSkiSeats'),
+        supercharged: multi(form, 'supercharged'),
+        euVatPaid: Boolean(form.querySelector('[name="euVatPaid"]:checked')),
+        withTrailer: Boolean(form.querySelector('[name="withTrailer"]:checked')),
         extraEquipment: multi(form, 'extraEquipment'),
         engineMake: form.querySelector('[name="engineMake"]')?.value || '',
     };
@@ -703,6 +758,9 @@ function matchesBoat(l, f) {
 
     if (f.lengthFrom && (l.lengthM || 0) < f.lengthFrom) return false;
     if (f.lengthTo && l.lengthM && l.lengthM > f.lengthTo) return false;
+    if (f.beamFrom && (l.beamM || 0) < f.beamFrom) return false;
+    if (f.beamTo && l.beamM && l.beamM > f.beamTo) return false;
+    if (f.draftTo && l.draftM && l.draftM > f.draftTo) return false;
 
     const hp = powerHp(l);
     if (f.powerFrom && hp && hp < f.powerFrom) return false;
@@ -711,6 +769,10 @@ function matchesBoat(l, f) {
     if (f.engineHoursTo && l.engineHours && l.engineHours > f.engineHoursTo) return false;
     if (f.berthsFrom && (l.berths || 0) < f.berthsFrom) return false;
     if (f.cabinsFrom && (l.cabins || 0) < f.cabinsFrom) return false;
+    if (f.maxPersonsFrom && (l.maxPersons || 0) < f.maxPersonsFrom) return false;
+    if (f.euVatPaid && !l.euVatPaid) return false;
+    if (f.withTrailer && !l.withTrailer) return false;
+    if (f.condition?.length && !f.condition.includes(l.condition)) return false;
 
     if (f.engineMake) {
         const query = f.engineMake.toLowerCase();
@@ -722,10 +784,23 @@ function matchesBoat(l, f) {
 
     if (f.fuel.length && !f.fuel.includes(l.fuel)) return false;
     if (f.engineMount.length && !f.engineMount.includes(l.engineMountType)) return false;
+    if (f.engineCount?.length) {
+        const ec = Number(l.engineCount) || 1;
+        if (!f.engineCount.some(v => v === '3+' ? ec >= 3 : Number(v) === ec)) return false;
+    }
     if (f.hull.length && !f.hull.includes(l.hullMaterial)) return false;
     if (f.ce.length && !f.ce.includes(l.ceCategory)) return false;
     if (f.stroke.length && !f.stroke.includes(l.stroke)) return false;
     if (f.shaft.length && !f.shaft.includes(l.shaftLength)) return false;
+    if (f.startType?.length && !f.startType.includes(l.startType)) return false;
+    if (f.controlType?.length && !f.controlType.includes(l.controlType)) return false;
+    if (f.trimType?.length && !f.trimType.includes(l.trimType)) return false;
+    if (f.keelType?.length && !f.keelType.includes(l.keelType)) return false;
+    if (f.mainsailType?.length && !f.mainsailType.includes(l.mainsailType)) return false;
+    if (f.tubeMaterial?.length && !f.tubeMaterial.includes(l.tubeMaterial)) return false;
+    if (f.floorType?.length && !f.floorType.includes(l.floorType)) return false;
+    if (f.jetSkiSeats?.length && !f.jetSkiSeats.includes(String(l.seats || l.jetSkiSeats || ''))) return false;
+    if (f.supercharged?.length && !f.supercharged.includes(l.supercharged)) return false;
     if (f.extraEquipment.length && (!l.equipment || !f.extraEquipment.every(eq => l.equipment.includes(eq)))) return false;
 
     return true;

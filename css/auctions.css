@@ -3613,24 +3613,24 @@ body.dark-mode .drazbe-sort-item.on {
 }
 
 /* Grid layout mode for .lc cards */
-#carListingsContainer.grid-layout {
+.drazbe-board-page #carListingsContainer.grid-layout {
     display: grid !important;
     grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)) !important;
     gap: 20px !important;
 }
-#carListingsContainer.grid-layout .lc {
+.drazbe-board-page #carListingsContainer.grid-layout .lc {
     flex-direction: column !important;
     height: 100%;
 }
-#carListingsContainer.grid-layout .lc-ph {
+.drazbe-board-page #carListingsContainer.grid-layout .lc-ph {
     flex: 0 0 auto !important;
     width: 100% !important;
     aspect-ratio: 16/10 !important;
 }
-#carListingsContainer.grid-layout .lc-b {
+.drazbe-board-page #carListingsContainer.grid-layout .lc-b {
     flex: 1 1 auto !important;
 }
-#carListingsContainer.grid-layout .az-r {
+.drazbe-board-page #carListingsContainer.grid-layout .az-r {
     border-left: 0 !important;
     border-top: 1px dashed #d5e0ee !important;
     padding: 14px 4px 4px !important;
@@ -3639,10 +3639,10 @@ body.dark-mode .drazbe-sort-item.on {
     align-items: stretch !important;
     text-align: left !important;
 }
-#carListingsContainer.grid-layout .az-r .acts {
+.drazbe-board-page #carListingsContainer.grid-layout .az-r .acts {
     justify-content: flex-end !important;
 }
-body.dark-mode #carListingsContainer.grid-layout .az-r {
+body.dark-mode .drazbe-board-page #carListingsContainer.grid-layout .az-r {
     border-top-color: rgba(255, 255, 255, 0.1) !important;
 }
 

@@ -87,15 +87,15 @@ export const COMMERCIAL_FUEL_MAP = {
     Tovorna:          ['Dizel', 'Elektrika', 'Hibrid', 'Vodik', 'CNG'],
     TovornePrikolice: [], // prikolice have no engine
     Avtobus:          ['Dizel', 'Elektrika', 'Hibrid', 'CNG', 'Vodik'],
-    Gradbena:         ['Dizel', 'Elektrika'],
-    Kmetijska:        ['Dizel', 'Elektrika'],
-    Gozdarska:        ['Dizel'],
+    Gradbena:         ['Dizel', 'Elektrika', 'Hibrid'],
+    Kmetijska:        ['Dizel', 'Petrol', 'Elektrika'],
+    Gozdarska:        ['Dizel', 'Petrol', 'Elektrika'],
     Komunalna:        ['Dizel', 'Elektrika', 'CNG', 'Hibrid'],
     Vilicarji:        ['Elektrika', 'Dizel', 'LPG', 'Vodik'],
     Interventna:      ['Dizel', 'Petrol', 'Elektrika', 'Hibrid'],
     Letaliska:        ['Dizel', 'Elektrika'],
-    Kamnolom:         ['Dizel', 'Elektrika'],
-    Zimska:           ['Dizel'],
+    Kamnolom:         ['Dizel', 'Elektrika', 'Hibrid'],
+    Zimska:           ['Dizel', 'Petrol', 'Elektrika'],
 };
 
 // Canonical engine configuration options for cars (code matches engine_config in JSON).

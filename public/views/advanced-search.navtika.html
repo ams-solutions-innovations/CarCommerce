@@ -101,6 +101,16 @@
                     </div>
                 </div>
 
+                <!-- Condition -->
+                <div class="adv-field-group" id="navConditionGroup">
+                    <label class="adv-label">Stanje</label>
+                    <div class="adv-chip-group">
+                        <label class="adv-chip"><input type="checkbox" name="condition" value="Novo"> Novo</label>
+                        <label class="adv-chip"><input type="checkbox" name="condition" value="Rabljeno"> Rabljeno</label>
+                        <label class="adv-chip"><input type="checkbox" name="condition" value="Razstavno"> Razstavno / testno</label>
+                    </div>
+                </div>
+
                 <!-- Price -->
                 <div class="adv-grid-2">
                     <div class="adv-field-group">
@@ -126,7 +136,7 @@
                 </div>
 
                 <!-- Length (m) — vessels only -->
-                <div class="adv-grid-2 boat-only-field">
+                <div class="adv-grid-2 boat-only-field" id="navLengthGroup">
                     <div class="adv-field-group">
                         <label class="adv-label">Dolžina od (m)</label>
                         <input type="number" step="0.1" name="lengthFrom" placeholder="npr. 6" class="adv-input">
@@ -136,11 +146,64 @@
                         <input type="number" step="0.1" name="lengthTo" placeholder="Vse" class="adv-input">
                     </div>
                 </div>
+
+                <!-- Beam & Draft — boats & sailboats -->
+                <div class="adv-grid-3 boat-only-field" id="navBeamDraftGroup">
+                    <div class="adv-field-group">
+                        <label class="adv-label">Širina od (m)</label>
+                        <input type="number" step="0.1" name="beamFrom" placeholder="npr. 2.2" class="adv-input">
+                    </div>
+                    <div class="adv-field-group">
+                        <label class="adv-label">Širina do (m)</label>
+                        <input type="number" step="0.1" name="beamTo" placeholder="Vse" class="adv-input">
+                    </div>
+                    <div class="adv-field-group">
+                        <label class="adv-label">Ugrez do (m)</label>
+                        <input type="number" step="0.1" name="draftTo" placeholder="npr. 2.0" class="adv-input">
+                    </div>
+                </div>
+
+                <!-- Quick vessel toggles -->
+                <div class="adv-field-group boat-only-field" id="navQuickChecksGroup">
+                    <div class="adv-chip-group">
+                        <label class="adv-chip"><input type="checkbox" name="euVatPaid" value="1"> EU DDV plačan</label>
+                        <label class="adv-chip"><input type="checkbox" name="withTrailer" value="1"> Prikolica vključena</label>
+                    </div>
+                </div>
+
+                <!-- Boat trailer specs — oprema: PrikoliceZaPlovila -->
+                <div id="navTrailerGroup" style="display:none;">
+                    <div class="adv-grid-2">
+                        <div class="adv-field-group">
+                            <label class="adv-label">NDM prikolice do (kg)</label>
+                            <input type="number" step="50" name="trailerGvwTo" placeholder="npr. 1500" class="adv-input">
+                        </div>
+                        <div class="adv-field-group">
+                            <label class="adv-label">Dolžina plovila do (m)</label>
+                            <input type="number" step="0.1" name="trailerBoatLenTo" placeholder="npr. 7.5" class="adv-input">
+                        </div>
+                    </div>
+                    <div class="adv-field-group">
+                        <label class="adv-label">Število osi prikolice</label>
+                        <div class="adv-chip-group">
+                            <label class="adv-chip"><input type="checkbox" name="trailerAxles" value="1"> 1 os</label>
+                            <label class="adv-chip"><input type="checkbox" name="trailerAxles" value="2"> 2 osi</label>
+                            <label class="adv-chip"><input type="checkbox" name="trailerAxles" value="3"> 3 osi</label>
+                        </div>
+                    </div>
+                    <div class="adv-field-group">
+                        <label class="adv-label">Zavore prikolice</label>
+                        <div class="adv-chip-group">
+                            <label class="adv-chip"><input type="checkbox" name="trailerBraked" value="Brez"> Brez zavor (do 750 kg)</label>
+                            <label class="adv-chip"><input type="checkbox" name="trailerBraked" value="Naletna"> Naletna zavora</label>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
         <!-- ══ 2. MOTOR & POGON ══ -->
-        <div class="adv-accordion glass-card" style="border-radius:2rem; margin-bottom:1rem;">
+        <div class="adv-accordion glass-card" id="navEngineAccordion" style="border-radius:2rem; margin-bottom:1rem;">
             <div class="adv-acc-header" style="display:flex; align-items:center; gap:0.75rem;">
                 <button type="button" class="adv-acc-trigger" aria-expanded="false" style="flex:1;">
                     <span class="adv-acc-title"><i data-lucide="cog"></i> Motor in pogon</span>
@@ -153,7 +216,7 @@
                 </label>
             </div>
             <div class="adv-acc-body" style="display:none; flex-direction:column;">
-                <div class="adv-grid-2">
+                <div class="adv-grid-2" id="navPowerGroup">
                     <div class="adv-field-group">
                         <label class="adv-label">Moč motorja od (KM)</label>
                         <input type="number" name="powerFrom" placeholder="0" class="adv-input">
@@ -164,12 +227,23 @@
                     </div>
                 </div>
 
-                <div class="adv-field-group boat-only-field">
+                <!-- Engine hours — vessels, jet-ski AND outboard engines -->
+                <div class="adv-field-group" id="navEngineHoursGroup">
                     <label class="adv-label">Ure motorja do</label>
                     <input type="number" name="engineHoursTo" placeholder="npr. 500" class="adv-input">
                 </div>
 
-                <div class="adv-field-group boat-only-field">
+                <!-- Number of engines — boats & sailboats & RIBs -->
+                <div class="adv-field-group boat-only-field" id="navEngineCountGroup">
+                    <label class="adv-label">Število motorjev</label>
+                    <div class="adv-chip-group">
+                        <label class="adv-chip"><input type="checkbox" name="engineCount" value="1"> 1 motor</label>
+                        <label class="adv-chip"><input type="checkbox" name="engineCount" value="2"> 2 motorja</label>
+                        <label class="adv-chip"><input type="checkbox" name="engineCount" value="3+"> 3+ motorji</label>
+                    </div>
+                </div>
+
+                <div class="adv-field-group boat-only-field" id="navEngineMakeGroup">
                     <label class="adv-label">Znamka motorja</label>
                     <div class="pill-select-wrapper">
                         <select name="engineMake" id="advEngineMake" class="pill-input" data-no-chevron="true">
@@ -178,22 +252,7 @@
                     </div>
                 </div>
 
-                <div class="adv-field-group boat-only-field">
-                    <label class="adv-label">Vrsta motorja / pogona</label>
-                    <div class="pill-select-wrapper">
-                        <select name="engineType" id="advEngineType" class="pill-input" data-no-chevron="true">
-                            <option value="">Vse vrste</option>
-                            <option value="Izvenkrmni">Izvenkrmni (outboard)</option>
-                            <option value="Notranji">Notranji (inboard)</option>
-                            <option value="Stern Drive">Stern drive</option>
-                            <option value="Potisnik">Potisnik (pod trup)</option>
-                            <option value="Električni">Električni motor</option>
-                            <option value="Jadra">Samo jadra</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="adv-field-group">
+                <div class="adv-field-group" id="navFuelGroup">
                     <label class="adv-label">Gorivo</label>
                     <div class="adv-chip-group">
                         <label class="adv-chip"><input type="checkbox" name="fuel" value="Bencin"> Bencin</label>
@@ -202,39 +261,83 @@
                     </div>
                 </div>
 
-                <!-- Engine mount — vessels only -->
-                <div class="adv-field-group boat-only-field">
-                    <label class="adv-label">Tip motorja / pogona</label>
+                <!-- Engine mount — unified (no duplicate dropdown) -->
+                <div class="adv-field-group boat-only-field" id="navEngineMountGroup">
+                    <label class="adv-label">Vrsta / tip pogona</label>
                     <div class="adv-chip-group">
-                        <label class="adv-chip"><input type="checkbox" name="engineMount" value="izvenkrmni"> Izvenkrmni</label>
-                        <label class="adv-chip"><input type="checkbox" name="engineMount" value="krmni"> Krmni (IO)</label>
+                        <label class="adv-chip"><input type="checkbox" name="engineMount" value="izvenkrmni"> Izvenkrmni (outboard)</label>
+                        <label class="adv-chip"><input type="checkbox" name="engineMount" value="krmni"> Krmni (Stern Drive / Z-pogon)</label>
                         <label class="adv-chip"><input type="checkbox" name="engineMount" value="notranji"> Notranji (inboard)</label>
-                        <label class="adv-chip"><input type="checkbox" name="engineMount" value="jadrni"> Jadrni</label>
+                        <label class="adv-chip"><input type="checkbox" name="engineMount" value="jadrni"> Jadrni (Saildrive)</label>
+                        <label class="adv-chip" id="navSailOnlyChip" style="display:none;"><input type="checkbox" name="engineMount" value="jadra"> Samo jadra (brez motorja)</label>
                     </div>
                 </div>
 
-                <!-- Engine-only: stroke + shaft (shown for izvenkrmni-motorji category) -->
-                <div class="adv-field-group engine-only-field" style="display:none;">
-                    <label class="adv-label">Takt motorja</label>
-                    <div class="adv-chip-group">
-                        <label class="adv-chip"><input type="checkbox" name="stroke" value="2-taktni"> 2-taktni</label>
-                        <label class="adv-chip"><input type="checkbox" name="stroke" value="4-taktni"> 4-taktni</label>
-                        <label class="adv-chip"><input type="checkbox" name="stroke" value="električni"> Električni</label>
+                <!-- Jet-ski specific fields -->
+                <div id="navJetSkiGroup" style="display:none;">
+                    <div class="adv-field-group">
+                        <label class="adv-label">Število sedežev (Jet-ski)</label>
+                        <div class="adv-chip-group">
+                            <label class="adv-chip"><input type="checkbox" name="jetSkiSeats" value="1"> 1 sedež (Stoječi / Stand-up)</label>
+                            <label class="adv-chip"><input type="checkbox" name="jetSkiSeats" value="2"> 2 sedeža</label>
+                            <label class="adv-chip"><input type="checkbox" name="jetSkiSeats" value="3"> 3 sedeži</label>
+                        </div>
+                    </div>
+                    <div class="adv-field-group">
+                        <label class="adv-label">Polnjenje motorja</label>
+                        <div class="adv-chip-group">
+                            <label class="adv-chip"><input type="checkbox" name="supercharged" value="Atmosferski"> Atmosferski</label>
+                            <label class="adv-chip"><input type="checkbox" name="supercharged" value="Kompresor"> Kompresor (Supercharged)</label>
+                        </div>
                     </div>
                 </div>
-                <div class="adv-field-group engine-only-field" style="display:none;">
-                    <label class="adv-label">Dolžina noge</label>
-                    <div class="adv-chip-group">
-                        <label class="adv-chip"><input type="checkbox" name="shaft" value="S"> Kratka (S / 15")</label>
-                        <label class="adv-chip"><input type="checkbox" name="shaft" value="L"> Dolga (L / 20")</label>
-                        <label class="adv-chip"><input type="checkbox" name="shaft" value="XL"> Ekstra dolga (XL / 25")</label>
+
+                <!-- Engine-only: stroke, shaft, start, control, trim (izvenkrmni-motorji) -->
+                <div id="navOutboardGroup" class="engine-only-field" style="display:none;">
+                    <div class="adv-field-group">
+                        <label class="adv-label">Takt motorja</label>
+                        <div class="adv-chip-group">
+                            <label class="adv-chip"><input type="checkbox" name="stroke" value="2-taktni"> 2-taktni</label>
+                            <label class="adv-chip"><input type="checkbox" name="stroke" value="4-taktni"> 4-taktni</label>
+                            <label class="adv-chip"><input type="checkbox" name="stroke" value="električni"> Električni</label>
+                        </div>
+                    </div>
+                    <div class="adv-field-group">
+                        <label class="adv-label">Dolžina noge</label>
+                        <div class="adv-chip-group">
+                            <label class="adv-chip"><input type="checkbox" name="shaft" value="S"> Kratka (S / 15")</label>
+                            <label class="adv-chip"><input type="checkbox" name="shaft" value="L"> Dolga (L / 20")</label>
+                            <label class="adv-chip"><input type="checkbox" name="shaft" value="XL"> Ekstra dolga (XL / 25")</label>
+                            <label class="adv-chip"><input type="checkbox" name="shaft" value="XXL"> Ultra dolga (XXL / 30")</label>
+                        </div>
+                    </div>
+                    <div class="adv-field-group">
+                        <label class="adv-label">Zagon motorja</label>
+                        <div class="adv-chip-group">
+                            <label class="adv-chip"><input type="checkbox" name="startType" value="Rocni"> Ročni zagon</label>
+                            <label class="adv-chip"><input type="checkbox" name="startType" value="Elektricni"> Električni zagon</label>
+                        </div>
+                    </div>
+                    <div class="adv-field-group">
+                        <label class="adv-label">Upravljanje</label>
+                        <div class="adv-chip-group">
+                            <label class="adv-chip"><input type="checkbox" name="controlType" value="Rocka"> Ročka (tiller)</label>
+                            <label class="adv-chip"><input type="checkbox" name="controlType" value="Daljinsko"> Daljinsko / volan</label>
+                        </div>
+                    </div>
+                    <div class="adv-field-group">
+                        <label class="adv-label">Trim / nagib</label>
+                        <div class="adv-chip-group">
+                            <label class="adv-chip"><input type="checkbox" name="trimType" value="Rocni"> Ročni nagib</label>
+                            <label class="adv-chip"><input type="checkbox" name="trimType" value="PowerTrim"> Električni Power Trim</label>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- ══ 3. TRUP & UDOBJE ══ (vessels only) -->
-        <div class="adv-accordion glass-card boat-only-field" style="border-radius:2rem; margin-bottom:1rem;">
+        <!-- ══ 3. TRUP & UDOBJE ══ (vessels only — hidden on jet-ski, motorji, oprema) -->
+        <div class="adv-accordion glass-card boat-only-field" id="navHullAccordion" style="border-radius:2rem; margin-bottom:1rem;">
             <div class="adv-acc-header" style="display:flex; align-items:center; gap:0.75rem;">
                 <button type="button" class="adv-acc-trigger" aria-expanded="false" style="flex:1;">
                     <span class="adv-acc-title"><i data-lucide="anchor"></i> Trup in udobje</span>
@@ -247,17 +350,57 @@
                 </label>
             </div>
             <div class="adv-acc-body" style="display:none; flex-direction:column;">
-                <div class="adv-field-group">
+                <div class="adv-field-group" id="navHullMaterialGroup">
                     <label class="adv-label">Material trupa</label>
                     <div class="adv-chip-group">
                         <label class="adv-chip"><input type="checkbox" name="hull" value="Stekloplastika"> Stekloplastika (GRP)</label>
                         <label class="adv-chip"><input type="checkbox" name="hull" value="Aluminij"> Aluminij</label>
                         <label class="adv-chip"><input type="checkbox" name="hull" value="Jeklo"> Jeklo</label>
                         <label class="adv-chip"><input type="checkbox" name="hull" value="Les"> Les</label>
-                        <label class="adv-chip"><input type="checkbox" name="hull" value="PVC"> PVC / Hypalon</label>
                     </div>
                 </div>
-                <div class="adv-field-group">
+
+                <!-- Inflatable / RIB specific fields -->
+                <div id="navInflatableGroup" style="display:none;">
+                    <div class="adv-field-group">
+                        <label class="adv-label">Material tubusov</label>
+                        <div class="adv-chip-group">
+                            <label class="adv-chip"><input type="checkbox" name="tubeMaterial" value="Hypalon"> Hypalon / ORCA (Neopren)</label>
+                            <label class="adv-chip"><input type="checkbox" name="tubeMaterial" value="PVC"> PVC</label>
+                        </div>
+                    </div>
+                    <div class="adv-field-group">
+                        <label class="adv-label">Tip dna</label>
+                        <div class="adv-chip-group">
+                            <label class="adv-chip"><input type="checkbox" name="floorType" value="RIB_GRP"> RIB trdo dno (stekloplastika)</label>
+                            <label class="adv-chip"><input type="checkbox" name="floorType" value="Aluminij"> Aluminijasto dno</label>
+                            <label class="adv-chip"><input type="checkbox" name="floorType" value="Zlozljivo"> Zložljivo / zračno dno</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sailboat specific fields -->
+                <div id="navSailGroup" style="display:none;">
+                    <div class="adv-field-group">
+                        <label class="adv-label">Tip kobilice</label>
+                        <div class="adv-chip-group">
+                            <label class="adv-chip"><input type="checkbox" name="keelType" value="Fiksna"> Fiksna / plavutasta</label>
+                            <label class="adv-chip"><input type="checkbox" name="keelType" value="Dvizna"> Dvižna / pomična</label>
+                            <label class="adv-chip"><input type="checkbox" name="keelType" value="Plitva"> Plitva (Wing / Shoal)</label>
+                            <label class="adv-chip"><input type="checkbox" name="keelType" value="Katamaran"> Dvojna / katamaran</label>
+                        </div>
+                    </div>
+                    <div class="adv-field-group">
+                        <label class="adv-label">Glavno jadro</label>
+                        <div class="adv-chip-group">
+                            <label class="adv-chip"><input type="checkbox" name="mainsailType" value="Klasicno"> Klasično (full-batten)</label>
+                            <label class="adv-chip"><input type="checkbox" name="mainsailType" value="NavijalnoJambor"> Navijalno v jambor</label>
+                            <label class="adv-chip"><input type="checkbox" name="mainsailType" value="NavijalnoBum"> Navijalno v bum</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="adv-field-group" id="navCeGroup">
                     <label class="adv-label">CE kategorija</label>
                     <div class="adv-chip-group">
                         <label class="adv-chip"><input type="checkbox" name="ce" value="A"> A (ocean)</label>
@@ -266,7 +409,8 @@
                         <label class="adv-chip"><input type="checkbox" name="ce" value="D"> D (zaščitene vode)</label>
                     </div>
                 </div>
-                <div class="adv-grid-2">
+
+                <div class="adv-grid-3" id="navCabinsBerthsGroup">
                     <div class="adv-field-group">
                         <label class="adv-label">Št. ležišč od</label>
                         <input type="number" name="berthsFrom" placeholder="0" class="adv-input">
@@ -275,12 +419,16 @@
                         <label class="adv-label">Št. kabin od</label>
                         <input type="number" name="cabinsFrom" placeholder="0" class="adv-input">
                     </div>
+                    <div class="adv-field-group">
+                        <label class="adv-label">Maks. št. oseb od</label>
+                        <input type="number" name="maxPersonsFrom" placeholder="npr. 6" class="adv-input">
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- ══ 4. DODATNA OPREMA ══ (vessels only) -->
-        <div class="adv-accordion glass-card boat-only-field" style="border-radius:2rem; margin-bottom:1rem;">
+        <!-- ══ 4. DODATNA OPREMA ══ (vessels & jet-ski, tailored per category) -->
+        <div class="adv-accordion glass-card boat-only-field" id="navEquipmentAccordion" style="border-radius:2rem; margin-bottom:1rem;">
             <div class="adv-acc-header" style="display:flex; align-items:center; gap:0.75rem;">
                 <button type="button" class="adv-acc-trigger" aria-expanded="false" style="flex:1;">
                     <span class="adv-acc-title"><i data-lucide="star"></i> Dodatna oprema</span>

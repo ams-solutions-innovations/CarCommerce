@@ -2,6 +2,7 @@
 import { parseFormattedNumber } from '../utils/inputFormatters.js';
 import { normalizeBodyType } from '../utils/bodyType.js';
 import { COMMERCIAL_BY_KEY } from '../data/commercialTaxonomy.js';
+import { DIMENSION_FIELD_DEFS, MOTO_ELECTRIC_TYPES } from '../data/categoryFilters.js';
 
 const list=(params,key)=>params.getAll(key).flatMap(value=>value.split(',')).filter(Boolean);
 const number = (params, key, fallback = 0) => {
@@ -22,7 +23,7 @@ export function normalizeSearchFuel(value) {
     return Object.hasOwn(labels, key) ? labels[key] : String(value ?? '').trim();
 }
 
-const electricBodyTypes = new Set(['EVozila', 'EMoto', 'ESkiro', 'EKolo']);
+const electricBodyTypes = MOTO_ELECTRIC_TYPES;
 const hybridFuels = new Set(['Hibrid', 'Priključni hibrid', 'Blagi hibrid']);
 const engineFamilies = { 'V-Engine': /^V\d/, Inline: /^[RI]\d/, Boxer: /^Boxer-/, 'W-Engine': /^W\d/ };
 
@@ -241,7 +242,7 @@ export function serializeAdvancedForm(form,{activeTab,vehicles=[],excludedVehicl
     const grouped=new Map();
     const fields=new Map();
     for(const field of form.elements){if(!field.name)continue;const values=fields.get(field.name)||[];values.push(field);fields.set(field.name,values);}
-    const visibilityGroups = '[hidden], .adv-accordion, .car-only-field, .moto-only-field, .ah-electric-filters, label.chip, #hybridTypeGroup';
+    const visibilityGroups = '[hidden], .adv-accordion, .car-only-field, .moto-only-field, .ah-electric-filters, label.chip, #hybridTypeGroup, .fg, .trow, [data-spec-field], [data-warranty-field]';
     const visible = field => {
         for (let group = field.closest(visibilityGroups); group; group = group.parentElement?.closest(visibilityGroups)) {
             if (group.hidden || group.style.display === 'none') return false;
@@ -375,12 +376,67 @@ export function matchesAdvancedSearch(car,params){
         const range = Number(car.electricRangeKm ?? car.rangeKm);
         if (minRange > 0 && (!Number.isFinite(range) || range < minRange)) return false;
         if (number(params, 'batteryKwhFrom') > 0 && !(Number(car.batteryKwh) >= number(params, 'batteryKwhFrom'))) return false;
+        if (number(params, 'batteryHealthFrom') > 0) {
+            const soh = Number(car.batteryHealthPct ?? car.batterySoh ?? car.batteryHealth);
+            if (!Number.isFinite(soh) || soh < number(params, 'batteryHealthFrom')) return false;
+        }
         if (params.get('chargeTimeTo') && !(car.chargeTimeMinutes != null && Number(car.chargeTimeMinutes) <= number(params, 'chargeTimeTo'))) return false;
         const connectors = [...list(params, 'connector'), ...list(params, 'chargingPlug')];
         const available = Array.isArray(car.connectors) ? car.connectors : String(car.connector || '').split(',');
         if (connectors.length && !connectors.some(value => available.some(connector => String(connector).trim().toLowerCase() === value.toLowerCase()))) return false;
     }
     if(params.get('consumptionTo')&&!electric&&(car.fuelL100kmCombined==null||Number(car.fuelL100kmCombined)>Number(params.get('consumptionTo'))))return false;
+    const emissionClasses = list(params, 'emissionClass');
+    if (emissionClasses.length && !electric) {
+        const actualEuro = String(car.emissionClass || car.euroClass || car.emissionStandard || '').trim().toLowerCase();
+        if (!actualEuro || !emissionClasses.some(v => v.trim().toLowerCase() === actualEuro)) return false;
+    }
+    const warrantyVals = list(params, 'warranty');
+    if (warrantyVals.length) {
+        const wMonths = Number(car.warrantyMonths) || 0;
+        const wRaw = Array.isArray(car.warranty) ? car.warranty : (car.warranty ? [String(car.warranty)] : []);
+        const hasWarranty = Boolean(car.warrantyIncluded || wMonths > 0 || wRaw.length || features.has('Warranty'));
+        const ok = warrantyVals.some(v => {
+            if (v === 'Warranty') return hasWarranty;
+            if (v === '12m') return wMonths >= 12 || wRaw.includes('12m');
+            if (v === '24m') return wMonths >= 24 || wRaw.includes('24m');
+            if (v === 'Factory') return Boolean(car.factoryWarranty || wRaw.includes('Factory'));
+            return wRaw.includes(v);
+        });
+        if (!ok) return false;
+    }
+    // Dynamic category-specific dimension, weight, capacity & technical filters
+    for (const def of Object.values(DIMENSION_FIELD_DEFS)) {
+        const rawSpec = car[def.listingKey] ?? car.specs?.[def.listingKey] ?? car.data?.[def.listingKey];
+        if (def.type === 'range') {
+            if (!params.has(def.paramFrom) && !params.has(def.paramTo)) continue;
+            const val = rawSpec == null || rawSpec === '' ? NaN : numeric(rawSpec);
+            if (!Number.isFinite(val)) return false;
+            if (params.has(def.paramFrom) && val < number(params, def.paramFrom)) return false;
+            if (params.has(def.paramTo) && val > number(params, def.paramTo, Infinity)) return false;
+        } else if (def.type === 'min') {
+            if (!params.has(def.param)) continue;
+            const val = rawSpec == null || rawSpec === '' ? NaN : numeric(rawSpec);
+            if (!Number.isFinite(val) || val < number(params, def.param)) return false;
+        } else if (def.type === 'max') {
+            if (!params.has(def.param)) continue;
+            const val = rawSpec == null || rawSpec === '' ? NaN : numeric(rawSpec);
+            if (!Number.isFinite(val) || val > number(params, def.param, Infinity)) return false;
+        } else if (def.type === 'chips') {
+            const wanted = list(params, def.param);
+            if (!wanted.length) continue;
+            const recorded = Array.isArray(rawSpec) ? rawSpec : (rawSpec != null && rawSpec !== '' ? [rawSpec] : []);
+            if (!recorded.length) return false;
+            const matched = wanted.some(w => {
+                if (w.endsWith('+')) {
+                    const floor = Number(w.slice(0, -1));
+                    return recorded.some(r => String(r).trim().toLowerCase() === w.toLowerCase() || (Number.isFinite(Number(r)) && Number(r) >= floor));
+                }
+                return recorded.some(r => String(r).trim().toLowerCase() === w.trim().toLowerCase());
+            });
+            if (!matched) return false;
+        }
+    }
     if(list(params,'features').some(value=>!features.has(value)))return false;
     const custom=(car.customEquipment||[]).map(item=>typeof item==='string'?item:item.value);
     if(list(params,'customEquipment').some(value=>!custom.includes(value)))return false;

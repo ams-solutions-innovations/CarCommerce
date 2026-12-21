@@ -1895,7 +1895,7 @@ body.dark-mode .custom-select-option.brand-option.selected .custom-select-brand-
 }
 @media (min-width: 700px) {
   .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-listing-card { padding: 0; }
-  .platform-avto :is(.ah-home-card-grid, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-listing-card { width: 100%; max-width: 292px; }
+  .platform-avto :is(.ah-home-card-grid, .grid-layout:not(#carListingsContainer), .ah-collection-cars:not(.is-list)) .ah-listing-card { width: 100%; max-width: 292px; }
   .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-photo { border-radius: 0; aspect-ratio: 16 / 10; }
   .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-photo-brand { display: none; }
   .platform-avto :is(.ah-home-card-grid, .ah-recent-track, #carListingsContainer.grid-layout, .grid-layout, .ah-collection-cars:not(.is-list)) .ah-card-content { padding: 14px 14px 16px; gap: 10px; align-items: center; text-align: center; }

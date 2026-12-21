@@ -425,7 +425,7 @@
                     <div class="fg">
                         <div class="fl">
                             <svg class="i"><use href="/icons/filter-custom.svg#prva-registracija"></use></svg>
-                            <span>1. registracija</span>
+                            <span id="yearFilterLabel">1. registracija</span>
                             <small id="yearRangeSummary">Vsi letniki</small>
                         </div>
                         <div class="sl adv-slider" id="yearSlider">
@@ -488,6 +488,31 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- Obratovalne ure (mehanizacija / delovni stroji / terenski moto) -->
+                    <div class="fg" id="odometerHoursBlock" style="display:none;">
+                        <div class="fl">
+                            <svg class="i"><use href="#i-clock"></use></svg>
+                            <span>Obratovalne ure</span>
+                            <small id="hoursRangeSummary">Vse ure</small>
+                        </div>
+                        <div style="display:flex;gap:10px;margin-top:6px">
+                            <div style="flex:1">
+                                <div class="lbl">Od</div>
+                                <div class="fld num sm">
+                                    <input type="text" name="engineHoursFrom" id="engineHoursFromInput" placeholder="0" value="" class="fld-raw js-format-number" inputmode="numeric">
+                                    <span style="margin-left:auto;color:#5a6b83">h</span>
+                                </div>
+                            </div>
+                            <div style="flex:1">
+                                <div class="lbl">Do</div>
+                                <div class="fld num sm">
+                                    <input type="text" name="engineHoursTo" id="engineHoursToInput" placeholder="Brez omejitve" value="" class="fld-raw js-format-number" inputmode="numeric">
+                                    <span style="margin-left:auto;color:#5a6b83">h</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Price options checkboxes -->
@@ -495,6 +520,27 @@
                     <label class="chip"><input type="checkbox" name="hideVAT" value="1" >Prikaži cene brez DDV</label>
                     <label class="chip"><input type="checkbox" name="includeCallForPrice" value="1" >Prikaži tudi oglase brez cene</label>
                 </div>
+            </div>
+        </section>
+
+        <!-- ══ 1B. DIMENSIONS, WEIGHT & CAPACITY (DINAMIČNO PO KATEGORIJI) ═════════════ -->
+        <section class="card acc adv-accordion closed" id="acc-dimensions" aria-label="Dimenzije, masa in zmogljivost" style="display:none;">
+            <div class="acc-h adv-acc-header">
+                <button type="button" class="acc-t adv-acc-trigger" aria-expanded="false">
+                    <span class="fi"><svg class="i"><use href="#i-sliders"></use></svg></span>
+                    <h2 id="dimensionsAccTitle">Dimenzije, masa in zmogljivost</h2>
+                    <span class="cnt">0</span>
+                </button>
+                <button type="button" class="rem remember-toggle" role="switch" aria-checked="false" aria-label="Zapomni izbiro">
+                    <input type="checkbox" class="remember-check" data-category="dimenzije" >
+                    <span class="tl">Zapomni</span>
+                    <span class="ts"></span>
+                </button>
+                <span class="chv adv-acc-chevron"><svg class="i"><use href="#i-down"></use></svg></span>
+            </div>
+
+            <div class="acc-b adv-acc-body" style="display:none;">
+                <div id="dynamicDimensionsContainer" class="g2"></div>
             </div>
         </section>
 
@@ -516,7 +562,7 @@
 
             <div class="acc-b adv-acc-body" style="display:none;">
                 <!-- ── CAR-ONLY: Vrsta goriva & Hybrid & Electric ── -->
-                <div class="car-only-field fg">
+                <div class="car-only-field fg" id="fuelFieldGroup">
                     <div class="fl">
                         <svg class="i"><use href="/icons/filter-custom.svg#vrsta-goriva"></use></svg>
                         <span>Vrsta goriva</span>
@@ -600,7 +646,7 @@
                                     <span>km</span>
                                 </div>
                             </div>
-                            <div class="fg">
+                            <div class="fg" id="evBatteryKwhGroup">
                                 <div class="fl">
                                     <svg class="i"><use href="/icons/filter-custom.svg#kwh-baterije"></use></svg>
                                     <span>Kapaciteta baterije</span>
@@ -625,40 +671,55 @@
                             </div>
                         </div>
 
-                        <div class="fg">
-                            <div class="fl">
-                                <svg class="i"><use href="#i-battery-charging"></use></svg>
-                                <span>Polnjenje 0–80 %</span>
-                                <small>do 30 min</small>
+                        <div class="g2" style="margin-top:10px;">
+                            <div class="fg" id="evChargeTimeGroup">
+                                <div class="fl">
+                                    <svg class="i"><use href="#i-battery-charging"></use></svg>
+                                    <span>Polnjenje 0–80 %</span>
+                                    <small id="chargeTimeSummary">Vse</small>
+                                </div>
+                                <div class="seg sm seg-wrap" id="chargeTimeSeg" role="group">
+                                    <button type="button" class="on" data-val="">Vse</button>
+                                    <button type="button" data-val="20">do 20 min</button>
+                                    <button type="button" data-val="30">do 30 min</button>
+                                    <button type="button" data-val="45">do 45 min</button>
+                                </div>
+                                <input type="hidden" name="chargeTimeTo" id="chargeTimeToInput" value="">
                             </div>
-                            <div class="seg sm seg-wrap" role="group">
-                                <button type="button">Vse</button>
-                                <button type="button">do 20 min</button>
-                                <button type="button" class="on">do 30 min</button>
-                                <button type="button">do 45 min</button>
+
+                            <div class="fg" id="evBatteryHealthGroup">
+                                <div class="fl">
+                                    <svg class="i"><use href="#i-battery"></use></svg>
+                                    <span>Zdravje baterije (SoH)</span>
+                                </div>
+                                <div class="fld num sm">
+                                    <input type="number" name="batteryHealthFrom" id="batteryHealthFromInput" min="50" max="100" step="1" placeholder="npr. 85" value="" class="fld-raw">
+                                    <span style="margin-left:auto;color:#5a6b83">%</span>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="fg">
+                        <div class="fg" id="evPlugGroup">
                             <div class="fl">
                                 <svg class="i"><use href="#i-zap"></use></svg>
                                 <span>Priključek</span>
                             </div>
                             <div class="chips">
-                                <label class="chip sm"><input type="checkbox" name="chargingPlug" value="CCS2" >CCS2</label>
+                                <label class="chip sm" data-car-ev-plug><input type="checkbox" name="chargingPlug" value="CCS2" >CCS2</label>
                                 <label class="chip sm"><input type="checkbox" name="chargingPlug" value="Type 2" >Type 2</label>
-                                <label class="chip sm"><input type="checkbox" name="chargingPlug" value="CHAdeMO" >CHAdeMO</label>
-                                <label class="chip sm"><input type="checkbox" name="chargingPlug" value="Tesla" >Tesla (NACS)</label>
+                                <label class="chip sm" data-car-ev-plug><input type="checkbox" name="chargingPlug" value="CHAdeMO" >CHAdeMO</label>
+                                <label class="chip sm" data-car-ev-plug><input type="checkbox" name="chargingPlug" value="Tesla" >Tesla (NACS)</label>
+                                <label class="chip sm" data-light-ev-plug style="display:none;"><input type="checkbox" name="chargingPlug" value="Schuko" >230 V (Schuko)</label>
                             </div>
                         </div>
                     </div>
 
-                <div class="car-only-field dv"></div>
+                <div class="car-only-field dv" id="fuelDivider"></div>
 
                 <!-- ── SHARED: Moč & Prostornina (1:1 with VecFiltrovMoto.dc.html styling) ── -->
                 <div class="g2">
                     <!-- Moč motorja -->
-                    <div class="fg">
+                    <div class="fg" id="powerFieldGroup">
                         <div class="fl">
                             <svg class="i"><use href="/icons/filter-custom.svg#moc-motorja"></use></svg>
                             <span>Moč motorja</span>
@@ -695,7 +756,7 @@
                     </div>
 
                     <!-- Prostornina motorja -->
-                    <div class="fg" data-combustion-filter>
+                    <div class="fg" id="displacementFieldGroup" data-combustion-filter>
                         <div class="fl tall">
                             <svg class="i"><use href="#i-engine"></use></svg>
                             <span>Prostornina motorja</span>
@@ -729,7 +790,7 @@
                     </div>
 
                     <!-- Menjalnik -->
-                    <div class="fg" data-combustion-filter>
+                    <div class="fg" id="transmissionFieldGroup" data-combustion-filter>
                         <div class="fl">
                             <svg class="i"><use href="/icons/filter-custom.svg#menjalnik"></use></svg>
                             <span>Menjalnik</span>
@@ -749,7 +810,7 @@
                     </div>
 
                     <!-- ── MOTO-ONLY: A2 izpit ── -->
-                    <div class="moto-only-field fg adv-a2-cell" style="display:none;">
+                    <div class="moto-only-field fg adv-a2-cell" id="a2FieldGroup" style="display:none;">
                         <div class="fl">
                             <svg class="i"><use href="#nv-bike"></use></svg>
                             <span>A2 izpit</span>
@@ -765,6 +826,37 @@
                         </div>
                     </div>
 
+                    <!-- Poraba goriva -->
+                    <div class="car-only-field fg" id="consumptionFieldGroup" data-combustion-filter>
+                        <div class="fl">
+                            <svg class="i"><use href="#i-fuel"></use></svg>
+                            <span>Poraba goriva do</span>
+                        </div>
+                        <div class="fld num sm">
+                            <input type="number" name="consumptionTo" id="consumptionToInput" min="0" max="50" step="0.5" placeholder="npr. 7.0" value="" class="fld-raw">
+                            <span style="margin-left:auto;color:#5a6b83">L/100 km</span>
+                        </div>
+                    </div>
+
+                    <!-- Emisijski razred (Euro / Stage) -->
+                    <div class="car-only-field fg" id="euroFieldGroup" data-combustion-filter>
+                        <div class="fl">
+                            <svg class="i"><use href="#i-shield"></use></svg>
+                            <span>Emisijski razred</span>
+                        </div>
+                        <div class="chips" id="euroChips">
+                            <label class="chip sm" data-euro-group="road"><input type="checkbox" name="emissionClass" value="Euro 4">Euro 4</label>
+                            <label class="chip sm" data-euro-group="road"><input type="checkbox" name="emissionClass" value="Euro 5">Euro 5</label>
+                            <label class="chip sm" data-euro-group="road"><input type="checkbox" name="emissionClass" value="Euro 6">Euro 6</label>
+                            <label class="chip sm" data-euro-group="road"><input type="checkbox" name="emissionClass" value="Euro 6d">Euro 6d</label>
+                            <label class="chip sm" data-euro-group="road"><input type="checkbox" name="emissionClass" value="Euro 7">Euro 7</label>
+                            <label class="chip sm" data-euro-group="machinery" style="display:none;"><input type="checkbox" name="emissionClass" value="Stage IIIA">Stage IIIA</label>
+                            <label class="chip sm" data-euro-group="machinery" style="display:none;"><input type="checkbox" name="emissionClass" value="Stage IIIB">Stage IIIB</label>
+                            <label class="chip sm" data-euro-group="machinery" style="display:none;"><input type="checkbox" name="emissionClass" value="Stage IV">Stage IV</label>
+                            <label class="chip sm" data-euro-group="machinery" style="display:none;"><input type="checkbox" name="emissionClass" value="Stage V">Stage V</label>
+                        </div>
+                    </div>
+
                 </div>
 
                 <!-- ── MOTO-ONLY: Takt motorja & Valji & Postavitev & Prenos moči ── -->
@@ -772,7 +864,7 @@
                     <div class="dv" style="margin:20px 0;"></div>
                     <div class="g2" data-moto-combustion data-combustion-filter>
                         <!-- Takt motorja -->
-                        <div class="fg">
+                        <div class="fg" id="motoStrokeField">
                             <div class="fl">
                                 <svg class="i"><use href="/icons/filter-custom.svg#takt-motorja"></use></svg>
                                 <span>Takt motorja</span>
@@ -790,7 +882,7 @@
                         </div>
 
                         <!-- Število valjev -->
-                        <div class="fg">
+                        <div class="fg" id="motoCylField">
                             <div class="fl">
                                 <svg class="i"><use href="#i-engine"></use></svg>
                                 <span>Število valjev</span>
@@ -831,10 +923,10 @@
                         <div id="cylFilterChips" class="cyl-chips-container" style="display:none;"></div>
                     </div>
 
-                    <div class="dv" style="margin:20px 0;"></div>
+                    <div class="dv" id="motoDrivetrainDivider" style="margin:20px 0;"></div>
 
                     <!-- Prenos moči -->
-                    <div class="fg">
+                    <div class="fg" id="motoDrivetrainField">
                         <div class="fl">
                             <svg class="i"><use href="#i-gear"></use></svg>
                             <span>Prenos moči</span>
@@ -865,7 +957,7 @@
                 </div>
 
                 <!-- ── CAR-ONLY: Konfiguracija motorja & Pogon ── -->
-                <div class="car-only-field dv"></div>
+                <div class="car-only-field dv" id="carEngineConfigDivider"></div>
                 <div class="car-only-field fg" id="carEngineConfigSection" data-combustion-filter>
                     <div class="fl">
                         <svg class="i"><use href="/icons/filter-custom.svg#konfiguracija-vrsta-motorja"></use></svg>
@@ -933,7 +1025,7 @@
                     </div>
                 </div>
 
-                <div class="car-only-field fg" style="margin-top:12px;">
+                <div class="car-only-field fg" id="drivetrainFieldGroup" style="margin-top:12px;">
                     <div class="fl">
                         <svg class="i"><use href="/icons/filter-custom.svg#pogon"></use></svg>
                         <span>Pogon</span>
@@ -1041,10 +1133,10 @@
                     </div>
                 </div>
 
-                <div class="dv"></div>
+                <div class="dv" id="paintworkDivider"></div>
 
                 <!-- Vrsta barve -->
-                <div class="fg">
+                <div class="fg" id="paintworkGroup">
                     <div class="fl">
                         <svg class="i"><use href="/icons/filter-custom.svg#vrsta-barve"></use></svg>
                         <span>Vrsta barve</span>
@@ -1077,7 +1169,7 @@
 
             <div class="acc-b adv-acc-body">
                 <!-- Število vrat -->
-                <div class="fg">
+                <div class="fg" id="doorsField">
                     <div class="fl">
                         <svg class="i"><use href="/icons/filter-custom.svg#stevilo-vrat"></use></svg>
                         <span>Število vrat</span>
@@ -1090,7 +1182,7 @@
                 </div>
 
                 <!-- Vlečna kljuka -->
-                <div class="fg">
+                <div class="fg" id="towBarField">
                     <div class="fl">
                         <svg class="i"><use href="/icons/filter-custom.svg#vlecna-kljuka"></use></svg>
                         <span>Vlečna kljuka</span>
@@ -1099,6 +1191,18 @@
                         <label class="chip"><input type="checkbox" name="trailerCoupling" value="Fiksna" >Fiksna</label>
                         <label class="chip"><input type="checkbox" name="trailerCoupling" value="Snemljiva" >Snemljiva</label>
                         <label class="chip"><input type="checkbox" name="trailerCoupling" value="Vrtljiva" >Vrtljiva</label>
+                    </div>
+                </div>
+
+                <!-- Vlečna zmogljivost -->
+                <div class="fg" id="towingKgField">
+                    <div class="fl">
+                        <svg class="i"><use href="#i-sliders"></use></svg>
+                        <span>Vlečna zmogljivost od</span>
+                    </div>
+                    <div class="fld num sm" style="max-width:240px;">
+                        <input type="number" name="towingKgFrom" id="towingKgFromInput" min="0" step="50" placeholder="npr. 1500" value="" class="fld-raw">
+                        <span style="margin-left:auto;color:#5a6b83">kg</span>
                     </div>
                 </div>
             </div>
@@ -1121,9 +1225,9 @@
             </div>
 
             <div class="acc-b adv-acc-body" style="display:none;">
-                <div class="g2">
+                <div class="g2" id="interiorTopRow">
                     <!-- Število sedežev -->
-                    <div class="fg">
+                    <div class="fg" id="seatsField">
                         <div class="fl">
                             <svg class="i"><use href="/icons/filter-custom.svg#stevilo-sedezev"></use></svg>
                             <span>Število sedežev</span>
@@ -1135,7 +1239,7 @@
                             <button type="button" class="handle" style="left:0%" aria-label="Najmanj"></button>
                             <button type="button" class="handle" style="left:100%" aria-label="Največ"></button>
                         </div>
-                        <div class="tk"><span>2</span><span>4</span><span>6</span><span>9</span></div>
+                        <div class="tk" id="seatsTicks"><span>2</span><span>4</span><span>6</span><span>9</span></div>
                         <div style="display:flex;gap:10px;margin-top:6px">
                             <div style="flex:1">
                                 <div class="lbl">Od</div>
@@ -1155,7 +1259,7 @@
                     </div>
 
                     <!-- Material notranjosti -->
-                    <div class="fg">
+                    <div class="fg" id="upholsteryField">
                         <div class="fl">
                             <svg class="i"><use href="/icons/filter-custom.svg#material-notranjosti"></use></svg>
                             <span>Material notranjosti</span>
@@ -1170,10 +1274,10 @@
                     </div>
                 </div>
 
-                <div class="dv"></div>
+                <div class="dv" id="interiorMidDivider"></div>
 
                 <!-- Klimatska naprava -->
-                <div class="fg">
+                <div class="fg" id="acField">
                     <div class="fl">
                         <svg class="i"><use href="/icons/filter-custom.svg#klimatska-naprava"></use></svg>
                         <span>Klimatska naprava</span>
@@ -1187,9 +1291,9 @@
                     </div>
                 </div>
 
-                <div class="g3">
+                <div class="g3" id="interiorBottomRow">
                     <!-- Parkirni senzorji -->
-                    <div class="fg">
+                    <div class="fg" id="parkingField">
                         <div class="fl">
                             <svg class="i"><use href="/icons/filter-custom.svg#parkirni-senzorji"></use></svg>
                             <span>Parkirni senzorji</span>
@@ -1203,7 +1307,7 @@
                     </div>
 
                     <!-- Zračne blazine -->
-                    <div class="fg">
+                    <div class="fg" id="airbagsField">
                         <div class="fl">
                             <svg class="i"><use href="/icons/filter-custom.svg#zracne-blazine"></use></svg>
                             <span>Zračne blazine</span>
@@ -1217,7 +1321,7 @@
                     </div>
 
                     <!-- Tempomat -->
-                    <div class="fg">
+                    <div class="fg" id="cruiseField">
                         <div class="fl">
                             <svg class="i"><use href="/icons/filter-custom.svg#tempomat"></use></svg>
                             <span>Tempomat</span>
@@ -1454,7 +1558,7 @@
                     <span class="fi"><svg class="i"><use href="/icons/filter-custom.svg#garancija-in-servis"></use></svg></span>
                     <h2>Garancija in servis</h2>
                     <span class="cnt">0</span>
-                    <span class="sm">Servisna knjiga potrjena</span>
+                    <span class="sm" id="warrantySummary"></span>
                 </button>
                 <button type="button" class="rem remember-toggle" role="switch" aria-checked="false" aria-label="Zapomni izbiro">
                     <input type="checkbox" class="remember-check" data-category="garancija" >
@@ -1465,22 +1569,22 @@
             </div>
 
             <div class="acc-b adv-acc-body">
-                <div class="g3" style="width:100%;margin-bottom:14px;">
-                    <div class="trow">
+                <div class="g3" id="warrantySwitchesRow" style="width:100%;margin-bottom:14px;">
+                    <div class="trow" data-warranty-field="serviceBook">
                         <span class="ti"><svg class="i"><use href="#i-book"></use></svg></span>
                         <b>Servisna knjiga potrjena</b>
                         <button type="button" class="sw" role="switch" aria-checked="false" aria-label="Servisna knjiga potrjena" style="margin-left:auto">
-        <input type="checkbox" name="history" value="ServiceBook" class="remember-check" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
-    </button>
+                            <input type="checkbox" name="history" value="ServiceBook" class="remember-check" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+                        </button>
                     </div>
-                    <div class="trow">
+                    <div class="trow" data-warranty-field="warranty">
                         <span class="ti"><svg class="i"><use href="#i-shield"></use></svg></span>
                         <b>Z garancijo</b>
                         <button type="button" class="sw" role="switch" aria-checked="false" aria-label="Z garancijo" style="margin-left:auto">
                             <input type="checkbox" name="warranty" value="Warranty" class="remember-check" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
                         </button>
                     </div>
-                    <div class="trow">
+                    <div class="trow" data-warranty-field="nonSmoker">
                         <span class="ti"><svg class="i"><use href="#i-wind"></use></svg></span>
                         <b>Nekadilsko vozilo</b>
                         <button type="button" class="sw" role="switch" aria-checked="false" aria-label="Nekadilsko vozilo" style="margin-left:auto">
@@ -1488,21 +1592,19 @@
                         </button>
                     </div>
                 </div>
-                <div class="fg">
+                <div class="fg" id="historyChipsGroup">
                     <div class="fl">
                         <svg class="i"><use href="/icons/filter-custom.svg#servisna-zgodovina"></use></svg>
-                        <span>Servisna zgodovina</span>
+                        <span>Zgodovina in poreklo</span>
                     </div>
                     <div class="chips">
-                        <label class="chip"><input type="checkbox" name="history" value="ServiceBook" >Servisna knjiga potrjena</label>
-                        <label class="chip"><input type="checkbox" name="history" value="FirstOwner" >1. lastnik</label>
-                        <label class="chip"><input type="checkbox" name="history" value="SlovenianOrigin" >Slovensko poreklo</label>
-                        <label class="chip"><input type="checkbox" name="history" value="NonSmoker" >Nekadilsko vozilo</label>
-                        <label class="chip"><input type="checkbox" name="history" value="Garaged" >Garažirano</label>
+                        <label class="chip" data-warranty-field="firstOwner"><input type="checkbox" name="history" value="FirstOwner" >1. lastnik</label>
+                        <label class="chip" data-warranty-field="slovenianOrigin"><input type="checkbox" name="history" value="SlovenianOrigin" >Slovensko poreklo</label>
+                        <label class="chip" data-warranty-field="garaged"><input type="checkbox" name="history" value="Garaged" >Garažirano</label>
                     </div>
                 </div>
 
-                <div class="fg" style="margin-top:12px;">
+                <div class="fg" id="warrantyChipsGroup" data-warranty-field="warranty" style="margin-top:12px;">
                     <div class="fl">
                         <svg class="i"><use href="/icons/filter-custom.svg#garancija"></use></svg>
                         <span>Garancija</span>

@@ -2,7 +2,7 @@
 
 > Samodejno izpeljano iz `src/data/equipment.js` + `public/lang/sl.json`. Ne urejaj ročno — ob spremembi opreme zaženi generator (glej dno datoteke).
 
-Skupno **409** kod opreme v **23** skupinah.
+Skupno **805** kod opreme v **50** skupinah.
 
 ## Kako AI vrne opremo
 
@@ -271,6 +271,292 @@ V JSON izhodu naj AI uporabi polje `equipment` kot seznam **kod** iz desnega sto
 | Zračno blaženi sedež | `AirSeatM` |
 | Radio | `RadioM` |
 | Vzvratna kamera | `ReverseCameraM` |
+| Vzmetena prednja os | `FrontAxleSusp` |
+| Vzmetena kabina | `CabSusp` |
+| ISOBUS kompatibilnost | `ISOBUS` |
+| Load-sensing / Power Beyond hidravlika | `PowerBeyond` |
+| EHR elektronska hidravlika | `EHR` |
+
+### Oprema dostavnega vozila  `gospodarska_dostavna`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Klima v kabini | `AirConCabin` |
+| Parkirno gretje | `ParkingHeaterC` |
+| Tempomat | `CruiseControlC` |
+| Vzvratna kamera | `ReverseCameraC` |
+| Asistent vodenja po pasu | `LaneAssistC` |
+| Pregradna stena | `PartitionWall` |
+| Obloga tovornega prostora | `PlywoodLining` |
+| Obojestranska drsna vrata | `SlidingDoorBoth` |
+| Nakladalna dvižna ploščad | `TailLift` |
+| Hladilna nadgradnja | `RefrigeratedBox` |
+| Vlečna naprava | `TowHitchC` |
+| Strešni prtljažnik / lestev | `RoofRackVan` |
+| Vezne letve / obroči za tovor | `TieDownRails` |
+| Delavniška oprema / regali | `WorkshopShelving` |
+| Zadnja vstopna stopnica | `StepBumper` |
+| Pretvornik 230 V | `Invertor230V` |
+| LED osvetlitev tovornega prostora | `CargoLED` |
+| Dvojna kolesa (twin) | `TwinTyres` |
+| AdBlue | `AdBlue` |
+
+### Oprema tovornega vozila  `gospodarska_tovorna`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Retarder / motorna zavora | `RetarderC` |
+| Intarder / motorna zavora | `Intarder` |
+| Klima v kabini | `AirConCabin` |
+| Stoječa klimatska naprava | `StandAirCon` |
+| Parkirno gretje | `ParkingHeaterC` |
+| Spalna kabina | `SleeperCab` |
+| Hladilnik v kabini | `WebFridge` |
+| Tempomat | `CruiseControlC` |
+| Asistent vodenja po pasu | `LaneAssistC` |
+| Vzvratna kamera | `ReverseCameraC` |
+| Tahograf | `TachographC` |
+| Nakladalna dvižna ploščad | `TailLift` |
+| Nakladalni žerjav | `CraneC` |
+| Prekucnik (kiper) | `TipperC` |
+| Hladilna nadgradnja | `RefrigeratedBox` |
+| Hidravlični priklop / PTO za kiper | `PTOHydraulic` |
+| Vlečna naprava | `TowHitchC` |
+| Dvižna os | `LiftAxle` |
+| Krmilna zadnja os | `SteerAxle` |
+| Zapora diferenciala | `DiffLockT` |
+| Dvojni rezervoar goriva | `DoubleFuelTank` |
+| ADR oprema za nevarni tovor | `ADRCertified` |
+| Centralno mazanje | `CentralLubrication` |
+| Ponjava / cerada | `TarpSystem` |
+| AdBlue | `AdBlue` |
+
+### Oprema prikolice  `prikolice`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| ABS / EBS zavore | `TrailerABS` |
+| Dvižna os | `TrailerLiftAxle` |
+| Krmilna / sledilna os | `TrailerSteerAxle` |
+| Nakladalne rampe | `TrailerLoadingRamps` |
+| Vitel | `TrailerWinch` |
+| Ponjava / cerada | `TrailerTarp` |
+| Drsna / dvižna streha (Edscha) | `TrailerEdscha` |
+| Drsne stranice (tautliner) | `TrailerCurtainsider` |
+| Dvižna ploščad / rampa | `TrailerTailLift` |
+| Kiper / prekucnik | `TrailerTipper` |
+| Hidravlično nagibna ploščad | `TrailerHydraulicTilt` |
+| Hladilni agregat | `TrailerReeferUnit` |
+| Kljuke za prevoz mesa | `TrailerMeatHooks` |
+| Dvojno dno (double-deck) | `TrailerDoubleDeck` |
+| Zaboj za palete / orodje | `TrailerPalletBox` |
+| Rezervno kolo | `TrailerSpareWheel` |
+| Podporne noge | `TrailerSupportLegs` |
+| Podporno kolo | `TrailerJockeyWheel` |
+| Vezni obroči / privezovalni sistem | `TrailerTieDownRings` |
+| Twist-lock zapirala za zabojnike | `TrailerTwistLocks` |
+| Amortizerji / homologacija 100 km/h | `TrailerShockAbsorbers` |
+| Aluminijasto dno | `TrailerAluminumFloor` |
+| LED razsvetljava | `TrailerLEDLights` |
+
+### Oprema avtobusa  `avtobusi`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Klimatska naprava za potnike | `BusAC` |
+| Dodatno ogrevanje (Webasto) | `BusParkingHeater` |
+| WC / toaletni prostor | `BusToilet` |
+| Kuhinja / kavomat | `BusKitchen` |
+| Hladilnik | `BusFridge` |
+| Nagibni potniški sedeži | `BusRecliningSeats` |
+| Varnostni pasovi na vseh sedežih | `BusSeatBelts` |
+| USB / 230 V vtičnice pri sedežih | `BusUSBPower` |
+| Wi-Fi za potnike | `BusWiFi` |
+| Avdio/video zasloni + mikrofon | `BusScreensAudio` |
+| Prtljažni prostor / ski-box priklop | `BusLuggageRacks` |
+| Klančina / dvigalo za invalide | `BusWheelchairRamp` |
+| Spuščanje vozila (kneeling) | `BusKneeling` |
+| Retarder / intarder | `BusRetarder` |
+| Dvojna termo zasteklitev | `BusDoubleGlazing` |
+| Tempomat / ACC | `BusCruise` |
+| Digitalni tahograf | `BusTachograph` |
+| Spalni prostor za voznika | `BusDriverSleeper` |
+
+### Oprema gradbene mehanizacije  `mehanizacija_gradbena`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Hidravlična hitra menjava | `QuickCouplerHyd` |
+| Inštalacija za hidravlično kladivo | `HammerLine` |
+| Inštalacija za nagibno žlico / klešče | `GrappleLine` |
+| Tiltrotator / rototilt | `Tiltrotator` |
+| Set žlic vključen | `IncludedBuckets` |
+| Planirna deska | `DozerBlade` |
+| Gumijaste gosenice | `RubberTracks` |
+| Jeklene gosenice | `SteelTracks` |
+| Kratki zadek (Zero-Tail) | `ZeroTailSwing` |
+| ROPS / FOPS varnostna kabina | `ROPSFOPS` |
+| Klima v kabini | `AirConCabinM` |
+| Gretje kabine | `CabHeating` |
+| Zračno blaženi sedež | `AirSeatM` |
+| Centralno mazanje | `CentralLubeM` |
+| Samodejni prosti tek | `AutoIdle` |
+| Vzvratna kamera | `ReverseCameraM` |
+| 3D GPS niveliranje | `GPS3DGrade` |
+| LED delovne luči | `WorkLightsLED` |
+| Rotacijska luč | `BeaconLight` |
+| Električna črpalka za gorivo | `RefuelPump` |
+
+### Oprema kmetijskega priključka  `kmetijski_prikljucki`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Kardanska gred priložena | `PTOShaftIncluded` |
+| Hidravlično zlaganje | `HydraulicFold` |
+| Hidravlični bočni pomik | `HydraulicSideShift` |
+| Hidravlično obračanje / varovanje | `HydraulicTurn` |
+| Varovanje pred kamni | `StoneProtection` |
+| ISOBUS upravljanje | `ISOBUSImpl` |
+| Cestna signalizacija / luči | `RoadLighting` |
+| Podporno / kopirno kolo | `SupportWheel` |
+| Nastavitev delovne globine | `DepthControl` |
+| Vroče pocinkano ogrodje | `GalvanizedFrame` |
+| Euro / SMS hitri priklop | `QuickAttachEuro` |
+
+### Oprema traktorske prikolice  `traktorske_prikolice`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Hidravlični kiper | `TrTrailerHydTipper` |
+| 3-stranski kiper | `TrTrailer3Way` |
+| Zračne zavore | `TrTrailerAirBrakes` |
+| Hidravlične zavore | `TrTrailerHydBrakes` |
+| Naletna zavora | `TrTrailerOverrunBrake` |
+| Tandem / bogie podvozje | `TrTrailerTandem` |
+| Sledilna / krmilna os | `TrTrailerSteerAxle` |
+| Poviški stranic | `TrTrailerExtSides` |
+| Izpust za žito | `TrTrailerGrainChute` |
+| Ponjava s podestom | `TrTrailerTarp` |
+| Hidravlično zadnje čelo | `TrTrailerHydTailgate` |
+| Spodnji priklop / K80 | `TrTrailerLowerHitch` |
+| Cestna homologacija / registracija | `TrTrailerRoadHomol` |
+
+### Oprema gozdarske mehanizacije  `mehanizacija_gozdarska`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Daljinsko upravljanje vitla | `ForestryWinchRadio` |
+| Dvobobenski vitel | `DoubleDrumWinch` |
+| Hidravlični izmet vrvi | `HydOutflow` |
+| Gozdarsko dvigalo z rotatorjem | `ForestryCrane` |
+| Nosilec za motorno žago | `ChainsawHolder` |
+| Gozdarska zaščitna kletka kabine | `ProtectiveCage` |
+| Gosenice za bogie osi | `BogieTracks` |
+| Gozdarske / snežne verige vključene | `ChainsIncluded` |
+| Rampna / odrivna deska | `LowerBlade` |
+| LED delovne luči | `WorkLightsLED` |
+| Klima v kabini | `AirConCabinM` |
+| Gretje kabine | `CabHeating` |
+
+### Oprema komunalnega vozila  `komunalna`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Sprednja komunalna plošča DIN | `FrontDINPlate` |
+| Komunalna hidravlika spredaj/zadaj | `MunicipalHydraulics` |
+| Sprednji priklop (PTO) | `FrontPTO` |
+| Visokotlačni čistilnik / črpalka | `HighPressureWash` |
+| Sesalni sistem / cisterna | `SuctionSystem` |
+| Prekucnik (kiper) | `TipperC` |
+| Štirikolesno krmiljenje | `AllWheelSteer` |
+| Zimski paket (priprava plug/posipalec) | `WinterPackage` |
+| Rotacijska luč | `BeaconLight` |
+| LED delovne luči | `WorkLightsLED` |
+| Vzvratna kamera | `ReverseCameraC` |
+| Klima v kabini | `AirConCabin` |
+| Parkirno gretje | `ParkingHeaterC` |
+
+### Oprema viličarja / dvigala  `vilicarji`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Bočni pomik vilic | `SideShift` |
+| Pozicioner vilic | `ForkPositioner` |
+| Prosti dvig | `FreeLift` |
+| 4. hidravlični ventil | `FourthValve` |
+| Polnilec vključen | `ChargerIncluded` |
+| Li-Ion baterija | `LiIonBatteryF` |
+| Zaprta kabina z gretjem | `FullCabinF` |
+| Neoznačujoče pnevmatike | `NonMarkingTires` |
+| Polne pnevmatike (SE) | `SolidTires` |
+| BlueSpot varnostna luč | `BlueSpotSafety` |
+| Integrirana tehtnica | `LoadScale` |
+| LED delovne luči | `WorkLightsLED` |
+| Rotacijska luč | `BeaconLight` |
+| Zračno blaženi sedež | `AirSeatM` |
+
+### Oprema interventnega vozila  `interventna`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Svetlobna in zvočna signalizacija | `LightbarSiren` |
+| Gasilska črpalka / rezervoar | `WaterPumpFire` |
+| Nosila / medicinska nadgradnja | `StretcherSystem` |
+| Kisikova inštalacija | `OxygenSystem` |
+| Radijska postaja / Tetra priprava | `RadioComms` |
+| Dodatni akumulator / 230 V | `AuxiliaryBattery` |
+| Vitel | `WinchEmerg` |
+| LED delovne luči | `WorkLightsLED` |
+| Vzvratna kamera | `ReverseCameraC` |
+| Klima v kabini | `AirConCabin` |
+| Parkirno gretje | `ParkingHeaterC` |
+| Vlečna naprava | `TowHitchC` |
+
+### Oprema letališkega vozila  `letaliska`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Brezrudični priklop (Towbarless) | `Towbarless` |
+| Sistem za razledenjevanje | `AirportDeIcing` |
+| 400 Hz napajalnik (GPU) | `GPU400Hz` |
+| Senzorji bližine letala | `HeightSensor` |
+| Hidravlični stabilizatorji | `HydraulicStabilizers` |
+| Rotacijska luč | `BeaconLight` |
+| LED delovne luči | `WorkLightsLED` |
+| Zaprta kabina | `EnclosedCab` |
+| Klima v kabini | `AirConCabinM` |
+| Vzvratna kamera | `ReverseCameraM` |
+
+### Oprema za kamnolom in rudarstvo  `kamnolom`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Magnetni separator | `MagneticSeparator` |
+| Sistem za škropljenje / zatiranje prahu | `DustSuppression` |
+| Radijsko daljinsko upravljanje | `RemoteControlQ` |
+| Stranski transportni trak | `SideConveyor` |
+| Predsejalnik | `PreScreen` |
+| Tehtnica na traku | `BeltScale` |
+| Dizel-električni pogon | `DieselElectric` |
+| Centralno mazanje | `CentralLubeM` |
+| LED delovne luči | `WorkLightsLED` |
+| Rotacijska luč | `BeaconLight` |
+
+### Oprema zimske mehanizacije  `zimska`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Zadnja freza / finišer | `SnowTiller` |
+| 12-smerni prednji plug | `SnowBlade12Way` |
+| Vitel za strme proge | `WinchCat` |
+| Sistem za vlaženje soli (razsol) | `SaltBrineSystem` |
+| GPS krmiljenje posipa / globine snega | `GPSRouteControl` |
+| Ogrevano vetrobransko steklo | `HeatedWindscreenZ` |
+| Gretje kabine | `CabHeating` |
+| Klima v kabini | `AirConCabinM` |
+| LED delovne luči | `WorkLightsLED` |
+| Rotacijska luč | `BeaconLight` |
+| Vzvratna kamera | `ReverseCameraM` |
 
 ### Oprema počitniških vozil  `prosti_cas`
 
@@ -298,6 +584,220 @@ V JSON izhodu naj AI uporabi polje `equipment` kot seznam **kod** iz desnega sto
 | Vzvratna kamera | `ReversingCameraL` |
 | Manevrirni pogon (mover) | `MoverL` |
 | Vlečna kljuka | `TowBarL` |
+
+### Bivalna oprema avtodoma  `prosti_cas_avtodom`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Kuhinja | `KitchenL` |
+| Hladilnik | `FridgeL` |
+| Plinski štedilnik | `GasStoveL` |
+| Pečica | `OvenL` |
+| Kopalnica | `BathroomL` |
+| Stranišče (WC) | `ToiletL` |
+| Tuš | `ShowerL` |
+| Rezervoar za vodo | `WaterTankL` |
+| Topla voda (bojler) | `HotWaterL` |
+| Ogrevanje | `HeatingL` |
+| Strešna bivalna klima | `RoofAirConL` |
+| Solarni paneli | `SolarL` |
+| LiFePO4 baterija + inverter | `LiFePO4L` |
+| Generator | `GeneratorL` |
+| Tenda / markiza | `AwningL` |
+| Nosilec za kolesa | `BikeRackL` |
+| Zadnja garaža | `GarageRearL` |
+| Dvižna streha | `PopUpRoofL` |
+| TV | `TVL` |
+| Satelitski sprejem | `SatelliteL` |
+| Fiksna postelja | `FixedBedL` |
+| Pograd / etažne postelje | `BunkBedsL` |
+| Isofix | `IsofixL` |
+| Zimski paket (ogrevani tanki) | `WinterizedL` |
+| Hidravlične podporne noge | `LevelingJacksL` |
+| Vzvratna kamera | `ReversingCameraL` |
+| Vlečna kljuka | `TowBarL` |
+
+### Oprema počitniške prikolice  `prosti_cas_prikolica`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Manevrirni pogon (mover) | `MoverL` |
+| Protinihajni priklop / ATC | `AntiSwayATC` |
+| Homologacija 100 km/h | `Tempo100L` |
+| Predprostor / baldahin | `AwningTentL` |
+| Tenda / markiza | `AwningL` |
+| Kuhinja | `KitchenL` |
+| Hladilnik | `FridgeL` |
+| Plinski štedilnik | `GasStoveL` |
+| Pečica | `OvenL` |
+| Kopalnica | `BathroomL` |
+| Stranišče (WC) | `ToiletL` |
+| Tuš | `ShowerL` |
+| Rezervoar za vodo | `WaterTankL` |
+| Topla voda (bojler) | `HotWaterL` |
+| Ogrevanje | `HeatingL` |
+| Klimatska naprava | `AirConL` |
+| Solarni paneli | `SolarL` |
+| Nosilec za kolesa | `BikeRackL` |
+| TV | `TVL` |
+| Satelitski sprejem | `SatelliteL` |
+| Fiksna postelja | `FixedBedL` |
+| Pograd / etažne postelje | `BunkBedsL` |
+| Zimski paket (ogrevani tanki) | `WinterizedL` |
+
+### Oprema mobilne hišice  `prosti_cas_hisica`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Lesena / pokrita terasa | `TerraceIncluded` |
+| Klimatska naprava | `AirConL` |
+| Ogrevanje | `HeatingL` |
+| Kuhinja | `KitchenL` |
+| Hladilnik | `FridgeL` |
+| Pečica | `OvenL` |
+| Pomivalni stroj | `DishwasherMH` |
+| Pralni stroj | `WashingMachineMH` |
+| Kopalnica | `BathroomL` |
+| Tuš | `ShowerL` |
+| Topla voda (bojler) | `HotWaterL` |
+| TV | `TVL` |
+| PVC okna / dvojna zasteklitev | `DoubleGlazingMH` |
+| Komarniki in rolete | `MosquitoNetsMH` |
+| Popolnoma opremljena | `FurnishedMH` |
+| Zimski paket (ogrevani tanki) | `WinterizedL` |
+
+### Oprema šotorske prikolice  `prosti_cas_sotorska`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Vgrajena kuhinja | `KitchenBlockTent` |
+| Predprostor / baldahin | `AwningTentL` |
+| Nadstrešek / tenda | `SunCanopyTent` |
+| Zaboj na rudi | `StorageBoxDrawbar` |
+| Rezervno kolo | `SpareWheelTent` |
+| Nosilec za kolesa | `BikeRackL` |
+| Naletna zavora | `OverrunBrakeTent` |
+| Letveno dno / vzmetnice | `MattressSlats` |
+| Talna podloga / tepih | `GroundsheetTent` |
+| Amortizerji / 100 km/h | `ShockAbsorbersTent` |
+
+### Garancija in zgodovina  `garancija`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Servisna knjižica | `ServiceBook` |
+| Garancija | `Warranty` |
+| Nekadilsko vozilo | `NonSmoking` |
+
+### Terenska / dirkalna oprema  `moto_offroad`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Električni vžig (E-start) | `ElectricStart` |
+| Stikalo map motorja | `MapSwitch` |
+| Nadzor oprijema (TC) | `TractionControl` |
+| Launch Control | `LaunchControl` |
+| Zaščitna plošča motorja | `SkidPlate` |
+| Ročni ščitniki | `HandGuards` |
+| Zaščita hladilnikov | `RadiatorGuards` |
+| Mousse / Tubliss | `BibMousse` |
+| Predelano vzmetenje | `SuspensionTuned` |
+| Športni izpuh | `SportExhaust` |
+| Števec delovnih ur | `HourMeter` |
+| Priložen cestni kit | `RoadKitIncluded` |
+
+### Oprema skuterja / mopeda  `moto_scooter`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| ABS (moto) | `MotoABS` |
+| Kombinirane zavore (CBS) | `CBSBrakes` |
+| Nadzor oprijema (TC) | `TractionControl` |
+| Brezključni vžig (moto) | `MotoKeyless` |
+| Start-Stop sistem | `StartStopMoto` |
+| Vetrobransko steklo | `WindscreenScooter` |
+| Zgornji kovček (top case) | `TopCase` |
+| Prostor pod sedežem za čelado | `UnderseatStorage` |
+| USB / 12V vtičnica (moto) | `MotoUSB` |
+| Ogrevani ročaji | `HeatedGrips` |
+| Zimsko pregrinjalo za noge | `LegCover` |
+| Centralno stojalo | `CenterStand` |
+| LED žarometi (moto) | `MotoLED` |
+| Alarm (moto) | `MotoAlarm` |
+
+### Oprema motornih sani  `motorne_sani`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Električni vžig (E-start) | `ElectricStart` |
+| Vzvratna prestava | `ReverseGear` |
+| Ogrevani ročaji | `HeatedGrips` |
+| Ogrevan plin za palec | `HeatedThumb` |
+| Ogrevan sedež (moto) | `HeatedSeatMoto` |
+| Visoko vetrobransko steklo | `HighWindscreenSled` |
+| Dodatni sedež za sopotnika | `PassengerSeatSled` |
+| Vlečna kljuka | `SledTowHitch` |
+| Prtljažni kovček / nosilec | `SledCargoRack` |
+| Široke gorske smuči | `MountainSkis` |
+| Nastavljivi blažilniki (Fox / Öhlins) | `FoxOhlinsShocks` |
+| Pokrivalo za sani | `SledCover` |
+
+### Oprema e-vozila  `moto_ev`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Snemljiva baterija | `RemovableBattery` |
+| Dvojna baterija | `DualBattery` |
+| Hitri polnilec | `FastChargerEV` |
+| Rekuperacija energije | `RegenBraking` |
+| Zložljiv okvir | `FoldableFrame` |
+| Sprednje / polno vzmetenje | `FrontRearSuspension` |
+| Hidravlične disk zavore | `HydraulicDiscBrakes` |
+| Povezava z aplikacijo / GPS | `AppConnectivity` |
+| Tempomat | `CruiseControlEV` |
+| Vgrajene LED luči + smerniki | `IntegratedLightsEV` |
+| Alarm / NFC zaklep | `AntiTheftAlarmEV` |
+| Prtljažnik / košara | `CargoRackEV` |
+
+### Oprema ATV / UTV  `atv_utv`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Servo volan (EPS) | `PowerSteeringEPS` |
+| Električni vitel | `WinchATV` |
+| Vlečna kljuka + el. vtičnica | `TowHitchATV` |
+| Snežni plug priložen | `SnowPlowATV` |
+| Sprednji / zadnji kovček | `CargoBoxATV` |
+| Ogrevani ročaji | `HeatedGrips` |
+| Ročni ščitniki | `HandGuards` |
+| Zaščitna plošča motorja | `SkidPlate` |
+| Zaščitni odbijači spredaj/zadaj | `BumperGuards` |
+| LED delovna rampa | `LEDLightBar` |
+| Beadlock platišča | `BeadlockWheels` |
+| Streha in vetrobransko steklo | `RoofWindshieldUTV` |
+| Gretje kabine | `CabHeaterUTV` |
+| Prekucni keson | `TipperBedUTV` |
+
+### Oprema gokarta  `gokart`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Telemetrija (MyChron / Alfano) | `MyChronTelemetry` |
+| Sprednje zavore | `FrontBrakesKart` |
+| Voziček za gokart priložen | `KartTrolley` |
+| Dežne gume / dodatna platišča | `RainTiresSet` |
+| Električni vžig (E-start) | `ElectricStart` |
+| Nastavljive stopalke | `AdjustablePedals` |
+| Zaščita verige / verižnikov | `ChainGuard` |
+| Dodatni rezervni deli / zobniki | `SparePartsKart` |
+
+### Drugo  `drugo`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Kadilsko vozilo | `Kadilski` |
+| Taksi | `Taxi` |
+| Avtošola | `DrivingSchool` |
 
 ## 🏍️ Motorna kolesa (category: moto)
 
@@ -524,23 +1024,54 @@ V JSON izhodu naj AI uporabi polje `equipment` kot seznam **kod** iz desnega sto
 | Defibrilator (AED) | `aed` |
 | Daljinski nadzor (aplikacija) | `remote_monitoring` |
 
+### Jadra in snast  `navtika_jadra`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Navijalno glavno jadro | `furling_mainsail` |
+| Navijalna genova | `furling_genoa` |
+| Genaker / špinaker | `gennaker_spinnaker` |
+| Električni vinči | `electric_winches` |
+| Karbonski jambor / bum | `carbon_mast` |
+| Lazy bag & lazy jacks | `lazy_bag` |
+| Bowsprit / kosnik | `bow_sprit` |
+
+### Oprema gumenjaka / RIB  `navtika_gumenjak`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| GPS / Ploter | `gps_chartplotter` |
+| Fishfinder CHIRP | `fishfinder_chirp` |
+| VHF radio | `vhf_radio` |
+| Bimini / senčnik | `bimini` |
+| Roll-bar / A-lok | `rib_rollbar` |
+| Cockpit blazine | `cockpit_cushions` |
+| Kopalna lestev | `bathing_ladder` |
+| Zunanja prha | `stern_shower` |
+| Električno sidro (vratar) | `anchor_windlass` |
+| Zunanji zvočniki (marine) | `outdoor_speakers` |
+| Pokrivalo / tenda | `rib_cover` |
+| Samodejna kaljužna črpalka | `bilge_pump_auto` |
+| Lok za smučanje na vodi | `rib_ski_mast` |
+| Reševalni jopiči | `life_jackets` |
+
+### Oprema vodnega skuterja (Jet-ski)  `navtika_jetski`
+
+| Oznaka (label) | Koda (value) |
+|---|---|
+| Zavora in vzvratna vožnja (iBR / RiDE) | `ibr_brake` |
+| Električni trim (VTS) | `vts_trim` |
+| Vodoodporni zvočniki | `jetski_audio` |
+| Vstopna stopnica | `jetski_boarding_step` |
+| Pilon za smučanje / wakeboard | `jetski_tow_pylon` |
+| GPS / Fishfinder | `jetski_gps_fishfinder` |
+| Hladilna torba / nosilec | `jetski_cooler` |
+| Zaščitno pokrivalo | `jetski_cover` |
+| Prikolica za jet-ski vključena | `jetski_trailer` |
+| Tempomat / No-Wake način | `jetski_cruise` |
+| Learning ključ / omejevalnik moči | `jetski_learning_key` |
+
 ## 🔁 Skupno (vse kategorije)
-
-### Garancija in zgodovina  `garancija`
-
-| Oznaka (label) | Koda (value) |
-|---|---|
-| Servisna knjižica | `ServiceBook` |
-| Garancija | `Warranty` |
-| Nekadilsko vozilo | `NonSmoking` |
-
-### Drugo  `drugo`
-
-| Oznaka (label) | Koda (value) |
-|---|---|
-| Kadilsko vozilo | `Kadilski` |
-| Taksi | `Taxi` |
-| Avtošola | `DrivingSchool` |
 
 ---
 
