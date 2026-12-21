@@ -16,7 +16,8 @@ function getVehicleArtHtml(option) {
     else if (/^[a-z0-9]+\.svg$/i.test(file)) art = `<img src="${import.meta.env.BASE_URL}brand/autohub/${file}" alt="">`;
     else if (/^vc-[a-z-]+$/.test(file)) art = `<svg viewBox="0 0 512 512" aria-hidden="true"><use href="${import.meta.env.BASE_URL}icons/vehicles-custom.svg#${file}"></use></svg>`;
     else if (/^v-[a-z-]+$/.test(file)) art = `<svg viewBox="0 0 64 64" aria-hidden="true"><use href="${import.meta.env.BASE_URL}icons/vehicles.svg#${file}"></use></svg>`;
-    return art ? `<span class="custom-select-vehicle-art">${art}</span><span>${name}</span>` : name;
+    const safeFile = String(file || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    return art ? `<span class="custom-select-vehicle-art" data-vehicle-art="${safeFile}">${art}</span><span>${name}</span>` : name;
 }
 
 function getIconTriggerHtml(text, iconName, isIconOnly = false) {

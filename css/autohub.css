@@ -408,13 +408,17 @@ body.dark-mode .custom-select-menu {
 /* Search wrapper & input inside dropdown */
 .platform-avto .ah-category-art,
 .platform-avto .custom-select-vehicle-art,
-body > .custom-select-sheet .custom-select-vehicle-art { display:inline-flex; align-items:center; justify-content:center; width:42px; height:28px; flex:0 0 42px; overflow:hidden; }
+body > .custom-select-sheet .custom-select-vehicle-art { display:inline-flex; align-items:center; justify-content:center; width:52px; height:34px; flex:0 0 52px; overflow:hidden; }
+.platform-avto .ah-category-art { width:42px; height:28px; flex:0 0 42px; }
+body > .custom-select-sheet .custom-select-vehicle-art { width:58px; height:38px; flex:0 0 58px; }
 .platform-avto .ah-category-tabs .ah-category-art { width:46px; height:30px; flex:0 0 46px; }
-.platform-avto .custom-select-vehicle-art, body > .custom-select-sheet .custom-select-vehicle-art { margin-right:10px; }
+.platform-avto .custom-select-vehicle-art, body > .custom-select-sheet .custom-select-vehicle-art { margin-right:12px; }
 .platform-avto .ah-category-art :is(img,svg),
 .platform-avto .custom-select-vehicle-art :is(img,svg),
 body > .custom-select-sheet .custom-select-vehicle-art :is(img,svg) { width:100%; height:100%; object-fit:contain; fill:currentColor; }
-.platform-avto .ah-category-tabs button:not([data-category="prosti-cas"]) .ah-category-art :is(img,svg) { transform:scale(1.5); transform-origin:center; }
+.platform-avto .ah-category-tabs button:not([data-category="prosti-cas"]) .ah-category-art :is(img,svg),
+.platform-avto .custom-select-vehicle-art:not([data-vehicle-art="camping-avtodom"]) :is(img,svg),
+body > .custom-select-sheet .custom-select-vehicle-art:not([data-vehicle-art="camping-avtodom"]) :is(img,svg) { transform:scale(1.5); transform-origin:center; }
 body.dark-mode :is(.ah-category-art,.custom-select-vehicle-art) img { filter:brightness(0) invert(1); }
 .platform-avto .custom-select-search-wrapper,
 .custom-select-search-wrapper {
@@ -932,7 +936,7 @@ body.platform-avto.dark-mode .ah-recommend-desktop,
 @keyframes ah-modal-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
 .platform-avto .custom-select-menu { border-radius: 18px; background: var(--ah-surface); border: 1px solid var(--ah-line); box-shadow: 0 16px 36px -6px rgba(11,31,63,.25), 0 2px 6px rgba(12,27,48,.06); padding: 6px; }
 .platform-avto .custom-select-search-wrapper { padding: 6px 6px 8px; border-bottom: 1px solid var(--ah-line); }
-.platform-avto .custom-select-search { height: 38px; border-radius: 12px; border: 1px solid var(--ah-line); background: var(--ah-soft); color: var(--ah-ink); font-size: 13px; padding: 0 14px; }
+.platform-avto .custom-select-search { height: 38px; border-radius: 9999px; border: 1px solid var(--ah-line); background: var(--ah-soft); color: var(--ah-ink); font-size: 13px; padding: 0 14px; }
 .platform-avto .custom-select-search:focus { border-color: #2563eb; background: var(--ah-surface); box-shadow: 0 0 0 3px rgba(37,99,235,0.15); }
 .platform-avto .custom-select-option { border-radius: 10px; background: transparent; padding: 8px 12px; margin: 1px 0; font-size: 13px; font-weight: 500; color: var(--ah-ink); transition: background .15s ease, color .15s ease; }
 .platform-avto .custom-select-option:hover,
@@ -974,7 +978,7 @@ body.platform-avto.dark-mode .custom-select-search-wrapper,
 body.dark-mode .platform-avto .custom-select-search-wrapper { padding: 6px 6px 8px !important; border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important; }
 body.platform-avto.dark-mode .custom-select-search,
 .platform-avto.dark-mode .custom-select-search,
-body.dark-mode .platform-avto .custom-select-search { background: rgba(255, 255, 255, 0.04) !important; border: 1px solid rgba(255, 255, 255, 0.12) !important; border-radius: 12px !important; color: #f1f5f9 !important; font-size: 13px !important; height: 36px !important; padding: 0 12px !important; outline: none !important; box-shadow: none !important; }
+body.dark-mode .platform-avto .custom-select-search { background: rgba(255, 255, 255, 0.04) !important; border: 1px solid rgba(255, 255, 255, 0.12) !important; border-radius: 9999px !important; color: #f1f5f9 !important; font-size: 13px !important; height: 36px !important; padding: 0 12px !important; outline: none !important; box-shadow: none !important; }
 body.platform-avto.dark-mode .custom-select-search::placeholder,
 .platform-avto.dark-mode .custom-select-search::placeholder,
 body.dark-mode .platform-avto .custom-select-search::placeholder { color: rgba(255, 255, 255, 0.4) !important; }

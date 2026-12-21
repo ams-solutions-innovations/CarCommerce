@@ -242,6 +242,7 @@
   .dark-mode .custom-select-container.custom-select-sheet-mode .custom-select-search {
     background: rgba(255, 255, 255, 0.06) !important;
     border: 1.5px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 9999px !important;
     color: #ffffff !important;
     padding: 0 44px 0 50px !important;
   }
@@ -425,15 +426,22 @@
   .platform-avto .custom-select-container.custom-select-sheet-mode .custom-select-menu .custom-select-brand-watermark,
   .custom-select-container.custom-select-sheet-mode .custom-select-menu .custom-select-brand-watermark {
     position: absolute !important;
-    right: 44px !important;
+    right: 16px !important;
     left: auto !important;
     top: 0 !important;
     bottom: 0 !important;
     width: 60px !important;
     height: 100% !important;
+    justify-content: flex-end !important;
     opacity: 0.65 !important;
     margin: 0 !important;
     transform: none !important;
+  }
+  .platform-avto .custom-select-sheet .custom-select-option.selected .custom-select-brand-watermark,
+  .custom-select-sheet .custom-select-option.selected .custom-select-brand-watermark,
+  .platform-avto .custom-select-container.custom-select-sheet-mode .custom-select-menu .custom-select-option.selected .custom-select-brand-watermark,
+  .custom-select-container.custom-select-sheet-mode .custom-select-menu .custom-select-option.selected .custom-select-brand-watermark {
+    right: 44px !important;
   }
   .platform-avto .custom-select-sheet .custom-select-option .custom-select-brand-logo,
   .custom-select-sheet .custom-select-option .custom-select-brand-logo,
