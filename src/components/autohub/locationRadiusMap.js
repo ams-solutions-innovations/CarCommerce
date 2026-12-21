@@ -269,6 +269,12 @@ export function initLocationRadiusMap() {
         }
     }
 
+    const closeAllRegionTooltips = (exceptName = '') => {
+        regionLayersByName.forEach((otherLayer, otherName) => {
+            if (otherName !== exceptName) otherLayer.closeTooltip?.();
+        });
+    };
+
     // Official 12 Slovenian statistical regions layer (interactive, tap-to-select)
     regionsLayer = L.geoJSON(SLOVENIA_REGIONS_GEOJSON, {
         style: REGION_STYLES.default,
@@ -289,21 +295,30 @@ export function initLocationRadiusMap() {
                     offset: [0, -8],
                     className: 'slovenia-region-tooltip'
                 });
-                layer.on('mouseover', () => {
+                layer.on('mouseover', (e) => {
+                    closeAllRegionTooltips(name);
                     const state = getActiveMode();
-                    if (state.mode === 'region' && state.region === name) return;
-                    layer.setStyle(REGION_STYLES.hover);
-                    layer.bringToFront();
-                    if (borderLayer && mapInstance?.hasLayer(borderLayer)) borderLayer.bringToFront();
-                    if (state.mode === 'region') regionLayersByName.get(state.region)?.bringToFront();
+                    if (state.mode !== 'region' || state.region !== name) {
+                        layer.setStyle(REGION_STYLES.hover);
+                        layer.bringToFront();
+                        if (borderLayer && mapInstance?.hasLayer(borderLayer)) borderLayer.bringToFront();
+                        if (state.mode === 'region') regionLayersByName.get(state.region)?.bringToFront();
+                    }
+                    if (e?.latlng) layer.openTooltip(e.latlng);
+                });
+                layer.on('mousemove', (e) => {
+                    closeAllRegionTooltips(name);
+                    if (e?.latlng && !layer.isTooltipOpen?.()) layer.openTooltip(e.latlng);
                 });
                 layer.on('mouseout', () => {
+                    layer.closeTooltip?.();
                     applyRegionStyles(getActiveMode());
                 });
             }
 
             layer.on('click', (e) => {
                 L.DomEvent.stopPropagation(e);
+                closeAllRegionTooltips();
                 lastRegionClickAt = Date.now();
                 const currentRegion = regionSelect?.value || '';
                 const nextRegion = currentRegion === name ? '' : name;
@@ -312,6 +327,10 @@ export function initLocationRadiusMap() {
             });
         }
     });
+    if (canHover) {
+        regionsLayer.on('mouseout', () => closeAllRegionTooltips());
+        mapEl.addEventListener('mouseleave', () => closeAllRegionTooltips());
+    }
 
     function syncLocationSummary() {
         if (!locSummary) return;
