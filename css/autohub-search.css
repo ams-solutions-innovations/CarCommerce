@@ -796,6 +796,7 @@ body.platform-avto.dark-mode .ah-sidebar-vec.vec-excluded,
 
 .platform-avto .commercial-drill-header {
     position: relative !important;
+    box-sizing: border-box !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -831,6 +832,20 @@ body.platform-avto.dark-mode .ah-sidebar-vec.vec-excluded,
     z-index: 1 !important;
 }
 @media (max-width: 599px) {
+    .platform-avto #motoSubGrid,
+    .platform-avto #commercialGrid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        align-items: stretch !important;
+    }
+    .platform-avto #motoSubGrid > .body-type-card,
+    .platform-avto #commercialGrid > .body-type-card {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        height: 100% !important;
+    }
     .platform-avto .commercial-drill-header {
         justify-content: center !important;
         min-height: 44px !important;
@@ -1481,7 +1496,7 @@ body.dark-mode .platform-avto .commercial-drill-title,
 .platform-avto #excludedVehiclesSection:has(#excludedVehicleCards:empty) { display: none !important; }
 
 /* Inputs / selects inside a pill field must not draw a second pill */
-.platform-avto .search-container .fld :is(input, select, .custom-select-trigger, .pill-input) { border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; min-width: 0; }
+.platform-avto .search-container .fld :is(input:not(.custom-select-search), select, .custom-select-trigger, .pill-input) { border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; min-width: 0; }
 .platform-avto .search-container .fld .custom-select-container,
 .platform-avto .search-container .fld .pill-select-wrapper { flex: 1; min-width: 0; width: auto; }
 .platform-avto .search-container .fld .custom-select-trigger { justify-content: space-between !important; }
@@ -1615,6 +1630,28 @@ body.dark-mode .platform-avto .search-container .adv-a2-cell .seg .unit-btn:is(.
 .platform-avto.dark-mode .search-container .seg .seg-btn > button:is(.on, .active),
 .platform-avto.dark-mode .search-container .seg.sm :is(button, .unit-btn):is(.on, .active),
 .platform-avto.dark-mode .search-container .adv-a2-cell .seg .unit-btn:is(.on, .active) { background: #2563eb !important; color: #ffffff !important; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.38) !important; }
+@media (max-width: 599px) {
+    .platform-avto .search-container .adv-a2-cell #advA2Toggle {
+        display: flex !important;
+        width: 100% !important;
+        max-width: 280px !important;
+        padding: 4px !important;
+        margin: 4px auto 0 !important;
+    }
+    .platform-avto .search-container .adv-a2-cell #advA2Toggle .unit-btn {
+        flex: 1 1 0 !important;
+        height: 38px !important;
+        min-height: 38px !important;
+        padding: 0 16px !important;
+        font-size: 13.5px !important;
+    }
+    .platform-avto .search-container .adv-a2-cell .adv-field-hint {
+        justify-content: center !important;
+        text-align: center !important;
+        max-width: 300px;
+        margin: 8px auto 0 !important;
+    }
+}
 
 /* Main-page style Category Tabs (#vehicleTypeTabs) & Body-Type Tiles (.vgrid .vt) */
 .platform-avto .ah-adv-mobile-category { display: none; }

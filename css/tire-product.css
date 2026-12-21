@@ -899,9 +899,9 @@ body.dark-mode .tp-spec-chip {
 }
 .tp-vuln-search-input {
     width: 100%;
-    padding: 0.55rem 0.75rem 0.55rem 2.25rem;
+    padding: 0.55rem 0.9rem 0.55rem 2.25rem;
     border: 1.5px solid rgba(37,99,235,0.2);
-    border-radius: 0.625rem;
+    border-radius: 9999px;
     font-size: 0.85rem;
     font-family: inherit;
     background: rgba(255,255,255,0.7);

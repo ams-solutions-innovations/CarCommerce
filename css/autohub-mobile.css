@@ -6,7 +6,13 @@
 @media (max-width: 599px) { :root { --ah-header-h: 56px; --ah-header-offset: calc(var(--ah-header-h) + 16px + env(safe-area-inset-top)); } }
 
 @media (max-width: 1023px) {
-  .platform-avto .ah-mobile-menu,
+  .platform-avto .ah-mobile-menu {
+    max-height: calc(100dvh - var(--ah-header-offset) - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 599px) {
   .platform-avto .ah-popover {
     max-height: calc(100dvh - var(--ah-header-offset) - 16px);
     overflow-y: auto;

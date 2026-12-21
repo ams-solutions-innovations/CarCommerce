@@ -14,6 +14,7 @@
 
 import { escHtml } from '../utils/escHtml.js';
 import { endsAtMillis } from '../utils/countdown.js';
+import { attachTabGlider } from '../utils/tabGlider.js';
 import { getListingById } from '../services/listingService.js';
 import {
     subscribeAuction, subscribeBids, getAuction, getBids,
@@ -214,6 +215,7 @@ function hydrateGallery(listing) {
 
     const seg = document.getElementById('aucViewSeg');
     if (seg) {
+        attachTabGlider(seg, { activeSelector: 'button.on, button.active', variant: 'seg-pill', observe: true });
         seg.querySelectorAll('button').forEach(btn => {
             btn.onclick = () => {
                 seg.querySelectorAll('button').forEach(b => b.classList.remove('on'));

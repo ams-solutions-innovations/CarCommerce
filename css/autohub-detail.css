@@ -305,6 +305,20 @@ body.platform-avto.dark-mode .ah-listing-detail .seg button.active {
   color: #fff;
   box-shadow: 0 2px 8px rgba(0,0,0,.4);
 }
+.platform-avto .ah-listing-detail .seg[data-has-glider] button.on,
+.platform-avto .ah-listing-detail .seg[data-has-glider] button.active,
+.platform-avto.dark-mode .ah-listing-detail .seg[data-has-glider] button.on,
+.platform-avto.dark-mode .ah-listing-detail .seg[data-has-glider] button.active,
+body.platform-avto.dark-mode .ah-listing-detail .seg[data-has-glider] button.on,
+body.platform-avto.dark-mode .ah-listing-detail .seg[data-has-glider] button.active {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.platform-avto.dark-mode .ah-listing-detail .seg .ah-tab-glider--seg-pill,
+body.platform-avto.dark-mode .ah-listing-detail .seg .ah-tab-glider--seg-pill {
+  background: #1e3352;
+  box-shadow: 0 2px 8px rgba(0,0,0,.4);
+}
 
 .platform-avto .ah-listing-detail .sp {
   display: inline-flex;

@@ -1,6 +1,7 @@
 // Smooth sliding indicator + panel micro-transition for tab bars & segmented controls.
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+const lastGliderRects = new Map();
 
 export function prefersReducedMotion() {
     return typeof window !== 'undefined' && window.matchMedia?.(REDUCED_MOTION_QUERY).matches;
@@ -22,6 +23,7 @@ export function attachTabGlider(navEl, {
     variant = 'blue-pill',
     signal,
     observe = false,
+    persistKey,
 } = {}) {
     if (!navEl) return { sync() {} };
 
@@ -67,6 +69,10 @@ export function attachTabGlider(navEl, {
         navEl.style.setProperty('--glider-w', `${w}px`);
         navEl.style.setProperty('--glider-h', `${h}px`);
 
+        if (persistKey) {
+            lastGliderRects.set(persistKey, { x, y, w, h });
+        }
+
         if (skipAnim) {
             // Commit initial position before enabling smooth transitions.
             void glider.offsetWidth;
@@ -85,7 +91,21 @@ export function attachTabGlider(navEl, {
         }
     }
 
-    requestAnimationFrame(() => measure({ immediate: true }));
+    const prevRect = persistKey ? lastGliderRects.get(persistKey) : null;
+    if (prevRect && !prefersReducedMotion()) {
+        glider.style.transition = 'none';
+        glider.style.opacity = '1';
+        navEl.style.setProperty('--glider-x', `${prevRect.x}px`);
+        navEl.style.setProperty('--glider-y', `${prevRect.y}px`);
+        navEl.style.setProperty('--glider-w', `${prevRect.w}px`);
+        navEl.style.setProperty('--glider-h', `${prevRect.h}px`);
+        void glider.offsetWidth;
+        glider.style.transition = '';
+        initialized = true;
+        requestAnimationFrame(() => measure({ immediate: false }));
+    } else {
+        requestAnimationFrame(() => measure({ immediate: true }));
+    }
     if (document.fonts?.ready) {
         document.fonts.ready.then(() => {
             if (!signal?.aborted) measure({ immediate: true });

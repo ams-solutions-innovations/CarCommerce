@@ -3367,6 +3367,7 @@ body.dark-mode .commercial-drill-title {
 /* ── Global Pill Shaped Form Controls ─────────────────────── */
 /* Makes all dropdowns, selects, and text inputs beautifully rounded */
 input[type="text"],
+input[type="search"],
 input[type="number"],
 input[type="email"],
 input[type="password"],

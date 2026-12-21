@@ -12,6 +12,7 @@ import { key as lsKey } from '../config/storageKeys.js';
 import { createCustomSelect } from '../utils/customSelect.js';
 import { TIRE_BRANDS, tireBrandOptionsHtml } from '../data/tireBrands.js';
 import { brandOptionsHtml } from '../data/popularBrands.js';
+import { attachTabGlider } from '../utils/tabGlider.js';
 
 const fields=['q','width','aspect','rim','brand','group','partType','oem','condition','priceFrom','priceTo','wetGrip','fuelEfficiency','noiseTo','season','vehicle'];
 const flags=['snow','xl','runFlat','mounting'];
@@ -54,6 +55,11 @@ export async function initAutoHubPartsPage(){
         const brandSel=root.querySelector('[data-filter="brand"]');if(brandSel)createCustomSelect(brandSel);
         if(mobileOpen){root.querySelector('.ah-parts-filters').classList.add('is-open');root.querySelector('[data-mobile-filter]').setAttribute('aria-expanded','true');}
         root.dataset.partsMode=state.mode;
+        attachTabGlider(root.querySelector('.ah-parts-modes'), { activeSelector: 'button[aria-pressed="true"]', variant: 'surface-pill', signal, persistKey: 'parts:mode' });
+        attachTabGlider(root.querySelector('.ah-hero-dimensions .ah-season-segment'), { activeSelector: 'button[aria-pressed="true"]', variant: 'surface-pill', signal, persistKey: 'parts:hero-season' });
+        attachTabGlider(root.querySelector('.ah-product-filter-form .ah-segment'), { activeSelector: 'button[aria-pressed="true"]', variant: 'surface-pill', signal, persistKey: 'parts:item-type' });
+        attachTabGlider(root.querySelector('.ah-product-filter-form .ah-season-segment'), { activeSelector: 'button[aria-pressed="true"]', variant: 'surface-pill', signal, persistKey: 'parts:filter-season' });
+        attachTabGlider(root.querySelector('.ah-parts-results .ah-segment'), { activeSelector: 'button[aria-pressed="true"]', variant: 'surface-pill', signal, persistKey: 'parts:layout' });
         syncUrl();
     }
     root.addEventListener('click',event=>{

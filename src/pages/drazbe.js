@@ -7,6 +7,7 @@ import { sampleAuctionCars, sampleAuctionState } from '../data/sampleAuctions.js
 import { PLATFORM } from '../config/platform.js';
 import { showToast } from '../utils/toast.js';
 import { endsAtMillis } from '../utils/countdown.js';
+import { attachTabGlider } from '../utils/tabGlider.js';
 
 let _auctionRows = [];
 let _timerInterval = null;
@@ -764,6 +765,7 @@ export async function initDrazbePage() {
     // View mode toggle (list / grid)
     const viewToggleGroup = document.getElementById('viewToggleGroup');
     if (viewToggleGroup) {
+        attachTabGlider(viewToggleGroup, { activeSelector: 'button.on, button.active, button[aria-pressed="true"]', variant: 'seg-pill', observe: true });
         viewToggleGroup.querySelectorAll('button').forEach(btn => {
             btn.addEventListener('click', () => {
                 const mode = btn.dataset.view;
@@ -829,6 +831,7 @@ export async function initDrazbePage() {
     // 4. Wire Sidebar: Vrsta vozila (Avtomobili / Motorji)
     const vtypeSeg = document.getElementById('vehicleTypeSegment');
     if (vtypeSeg) {
+        attachTabGlider(vtypeSeg, { activeSelector: 'button.on, button.active', variant: 'seg-pill', observe: true });
         vtypeSeg.querySelectorAll('button').forEach(btn => {
             btn.addEventListener('click', () => {
                 vtypeSeg.querySelectorAll('button').forEach(b => b.classList.remove('on'));

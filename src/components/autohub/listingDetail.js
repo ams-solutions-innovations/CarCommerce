@@ -1,5 +1,6 @@
 import { coverFirst } from '../../lib/listingDisplay.js';
 import { isPhone } from '../../utils/viewport.js';
+import { attachTabGlider } from '../../utils/tabGlider.js';
 // ═══════════════════════════════════════════════════════════════════════════════
 // AutoHub Listing Detail View — 1:1 Implementation of 04 Oglas.dc.html
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -797,6 +798,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
     loadAutoHubSimilar(l, allListings);
 
     // Initial layout sync
+    attachTabGlider(page.querySelector('.lp-view-toggle'), { activeSelector: 'button.on, button.active', variant: 'seg-pill', observe: true });
     syncAutoHubListingLayout(page);
 }
 

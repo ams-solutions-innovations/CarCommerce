@@ -215,6 +215,8 @@
   .custom-select-container.custom-select-sheet-mode .custom-select-search {
     width: 100% !important;
     height: 48px !important;
+    -webkit-appearance: none !important;
+    appearance: none !important;
     border-radius: 9999px !important;
     padding: 0 44px 0 50px !important;
     font-size: 16px !important;
@@ -528,6 +530,9 @@
     z-index: 2;
   }
   .custom-select-search {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    border-radius: 9999px !important;
     padding-left: 36px !important;
     padding-right: 36px !important;
   }
