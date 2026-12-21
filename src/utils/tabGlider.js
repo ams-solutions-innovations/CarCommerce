@@ -21,6 +21,7 @@ export function attachTabGlider(navEl, {
     activeSelector = '[aria-pressed="true"], .active',
     variant = 'blue-pill',
     signal,
+    observe = false,
 } = {}) {
     if (!navEl) return { sync() {} };
 
@@ -42,10 +43,18 @@ export function attachTabGlider(navEl, {
             return;
         }
 
-        const x = activeBtn.offsetLeft;
-        const y = activeBtn.offsetTop;
-        const w = activeBtn.offsetWidth;
-        const h = activeBtn.offsetHeight;
+        let x = activeBtn.offsetLeft;
+        let y = activeBtn.offsetTop;
+        let w = activeBtn.offsetWidth;
+        let h = activeBtn.offsetHeight;
+        if (activeBtn.offsetParent !== navEl) {
+            const navRect = navEl.getBoundingClientRect();
+            const btnRect = activeBtn.getBoundingClientRect();
+            x = btnRect.left - navRect.left - navEl.clientLeft + navEl.scrollLeft;
+            y = btnRect.top - navRect.top - navEl.clientTop + navEl.scrollTop;
+            w = btnRect.width;
+            h = btnRect.height;
+        }
 
         const skipAnim = immediate || !initialized || prefersReducedMotion();
         if (skipAnim) {
@@ -87,6 +96,12 @@ export function attachTabGlider(navEl, {
         const ro = new ResizeObserver(() => measure({ immediate: true }));
         ro.observe(navEl);
         signal?.addEventListener('abort', () => ro.disconnect(), { once: true });
+    }
+
+    if (observe && typeof MutationObserver !== 'undefined') {
+        const mo = new MutationObserver(() => measure());
+        mo.observe(navEl, { subtree: true, attributes: true, attributeFilter: ['class', 'aria-pressed'] });
+        signal?.addEventListener('abort', () => mo.disconnect(), { once: true });
     }
 
     return {

@@ -1551,6 +1551,51 @@ body.dark-mode .platform-avto .search-container .seg button:is(.on, .active),
 .platform-avto.dark-mode .search-container .seg button:is(.on, .active) { background: #2563eb !important; color: #ffffff !important; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.38) !important; }
 
 /* Segmented controls: one consistent look (A2, damaged, transmission …) */
+.platform-avto .seg { position: relative; }
+.platform-avto .seg[data-has-glider] > button,
+.platform-avto .seg[data-has-glider] > .seg-btn { position: relative; z-index: 1; }
+.platform-avto .seg[data-has-glider] > .seg-btn > button { position: relative; z-index: 1; }
+.platform-avto .seg .ah-tab-glider--seg-pill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--glider-w, 0px);
+    height: var(--glider-h, 0px);
+    transform: translate3d(var(--glider-x, 0px), var(--glider-y, 0px), 0);
+    border-radius: 9999px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(12,27,48,.08), 0 4px 10px -4px rgba(12,27,48,.16);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    transition: transform 260ms cubic-bezier(.22,1,.36,1), width 260ms cubic-bezier(.22,1,.36,1), height 260ms cubic-bezier(.22,1,.36,1), opacity 180ms ease;
+    will-change: transform, width, height;
+}
+body.dark-mode .platform-avto .seg .ah-tab-glider--seg-pill,
+.platform-avto.dark-mode .seg .ah-tab-glider--seg-pill {
+    background: #2563eb;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.38);
+}
+.platform-avto .search-container .seg[data-has-glider] :is(button, .unit-btn),
+.platform-avto .search-container .seg[data-has-glider] .seg-btn > button {
+    transition: color 180ms ease !important;
+}
+.platform-avto .search-container .seg[data-has-glider] :is(button, .unit-btn):is(.on, .active),
+.platform-avto .search-container .seg[data-has-glider] .seg-btn > button:is(.on, .active),
+body.dark-mode .platform-avto .search-container .seg[data-has-glider] :is(button, .unit-btn):is(.on, .active),
+.platform-avto.dark-mode .search-container .seg[data-has-glider] :is(button, .unit-btn):is(.on, .active),
+body.dark-mode .platform-avto .search-container .seg[data-has-glider] .seg-btn > button:is(.on, .active),
+.platform-avto.dark-mode .search-container .seg[data-has-glider] .seg-btn > button:is(.on, .active),
+body.dark-mode .platform-avto .search-container .adv-a2-cell .seg[data-has-glider] .unit-btn:is(.on, .active),
+.platform-avto.dark-mode .search-container .adv-a2-cell .seg[data-has-glider] .unit-btn:is(.on, .active) {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    .platform-avto .seg .ah-tab-glider--seg-pill,
+    .platform-avto .search-container #vehicleTypeTabs.ah-adv-category-tabs .ah-tab-glider--surface-pill,
+    .platform-avto .home-search-mode .ah-tab-glider--surface-pill { transition: none !important; }
+}
 .platform-avto .search-container #moto-cylinder-layout { display: none !important; }
 .platform-avto .search-container .seg .seg-btn { padding: 0; height: auto; background: transparent !important; box-shadow: none !important; border-radius: 9999px; position: relative; }
 .platform-avto .search-container .seg .seg-btn > input { position: absolute; opacity: 0; pointer-events: none; }
@@ -1574,6 +1619,7 @@ body.dark-mode .platform-avto .search-container .adv-a2-cell .seg .unit-btn:is(.
 /* Main-page style Category Tabs (#vehicleTypeTabs) & Body-Type Tiles (.vgrid .vt) */
 .platform-avto .ah-adv-mobile-category { display: none; }
 .platform-avto .search-container #vehicleTypeTabs.ah-adv-category-tabs {
+    position: relative;
     display: inline-flex;
     gap: 2px;
     padding: 4px;
@@ -1582,6 +1628,40 @@ body.dark-mode .platform-avto .search-container .adv-a2-cell .seg .unit-btn:is(.
     background: var(--ah-soft, #eaf0f8) !important;
     border: 1px solid var(--ah-line, #d5e0ee) !important;
     box-shadow: 0 2px 8px -2px rgba(12, 27, 48, 0.05) !important;
+}
+.platform-avto .search-container #vehicleTypeTabs.ah-adv-category-tabs[data-has-glider] .tab-btn,
+.platform-avto .home-search-mode[data-has-glider] .home-search-mode-pill {
+    position: relative;
+    z-index: 1;
+    transition: color 180ms ease !important;
+}
+.platform-avto .search-container #vehicleTypeTabs.ah-adv-category-tabs[data-has-glider] .tab-btn:is(.on, .active),
+body.dark-mode .platform-avto .search-container #vehicleTypeTabs.ah-adv-category-tabs[data-has-glider] .tab-btn:is(.on, .active),
+.platform-avto.dark-mode .search-container #vehicleTypeTabs.ah-adv-category-tabs[data-has-glider] .tab-btn:is(.on, .active),
+.platform-avto .home-search-mode[data-has-glider] .home-search-mode-pill:is(.on, .active) {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+.platform-avto .search-container #vehicleTypeTabs.ah-adv-category-tabs .ah-tab-glider--surface-pill,
+.platform-avto .home-search-mode .ah-tab-glider--surface-pill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--glider-w, 0px);
+    height: var(--glider-h, 0px);
+    transform: translate3d(var(--glider-x, 0px), var(--glider-y, 0px), 0);
+    border-radius: 9999px;
+    background: var(--ah-surface, #ffffff);
+    box-shadow: 0 1px 2px rgba(12, 27, 48, 0.08), 0 4px 10px -4px rgba(12, 27, 48, 0.16);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    transition: transform 260ms cubic-bezier(.22,1,.36,1), width 260ms cubic-bezier(.22,1,.36,1), height 260ms cubic-bezier(.22,1,.36,1), opacity 180ms ease;
+    will-change: transform, width, height;
+}
+body.dark-mode .platform-avto .search-container #vehicleTypeTabs.ah-adv-category-tabs .ah-tab-glider--surface-pill,
+.platform-avto.dark-mode .search-container #vehicleTypeTabs.ah-adv-category-tabs .ah-tab-glider--surface-pill {
+    background: var(--ah-surface, #13233a);
 }
 body.dark-mode .platform-avto .search-container #vehicleTypeTabs.ah-adv-category-tabs,
 .platform-avto.dark-mode .search-container #vehicleTypeTabs.ah-adv-category-tabs {

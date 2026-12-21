@@ -1,5 +1,6 @@
 import { showBrandInventory } from '../services/brandInventory.js';
 import { isPhone } from '../utils/viewport.js';
+import { attachTabGlider } from '../utils/tabGlider.js';
 // Advanced Search page — platform-aware (vehicles / vessels)
 // Category-aware: reads ?cat=, ?sub=, ?searchType=, ?vtype=, ?najem= from URL
 import { getListings } from '../services/listingService.js';
@@ -184,6 +185,7 @@ function injectRentalToggle(ctx) {
     });
 
     if (window.lucide) window.lucide.createIcons();
+    attachTabGlider(bar, { activeSelector: '.active', variant: 'surface-pill', observe: true });
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -2918,6 +2920,15 @@ bindCardDrag(excludedVehicleCardsEl);
             count += body.querySelectorAll('.sw2.on').length;
             badge.textContent = String(count);
         });
+    }
+
+    // Smooth gliding pill indicator on all segmented controls & category tabs
+    searchForm.querySelectorAll('.seg').forEach(seg => {
+        attachTabGlider(seg, { activeSelector: 'button.on, button.active', variant: 'seg-pill', observe: true });
+    });
+    const advCatTabs = document.getElementById('vehicleTypeTabs');
+    if (advCatTabs) {
+        attachTabGlider(advCatTabs, { activeSelector: '.tab-btn.active, .tab-btn.on', variant: 'surface-pill', observe: true });
     }
 
     // ── Bind Chips & Swatches ──

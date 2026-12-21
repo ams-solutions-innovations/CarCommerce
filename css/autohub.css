@@ -419,7 +419,7 @@ body > .custom-select-sheet .custom-select-vehicle-art :is(img,svg) { width:100%
 .platform-avto .ah-category-tabs button:not([data-category="prosti-cas"]) .ah-category-art :is(img,svg),
 .platform-avto .custom-select-vehicle-art:not([data-vehicle-art="camping-avtodom"]) :is(img,svg),
 body > .custom-select-sheet .custom-select-vehicle-art:not([data-vehicle-art="camping-avtodom"]) :is(img,svg) { transform:scale(1.5); transform-origin:center; }
-body.dark-mode :is(.ah-category-art,.custom-select-vehicle-art) img { filter:brightness(0) invert(1); }
+body.dark-mode :is(.ah-category-art,.custom-select-vehicle-art) :is(img,svg) { filter:brightness(0) invert(1); }
 .platform-avto .custom-select-search-wrapper,
 .custom-select-search-wrapper {
   position: relative !important;
