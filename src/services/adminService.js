@@ -32,7 +32,8 @@ export async function addAuditLog(adminUid, adminName, action, target, details =
         // The database takes the administrator from the verified session.
         const { error } = await supabase.rpc('log_admin_action', { p_action: action, p_target: String(target ?? ''), p_details: details });
         if (error) throw error;
-    } catch (e) { console.warn('[Admin] AuditLog write failed:', e); }
+        return true;
+    } catch (e) { console.warn('[Admin] AuditLog write failed:', e); return false; }
 }
 
 export async function getAuditLogs(limitN = 100) {
@@ -117,6 +118,35 @@ export async function getAllUsers(limitN = 100) {
     const { data } = await supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(limitN);
     return (data || []).map(r => ({ id: r.id, uid: r.id, email: r.email, displayName: r.display_name, createdAt:r.created_at,
         role:r.is_admin ? 'admin' : r.prefs?.role === 'moderator' ? 'moderator' : 'user' }));
+}
+
+// ── Businesses ────────────────────────────────────────────────────────────────
+
+export async function getBusinessesForReview(verified = false) {
+    const { data, error, count } = await supabase.from('businesses')
+        .select('id,owner_id,platform,name,role,tier,data,created_at,updated_at,profiles(email,display_name)', { count: 'exact' })
+        .eq('tier', verified ? 'verified' : 'unverified')
+        .order('created_at', { ascending: false }).limit(200);
+    if (error) throw error;
+    const rows = (data || []).map(r => ({
+        id: r.id, platform: r.platform, name: r.name, role: r.role, tier: r.tier,
+        taxId: r.data?.taxId || '', address: r.data?.contact?.address || '',
+        phone: r.data?.contact?.phone || '', website: r.data?.website || '',
+        ownerName: r.profiles?.display_name || '', ownerEmail: r.profiles?.email || '',
+        createdAt: r.created_at, updatedAt: r.updated_at,
+    }));
+    return { rows, total: count ?? rows.length };
+}
+
+/** Changes the tier only if the business is still exactly as the administrator saw it. */
+export async function setBusinessVerified(business, verified) {
+    const tier = verified ? 'verified' : 'unverified';
+    const { data, error } = await supabase.from('businesses').update({ tier })
+        .eq('id', business.id).eq('updated_at', business.updatedAt).select('id');
+    if (error) throw error;
+    if (!data?.length) throw new Error('Podatki podjetja so se medtem spremenili. Preverite jih znova.');
+    return addAuditLog(null, null, verified ? 'BUSINESS_VERIFIED' : 'BUSINESS_UNVERIFIED', business.id,
+        { name: business.name, taxId: business.taxId });
 }
 
 export async function getUserListingsCount(uid) {

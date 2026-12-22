@@ -86,6 +86,42 @@ for(const [platform,base] of [['avto','http://localhost:4173'],['navtika','http:
     await expect(page.locator('tr[data-proposal-id]')).toHaveCount(1);
     expect(await page.evaluate(()=>window.__xss)).toBeUndefined();
   });
+  test(platform+' administrator verifies a business and can withdraw it',async({page})=>{
+    await fixture(page,platform,'admin');
+    const business={id:seller,owner_id:seller,platform,name:'Servis '+attack,role:attack,tier:'unverified',created_at:when,updated_at:when,
+      data:{taxId:'12345678',website:attack,contact:{address:'Testna 1',phone:'040 000 000'}},profiles:{email:'servis@example.invalid',display_name:attack}};
+    const log=[],updates=[];
+    let stale=true;
+    await page.route(/rest\/v1\/businesses/,r=>{
+      const url=new URL(r.request().url()),patch=r.request().method()==='PATCH';
+      if(patch){
+        updates.push([r.request().postDataJSON().tier,url.searchParams.get('id'),url.searchParams.get('updated_at')]);
+        if(stale){stale=false;return r.fulfill({json:[]});}
+        business.tier=r.request().postDataJSON().tier;
+        return r.fulfill({json:[{id:business.id}]});
+      }
+      return r.fulfill({json:url.searchParams.get('tier')==='eq.'+business.tier?[business]:[]});
+    });
+    await page.route(/rpc\/log_admin_action/,r=>{log.push(r.request().postDataJSON());return r.fulfill({status:204});});
+    await page.goto(base+'/admin');
+    await page.locator('[data-section=businesses]').click();
+    const row=page.locator('[data-business]');
+    await expect(row).toContainText('12345678');
+    await expect(row.locator('img')).toHaveCount(0);
+    const decide=async name=>{await row.getByRole('button',{name}).click();await page.locator('#adm-modal-confirm').click();};
+    await decide('Potrdi');
+    await expect(page.getByText('Podatki podjetja so se medtem spremenili')).toBeVisible();
+    expect(log).toEqual([]);
+    await decide('Potrdi');
+    await expect(page.getByText('Nobeno podjetje ne čaka na potrditev.')).toBeVisible();
+    await page.locator('#biz-filter').selectOption('verified');
+    await decide('Prekliči potrditev');
+    await expect(page.getByText('Ni potrjenih podjetij.')).toBeVisible();
+    expect(updates.map(u=>u[0])).toEqual(['verified','verified','unverified']);
+    expect(updates[0].slice(1)).toEqual(['eq.'+seller,'eq.'+when]);
+    expect(log.map(l=>[l.p_action,l.p_target])).toEqual([['BUSINESS_VERIFIED',seller],['BUSINESS_UNVERIFIED',seller]]);
+    expect(await page.evaluate(()=>window.__xss)).toBeUndefined();
+  });
   test(platform+' rating after contact',async({page})=>{
     const writes=await fixture(page,platform,'user');
     await page.goto(base+'/oglas?id='+listingId);

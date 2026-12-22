@@ -9,7 +9,7 @@ import { escHtml } from '../utils/escHtml.js';
 import {
     checkAdminRole, getUserRole, getDashboardStats, getRecentListings,
     getAllListings, adminUpdateListingStatus, adminDeleteListing, adminSetFeatured,
-    getAllUsers,
+    getAllUsers, getBusinessesForReview, setBusinessVerified,
     getBrands, createBrand, updateBrand, deleteBrand,
     getModels, createModel, updateModel, deleteModel,
     importTaxonomyRows, getReports, resolveReport,
@@ -100,6 +100,7 @@ const NAV_ICONS = {
     dashboard:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
     listings:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>`,
     users:      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.87"/></svg>`,
+    businesses: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M2 21h20M16 9h2a2 2 0 0 1 2 2v10"/><path d="m7.5 11 2 2 3.5-4"/></svg>`,
     taxonomy:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="19" cy="17" r="3"/><path d="m21.5 19.5-1.5-1.5"/></svg>`,
     featured:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
     reports:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
@@ -135,6 +136,7 @@ function renderShell() {
           ${navItem('listings',     'listings',  'Oglasi')}
           ${navItem('drazbe',       'featured',  'Dražbe')}
           ${navItem('users',        'users',     'Uporabniki')}
+          ${navItem('businesses',   'businesses', 'Podjetja')}
           ${navItem('featured',     'featured',  'Sponzorirani')}
           ${navItem('reports',      'reports',   'Prijave in tveganja')}
 
@@ -258,6 +260,7 @@ const sections = {
     listings:     renderListings,
     drazbe:       renderDrazbe,
     users:        renderUsers,
+    businesses:   renderBusinesses,
     taxonomy:     renderTaxonomy,
     'vozila-uvoz': renderVozilaUvoz,
     webscraping:  renderWebscraping,
@@ -626,6 +629,74 @@ function renderUsersTable(users) {
             </tr>`).join('')}
         </tbody>
       </table>`;
+}
+
+// ── 3b. BUSINESSES — only a verified business may write service history ───────
+const BUSINESS_ROLES = { dealer: 'Prodajalec vozil', mechanic: 'Servis', vulcanizer: 'Vulkanizer' };
+
+function renderBusinesses() {
+    const c = document.getElementById('adm-content');
+    c.innerHTML = `
+      <div class="adm-card">
+        <div class="adm-card-header">
+          <h3>Potrjevanje podjetij</h3>
+          <select class="adm-select" id="biz-filter" aria-label="Stanje podjetij">
+            <option value="">Čakajo na potrditev</option>
+            <option value="verified">Potrjena</option>
+          </select>
+        </div>
+        <p class="adm-sub" style="margin:0;padding:14px 20px">Pred potrditvijo primerjajte naziv, davčno številko in naslov z uradnim registrom. Potrjeno podjetje lahko dodaja servisno zgodovino, ki je pri oglasih označena kot preverjena.</p>
+        <div class="adm-table-wrap" id="biz-table-wrap"></div>
+      </div>`;
+    document.getElementById('biz-filter').addEventListener('change', loadBusinessesTable);
+    return loadBusinessesTable();
+}
+
+async function loadBusinessesTable() {
+    const wrap = document.getElementById('biz-table-wrap');
+    const filter = document.getElementById('biz-filter');
+    if (!wrap || !filter) return;
+    const verified = filter.value === 'verified';
+    const isCurrent = () => wrap.isConnected && (filter.value === 'verified') === verified;
+    wrap.innerHTML = '<div class="adm-loading"><div class="adm-spinner"></div></div>';
+    let result;
+    try { result = await getBusinessesForReview(verified); }
+    catch (e) { if (isCurrent()) wrap.innerHTML = errBox(e); return; }
+    if (!isCurrent()) return;
+    const { rows, total } = result;
+    if (!rows.length) {
+        wrap.innerHTML = `<div class="adm-empty">${verified ? 'Ni potrjenih podjetij.' : 'Nobeno podjetje ne čaka na potrditev.'}</div>`;
+        return;
+    }
+    wrap.innerHTML = `
+      ${total > rows.length ? `<p class="adm-sub" style="margin:0;padding:0 20px 14px">Prikazanih je najnovejših ${rows.length} od ${total}.</p>` : ''}
+      <table class="adm-table">
+        <thead><tr><th>Podjetje</th><th>Davčna številka</th><th>Naslov in stik</th><th>Lastnik</th><th>Registrirano</th><th>Akcije</th></tr></thead>
+        <tbody>${rows.map(b => `
+          <tr data-business="${escHtml(b.id)}">
+            <td><strong>${escHtml(b.name)}</strong><div class="adm-sub">${Object.hasOwn(BUSINESS_ROLES, b.role) ? BUSINESS_ROLES[b.role] : escHtml(b.role || '—')} · ${escHtml(b.platform)}</div></td>
+            <td>${escHtml(b.taxId || '—')}</td>
+            <td>${escHtml(b.address || '—')}<div class="adm-sub">${escHtml([b.phone, b.website].filter(Boolean).join(' · '))}</div></td>
+            <td>${escHtml(b.ownerName || '—')}<div class="adm-sub">${escHtml(b.ownerEmail)}</div></td>
+            <td class="adm-sub">${fmtDate(b.createdAt)}</td>
+            <td><button class="adm-btn adm-btn-xs ${verified ? '' : 'adm-btn-green'}" data-business-action>${verified ? 'Prekliči potrditev' : 'Potrdi'}</button></td>
+          </tr>`).join('')}</tbody>
+      </table>`;
+    wrap.querySelectorAll('[data-business-action]').forEach((button, i) => button.addEventListener('click', () => {
+        const b = rows[i];
+        const question = verified
+            ? `Prekličem potrditev podjetja »${b.name}«? Novih servisnih vpisov ne bo moglo dodajati, obstoječi ostanejo.`
+            : `Potrdim podjetje »${b.name}«${b.taxId ? ` (davčna ${b.taxId})` : ', ki nima vpisane davčne številke'}? Lahko bo dodajalo servisno zgodovino.`;
+        confirmAction(question, async () => {
+            button.disabled = true;
+            try {
+                const logged = await setBusinessVerified(b, !verified);
+                if (logged) showToast(verified ? 'Potrditev je preklicana.' : 'Podjetje je potrjeno.');
+                else showToast('Sprememba je shranjena, zapis v revizijsko sled pa ni uspel.', 'error');
+            } catch (e) { showToast(e.message, 'error'); }
+            await loadBusinessesTable();
+        });
+    }));
 }
 
 // ── 4. TAXONOMY — unified tree view (source: JSON files) ─────────────────────
@@ -3556,6 +3627,7 @@ function openCommandPalette() {
             { id: 'dashboard', label: 'Dashboard', icon: '📊' },
             { id: 'listings', label: 'Oglasi', icon: '📋' },
             { id: 'users', label: 'Uporabniki', icon: '👥' },
+            { id: 'businesses', label: 'Podjetja', icon: '🏢' },
             { id: 'taxonomy', label: 'Taksonomija', icon: '🏷️' },
             { id: 'settings', label: 'Nastavitve', icon: '⚙️' }
         ].filter(r => r.label.toLowerCase().includes(query) || r.id.includes(query));
