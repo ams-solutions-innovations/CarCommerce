@@ -205,7 +205,7 @@ export function renderAutoHubAuctionCard(listing, auction) {
         <!-- PHOTO & COUNTDOWN BADGE -->
         <div class="lc-ph">
             ${imgUrl
-                ? `<img src="${imgUrl}" alt="${escapeHtml(title)}" loading="lazy">`
+                ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(title)}" loading="lazy">`
                 : `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#5a6b83;font-size:12px;font-weight:600;height:100%"><svg class="i" style="width:34px;height:34px;color:#9db0cb;stroke-width:1.4"><use href="#i-car"></use></svg>Brez fotografij</div>`
             }
             <span class="az-tm ${timerClass}" data-ends="${endsAt}">

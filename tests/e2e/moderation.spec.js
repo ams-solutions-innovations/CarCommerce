@@ -6,12 +6,18 @@ const listingId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const seller = '11111111-1111-4111-8111-111111111111';
 const when = '2026-10-13T08:00:00Z';
 
-async function fixture(page, platform, role, aal='aal2') {
+const attack = '"><img src=x onerror="window.__xss=1">';
+async function fixture(page, platform, role, aal='aal2', hostile=false) {
   const user = {id:uid,aud:'authenticated',role:'authenticated',email:'qa@example.invalid',
     email_confirmed_at:when,user_metadata:{display_name:'QA',terms_accepted_at:when}};
   const row = {id:listingId,owner_id:seller,platform,status:'active',title:'Primer oglasa',
     brand:'Test',model:'ABC',year:2021,price:20000,item_type:'vehicle',created_at:when,
     data:{category:platform==='avto'?'avto':'colni',contact:{name:'Prodajalec'},images:{exterior:[],interior:[]}}};
+  if (hostile) {
+    Object.assign(row,{title:'Oglas'+attack,brand:'Znamka'+attack,images:['https://x.test/a.webp?'+attack]});
+    Object.assign(row.data,{condition:attack,fuel:attack,variant:attack,engineStroke:attack,engineType:attack,batteryKwh:attack,
+      images:{exterior:['https://x.test/a.webp?'+attack],interior:[attack]}});
+  }
   const profile = {id:uid,is_admin:role==='admin',display_name:'QA',prefs:{role}};
   const writes = [];
   let cases = [{id:'33333333-3333-4333-8333-333333333333',listing_id:listingId,seller_id:seller,
@@ -25,7 +31,7 @@ async function fixture(page, platform, role, aal='aal2') {
     localStorage.setItem('avto_lang','sl');
   }, {user,aal});
   await page.route(/cdn\.jsdelivr\.net/,r=>r.abort());
-  await page.route(/\/api\//,r=>r.fulfill({json:r.request().url().includes('security')?{blocks:[]}:row}));
+  await page.route(/\/api\//,r=>r.fulfill({json:r.request().url().includes('security')?{blocks:[]}:r.request().url().endsWith('/view')?{today:2,week:7,total:1234}:row}));
   await page.route(/supabase\.co/,r=>{
     const req=r.request(),path=new URL(req.url()).pathname;
     let json=[];
@@ -33,6 +39,7 @@ async function fixture(page, platform, role, aal='aal2') {
     if(path==='/rest/v1/rpc/seller_summary') json={email:true,identity:false,count:2,average:4,eligible:true};
     if(path==='/rest/v1/rpc/rate_seller') writes.push(req.postDataJSON());
     if(path==='/rest/v1/profiles') json=profile;
+    if(path==='/rest/v1/taxonomy_proposals'&&hostile) json=[{id:listingId,status:'pending',created_at:when,payload:{type:attack,brand:attack,value:attack}}];
     if(path==='/rest/v1/listings') json=[row];
     if(path==='/rest/v1/reports'){
       json=cases;
@@ -55,6 +62,29 @@ for(const [platform,base] of [['avto','http://localhost:4173'],['navtika','http:
     await page.goto(base+'/admin');
     await expect(page.getByRole('heading',{name:'Dvostopenjska prijava'})).toBeVisible();
     await expect(page.locator('#adm-content')).toHaveCount(0);
+  });
+  test(platform+' listing shows recorded views only',async({page})=>{
+    await fixture(page,platform,'user');
+    await page.goto(base+'/oglas?id='+listingId);
+    await expect(page.locator('.lp-view-num')).toHaveText(['2','7','1.234']);
+    await expect(page.locator('.lp-views-card')).toBeVisible();
+    await page.route(/\/view$/,r=>r.fulfill({status:503,json:{error:'unavailable'}}));
+    const failed=page.waitForResponse(/\/view$/);
+    await page.reload();
+    await failed;
+    await expect(page.locator('.lp-title-make, h1').first()).toBeVisible();
+    await expect(page.locator('.lp-views-card')).toBeHidden();
+  });
+  test(platform+' hostile listing and proposal text stays text',async({page})=>{
+    await fixture(page,platform,'admin','aal2',true);
+    for(const path of ['/oglas?id='+listingId,'/oglasi','/dashboard','/','/admin']){
+      await page.goto(base+path,{waitUntil:'networkidle'});
+      expect(await page.evaluate(()=>window.__xss),path).toBeUndefined();
+    }
+    await page.evaluate(()=>window.__adminNav('taxonomy'));
+    await page.locator('[data-tax-cat="predlogi"], [data-tax-cat="proposals"]').first().click();
+    await expect(page.locator('tr[data-proposal-id]')).toHaveCount(1);
+    expect(await page.evaluate(()=>window.__xss)).toBeUndefined();
   });
   test(platform+' rating after contact',async({page})=>{
     const writes=await fixture(page,platform,'user');

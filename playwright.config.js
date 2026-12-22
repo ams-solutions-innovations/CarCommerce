@@ -9,6 +9,8 @@ export default defineConfig({
     use: {
         baseURL: 'http://localhost:4173',
         headless: true,
+        // Search preselects the market from the browser time zone.
+        timezoneId: 'Europe/Ljubljana',
     },
     webServer: [
         {

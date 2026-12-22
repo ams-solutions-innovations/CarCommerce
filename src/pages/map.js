@@ -72,7 +72,7 @@ function renderBusinessList(businesses) {
 
         return `
         <div class="biz-card" data-biz-id="${biz.id}" onclick="window._openBizProfile('${biz.id}')">
-            <img class="biz-card-logo" src="${biz.logo}" alt="${escHtml(biz.name)}" />
+            <img class="biz-card-logo" src="${escHtml(biz.logo)}" alt="${escHtml(biz.name)}" />
             <div class="biz-card-body">
                 <div class="biz-card-name">${escHtml(biz.name)}</div>
                 <div class="biz-card-meta">
@@ -145,7 +145,7 @@ function buildPopupHtml(biz) {
     return `
     <div class="map-popup">
         <div class="map-popup-header">
-            <img class="map-popup-logo" src="${biz.logo}" alt="${escHtml(biz.name)}" />
+            <img class="map-popup-logo" src="${escHtml(biz.logo)}" alt="${escHtml(biz.name)}" />
             <div>
                 <div class="map-popup-name">${escHtml(biz.name)}</div>
                 <div class="map-popup-city">${escHtml(biz.location.city)}</div>

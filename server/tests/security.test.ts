@@ -27,7 +27,7 @@ test('image contents verified, metadata and GPS removed',async()=>{
   await assert.rejects(cleanImage(Buffer.from('not an image'),'image/jpeg'));
 });
 
-test('login reserves five slots per address and IP, releases on success, never proxies refresh credentials',async t=>{
+test('login reserves five slots per e-mail and thirty per IP, releases on success, never proxies refresh credentials',async t=>{
   const {default:Fastify}=await import('fastify');
   const {quotaStore}=await import('../src/lib/abuse.js');
   const {authGate}=await import('../src/routes/authGate.js');
@@ -37,7 +37,7 @@ test('login reserves five slots per address and IP, releases on success, never p
   t.mock.method(quotaStore,'run',async(keys:string[],args:unknown[])=>{
     assert.equal(keys.length,2);
     assert.ok(!keys.join('').includes('user@example.test'));
-    assert.deepEqual(args.slice(0,2),[900000,5]);
+    assert.deepEqual([args[0],...args.slice(2)],[900000,30,5]);
     return 0;
   });
   t.mock.method(quotaStore,'remove',async()=>{released++;return 1;});

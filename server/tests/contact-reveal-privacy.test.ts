@@ -15,8 +15,8 @@ globalThis.fetch = async (input) => {
   if (url.pathname.endsWith('/profiles')) return Response.json({ phone: '+386123', email: 'seller@example.invalid', prefs });
   throw new Error('Unexpected request');
 };
-const { revealLimiter } = await import('../src/plugins/rateLimit.js');
-(revealLimiter as any).limit = async () => ({ success: true });
+const { revealLimiter, revealUserLimiter } = await import('../src/plugins/rateLimit.js');
+for (const limiter of [revealLimiter, revealUserLimiter]) (limiter as any).limit = async () => ({ success: true });
 const { leadRoutes } = await import('../src/routes/leads.js');
 const app = Fastify();
 app.decorate('requireAuth', async (req: any) => { req.user = { id: 'buyer' }; });

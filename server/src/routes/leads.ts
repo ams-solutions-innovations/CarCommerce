@@ -10,7 +10,7 @@ import { honeypotGuard } from '../lib/honeypot.js';
 import { requireIdempotency } from '../lib/idempotency.js';
 import { reserve } from '../lib/abuse.js';
 import { enforceIpLimit, ipEmailLimiter, contactUserLimiter, enforceContactLimit } from '../plugins/rateLimit.js';
-import { revealLimiter } from '../plugins/rateLimit.js';
+import { revealLimiter, revealUserLimiter } from '../plugins/rateLimit.js';
 
 const leadBody = z
   .object({
@@ -81,7 +81,7 @@ export const leadRoutes: FastifyPluginAsync = async (app) => {
     async (req) => {
       if(req.user!.isAnonymous) throw Object.assign(Error('Authentication required'),{statusCode:401});
       await enforceIpLimit(revealLimiter, req.ip);
-      await enforceIpLimit(revealLimiter, 'account:' + req.user!.id);
+      await enforceIpLimit(revealUserLimiter, 'account:' + req.user!.id);
       const { id } = z.object({ id: z.string().uuid() }).strip().parse(req.params);
 
       const { data: listing, error: listingError } = await supabaseAdmin

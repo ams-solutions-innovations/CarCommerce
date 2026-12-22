@@ -14,6 +14,7 @@ test.describe('Advanced Search — Passenger Cars Prototype & Filter Icons', () 
                 entryType: 'classic',
                 data: {
                     category: 'avto',
+                    location: { country: 'SI' },
                     bodyType: 'Limuzina',
                     condition: 'Rabljeno',
                     mileageKm: 35000,
@@ -34,6 +35,7 @@ test.describe('Advanced Search — Passenger Cars Prototype & Filter Icons', () 
                 entryType: 'classic',
                 data: {
                     category: 'avto',
+                    location: { country: 'SI' },
                     bodyType: 'Karavan',
                     condition: 'Rabljeno',
                     mileageKm: 18000,
@@ -92,6 +94,7 @@ test.describe('Advanced Search — Passenger Cars Prototype & Filter Icons', () 
 
     test('renders all 9 passenger car body types with silhouettes and toggles selection', async ({ page }) => {
         await page.goto('/iskanje?cat=avto');
+        await page.locator('#advancedSearchForm[data-ready="true"]').waitFor();
         await expect(page.locator('#grid-cars')).toBeVisible();
 
         const carTypes = [

@@ -4,10 +4,10 @@ import { supabase } from '../lib/supabase.js';
 import { api } from '../lib/apiClient.js';
 import { uploadImages as uploadToR2 } from '../lib/uploads.js';
 import { ALL_EQUIPMENT_VALUES } from '../data/equipment.js';
-import { key as lsKey } from '../config/storageKeys.js';
 import { normalizeAuctionType } from './auctionService.js';
 import { PLATFORM } from '../config/platform.js';
 import { publicListingData } from '../lib/listingContacts.js';
+import { imageUrls } from '../lib/imageUrls.js';
 
 // ── Row normalizer ─────────────────────────────────────────────────────────────
 // Flattens a Supabase listings row (with data jsonb) into the flat shape the
@@ -33,7 +33,12 @@ export function normalizeListingRow(row) {
         priceEur: row.price ?? d.priceEur ?? 0,
         price: row.price ?? d.price ?? d.priceEur ?? 0,
         priceRaw: row.price ?? d.priceRaw ?? d.priceEur ?? 0,
-        images: d.images?.exterior ? d.images : { exterior: Array.isArray(row.images) ? row.images : [], interior: [] },
+        images: Array.isArray(d.images?.exterior)
+            ? { ...d.images, exterior: imageUrls(d.images.exterior), interior: imageUrls(d.images.interior) }
+            : { exterior: imageUrls(row.images), interior: [] },
+        // Views are counted by the API; older rows may hold numbers a client wrote.
+        viewCount: undefined,
+        viewDaily: undefined,
         promotion: row.promotion ?? d.promotion ?? { tier: 'free' },
         createdAt: { toMillis: () => ts },
         updatedAt: { toMillis: () => updTs },
@@ -219,7 +224,6 @@ export async function createListing(draft, exteriorFiles, interiorFiles, user) {
         promotion: { tier: 'free' },
         authorId: user.id,
         authorName: user.user_metadata?.display_name || 'User',
-        viewCount: 0,
         favoriteCount: 0,
         contactCount: 0,
         isPremium: false,
@@ -282,78 +286,20 @@ export async function getOwnedListingById(id){const {data:userData,error:authErr
 }
 
 // ── View tracking ──────────────────────────────────────────────────────────────
-const VIEW_TS_PREFIX = lsKey('views') + '_';
-const VIEW_SESSION_PREFIX = lsKey('viewed') + '_';
-const VIEW_RETENTION_MS = 90 * 86400000;
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-function isoDay(d) { return d.toISOString().slice(0, 10); }
-
-function hashString(str) {
-    let h = 0;
-    for (let i = 0; i < str.length; i++) h = (Math.imul(h, 31) + str.charCodeAt(i)) | 0;
-    return Math.abs(h);
-}
-
+// The API counts the visit and returns recorded totals. Sample listings have no
+// database row, and an outage must not look like zero views, so both give null.
 export async function recordListingView(listingId) {
-    if (!listingId) return;
-    const sessKey = VIEW_SESSION_PREFIX + listingId;
-    let alreadyThisSession = false;
-    try { alreadyThisSession = !!sessionStorage.getItem(sessKey); } catch {}
-    if (alreadyThisSession) return;
-
-    try {
-        const key = VIEW_TS_PREFIX + listingId;
-        const arr = JSON.parse(localStorage.getItem(key) || '[]');
-        const now = Date.now();
-        arr.push(now);
-        localStorage.setItem(key, JSON.stringify(arr.filter(t => t > now - VIEW_RETENTION_MS)));
-        sessionStorage.setItem(sessKey, '1');
-    } catch {}
-
-    // Supabase counter for real listings (not sample)
-    if (!listingId.startsWith('car-') && !listingId.startsWith('boat-')) {
-        try {
-            const today = isoDay(new Date());
-            const { data: row } = await supabase.from('listings').select('data').eq('id', listingId).single();
-            if (row) {
-                const d = row.data || {};
-                const viewDaily = { ...(d.viewDaily || {}), [today]: ((d.viewDaily?.[today] || 0) + 1) };
-                await supabase.from('listings').update({
-                    data: { ...d, viewCount: (d.viewCount || 0) + 1, viewDaily },
-                }).eq('id', listingId);
-            }
-        } catch {}
-    }
+    if (!UUID.test(listingId || '')) return null;
+    try { return await api.post(`/api/listings/${listingId}/view`); } catch { return null; }
 }
 
-export const incrementViewCount = recordListingView;
-
-export function getListingViewStats(listing) {
-    const id = listing?.id || '';
-    const now = Date.now();
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const weekStart = now - 7 * 86400000;
-
-    let local = [];
-    try { local = JSON.parse(localStorage.getItem(VIEW_TS_PREFIX + id) || '[]'); } catch {}
-    const localToday = local.filter(t => t >= todayStart.getTime()).length;
-    const localWeek = local.filter(t => t >= weekStart).length;
-    const localTotal = local.length;
-
-    const daily = listing?.viewDaily && typeof listing.viewDaily === 'object' ? listing.viewDaily : null;
-    if (daily) {
-        const today = daily[isoDay(new Date())] || 0;
-        let week = 0;
-        for (let i = 0; i < 7; i++) week += daily[isoDay(new Date(now - i * 86400000))] || 0;
-        return { today: Math.max(today, localToday), week: Math.max(week, localWeek), total: listing.viewCount || localTotal };
-    }
-
-    const h = hashString(id);
-    const base = (typeof listing?.viewCount === 'number' && listing.viewCount > 40) ? listing.viewCount : 280 + (h % 2400);
-    const weekBase = Math.round(base * (0.06 + (h % 60) / 1000));
-    const todayBase = Math.max(1, Math.round(weekBase * (0.14 + (h % 40) / 200)));
-    return { today: todayBase + localToday, week: weekBase + localWeek, total: base + localTotal };
+// Recorded views of the signed-in seller's own listings, keyed by listing id.
+export async function getMyListingViews() {
+    const { data, error } = await supabase.rpc('my_listing_views');
+    if (error) throw error;
+    return new Map((data || []).map(row => [row.listing_id, { viewCount: Number(row.total), viewDaily: row.daily || {} }]));
 }
 
 // ── Get all listings ──────────────────────────────────────────────────────────

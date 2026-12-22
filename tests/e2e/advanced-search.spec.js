@@ -92,12 +92,12 @@ test('mobile vehicle categories show only their own vehicle types', async ({ pag
             else await expect(page.locator(selector)).toBeHidden();
         }
         if (value === 'moto') {
-            await expect(page.locator('#motoMainGrid')).toHaveCSS('display', 'grid');
+            await expect(page.locator('#motoMainGrid')).toHaveCSS('display', 'flex');
             await page.locator('.moto-group-card').click();
             await expect(page.locator('#motoMainGrid')).toBeHidden();
             await expect(page.locator('#motoSubGrid')).toBeVisible();
             await page.locator('#motoBackBtn').click();
-            await expect(page.locator('#motoMainGrid')).toHaveCSS('display', 'grid');
+            await expect(page.locator('#motoMainGrid')).toHaveCSS('display', 'flex');
         }
     }
     for (const [value, visibleGrid] of Object.entries(grids)) {
@@ -117,7 +117,7 @@ test('commercial categories use a compact grid and only show back when drilled i
     const header = page.locator('#commercialDrillHeader');
     const grid = page.locator('#commercialGrid');
     await expect(header).toBeHidden();
-    await expect(grid).toHaveCSS('display', 'grid');
+    await expect(grid).toHaveCSS('display', 'flex');
     const boxes = await grid.locator('.commercial-vrsta-card').evaluateAll(cards => cards.slice(0, 3).map(card => ({ x: card.getBoundingClientRect().x, y: card.getBoundingClientRect().y })));
     expect(new Set(boxes.map(box => Math.round(box.y))).size).toBe(1);
     expect(new Set(boxes.map(box => Math.round(box.x))).size).toBe(3);

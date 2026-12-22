@@ -318,11 +318,11 @@ export function renderCarCard(car, auction = null) {
         <!-- Image Container -->
         <div class="listing-card-img card-gallery-wrapper">
             <div class="card-gallery-scroll">
-                ${images.map(img => `<img src="${img}" alt="${escHtml(car.title)}" loading="lazy">`).join('')}
+                ${images.map(img => `<img src="${escHtml(img)}" alt="${escHtml(car.title)}" loading="lazy">`).join('')}
             </div>
             
             ${car.isNew ? `<span class="badge-new-pill overlay">${t('badge_new', 'NOVO')}</span>` : ''}
-            ${car.condition ? `<span class="condition-overlay-badge" data-condition="${car.condition}">${car.condition}</span>` : ''}
+            ${car.condition ? `<span class="condition-overlay-badge" data-condition="${escHtml(car.condition)}">${escHtml(car.condition)}</span>` : ''}
             
             ${(auction || car.entryType === 'auction') ? `
                 <span class="drazba-card-timer" data-ends="${(auction?.endsAt || car.endsAt) ? new Date(auction?.endsAt || car.endsAt).getTime() : ''}">—</span>
@@ -355,7 +355,7 @@ export function renderCarCard(car, auction = null) {
                 
                 <div class="car-price-box">
                     <div style="display:flex;align-items:center;gap:0.4rem;">
-                        <span class="price-value">${car.price}</span>
+                        <span class="price-value">${escHtml(car.price)}</span>
                         ${car.salePriceEur ? `
                         <span class="discount-tag-icon" title="${t('discount_reduced_price', 'Znižana cena')}">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

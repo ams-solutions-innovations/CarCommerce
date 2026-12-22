@@ -29,7 +29,9 @@ export async function getUserRole(uid) {
 
 export async function addAuditLog(adminUid, adminName, action, target, details = {}) {
     try {
-        await supabase.from('audit_log').insert({ admin_id: adminUid, admin_name: adminName, action, target, details });
+        // The database takes the administrator from the verified session.
+        const { error } = await supabase.rpc('log_admin_action', { p_action: action, p_target: String(target ?? ''), p_details: details });
+        if (error) throw error;
     } catch (e) { console.warn('[Admin] AuditLog write failed:', e); }
 }
 

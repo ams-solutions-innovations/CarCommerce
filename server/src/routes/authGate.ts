@@ -4,7 +4,9 @@ import { reserve } from '../lib/abuse.js';
 import { displayNameField, emailField, loginPasswordField, signupPasswordField } from '../lib/validation.js';
 import { corsOrigins, env } from '../config/env.js';
 
-const policy = { token:[5,900], signup:[5,3600], recover:[3,3600], resend:[3,3600], otp:[3,3600] } as const;
+// [per IP, per e-mail, seconds]. Offices and mobile networks share an address, so
+// its cap is higher. Every action also requires a captcha in production.
+const policy = { token:[30,5,900], signup:[20,5,3600], recover:[15,3,3600], resend:[15,3,3600], otp:[15,3,3600] } as const;
 const actionSchema = z.enum(['token','signup','recover','resend','otp']);
 const fields = z.object({
   email: emailField, password:z.string().optional(), data:z.record(z.string(),z.unknown()).optional(),
@@ -37,8 +39,8 @@ export const authGate: FastifyPluginAsync = async app => {
     if(action!=='signup') delete input.data;
     if (env.APP_ENV === 'production' && !input.gotrue_meta_security?.captcha_token)
       return reply.code(403).send({code:'captcha_failed',message:'Preverjanje ni uspelo.'});
-    const [max,window]=policy[action];
-    const release=await reserve(action,['ip:'+req.ip,'email:'+input.email],max,window);
+    const [perIp,perEmail,window]=policy[action];
+    const release=await reserve(action,['ip:'+req.ip,'email:'+input.email],[perIp,perEmail],window);
     const body = {...input,...(action==='otp'?{create_user:false}:{}),...(action==='resend'?{type:'signup'}:{})};
     const upstream=await fetch(target,{
       method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),

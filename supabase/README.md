@@ -30,14 +30,17 @@ All schema changes are managed as ordered migrations in `supabase/migrations/`:
 # 1. Create a new migration file
 supabase migration new <descriptive_name>
 
-# 2. Push to Development database (carcommerce -dev)
+# 2. Apply every migration to a disposable local container (requires Docker)
+npm run test:migrations
+
+# 3. Push to Development database (carcommerce -dev)
 npm run db:push:dev
 
-# 3. Verify & test in Development, then push to Production (carcommerce-prod)
+# 4. Verify & test in Development, then push to Production (carcommerce-prod)
 #    (automatically links prod, pushes migrations, and re-links dev)
 npm run db:push:prod
 
-# 4. Check migration sync status
+# 5. Check migration sync status
 npm run db:status
 ```
 

@@ -20,4 +20,5 @@ assert.equal(env.VITE_API_BASE_URL, 'https://api.carcommerce.net');
 assert.equal(env.VITE_R2_PUBLIC_BASE_URL, 'https://cdn.carcommerce.net');
 assert.equal(env.VITE_SUPABASE_URL, 'https://zaxfcooxzbgpfkigpfee.supabase.co');
 assert.ok(env.VITE_SUPABASE_ANON_KEY && env.VITE_TURNSTILE_SITE_KEY, 'Missing public site keys');
+if (!env.VITE_SENTRY_DSN) console.warn('Warning: VITE_SENTRY_DSN is empty, so browser errors will not be reported');
 console.log('Production release checks passed for', head);

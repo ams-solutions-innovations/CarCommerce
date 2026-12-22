@@ -264,7 +264,7 @@ export async function initB2bProfileEditorPage() {
         document.getElementById('profilePreview').innerHTML = `
             <div class="preview-cover" style="${data.coverImage ? `background-image:url('${data.coverImage}')` : ''}"></div>
             <div class="preview-header">
-                <div class="preview-logo">${data.logo ? `<img src="${data.logo}" alt=""/>` : '<i data-lucide="building-2"></i>'}</div>
+                <div class="preview-logo">${data.logo ? `<img src="${esc(data.logo)}" alt=""/>` : '<i data-lucide="building-2"></i>'}</div>
                 <div>
                     <h3>${esc(data.name || 'Ime podjetja')}</h3>
                     ${data.tagline ? `<p class="preview-tagline">${esc(data.tagline)}</p>` : ''}
@@ -321,7 +321,7 @@ export async function initB2bProfileEditorPage() {
                                     <div class="fp-svc-name">${esc(s.name)}</div>
                                     ${s.description ? `<div class="fp-svc-desc">${esc(s.description)}</div>` : ''}
                                     <div class="fp-svc-meta">
-                                        ${s.duration ? `<span><i data-lucide="clock"></i> ${s.duration} min</span>` : ''}
+                                        ${s.duration ? `<span><i data-lucide="clock"></i> ${esc(s.duration)} min</span>` : ''}
                                         <span class="fp-svc-price">${priceLabel(s)}</span>
                                     </div>
                                 </div>

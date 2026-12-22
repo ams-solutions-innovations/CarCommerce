@@ -442,7 +442,7 @@ function renderCarCard(car) {
             ${car.isNew ? `<span class="badge-new-pill overlay">${t('badge_new', 'NOVO')}</span>` : ''}
             ${car.isRental
                 ? `<span class="rental-overlay-badge">${lang === 'sl' ? 'Najem' : 'Rental'}${car.skipperOptional ? (lang === 'sl' ? ' · skipper opcijsko' : ' · skipper optional') : ''}</span>`
-                : (car.condition ? `<span class="condition-overlay-badge">${car.condition}</span>` : '')}
+                : (car.condition ? `<span class="condition-overlay-badge">${escHtml(car.condition)}</span>` : '')}
 
             ${images.length > 1 ? `
                 <div class="listing-carousel-dots">

@@ -21,7 +21,7 @@ test('catalogue configurations follow different brands and models', async ({page
 });
 
 test('motorcycle advanced filters show relevant equipment and apply it', async ({page}) => {
- const listings = ['with-grips', 'without-grips'].map((id, i) => ({id, brand:'Honda', model:'CB500F', title:id, price:5000, platform:'avto', status:'active', item_type:'vehicle', created_at:'2026-10-13T08:00:00Z', data:{category:'moto', features:i === 0 ? ['HeatedGrips'] : []}}));
+ const listings = ['with-grips', 'without-grips'].map((id, i) => ({id, brand:'Honda', model:'CB500F', title:id, price:5000, platform:'avto', status:'active', item_type:'vehicle', created_at:'2026-10-13T08:00:00Z', data:{category:'moto', location:{country:'SI'}, features:i === 0 ? ['HeatedGrips'] : []}}));
  await page.route(/supabase\.co/, route => route.fulfill({contentType:'application/json',body:JSON.stringify(new URL(route.request().url()).pathname === '/rest/v1/listings' ? listings : [])}));
  await page.goto('/iskanje?cat=moto');
  await page.locator('#advancedSearchForm[data-ready="true"]').waitFor();

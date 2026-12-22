@@ -459,14 +459,14 @@ async function loadListingsTable() {
                   <td><input type="checkbox" class="lst-row-check" value="${l.id}"></td>
                   <td>
                     <div class="adm-listing-cell">
-                      ${l.images?.exterior?.[0] ? `<img src="${l.images.exterior[0]}" class="adm-thumb">` : `<div class="adm-thumb adm-thumb--empty">${PLATFORM.thumbFallback}</div>`}
+                      ${l.images?.exterior?.[0] ? `<img src="${escHtml(l.images.exterior[0])}" class="adm-thumb">` : `<div class="adm-thumb adm-thumb--empty">${PLATFORM.thumbFallback}</div>`}
                       <div>
                         <strong>${escHtml(l.title || l.make || '')} ${escHtml(l.variant || '')}</strong>
-                        <div class="adm-sub">${l.year || ''} · ${fmtMileage(l.mileageKm || l.mileage)} · ${escHtml(l.fuel || '')}</div>
+                        <div class="adm-sub">${escHtml(l.year || '')} · ${fmtMileage(l.mileageKm || l.mileage)} · ${escHtml(l.fuel || '')}</div>
                       </div>
                     </div>
                   </td>
-                  <td><span class="adm-cat-badge adm-cat-${l.category || 'avto'}">${l.category || 'avto'}</span></td>
+                  <td><span class="adm-cat-badge adm-cat-${escHtml(l.category || 'avto')}">${escHtml(l.category || 'avto')}</span></td>
                   <td>
                     <select class="adm-inline-select" onchange="window.__lstStatusChange('${l.id}', this.value)">
                       <option value="active" ${l.status === 'active' ? 'selected' : ''}>Aktiven</option>
@@ -615,7 +615,7 @@ function renderUsersTable(users) {
             <tr>
               <td>
                 <div class="adm-user-cell">
-                  ${u.photoURL ? `<img src="${escHtml(u.photoURL)}" class="adm-avatar">` : `<div class="adm-avatar adm-avatar--placeholder">${(u.displayName || u.email || '?')[0].toUpperCase()}</div>`}
+                  ${u.photoURL ? `<img src="${escHtml(u.photoURL)}" class="adm-avatar">` : `<div class="adm-avatar adm-avatar--placeholder">${escHtml((u.displayName || u.email || '?')[0].toUpperCase())}</div>`}
                   <strong>${escHtml(u.displayName || '—')}</strong>
                 </div>
               </td>
@@ -1181,7 +1181,7 @@ async function renderTaxonomyProposalsTab() {
         const typeBadge = { linija: 'adm-badge-blue', equipment: 'adm-badge-green', make: 'adm-badge-orange', model: 'adm-badge-orange', vrsta: 'adm-badge-orange' };
         const rows = all.map(p => `
           <tr data-proposal-id="${escHtml(p.id)}">
-            <td><span class="adm-badge ${typeBadge[p.type] || 'adm-badge-gray'}">${typeLabel[p.type] || p.type}</span></td>
+            <td><span class="adm-badge ${Object.hasOwn(typeBadge, p.type) ? typeBadge[p.type] : 'adm-badge-gray'}">${Object.hasOwn(typeLabel, p.type) ? typeLabel[p.type] : escHtml(p.type || '—')}</span></td>
             <td>${escHtml(p.brand || '—')}</td>
             <td>${escHtml(p.category || p.model || '—')}</td>
             <td>
@@ -2757,7 +2757,7 @@ function auctionStatusBadge(s) {
         ended:    ['Zaključena', 'adm-badge'],
         cancelled:['Preklicana', 'adm-badge-red'],
     };
-    const [label, cls] = map[s] || [s || '—', 'adm-badge'];
+    const [label, cls] = badgeEntry(map, s, 'adm-badge');
     return `<span class="adm-badge ${cls}">${label}</span>`;
 }
 
@@ -2774,10 +2774,10 @@ async function loadDrazbeTable() {
             <tbody>
               ${auctions.map(a => `
                 <tr>
-                  <td class="adm-sub"><a href="#/drazba?id=${a.listingId}" target="_blank">${escHtml(a.listingId)}</a></td>
+                  <td class="adm-sub"><a href="#/drazba?id=${encodeURIComponent(a.listingId)}" target="_blank">${escHtml(a.listingId)}</a></td>
                   <td class="adm-sub">${eur(a.startPriceEur)}</td>
                   <td><strong>${eur(a.currentBidEur)}</strong></td>
-                  <td class="adm-sub">🔨 ${a.bidCount || 0} · 👤 ${a.bidderCount || 0}</td>
+                  <td class="adm-sub">🔨 ${Number(a.bidCount) || 0} · 👤 ${Number(a.bidderCount) || 0}</td>
                   <td class="adm-sub">${fmtDate(a.endsAt)}</td>
                   <td>${auctionStatusBadge(a.status)}</td>
                   <td class="adm-actions">
@@ -2897,7 +2897,7 @@ async function renderAnalytics() {
                     <tr>
                       <td><strong>${escHtml(s.query || s.id)}</strong></td>
                       <td>${escHtml(s.category || '—')}</td>
-                      <td><strong>${s.count || 0}</strong></td>
+                      <td><strong>${Number(s.count) || 0}</strong></td>
                       <td>${s.noResults ? '<span class="adm-badge adm-badge-red">Da</span>' : '<span class="adm-badge adm-badge-green">Ne</span>'}</td>
                     </tr>`).join('')}
                 </tbody>
@@ -3211,7 +3211,7 @@ async function loadScrapingSourcesTable() {
             ${sources.map(s => `<tr>
               <td><strong>${escHtml(s.domain || '')}</strong></td>
               <td style="font-size:.85rem">${escHtml(s.name || '—')}</td>
-              <td>${scrapingCatLabel(s.category)}</td>
+              <td>${escHtml(scrapingCatLabel(s.category))}</td>
               <td>${s.approved ? '<span class="adm-badge adm-badge-green">DA</span>' : '<span class="adm-badge adm-badge-gray">NE</span>'}</td>
               <td>${s.status === 'paused' ? '<span class="adm-badge adm-badge-gray">Pavza</span>' : '<span class="adm-badge adm-badge-blue">Aktiven</span>'}</td>
               <td style="font-size:.8rem">${s.lastScrapedAt ? fmtDate(s.lastScrapedAt) : '—'}</td>
@@ -3346,7 +3346,7 @@ async function loadCatalogTable() {
               <td>${p.itemType === 'tire' ? 'Guma' : 'Del'}</td>
               <td style="font-size:.8rem">${escHtml(p.vehicleCategory || '')}</td>
               <td>${p.lowestPrice != null ? fmtPrice(p.lowestPrice) : '—'}</td>
-              <td>${p.offerCount ?? (p.offers || []).length}</td>
+              <td>${Number(p.offerCount) || (p.offers || []).length}</td>
               <td>${p.status === 'hidden' ? '<span class="adm-badge adm-badge-gray">Skrit</span>' : '<span class="adm-badge adm-badge-green">Aktiven</span>'}</td>
               <td style="white-space:nowrap">
                 <button class="adm-btn adm-btn-xs" data-edit="${p.id}">Uredi</button>
@@ -3753,6 +3753,12 @@ function kpi(label, value, icon, color, trend = null) {
       </div>`;
 }
 
+// Known values use the fixed label; anything else comes from a database row and
+// must be escaped. Object.hasOwn keeps keys such as "constructor" out of the map.
+function badgeEntry(map, key, color = 'gray') {
+    return Object.hasOwn(map, key) ? map[key] : [escHtml(key || '—'), color];
+}
+
 function statusBadge(status) {
     const map = {
         active:   ['Aktiven',   'green'],
@@ -3760,7 +3766,7 @@ function statusBadge(status) {
         rejected: ['Zavrnjen',  'red'],
         expired:  ['Potekel',   'gray'],
     };
-    const [label, color] = map[status] || [status || '—', 'gray'];
+    const [label, color] = badgeEntry(map, status);
     return `<span class="adm-badge adm-badge-${color}">${label}</span>`;
 }
 
@@ -3772,7 +3778,7 @@ function roleBadge(role) {
         dealer:    ['Dealer',       'orange'],
         user:      ['Uporabnik',    'gray'],
     };
-    const [label, color] = map[role] || [role || 'Uporabnik', 'gray'];
+    const [label, color] = badgeEntry(map, role || 'user');
     return `<span class="adm-badge adm-badge-${color}">${label}</span>`;
 }
 
@@ -3782,7 +3788,7 @@ function tierBadge(tier) {
         homepage:  ['🔝 Homepage',  'orange'],
         free:      ['Brezplačni',   'gray'],
     };
-    const [label, color] = map[tier] || [tier || '—', 'gray'];
+    const [label, color] = badgeEntry(map, tier);
     return `<span class="adm-badge adm-badge-${color}">${label}</span>`;
 }
 
@@ -3800,13 +3806,13 @@ function reasonBadge(reason) {
         wrong:    ['❌ Napačni podatki',  'orange'],
         other:    ['❓ Drugo',            'gray'],
     };
-    const [label, color] = map[reason] || [escHtml(reason || '—'), 'gray'];
+    const [label, color] = badgeEntry(map, reason);
     return `<span class="adm-badge adm-badge-${color}">${label}</span>`;
 }
 
 function reportStatusBadge(status) {
     const map = { open: ['Odprto','red'], resolved: ['Rešeno','green'], dismissed: ['Zavrnjeno','gray'] };
-    const [label, color] = map[status] || [status || '—', 'gray'];
+    const [label, color] = badgeEntry(map, status);
     return `<span class="adm-badge adm-badge-${color}">${label}</span>`;
 }
 

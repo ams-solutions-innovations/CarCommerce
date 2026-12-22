@@ -20,6 +20,23 @@ different base paths and remains a separate release.
    `npx wrangler@4 rollback VERSION_ID --config infra/portals/avto.jsonc`
    or use the Navtika config. Check DNS and external allowlists separately.
 
+## Support inbox
+
+`/api/support` stores each case in the `CC_SUPPORT` namespace for 30 days and
+mails the case number and topic to info@carcommerce.net. The mail contains no
+visitor data. Set the key once; without it cases are still saved, but nobody is
+told and the Worker logs `support_notification_failed`:
+
+    npx wrangler@4 secret put BREVO_API_KEY --config infra/portals/avto.jsonc
+
+Read a case with its number, then answer from the shared mailbox:
+
+    npx wrangler@4 kv key get CASE_NUMBER --binding CC_SUPPORT --remote --config infra/portals/avto.jsonc
+
+An optional `SUPPORT_NOTIFY_TO` variable changes the recipient.
+
+## Domain changes
+
 For a domain change, confirm registration and DNS control first. Add the new
 hostname as a custom domain and allow it in Supabase Auth redirects, the
 Turnstile widget, API CORS, Turnstile hostname checks and R2 CORS. Verify the

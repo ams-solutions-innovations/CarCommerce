@@ -294,7 +294,7 @@ function buildReviewsTab(biz) {
     list.innerHTML = mockReviews.map(r => `
         <div class="biz-review-card">
             <div class="biz-review-header">
-                <img class="biz-review-avatar" src="${r.avatar}" alt="${escHtml(r.author)}" />
+                <img class="biz-review-avatar" src="${escHtml(r.avatar)}" alt="${escHtml(r.author)}" />
                 <div>
                     <div class="biz-review-author">${escHtml(r.author)}</div>
                     <div class="biz-review-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</div>

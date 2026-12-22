@@ -1,5 +1,6 @@
 // Header component — Carcommerce
 // Renders the nav with Material 3 Expressive styling and dynamic API items
+import { escHtml } from '../utils/escHtml.js';
 import { onAuth, logout } from '../auth/auth.js';
 import { t, getCurrentLang, switchLang } from '../core/i18n.js';
 import { PLATFORM } from '../config/platform.js';
@@ -121,9 +122,9 @@ export function initHeader() {
                 <div id="userMenu" class="relative desktop-only-action">
                   <button id="userMenuBtn" class="pill-btn secondary user-btn" style="border-radius: var(--md-sys-shape-corner-large);">
                     ${user.user_metadata?.avatar_url
-                      ? `<img src="${user.user_metadata.avatar_url}" class="avatar" style="border-radius:50%; width:24px; height:24px; object-fit:cover;" alt="Profil" />`
+                      ? `<img src="${escHtml(user.user_metadata.avatar_url)}" class="avatar" style="border-radius:50%; width:24px; height:24px; object-fit:cover;" alt="Profil" />`
                       : `<i data-lucide="user"></i>`}
-                    <span>${(user.user_metadata?.display_name || user.user_metadata?.full_name || user.email)?.split(' ')[0] || t('my_profile')}</span>
+                    <span>${escHtml((user.user_metadata?.display_name || user.user_metadata?.full_name || user.email)?.split(' ')[0] || t('my_profile'))}</span>
                   </button>
                   <div id="userDropdown" class="glass-dropdown">
                     <a href="/novi-oglas" class="dropdown-publish-listing"><i data-lucide="plus"></i> ${t('publish_listing')}</a>
@@ -176,7 +177,7 @@ export function initHeader() {
               <div class="mobile-profile-wrap">
                 <button id="mobileProfileBtn" class="nav-avatar-mobile" aria-label="Profil" aria-haspopup="true" aria-expanded="false">
                   ${user?.user_metadata?.avatar_url
-                    ? `<img src="${user.user_metadata.avatar_url}" alt="Profil" />`
+                    ? `<img src="${escHtml(user.user_metadata.avatar_url)}" alt="Profil" />`
                     : `<i data-lucide="user"></i>`}
                 </button>
                 <div id="mobileProfileDropdown" class="glass-dropdown mobile-profile-dropdown">

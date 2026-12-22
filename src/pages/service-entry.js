@@ -2,7 +2,8 @@
 import { supabase } from '../lib/supabase.js';
 import { addServiceRecord, listRecordsByMechanic, deleteServiceRecord } from '../services/serviceBookService.js';
 import { mountB2BShell } from '../layouts/b2b-layout.js';
-import { getB2BProfile, hasRole, fetchB2BProfile } from '../core/b2bContext.js';
+import { fetchB2BProfile } from '../core/b2bContext.js';
+import { getMyBusiness } from '../services/b2bService.js';
 import { t } from '../core/i18n.js';
 
 function getServiceTypes() {
@@ -15,15 +16,11 @@ function getServiceTypes() {
     ];
 }
 
-function isAuthorized(user) {
+// Same rule as the database policy: only a business verified by an administrator
+// may write history that listings show as verified.
+async function isAuthorized(user) {
     if (!user) return false;
-    const profile = getB2BProfile() || window.__currentUserProfile || {};
-    return (
-        profile.businessTier === 'verified' ||
-        hasRole('mechanic') ||
-        profile.role === 'mechanic' ||
-        user.email?.endsWith('@carcommerce.net')
-    );
+    try { return (await getMyBusiness())?.tier === 'verified'; } catch { return false; }
 }
 
 export async function initServiceEntryPage() {
@@ -42,8 +39,8 @@ export async function initServiceEntryPage() {
 
     const { data: { session } } = await supabase.auth.getSession();
     const user = session?.user ?? null;
-    if (user) await fetchB2BProfile(user); // roles/tier must be loaded before the access check
-    if (!isAuthorized(user)) {
+    if (user) await fetchB2BProfile(user);
+    if (!await isAuthorized(user)) {
         renderAccessDenied(page);
     } else {
         renderForm(page, user);

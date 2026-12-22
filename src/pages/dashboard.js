@@ -1,5 +1,6 @@
 // Dashboard page — Carcommerce
 // Shows after login — user's listings, stats, quick actions
+import { escHtml } from '../utils/escHtml.js';
 import QRCode from 'qrcode';
 import { PLATFORM } from '../config/platform.js';
 import { getUserListings, deleteListing } from '../services/listingService.js';
@@ -164,15 +165,15 @@ function renderUserListings(listingsContainer, listings) {
         html += `
           <div class="dashboard-item-card" style="${isSold ? 'opacity:0.6;' : ''}">
               <div style="position:relative;flex-shrink:0;">
-                  <img src="${imgUrl}" style="width:120px;height:80px;object-fit:cover;border-radius:6px;" alt="${listing.title}">
+                  <img src="${escHtml(imgUrl)}" style="width:120px;height:80px;object-fit:cover;border-radius:6px;" alt="${escHtml(listing.title)}">
                   ${isSold ? `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);border-radius:6px;"><span style="color:#fff;font-size:0.7rem;font-weight:800;letter-spacing:0.05em;background:#16a34a;padding:2px 8px;border-radius:9999px;">PRODANO</span></div>` : ''}
               </div>
               <div style="flex:1;">
-                  <h3>${listing.make} ${listing.model} ${listing.variant || listing.type || ''}</h3>
+                  <h3>${escHtml(listing.make)} ${escHtml(listing.model)} ${escHtml(listing.variant || listing.type || '')}</h3>
                   <div class="item-specs">
-                      <span>${listing.year}</span>
+                      <span>${escHtml(listing.year)}</span>
                       <span>${km ? new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.round(km)) + ' km' : ''}</span>
-                      <span>${listing.fuel}</span>
+                      <span>${escHtml(listing.fuel)}</span>
                   </div>
               </div>
               <div style="text-align:right;">
@@ -181,7 +182,7 @@ function renderUserListings(listingsContainer, listings) {
                   <div style="display:flex;gap:0.5rem;justify-content:flex-end;flex-wrap:wrap;">
                       <a href="#/novi-oglas?edit=${listing.id}" class="btn btn-outline btn-sm" style="border-color:#f97316;color:#f97316;">✎ Uredi</a>
                       <button class="btn btn-outline btn-sm print-listing-btn" data-id="${listing.id}" style="border-color:#3b82f6;color:#3b82f6;" title="${t('dashboard_print_sheet')}">🖨️ ${t('dashboard_print_sheet')}</button>
-                      <button class="btn btn-outline btn-sm delete-listing-btn" data-id="${listing.id}" data-title="${listing.make} ${listing.model}">${t('remove')}</button>
+                      <button class="btn btn-outline btn-sm delete-listing-btn" data-id="${listing.id}" data-title="${escHtml(listing.make)} ${escHtml(listing.model)}">${t('remove')}</button>
                   </div>`}
               </div>
           </div>
@@ -341,11 +342,11 @@ async function renderBookingsSection(userId) {
                 <span style="font-size:0.7rem;font-weight:700;padding:0.2rem 0.65rem;border-radius:9999px;background:${sc.bg};color:${sc.color};border:1px solid ${sc.border};">${label}</span>
                 <span style="font-size:0.75rem;color:#94a3b8;font-weight:500;">${dateLabel}</span>
             </div>
-            <div class="booking-title">${b.businessName || 'Unknown business'}</div>
-            <div class="booking-services">${services}</div>
-            <div style="font-size:0.75rem;color:#94a3b8;">${b.vehicleLabel || ''}</div>
+            <div class="booking-title">${escHtml(b.businessName || 'Unknown business')}</div>
+            <div class="booking-services">${escHtml(services)}</div>
+            <div style="font-size:0.75rem;color:#94a3b8;">${escHtml(b.vehicleLabel || '')}</div>
             <div style="display:flex;align-items:center;justify-content:space-between;margin-top:0.65rem;flex-wrap:wrap;gap:0.5rem;">
-                <span class="booking-price">${b.totalPrice > 0 ? (getCurrentLang() === 'en' ? '$' : '€') + b.totalPrice : t('dashboard_quote_on_inspection')}</span>
+                <span class="booking-price">${b.totalPrice > 0 ? (getCurrentLang() === 'en' ? '$' : '€') + Number(b.totalPrice) : t('dashboard_quote_on_inspection')}</span>
                 ${(b.status === 'pending' || b.status === 'confirmed')
                     ? `<button onclick="window._cancelBooking('${b.id}','${userId}')" class="btn-cancel">${t('cancel')}</button>`
                     : ''}
@@ -386,11 +387,11 @@ async function renderServiceHistorySection(userId) {
         <div class="dashboard-booking-card" style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
             <div style="width:40px;height:40px;border-radius:0.75rem;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;">✓</div>
             <div style="flex:1;min-width:0;">
-                <div class="booking-title" style="margin-bottom:0.15rem;">${b.businessName || 'Unknown business'}</div>
-                <div class="booking-services">${services}</div>
-                <div style="font-size:0.72rem;color:#94a3b8;margin-top:0.1rem;">${b.vehicleLabel || ''} · ${formatBookingDate(b.date)}</div>
+                <div class="booking-title" style="margin-bottom:0.15rem;">${escHtml(b.businessName || 'Unknown business')}</div>
+                <div class="booking-services">${escHtml(services)}</div>
+                <div style="font-size:0.72rem;color:#94a3b8;margin-top:0.1rem;">${escHtml(b.vehicleLabel || '')} · ${formatBookingDate(b.date)}</div>
             </div>
-            <div style="font-size:0.9rem;font-weight:800;color:#16a34a;flex-shrink:0;">${b.totalPrice > 0 ? (getCurrentLang() === 'en' ? '$' : '€') + b.totalPrice : t('dashboard_quote_on_inspection')}</div>
+            <div style="font-size:0.9rem;font-weight:800;color:#16a34a;flex-shrink:0;">${b.totalPrice > 0 ? (getCurrentLang() === 'en' ? '$' : '€') + Number(b.totalPrice) : t('dashboard_quote_on_inspection')}</div>
         </div>`;
     }).join('');
 }

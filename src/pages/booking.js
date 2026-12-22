@@ -1,6 +1,7 @@
 // booking.js — Booking Wizard Controller — Carcommerce
 // Multi-step wizard: Vehicle → Type → Services → Products → DateTime → Confirm
 
+import { escHtml } from '../utils/escHtml.js';
 import { getBusinessById } from '../services/businessService.js';
 import '../../css/booking.css';
 import { key as lsKey } from '../config/storageKeys.js';
@@ -353,12 +354,12 @@ function buildStep1() {
     const vehicleCards = state.vehicles.map(v => {
         const sel = v.id === state.selectedVehicleId ? 'selected' : '';
         return `
-        <div class="vehicle-card glass-card ${sel}" data-vid="${v.id}">
+        <div class="vehicle-card glass-card ${sel}" data-vid="${escHtml(v.id)}">
             <div class="vehicle-radio"><div class="vehicle-radio-dot"></div></div>
             <div class="vehicle-icon"><i data-lucide="car"></i></div>
             <div class="vehicle-info">
-                <div class="vehicle-name">${v.brand} ${v.model} ${v.year}</div>
-                <div class="vehicle-plate">${v.licensePlate || 'Ni registrske številke'}</div>
+                <div class="vehicle-name">${escHtml(v.brand)} ${escHtml(v.model)} ${escHtml(v.year)}</div>
+                <div class="vehicle-plate">${escHtml(v.licensePlate || 'Ni registrske številke')}</div>
             </div>
         </div>`;
     }).join('');
@@ -1095,7 +1096,7 @@ function buildStep6() {
 
             <div class="confirm-section glass-card">
                 <div class="confirm-section-label">Podjetje</div>
-                <div class="confirm-section-value">${biz.name} · ${biz.location.city}</div>
+                <div class="confirm-section-value">${escHtml(biz.name)} · ${escHtml(biz.location.city)}</div>
             </div>
 
             <div class="confirm-section glass-card">
@@ -1374,11 +1375,11 @@ function renderBizContext() {
     }).join('');
 
     el.innerHTML = `
-        <img class="booking-biz-logo" src="${biz.logo}" alt="${biz.name}" />
+        <img class="booking-biz-logo" src="${escHtml(biz.logo)}" alt="${escHtml(biz.name)}" />
         <div class="booking-biz-info">
-            <div class="booking-biz-name">${biz.name}</div>
+            <div class="booking-biz-name">${escHtml(biz.name)}</div>
             <div class="booking-biz-meta">
-                <i data-lucide="map-pin"></i>${biz.location.city}
+                <i data-lucide="map-pin"></i>${escHtml(biz.location.city)}
                 &nbsp;${types}
             </div>
         </div>

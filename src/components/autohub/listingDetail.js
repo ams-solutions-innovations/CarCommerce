@@ -8,7 +8,7 @@ import { attachTabGlider } from '../../utils/tabGlider.js';
 import { escHtml } from '../../utils/escHtml.js';
 import { t } from '../../core/i18n.js';
 import { openSellerContact } from './contact.js';
-import { getListingViewStats, formatPrice } from '../../services/listingService.js';
+import { formatPrice } from '../../services/listingService.js';
 import { getBrandRgb } from '../../data/brandColors.js';
 import { getBrandLogo, isBrandMonochrome } from '../../data/brandLogos.js';
 import { getVehicleRating } from '../../utils/valuationScore.js';
@@ -293,9 +293,6 @@ export function renderAutoHubListing(page, listing, allListings = []) {
     const sellerHours = dealer?.hours || formatWorkingHours(dealer?.workingHours);
     const sellerServices = Array.isArray(dealer?.services) ? dealer.services.filter(Boolean) : [];
     const sellerTag = dealer ? 'Avtohiša' : '';
-
-    // Views stats
-    const viewStats = getListingViewStats(l);
 
     // TCO breakdown (estimate derived from price; shown only with a price and never for rentals)
     const isRental = l.listingType === 'rental' || Boolean(l.isRental);
@@ -641,21 +638,21 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                     </div>
 
                     <!-- Ogled oglasa stats card -->
-                    <div class="card lp-views-card">
+                    <div class="card lp-views-card" data-view-stats="${escHtml(l.id)}" style="display:none">
                         <div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#5a6b83">
                             <svg class="i" style="width:16px;height:16px"><use href="#i-eye"></use></svg>OGLED OGLASA
                         </div>
                         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
                             <div class="lp-view-stat">
-                                <div class="d num lp-view-num">${viewStats.today}</div>
+                                <div class="d num lp-view-num" data-views="today"></div>
                                 <div class="lp-view-label">Danes</div>
                             </div>
                             <div class="lp-view-stat">
-                                <div class="d num lp-view-num">${viewStats.week}</div>
+                                <div class="d num lp-view-num" data-views="week"></div>
                                 <div class="lp-view-label">Ta teden</div>
                             </div>
                             <div class="lp-view-stat">
-                                <div class="d num lp-view-num">${viewStats.total}</div>
+                                <div class="d num lp-view-num" data-views="total"></div>
                                 <div class="lp-view-label">Skupaj</div>
                             </div>
                         </div>

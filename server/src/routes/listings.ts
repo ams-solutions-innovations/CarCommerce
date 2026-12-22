@@ -9,9 +9,15 @@ import { indexListing, removeListingFromIndex } from '../lib/typesense.js';
 import { enforceContactLimit, enforceIpLimit, ipUploadLimiter, writeLimiter } from '../plugins/rateLimit.js';
 import { assertOwner } from '../lib/ownership.js';
 import { audit } from '../lib/audit.js';
+import { claimView } from '../lib/abuse.js';
 import { requireTurnstile } from '../lib/turnstile.js';
 import { boundedText, LIMITS, phoneField, validDetails } from '../lib/validation.js';
 import { env, isProd } from '../config/env.js';
+
+// Image addresses end up in HTML attributes and social previews on both portals.
+const imageUrl = z.string().max(2048).url().refine(
+  v => /^https?:\/\//i.test(v) && !/["'<>`\\\s]/.test(v), 'Neveljaven naslov slike');
+const imageUrls = z.array(imageUrl).max(40);
 
 // `.strip()` drops unknown keys (#10 — blocks prototype-pollution / mass-assign).
 const listingInput = z
@@ -25,9 +31,10 @@ const listingInput = z
     model: boundedText(1, 60).optional(),
     year: z.number().int().min(1900).max(2100).optional(),
     price: z.number().nonnegative().max(100_000_000).optional(),
-    images: z.array(z.string().url()).max(40).default([]),
+    images: imageUrls.default([]),
     data: z.record(z.string(), z.unknown()).refine(v => validDetails(v) && Buffer.byteLength(JSON.stringify(v)) <= 131072)
-      .refine(v => z.object({ contact: z.object({ phone: phoneField.optional(), name: boundedText(2, 60).optional() }).optional() }).safeParse(v).success)
+      .refine(v => z.object({ contact: z.object({ phone: phoneField.optional(), name: boundedText(2, 60).optional() }).optional(),
+        images: z.object({ exterior: imageUrls.optional(), interior: imageUrls.optional() }).nullish() }).safeParse(v).success)
       .default({}), // category-specific fields
   })
   .strip();
@@ -101,6 +108,18 @@ export const listingRoutes: FastifyPluginAsync = async (app) => {
       .eq('id', id)
       .single();
     if (error || !data) return reply.code(404).send({ error: 'Not found', statusCode: 404 });
+    return data;
+  });
+
+  // Count a visit and return the listing's real totals. Repeat visits from the
+  // same address within a day and the owner's own visits are not counted.
+  app.post('/listings/:id/view', async (req, reply) => {
+    const { id } = z.object({ id: z.string().uuid() }).strip().parse(req.params);
+    const { data, error } = await supabaseAdmin.rpc('record_listing_view', {
+      p_listing: id, p_viewer: req.user?.id ?? null, p_new: await claimView(id, req.ip),
+    });
+    if (error) return reply.code(503).send({ error: 'View statistics unavailable', statusCode: 503 });
+    if (!data) return reply.code(404).send({ error: 'Not found', statusCode: 404 });
     return data;
   });
 

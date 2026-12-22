@@ -8,7 +8,30 @@ const pages = {
 };
 const origin = 'https://carcommerce.net';
 
-export async function support(request, env) {
+const topics = { support: 'Pomoč', report: 'Prijava vsebine', appeal: 'Ugovor', privacy: 'Zasebnost' };
+
+// Tells the operator that a case is waiting. The visitor's address and message
+// stay in the private box, so the retention stated in the privacy notice holds.
+async function notify(env, id, topic) {
+  try {
+    if (!env.BREVO_API_KEY) throw Error('not configured');
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST', signal: AbortSignal.timeout(8000),
+      headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({
+        sender: { name: 'CarCommerce', email: 'info@carcommerce.net' },
+        to: [{ email: env.SUPPORT_NOTIFY_TO || 'info@carcommerce.net' }],
+        subject: `Podpora: ${topics[topic]} (${id.slice(0, 8)})`,
+        textContent: `Nova zadeva: ${topics[topic]}\nŠtevilka: ${id}\n\nSporočilo je v predalu CC_SUPPORT in se izbriše po 30 dneh. Postopek je v infra/portals/README.md.`,
+      }),
+    });
+    if (!response.ok) throw Error('status ' + response.status);
+  } catch (error) {
+    console.error({ event: 'support_notification_failed', id, reason: error.message });
+  }
+}
+
+export async function support(request, env, ctx) {
   const reply = (status, id) => Response.json({ id }, { status, headers: { 'Cache-Control': 'no-store' } });
   if (request.method !== 'POST') return reply(405);
   if (request.headers.get('Origin') !== origin ||
@@ -23,11 +46,14 @@ export async function support(request, env) {
     if (website !== '' || typeof email !== 'string' || email.length > 254 ||
         !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email) ||
         typeof message !== 'string' || message.trim().length < 10 || message.length > 3000 ||
-        !['support','report','appeal','privacy'].includes(topic)) return reply(400);
+        typeof topic !== 'string' || !Object.hasOwn(topics, topic)) return reply(400);
     const id = crypto.randomUUID();
     await env.CC_SUPPORT.put(id, JSON.stringify({
       email, topic, message, received: new Date().toISOString(),
     }), { expirationTtl: 30 * 86400 });
+    // The case is already saved, so a mail failure must not change the answer.
+    const sent = notify(env, id, topic);
+    if (ctx) ctx.waitUntil(sent); else await sent;
     return reply(201, id);
   } catch { return reply(503); }
 }
@@ -55,8 +81,8 @@ export async function sitemap(fetchPublic = fetch) {
   } catch { return new Response(null, { status: 503, headers: { 'Retry-After': '60' } }); }
 }
 
-export async function carPage(request, env, path) {
-  if (path === '/api/support') return support(request, env);
+export async function carPage(request, env, path, ctx) {
+  if (path === '/api/support') return support(request, env, ctx);
   if (path === '/sitemap.xml') return sitemap();
   if (path === '/robots.txt') return new Response('User-agent: *\nAllow: /\nSitemap: ' + origin + '/sitemap.xml\n');
   if (!Object.hasOwn(pages, path)) return env.ASSETS.fetch(request);

@@ -80,7 +80,7 @@ export async function listingResponse(request, assets, fetchPublic = fetch) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.protocol === 'http:' || url.hostname === 'www.carcommerce.net') {
       url.protocol = 'https:';
@@ -90,7 +90,7 @@ export default {
     if (sites[url.hostname] && /^\/oglas\/?$/.test(url.pathname) && ['GET','HEAD'].includes(request.method)) {
       return listingResponse(request, env.ASSETS);
     }
-    if (url.hostname === 'carcommerce.net') return carPage(request, env, url.pathname);
+    if (url.hostname === 'carcommerce.net') return carPage(request, env, url.pathname, ctx);
     return env.ASSETS.fetch(request);
   },
 };

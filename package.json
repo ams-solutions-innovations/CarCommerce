@@ -16,6 +16,7 @@
     "preview:navtika": "vite preview --outDir dist-navtika",
     "lint": "eslint src main.js",
     "test:e2e": "playwright test",
+    "test:migrations": "node scripts/test-migrations.mjs",
     "test:portals": "node scripts/test-bundles.mjs portals",
     "test:pages": "node scripts/test-bundles.mjs pages",
     "test:turnstile": "playwright test -c playwright.turnstile.config.js && playwright test -c playwright.turnstile-navtika.config.js",

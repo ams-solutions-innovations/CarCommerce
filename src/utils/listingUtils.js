@@ -1,3 +1,4 @@
+import { escHtml } from './escHtml.js';
 import { PLATFORM } from '../config/platform.js';
 // Shared utilities for vehicle listing cards (US-localized)
 import { getCurrentLang, t } from '../core/i18n.js';
@@ -83,7 +84,7 @@ export function getFuelPill(car) {
     const fuelStr = typeof car === 'object' ? car.fuel : car;
     if (!fuelStr) return '';
 
-    const key = fuelStr.toLowerCase().trim();
+    const key = String(fuelStr).toLowerCase().trim();
     const fuelTitleKeys = {
         'P': 'fuel_petrol',
         'D': 'fuel_diesel',
@@ -92,7 +93,7 @@ export function getFuelPill(car) {
         'E': 'fuel_electric',
         'LPG': 'fuel_lpg',
     };
-    const f = FUEL_MAP[key] || { code: 'E', cls: 'fuel-pill-E', icon: 'zap', title: 'Electric' };
+    const f = (Object.hasOwn(FUEL_MAP, key) && FUEL_MAP[key]) || { code: 'E', cls: 'fuel-pill-E', icon: 'zap', title: 'Electric' };
     const title = fuelTitleKeys[f.code] ? t(fuelTitleKeys[f.code], f.title) : f.title;
     return `<div class="spec-pill fuel-coded ${f.cls}" title="${title}">
         <i data-lucide="${f.icon}"></i>
@@ -104,7 +105,7 @@ export function getPowerPill(powerKw) {
     if (!powerKw) return '';
     const hp = kwToHp(powerKw);
     const unit = getCurrentLang() === 'sl' ? 'KM' : 'HP';
-    return `<div class="spec-pill power-pill" data-kw="${powerKw}" data-hp="${hp}">
+    return `<div class="spec-pill power-pill" data-kw="${escHtml(powerKw)}" data-hp="${hp}">
         <i data-lucide="zap"></i>
         <span class="power-val">${hp} ${unit}</span>
     </div>`;
@@ -186,7 +187,7 @@ export function getTransmissionPill(car) {
 
     if (!transStr) return '';
 
-    const tStr = transStr.toLowerCase().trim();
+    const tStr = String(transStr).toLowerCase().trim();
     const isSl = getCurrentLang() === 'sl';
     let code = 'A';
     let label = isSl ? 'Samodejni' : 'Automatic';
@@ -212,16 +213,16 @@ export function getTransmissionPill(car) {
     if (typeof car === 'object' && (car.category === 'moto' || car.category === 'motor')) {
         if (car.engineStroke) {
             html += `
-            <div class="spec-pill stroke-pill" title="${isSl ? 'Takt motorja:' : 'Engine stroke:'} ${car.engineStroke}">
+            <div class="spec-pill stroke-pill" title="${isSl ? 'Takt motorja:' : 'Engine stroke:'} ${escHtml(car.engineStroke)}">
                 <i data-lucide="activity"></i>
-                <strong>${car.engineStroke}</strong>
+                <strong>${escHtml(car.engineStroke)}</strong>
             </div>`;
         }
         if (car.engineType) {
             html += `
-            <div class="spec-pill type-pill" title="${isSl ? 'Vrsta motorja:' : 'Engine type:'} ${car.engineType}">
+            <div class="spec-pill type-pill" title="${isSl ? 'Vrsta motorja:' : 'Engine type:'} ${escHtml(car.engineType)}">
                 <i data-lucide="cpu"></i>
-                <strong>${car.engineType}</strong>
+                <strong>${escHtml(car.engineType)}</strong>
             </div>`;
         }
     }
@@ -233,7 +234,7 @@ export function getYearPill(year) {
     if (!year) return '';
     return `<div class="spec-pill year-pill">
         <i data-lucide="calendar"></i>
-        <span>${year}</span>
+        <span>${escHtml(year)}</span>
     </div>`;
 }
 
@@ -242,7 +243,7 @@ export function getBatteryPill(car) {
     if (!car.batteryKwh) return '';
     return `<div class="spec-pill battery-pill" title="${t('battery_capacity_title', 'Kapaciteta baterije')}">
         <i data-lucide="battery"></i>
-        <span>${car.batteryKwh} kWh</span>
+        <span>${escHtml(car.batteryKwh)} kWh</span>
     </div>`;
 }
 
@@ -260,7 +261,7 @@ export function getKmPill(km) {
         : km;
     return `<div class="spec-pill km-pill">
         <i data-lucide="gauge"></i>
-        <span>${formatted}</span>
+        <span>${escHtml(formatted)}</span>
     </div>`;
 }
 
@@ -283,7 +284,7 @@ export function getDisplacementPill(engineCc) {
     const unit = localStorage.getItem(lsKey('displacement_unit')) || 'cc';
     const lang = getCurrentLang();
     const formatted = formatDisplacement(engineCc, unit, lang);
-    return `<div class="spec-pill displacement-pill" data-cc="${engineCc}">
+    return `<div class="spec-pill displacement-pill" data-cc="${escHtml(engineCc)}">
         <i data-lucide="cog"></i>
         <span class="displacement-val">${formatted}</span>
     </div>`;

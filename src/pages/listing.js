@@ -5,12 +5,13 @@ import { isTabletDown } from '../utils/viewport.js';
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { escHtml } from '../utils/escHtml.js';
+import { showListingViews } from '../utils/viewStats.js';
 import { PLATFORM } from '../config/platform.js';
 import { setPageMeta } from '../router.js';
 import { renderAutoHubListing, enhanceAutoHubListing, syncAutoHubListingLayout, renderAutoHubPriceAssessment } from '../components/autohub/listingDetail.js';
 import { createGalleryPhotoTransition } from '../utils/galleryPhotoTransition.js';
 import { recordRecentVehicle, vehicleSnapshot } from '../services/vehicleWorkspaceService.js';
-import { getListingById, recordListingView, getListingViewStats, formatPrice, getListings } from '../services/listingService.js';
+import { getListingById, recordListingView, formatPrice, getListings } from '../services/listingService.js';
 import { kmToMiles, kwToHp, l100kmToMpg, formatDisplacement, showCompareLimitToast } from '../utils/listingUtils.js';
 import { getVehicleRating } from '../utils/valuationScore.js';
 import { renderRatingBlockDetail } from '../utils/priceRatingUi.js';
@@ -54,9 +55,10 @@ export async function initListingPage() {
         if (!page?.isConnected || new URLSearchParams(location.search).get('id') !== id) return;
         const title = listing.title || [listing.make, listing.model].filter(Boolean).join(' ');
         if (title) setPageMeta(title, [title,listing.year,PLATFORM.brandName].filter(Boolean).join(' · '));
-        recordListingView(id);      // log this view (local timeline + dnevno statistiko) before rendering stats
+        const views = recordListingView(id);
         if (PLATFORM.id === 'avto') recordRecentVehicle(listing);
         renderListing(listing, allListings);
+        views.then(stats => showListingViews(id, stats));
         injectRating(listing, allListings);
         injectServiceHistory(listing);
     } catch (err) {
@@ -158,25 +160,22 @@ function injectRating(listing, allListings) {
 
 // ── View statistics card ──────────────────────────────────────────────────────
 function renderViewStatsHtml(l) {
-    const stats = getListingViewStats(l);
-    const fmt = n => new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(n);
-
-    const cell = (num, label) => `
+    const cell = (key, label) => `
         <div class="lp-view-stat">
-            <span class="lp-view-num">${fmt(num)}</span>
+            <span class="lp-view-num" data-views="${key}"></span>
             <span class="lp-view-label">${escHtml(label)}</span>
         </div>`;
 
     return `
-        <div class="lp-sidebar-card lp-views-card">
+        <div class="lp-sidebar-card lp-views-card" data-view-stats="${escHtml(l.id)}" style="display:none">
             <div class="lp-views-title">
                 <i data-lucide="eye"></i>
                 <span>${t('views_stats_title', 'Ogledi oglasa')}</span>
             </div>
             <div class="lp-views-grid">
-                ${cell(stats.today, t('views_today', 'Danes'))}
-                ${cell(stats.week, t('views_week', 'Ta teden'))}
-                ${cell(stats.total, t('views_total', 'Skupaj'))}
+                ${cell('today', t('views_today', 'Danes'))}
+                ${cell('week', t('views_week', 'Ta teden'))}
+                ${cell('total', t('views_total', 'Skupaj'))}
             </div>
         </div>`;
 }
@@ -341,10 +340,9 @@ function renderTitleCardHtml(l) {
                     ${model ? `<span class="lp-title-model">${model}</span>` : ''}
                 </h1>
                 ${l.variant ? `<div class="lp-subtitle">${escHtml(l.variant)}</div>` : ''}
-                ${(l.createdAt || l.viewCount) ? `
+                ${l.createdAt ? `
                 <div class="lp-title-meta">
-                    ${l.createdAt ? `<span>📅 ${formatDate(l.createdAt)}</span>` : ''}
-                    ${l.viewCount ? `<span>👁 ${t('views_count', { count: l.viewCount })}</span>` : ''}
+                    <span>📅 ${formatDate(l.createdAt)}</span>
                 </div>` : ''}
             </div>
             ${brandLogo ? `
@@ -1569,7 +1567,7 @@ function renderSimilarCard(l) {
             </div>
             <div class="lp-similar-body">
                 <div class="lp-similar-title">${escHtml(buildTitle(l))}</div>
-                <div class="lp-similar-meta">${l.year || ''}${km ? ' · ' + fmtKm(km) : ''}${l.fuel ? ' · ' + l.fuel : ''}</div>
+                <div class="lp-similar-meta">${escHtml(l.year || '')}${km ? ' · ' + escHtml(fmtKm(km)) : ''}${l.fuel ? ' · ' + escHtml(l.fuel) : ''}</div>
                 <div class="lp-similar-price">${price}</div>
             </div>
         </a>`;
