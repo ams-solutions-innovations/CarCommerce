@@ -1,32 +1,124 @@
-// businessService.js — Business data access and filtering logic
-// The directory currently uses sample business data.
+// businessService.js — Verified businesses for the directory, map, profiles and booking.
+// Sample businesses are added only on the development server (ENV.useMockData).
 
-import { mockBusinesses } from '../data/businesses.js';
+import { supabase } from '../lib/supabase.js';
+import { ENV } from '../lib/env.js';
+import { mockBusinesses, serviceLabels } from '../data/businesses.js';
 import { mockBusinessesNavtika } from '../data/businesses.navtika.js';
+import { placeCoordinates } from '../data/places.js';
+import { normalizeListingRow } from './listingService.js';
 import { PLATFORM } from '../config/platform.js';
 
-// Active platform's business directory (car dealers vs marinas / boat sellers).
-const BUSINESSES = PLATFORM.id === 'navtika' ? mockBusinessesNavtika : mockBusinesses;
+const COLUMNS = 'id,owner_id,name,role,tier,logo_url,cover_url,data';
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const KNOWN_TYPES = ['dealer', 'service', 'vulcanizer', 'tuner', 'detailing', 'carwash'];
 
-// ── Cache ────────────────────────────────────────────────────
-let _cache = null;
-
-/**
- * Returns all businesses (cached after first call)
- * @returns {Object[]}
- */
-export function getAllBusinesses() {
-    if (!_cache) _cache = BUSINESSES.map(b => ({ ...b, isSample: true, verified: false }));
-    return _cache;
+function must({ data, error }) {
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
 }
 
-/**
- * Returns a single business by ID
- * @param {string} id
- * @returns {Object|null}
- */
-export function getBusinessById(id) {
-    return getAllBusinesses().find(b => b.id === id) || null;
+function samples() {
+    if (!ENV.useMockData) return [];
+    return (PLATFORM.id === 'navtika' ? mockBusinessesNavtika : mockBusinesses).map(b => ({
+        ...b, isSample: true, verified: false, location: { ...b.location },
+        services: (b.servicesOffered || []).map(id => ({ id, name: serviceLabels[id] || id, price: null })),
+    }));
+}
+
+const words = value => (Array.isArray(value) ? value : String(value || '').split(',')).map(item => String(item).trim()).filter(Boolean);
+
+/** A web address safe to use as a link, or an empty string. */
+export function webUrl(value) {
+    const text = String(value || '').trim();
+    if (!text) return '';
+    try {
+        const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`);
+        return ['http:', 'https:'].includes(url.protocol) && url.hostname.includes('.') ? url.href : '';
+    } catch { return ''; }
+}
+
+function serviceFromRow(row) {
+    const price = row.price_type === 'quote' || row.price == null ? null : Number(row.price);
+    return { id: row.id, name: row.name, category: row.category || '', description: row.description || '', price, from: row.price_type === 'from', duration: row.duration_min, icon: row.icon };
+}
+
+export function businessFromRow(row, services = [], score = null) {
+    const data = row.data || {};
+    const declared = Array.isArray(data.businessTypes) ? data.businessTypes : [];
+    const types = [...new Set([...declared, row.role].map(type => type === 'mechanic' ? 'service' : type))].filter(type => KNOWN_TYPES.includes(type));
+    const city = String(data.location?.city || '').trim();
+    const point = placeCoordinates(city);
+    const offers = pattern => services.some(service => pattern.test(`${service.name} ${service.category}`));
+    return {
+        id: row.id, ownerId: row.owner_id, name: row.name || 'Podjetje', verified: row.tier === 'verified', isSample: false,
+        businessTypes: types, authorizedBrands: [], supportedBrands: words(data.brands), certifications: words(data.certifications),
+        services, servicesOffered: services.map(service => service.id),
+        location: { lat: point?.lat ?? null, lng: point?.lng ?? null, city },
+        contact: { address: [data.contact?.address, city].filter((part, i, all) => part && !(i && String(all[0] || '').includes(part))).join(', '), phone: data.contact?.phone || '', email: data.contact?.email || '' },
+        website: webUrl(data.website), social: Object.fromEntries(Object.entries(data.social || {}).map(([key, value]) => [key, webUrl(value)]).filter(([, value]) => value)),
+        workingHours: data.workingHours || {}, gallery: (Array.isArray(data.gallery) ? data.gallery : []).map(image => typeof image === 'string' ? image : image?.url).filter(Boolean),
+        tagline: data.tagline || '', description: data.description || '',
+        logo: row.logo_url || '', coverImage: row.cover_url || '',
+        rating: score ? Number(score.rating) : 0, reviewCount: score ? Number(score.reviews) : 0,
+        offersLeasing: offers(/leasing|lizing/i), leasingPartners: [],
+        offersTyreStorage: offers(PLATFORM.id === 'navtika' ? /privez|marina/i : /hramb|hotel za gume|skladiščenje (gum|pnevmatik)/i),
+        offersDryStorage: offers(/suh[ai] (marina|privez)|zimsk/i),
+    };
+}
+
+async function complete(rows) {
+    if (!rows.length) return [];
+    const owners = rows.map(row => row.owner_id);
+    const pages = [];
+    for (let i = 0; i < owners.length; i += 100) {
+        pages.push(supabase.from('services').select('*').in('provider_id', owners.slice(i, i + 100)).eq('active', true)
+            .order('sort_order', { ascending: true }).order('created_at', { ascending: true }));
+    }
+    const [scores, ...services] = await Promise.all([supabase.rpc('business_ratings'), ...pages]);
+    const byOwner = Map.groupBy ? Map.groupBy(services.flatMap(must), row => row.provider_id)
+        : services.flatMap(must).reduce((map, row) => map.set(row.provider_id, [...(map.get(row.provider_id) || []), row]), new Map());
+    const ratings = new Map(must(scores).map(row => [row.business_id, row]));
+    return rows.map(row => businessFromRow(row, (byOwner.get(row.owner_id) || []).map(serviceFromRow), ratings.get(row.id)));
+}
+
+/** Verified businesses of this portal. */
+export async function loadBusinesses() {
+    const rows = must(await supabase.from('businesses').select(COLUMNS)
+        .eq('platform', PLATFORM.id).eq('tier', 'verified').order('name').limit(500));
+    return [...await complete(rows), ...samples()];
+}
+
+/** One business by direct link, verified or not; null when it does not exist. */
+export async function loadBusiness(id) {
+    if (!UUID.test(id || '')) return samples().find(b => b.id === id) || null;
+    const rows = must(await supabase.from('businesses').select(COLUMNS).eq('id', id).eq('platform', PLATFORM.id).limit(1));
+    return (await complete(rows))[0] || null;
+}
+
+export async function loadBusinessListings(business) {
+    return must(await supabase.from('listings').select('*').eq('owner_id', business.ownerId).eq('platform', PLATFORM.id)
+        .eq('status', 'active').order('created_at', { ascending: false }).limit(200)).map(normalizeListingRow);
+}
+
+export async function loadReviews(businessId) {
+    return must(await supabase.from('reviews').select('id,rating,comment,created_at,author_id')
+        .eq('target_type', 'business').eq('target_id', businessId).order('created_at', { ascending: false }).limit(100));
+}
+
+/** Only a customer with a completed booking may rate a business; the database checks it again. */
+export async function canReview(business, userId) {
+    if (!userId || userId === business.ownerId) return false;
+    return must(await supabase.from('bookings').select('id').eq('customer_id', userId)
+        .eq('provider_id', business.ownerId).eq('status', 'completed').limit(1)).length > 0;
+}
+
+export async function saveReview(businessId, userId, rating, comment) {
+    const { error } = await supabase.from('reviews')
+        .insert({ target_type: 'business', target_id: businessId, author_id: userId, rating, comment: comment || null });
+    if (error?.code === '23505') throw new Error('To podjetje ste že ocenili.');
+    if (error?.code === '42501') throw new Error('Oceno lahko oddate po zaključeni rezervaciji.');
+    if (error) throw new Error('Ocene ni bilo mogoče shraniti. Poskusite znova.');
 }
 
 /**
@@ -45,20 +137,6 @@ export function getDistance(lat1, lng1, lat2, lng2) {
         Math.cos((lat2 * Math.PI) / 180) *
         Math.sin(dLng / 2) ** 2;
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-/**
- * Returns businesses within radius km of userLocation
- * @param {{ lat: number, lng: number }} userLocation
- * @param {number} radiusKm
- * @returns {Object[]}
- */
-export function getBusinessesNearby(userLocation, radiusKm) {
-    if (!userLocation) return getAllBusinesses();
-    return getAllBusinesses().filter(b => {
-        const d = getDistance(userLocation.lat, userLocation.lng, b.location.lat, b.location.lng);
-        return d <= radiusKm;
-    });
 }
 
 /**
@@ -108,7 +186,8 @@ export function filterBusinesses(businesses, filters, userLocation) {
         if (filters.minRating > 0 && b.rating < filters.minRating) return false;
 
         // 7. Distance (only if userLocation available)
-        if (userLocation && filters.radius > 0) {
+        delete b._distance;
+        if (userLocation && filters.radius > 0 && b.location.lat != null) {
             const d = getDistance(userLocation.lat, userLocation.lng, b.location.lat, b.location.lng);
             if (d > filters.radius) return false;
             b._distance = Math.round(d * 10) / 10; // attach distance for display

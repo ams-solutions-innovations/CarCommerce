@@ -161,8 +161,8 @@ function handleFile(file, main, errorEl) {
             showError(errorEl, t('bi_err_json', 'Datoteka ni veljavna JSON datoteka.'));
             return;
         }
-        if (parsed.format !== REQUIRED_FORMAT) {
-            showError(errorEl, t('bi_err_format', `Format ni podprt. Pričakovano: ${REQUIRED_FORMAT}, prejeto: "${parsed.format || '?'}".`));
+        if (parsed?.format !== REQUIRED_FORMAT) {
+            showError(errorEl, t('bi_err_format', `Format ni podprt. Pričakovano: ${REQUIRED_FORMAT}, prejeto: "${parsed?.format || '?'}".`));
             return;
         }
         if (!Array.isArray(parsed.listings) || parsed.listings.length === 0) {

@@ -1,4 +1,5 @@
 import { carPilot } from '../carPilot.js';
+import { loadCatalog } from '../data/brandFiles.js';
 import { sellerProgress,sellerCategory,enhanceSellerStep,sellerMedia } from '../components/autohub/sellerWizard.js';
 import { saveSellerDraft,readSellerDraft,clearSellerDraft } from '../services/sellerDraftService.js';
 import { navigateTo,registerNavigationGuard } from '../router.js';
@@ -507,7 +508,7 @@ export async function initCreateListingPage() {
         wizardController?.abort();wizardController=new AbortController();const {signal}=wizardController;const host=document.getElementById('app-container');if(host?.dataset.view!=='create-listing')return;
         document.addEventListener('beforeRouteChange',()=>{wizardController.abort();for(const url of [...state._exteriorUrls,...state._interiorUrls])if(url.startsWith('blob:'))URL.revokeObjectURL(url);},{once:true,signal});
         await window.__authReady;if(signal.aborted)return;state=structuredClone(initialState);wizardDirty=false;wizardOwner=currentUser()?.id;editListingId=null;_reviewEditSection=null;_mediaTab='exterior';
-        try{brandModelData=await fetch('json/brands_models_global.json').then(response=>response.json());}catch{brandModelData=null;}
+        try{brandModelData=await loadCatalog('avto');}catch{brandModelData=null;}
         if(signal.aborted)return;
         let ownerProfile=null;if(currentUser()){try{ownerProfile=await getCurrentUserDoc();state.sellerType=ownerProfile?.sellerType||'private';}catch{}}if(signal.aborted)return;
         const editId=new URLSearchParams(location.search).get('edit');
@@ -542,9 +543,8 @@ export async function initCreateListingPage() {
     }
 
     // Load brands JSON in background (navtika uses plovila JSON)
-    const brandsUrl = isNavtika() ? 'json/brands_models_plovila.json' : 'json/brands_models_global.json';
-    fetch(brandsUrl)
-        .then(r => r.json())
+    const brandsUrl = isNavtika() ? 'plovila' : 'avto';
+    loadCatalog(brandsUrl)
         .then(d => { brandModelData = d; })
         .catch(() => { });
 
@@ -891,8 +891,7 @@ function applyAiImport(data, warnings) {
     // known line we keep state.linija; otherwise it becomes a custom proposal that
     // flows into taxonomy_proposals (admin approval), same as a manual entry.
     if (proposedLinija && state.make) {
-        fetch('/json/vehicle_lines.json')
-            .then(r => (r.ok ? r.json() : {}))
+        loadCatalog('linije')
             .then(map => {
                 const known = (map[state.make] || []);
                 const match = known.find(l => l.toLowerCase() === proposedLinija.toLowerCase());
@@ -1519,8 +1518,7 @@ function renderOpremaDetailsStep() {
     });
 
     // Brand dropdown — load from JSON (managed in admin center)
-    fetch('/json/equipment_brands.json')
-        .then(r => r.json())
+    loadCatalog('oprema')
         .then(brands => {
             const sel = document.getElementById('fEqBrand');
             if (!sel) return;
@@ -1887,8 +1885,7 @@ function renderBasicStep() {
     let _clVehicleLines = null;
     function loadClVehicleLines() {
         if (_clVehicleLines) return Promise.resolve(_clVehicleLines);
-        return fetch('/json/vehicle_lines.json')
-            .then(r => r.ok ? r.json() : {})
+        return loadCatalog('linije')
             .then(d => { _clVehicleLines = d; return d; })
             .catch(() => { _clVehicleLines = {}; return {}; });
     }
@@ -2459,8 +2456,7 @@ function renderNavtikaBasicStep() {
         }
     }
 
-    fetch('/json/brands_models_plovila.json')
-        .then(r => r.json())
+    loadCatalog('plovila')
         .then(data => {
             brandModelData = data;
             const makeSel = document.getElementById('fMake');
@@ -3276,8 +3272,7 @@ function renderNavtikaTechnicalStep() {
 
     // Populate the engine-brand dropdown from the outboard-motor brand list.
     if (showBrand) {
-        fetch('/json/brands_models_izvenkrmni.json')
-            .then(r => r.json())
+        loadCatalog('izvenkrmni')
             .then(data => {
                 const sel = document.getElementById('fEngineBrand');
                 if (!sel) return;
@@ -3502,8 +3497,7 @@ function renderEquipmentStep() {
 
     // Exhaust brand dropdown — load from JSON
     if (isMoto) {
-        fetch('/json/exhaust_brands.json')
-            .then(r => r.json())
+        loadCatalog('izpuhi')
             .then(brands => {
                 const sel = document.getElementById('cl-exhaust-brand');
                 if (!sel) return;

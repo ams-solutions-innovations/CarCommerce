@@ -1,146 +1,75 @@
-// booking.js — Booking Wizard Controller — Carcommerce
-// Multi-step wizard: Vehicle → Type → Services → Products → DateTime → Confirm
+// booking.js — Booking wizard: vehicle → services → proposed times → confirmation
 
 import { escHtml } from '../utils/escHtml.js';
-import { getBusinessById } from '../services/businessService.js';
+import { loadBusiness, getTypeLabels } from '../services/businessService.js';
 import '../../css/booking.css';
-import { key as lsKey } from '../config/storageKeys.js';
 import { t } from '../core/i18n.js';
 import { PLATFORM } from '../config/platform.js';
 import {
-    getServicesForBusiness,
-    getProductsForServices,
-    calculateTotal,
-    saveBooking,
-    getVehiclesForUser,
-    saveVehicle,
-    formatBookingDate,
+    calculateTotal, formatPrice, priceLabel, openingHours, loadBusySlots,
+    saveBooking, getVehiclesForUser, saveVehicle, formatBookingDate,
 } from '../services/bookingService.js';
-import {
-    carBrands,
-    carModels,
-    timeSlots,
-    unavailableSlots,
-} from '../data/bookingData.js';
+import { loadCatalog } from '../data/brandFiles.js';
 import { getBrandLogo, getBrandInitial, isBrandMonochrome } from '../data/brandLogos.js';
 import { getBrandRgb } from '../data/brandColors.js';
 import { splitPopularBrands } from '../data/popularBrands.js';
 import { splitPopularModels } from '../data/popularModels.js';
 import { store } from '../store/store.js';
+import { supabase } from '../lib/supabase.js';
 import QRCode from 'qrcode';
 import { buildGoogleCalendarUrl } from '../services/googleCalendarService.js';
-import { getTireOrder, markTireOrderOrdered } from '../services/b2bService.js';
 import { scrollToTopOnMobile } from '../utils/viewport.js';
+
+const VEHICLE_CATALOG = PLATFORM.id === 'navtika' ? 'plovila' : 'avto';
+const MAX_SLOTS = 10;
+const MONTHS_AHEAD = 6;
+const TIME_SLOTS = Array.from({ length: 27 }, (_, i) => `${String(7 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+let controller = null;
 
 // ── Wizard state (reset on every initBookingPage call) ────────
 let state = {};
 
 function resetState() {
     state = {
-        businessId: null,
-        business: null,
-
+        businessId: null, business: null, user: null, customerName: '',
         currentStep: 1,
-        totalSteps: 6,      // 5 for non-vulcanizers (step 2 skipped)
-
-        // Step 1
-        selectedVehicleId: null,
-        vehicles: [],
-
-        // Step 2 (only for vulcanizers)
-        bookingType: 'bring_own',
-
-        // Step 3
+        selectedVehicleId: null, vehicles: [], catalog: {},
         selectedServiceIds: [],
-
-        // Step 4
-        selectedProducts: [],   // [{ productId, qty }]
-
-        // Step 5
-        selectedDate: null,
-        selectedTime: null,
-        proposedSlots: [],
-        notes: '',
-
-        // Calendar navigation
-        calendarYear: new Date().getFullYear(),
-        calendarMonth: new Date().getMonth(),
-
-        // Confirmation toggles & service number
+        selectedDate: null, selectedTime: null, proposedSlots: [], notes: '', busy: new Map(),
+        calendarYear: new Date().getFullYear(), calendarMonth: new Date().getMonth(),
         serviceNumber: null,
-
-        // Computed
-        priceBreakdown: null,
-
-        // Tire order (from URL param tireOrderId)
-        tireOrder: null,
-        tireOrderId: null,
-        skipProductsForTireOrder: false,
     };
 }
 
 // ── Helpers ───────────────────────────────────────────────────
-function isVulcanizer(biz) {
-    return biz && biz.businessTypes.includes('vulcanizer');
-}
-
-function getEffectiveSteps(biz) {
-    // Always skip step 2 (booking type) as requested since options are under services
-    return [1, 3, 4, 5, 6];
-}
-
 function getStepLabels() {
     return [
         t('booking_step_vehicle', 'Vozilo'),
         t('booking_step_services', 'Storitve'),
-        t('booking_step_products', 'Izdelki'),
         t('booking_step_datetime', 'Termin'),
         t('booking_step_confirm', 'Potrditev')
     ];
 }
+const vehicleLabel = v => v ? `${v.brand} ${v.model} ${v.year}${v.licensePlate ? ' · ' + v.licensePlate : ''}` : '';
 
-// Converts display step index (1-based) to logical step number
-function logicalStep(displayStep) {
-    return getEffectiveSteps(state.business)[displayStep - 1] || displayStep;
-}
-
-// Converts logical step to display step
-function displayStep(logical) {
-    return getEffectiveSteps(state.business).indexOf(logical) + 1;
-}
-
-function getUserId() {
-    return window.__currentUser?.id || window.__currentUser?.uid || 'mock-user';
-}
-
-// Returns true if there are no products for selected services (step 4 should be skipped)
-function shouldSkipProductsStep() {
-    if (state.skipProductsForTireOrder) return true;
-    return getProductsForServices(state.selectedServiceIds).length === 0;
-}
-
-function getMinBookingDate() {
-    if (state.tireOrder?.estimatedDeliveryDate) {
-        const d = new Date(state.tireOrder.estimatedDeliveryDate);
-        d.setHours(0, 0, 0, 0);
-        return d;
-    }
-    if (state.tireHandoff?.estimatedDeliveryDate) {
-        const d = new Date(state.tireHandoff.estimatedDeliveryDate);
-        d.setHours(0, 0, 0, 0);
-        return d;
-    }
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return today;
+/** Times still free on a day: within opening hours, not in the past and not taken. */
+function freeTimes(date) {
+    const [year, month, day] = date.split('-').map(Number);
+    const hours = openingHours(state.business.workingHours, new Date(year, month - 1, day).getDay());
+    const busy = state.busy.get(date);
+    if (!hours || busy === 'all') return [];
+    const now = new Date();
+    const earliest = date === ymd(now) ? `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` : '';
+    return TIME_SLOTS.filter(time => time >= hours.from && time < hours.to && time > earliest && !busy?.has(time));
 }
 
 // Generates a human-readable service number
 function generateServiceNumber() {
     const now = new Date();
-    const ymd = now.toISOString().slice(0, 10).replace(/-/g, '');
+    const day = ymd(now).replace(/-/g, '');
     const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
-    return `MA-${ymd}-${rand}`;
+    return `MA-${day}-${rand}`;
 }
 
 // Async: renders a QR code canvas
@@ -159,29 +88,11 @@ async function renderQRCanvas(canvasId, data) {
 }
 
 // ── Step validation ───────────────────────────────────────────
-function validateStep(logical) {
-    switch (logical) {
-        case 1:
-            if (!state.selectedVehicleId) return 'Prosim izberite vozilo.';
-            return null;
-        case 2:
-            if (!state.bookingType) return 'Prosim izberite tip rezervacije.';
-            return null;
-        case 3:
-            if (state.selectedServiceIds.length === 0) return 'Prosim izberite vsaj eno storitev.';
-            return null;
-        case 4:
-            return null; // Izdelki so neobvezni
-        case 5:
-            if (!state.proposedSlots || state.proposedSlots.length === 0) {
-                return 'Prosim predlagajte vsaj en termin (izberite datum in čas ter kliknite "Dodaj ta termin").';
-            }
-            return null;
-        case 6:
-            return null;
-        default:
-            return null;
-    }
+function validateStep(step) {
+    if (step === 1 && !state.selectedVehicleId) return 'Prosim izberite vozilo.';
+    if (step === 2 && !state.selectedServiceIds.length) return 'Prosim izberite vsaj eno storitev.';
+    if (step === 3 && !state.proposedSlots.length) return 'Prosim predlagajte vsaj en termin (izberite datum in čas ter kliknite "Dodaj ta termin").';
+    return null;
 }
 
 // ── Price summary update ──────────────────────────────────────
@@ -202,11 +113,11 @@ function updateSummaryPanel() {
         nav.prepend(mobileTotal);
     }
     if (mobileTotal) {
-        const amount = calculateTotal(state.selectedServiceIds,state.selectedProducts);
-        mobileTotal.textContent = `${t('total_from','Skupaj od')} ${amount.total > 0 ? `${amount.total} €` : t('price_on_request','Po ogledu')}`;
+        const amount = calculateTotal(state.business.services, state.selectedServiceIds);
+        mobileTotal.textContent = `${t('total_from','Skupaj od')} ${amount.total > 0 ? formatPrice(amount.total) : t('price_on_request','Po ogledu')}`;
     }
 
-    if (state.selectedServiceIds.length === 0 && state.selectedProducts.length === 0) {
+    if (state.selectedServiceIds.length === 0) {
         if (emptyEl) emptyEl.style.display = 'block';
         linesEl.innerHTML = '';
         if (totalEl) totalEl.style.display = 'none';
@@ -217,18 +128,13 @@ function updateSummaryPanel() {
 
     if (emptyEl) emptyEl.style.display = 'none';
 
-    const { lineItems, total, hasQuoteItems } = calculateTotal(
-        state.selectedServiceIds,
-        state.selectedProducts
-    );
-
-    state.priceBreakdown = { lineItems, total, hasQuoteItems };
+    const { lineItems, total, hasQuoteItems } = calculateTotal(state.business.services, state.selectedServiceIds);
 
     linesEl.innerHTML = lineItems.map(item => `
         <div class="summary-line">
-            <span class="summary-line-label">${item.label}</span>
+            <span class="summary-line-label">${escHtml(item.label)}</span>
             <span class="summary-line-price ${item.isQuote ? 'quote' : ''}">
-                ${item.isQuote ? 'Po ogledu' : `${item.price} €`}
+                ${escHtml(item.priceLabel)}
             </span>
         </div>
     `).join('');
@@ -239,7 +145,7 @@ function updateSummaryPanel() {
             if (dividerEl) dividerEl.style.display = 'block';
             totalEl.innerHTML = `
                 <span class="summary-total-label">${t('total_from', 'Skupaj od')}</span>
-                <span class="summary-total-price">${total} €</span>
+                <span class="summary-total-price">${formatPrice(total)}</span>
             `;
         } else {
             totalEl.style.display = 'none';
@@ -314,7 +220,7 @@ function updateNavButtons() {
 
     backBtn.style.display = state.currentStep > 1 ? 'inline-flex' : 'none';
 
-    const isLast = state.currentStep === state.totalSteps;
+    const isLast = state.currentStep === getStepLabels().length;
     nextBtn.style.display = isLast ? 'none' : 'inline-flex';
     nextBtn.innerHTML = `${t('next_step', 'Naprej')} <i data-lucide="chevron-right"></i>`;
     if (window.lucide) window.lucide.createIcons();
@@ -332,16 +238,9 @@ function renderStep(stepNum) {
         wizard.classList.remove('step-exit');
         wizard.classList.add('step-enter');
 
-        const logical = logicalStep(stepNum);
-        switch (logical) {
-            case 1: wizard.innerHTML = buildStep1(); bindStep1(); break;
-            case 2: wizard.innerHTML = buildStep2(); bindStep2(); break;
-            case 3: wizard.innerHTML = buildStep3(); bindStep3(); break;
-            case 4: wizard.innerHTML = buildStep4(); bindStep4(); break;
-            case 5: wizard.innerHTML = buildStep5(); bindStep5(); break;
-            case 6: wizard.innerHTML = buildStep6(); bindStep6(); break;
-            default: wizard.innerHTML = '';
-        }
+        const [build, bind] = [[buildStep1, bindStep1], [buildStep3, bindStep3], [buildStep5, bindStep5], [buildStep6, bindStep6]][stepNum - 1];
+        wizard.innerHTML = build();
+        bind();
 
         requestAnimationFrame(() => wizard.classList.remove('step-enter'));
         updateSummaryPanel();
@@ -364,7 +263,7 @@ function buildStep1() {
         </div>`;
     }).join('');
 
-    const years = Array.from({ length: 26 }, (_, i) => 2025 - i);
+    const years = Array.from({ length: 60 }, (_, i) => new Date().getFullYear() + 1 - i);
 
     const renderBrandOptionItem = (b) => {
         const logoUrl = getBrandLogo(b);
@@ -373,11 +272,11 @@ function buildStep1() {
         const isAdaptive = isBrandMonochrome(b);
         const adaptiveClass = isAdaptive ? 'logo-adaptive' : '';
         const watermarkHtml = logoUrl
-            ? `<div class="custom-select-brand-watermark"><img src="${logoUrl}" class="custom-select-brand-logo ${adaptiveClass}" alt="" loading="lazy" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" /><span class="custom-select-brand-badge" style="display:none;">${initial}</span></div>`
-            : `<div class="custom-select-brand-watermark"><span class="custom-select-brand-badge">${initial}</span></div>`;
-        return `<div class="custom-dropdown-option brand-option" data-value="${b}" style="--brand-rgb: ${rgb};"><div class="custom-select-brand-item"><span class="custom-select-brand-name">${b}</span>${watermarkHtml}</div></div>`;
+            ? `<div class="custom-select-brand-watermark"><img src="${escHtml(logoUrl)}" class="custom-select-brand-logo ${adaptiveClass}" alt="" loading="lazy" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" /><span class="custom-select-brand-badge" style="display:none;">${escHtml(initial)}</span></div>`
+            : `<div class="custom-select-brand-watermark"><span class="custom-select-brand-badge">${escHtml(initial)}</span></div>`;
+        return `<div class="custom-dropdown-option brand-option" data-value="${escHtml(b)}" style="--brand-rgb: ${rgb};"><div class="custom-select-brand-item"><span class="custom-select-brand-name">${escHtml(b)}</span>${watermarkHtml}</div></div>`;
     };
-    const { popular: popularBookingBrands, rest: restBookingBrands } = splitPopularBrands(carBrands, 'avto');
+    const { popular: popularBookingBrands, rest: restBookingBrands } = splitPopularBrands(Object.keys(state.catalog), VEHICLE_CATALOG);
     const groupLbl = (txt) => `<div class="custom-dropdown-group-label" style="padding:6px 12px 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted,#64748b);pointer-events:none;">${txt}</div>`;
     const brandOptionItems = [
         ...(popularBookingBrands.length ? [groupLbl(t('ah_popular_brands', 'Priljubljene znamke')), ...popularBookingBrands.map(renderBrandOptionItem)] : []),
@@ -428,7 +327,7 @@ function buildStep1() {
             </div>
             <div class="form-row">
                 <label>Registrska številka</label>
-                <input id="vPlate" class="glass-input" placeholder="npr. LJ A1-234" />
+                <input id="vPlate" class="glass-input" maxlength="20" placeholder="npr. LJ A1-234" />
             </div>
             <button class="btn-save-vehicle" id="saveVehicleBtn">
                 <i data-lucide="save"></i> Shrani in izberi vozilo
@@ -486,8 +385,8 @@ function bindStep1() {
                 btn.style.setProperty('--brand-rgb', rgb);
                 btn.classList.add('brand-selected');
                 const triggerItemHtml = logoUrl
-                    ? `<div class="custom-select-brand-item trigger-item" style="--brand-rgb: ${rgb};"><span class="custom-select-brand-name">${label}</span><div class="custom-select-brand-watermark"><img src="${logoUrl}" class="custom-select-brand-logo ${adaptiveClass}" alt="" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" /><span class="custom-select-brand-badge" style="display:none;">${initial}</span></div></div>`
-                    : `<div class="custom-select-brand-item trigger-item" style="--brand-rgb: ${rgb};"><span class="custom-select-brand-name">${label}</span><div class="custom-select-brand-watermark"><span class="custom-select-brand-badge">${initial}</span></div></div>`;
+                    ? `<div class="custom-select-brand-item trigger-item" style="--brand-rgb: ${rgb};"><span class="custom-select-brand-name">${escHtml(label)}</span><div class="custom-select-brand-watermark"><img src="${escHtml(logoUrl)}" class="custom-select-brand-logo ${adaptiveClass}" alt="" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" /><span class="custom-select-brand-badge" style="display:none;">${escHtml(initial)}</span></div></div>`
+                    : `<div class="custom-select-brand-item trigger-item" style="--brand-rgb: ${rgb};"><span class="custom-select-brand-name">${escHtml(label)}</span><div class="custom-select-brand-watermark"><span class="custom-select-brand-badge">${escHtml(initial)}</span></div></div>`;
                 btn.querySelector('.dd-label').innerHTML = triggerItemHtml;
             } else {
                 btn.style.removeProperty('--brand-rgb');
@@ -513,12 +412,12 @@ function bindStep1() {
         if (popular.length && rest.length) {
             list.innerHTML = [
                 groupLbl(t('ah_popular_models', 'Priljubljeni in najnovejši modeli')),
-                ...popular.map(v => `<div class="custom-dropdown-option" data-value="${v}">${v}</div>`),
+                ...popular.map(v => `<div class="custom-dropdown-option" data-value="${escHtml(v)}">${escHtml(v)}</div>`),
                 groupLbl(t('ah_other_models', 'Ostali modeli (A–Ž)')),
-                ...rest.map(v => `<div class="custom-dropdown-option" data-value="${v}">${v}</div>`),
+                ...rest.map(v => `<div class="custom-dropdown-option" data-value="${escHtml(v)}">${escHtml(v)}</div>`),
             ].join('');
         } else {
-            list.innerHTML = [...popular, ...rest].map(v => `<div class="custom-dropdown-option" data-value="${v}">${v}</div>`).join('');
+            list.innerHTML = [...popular, ...rest].map(v => `<div class="custom-dropdown-option" data-value="${escHtml(v)}">${escHtml(v)}</div>`).join('');
         }
         btn.dataset.value = '';
         btn.querySelector('.dd-label').textContent = placeholder;
@@ -527,21 +426,11 @@ function bindStep1() {
     }
 
     initCustomDropdown('ddBrand', (brand) => {
-        const models = carModels[brand] || [];
+        const models = Object.keys(state.catalog[brand] || {});
         setModelDropdownOptions('ddModel', brand, models, models.length ? 'Izberite model...' : 'Ni modelov');
-        initCustomDropdown('ddModel');
     });
+    initCustomDropdown('ddModel');
     initCustomDropdown('ddYear');
-
-    // Close dropdowns on outside click
-    document.addEventListener('click', (e) => {
-        if (!e.target.closest('.custom-dropdown')) {
-            document.querySelectorAll('.custom-dropdown-list.open').forEach(l => {
-                l.classList.remove('open');
-                l.closest('.custom-dropdown').querySelector('.custom-dropdown-btn').classList.remove('open');
-            });
-        }
-    }, { capture: true });
 
     // Save vehicle
     document.getElementById('saveVehicleBtn')?.addEventListener('click', () => {
@@ -551,11 +440,12 @@ function bindStep1() {
         const plate = document.getElementById('vPlate')?.value.trim();
 
         if (!brand || !model || !year) {
-            alert('Prosim izpolnite znamko, model in letnik.');
+            showStepError('Prosim izpolnite znamko, model in letnik.');
             return;
         }
 
-        const userId = getUserId();
+        clearStepError();
+        const userId = state.user.id;
         const newVehicle = saveVehicle(userId, { brand, model, year, licensePlate: plate, userId });
         state.vehicles = [...state.vehicles, newVehicle];
         state.selectedVehicleId = newVehicle.id;
@@ -569,74 +459,19 @@ function bindStep1() {
     });
 }
 
-// ── STEP 2: Booking type (vulcanizers only) ───────────────────
-function buildStep2() {
-    const types = [
-        {
-            id: 'bring_own',
-            icon: 'car-front',
-            label: 'Prinesem lastne gume',
-            desc: 'Imate že kupljene gume in jih želite samo namestiti pri nas.'
-        },
-        {
-            id: 'use_stored',
-            icon: 'archive',
-            label: 'Sezonska menjava (hramba)',
-            desc: 'Zamenjamo gume, ki so shranjene pri nas iz prejšnje sezone.'
-        },
-        {
-            id: 'buy_new',
-            icon: 'shopping-cart',
-            label: 'Kupim nove gume',
-            desc: 'Izberite med našimi gumami — namestimo na mestu ob prihodu.'
-        },
-    ];
-
-    const cards = types.map(t => `
-        <div class="type-card ${state.bookingType === t.id ? 'selected' : ''}" data-type="${t.id}">
-            <div class="type-card-icon"><i data-lucide="${t.icon}"></i></div>
-            <div class="type-card-label">${t.label}</div>
-            <div class="type-card-desc">${t.desc}</div>
-        </div>
-    `).join('');
-
-    return `
-    <div class="wizard-step">
-        <h2 class="step-title"><i data-lucide="layers"></i> Tip rezervacije</h2>
-        <div class="booking-type-cards">${cards}</div>
-    </div>`;
-}
-
-function bindStep2() {
-    document.querySelectorAll('.type-card').forEach(card => {
-        card.addEventListener('click', () => {
-            state.bookingType = card.getAttribute('data-type');
-            document.querySelectorAll('.type-card').forEach(c => c.classList.remove('selected'));
-            card.classList.add('selected');
-        });
-    });
-}
-
 // ── STEP 3: Services ──────────────────────────────────────────
 function buildStep3() {
-    const services = getServicesForBusiness(state.business);
-
-    if (services.length === 0) {
-        return `<div class="wizard-step"><h2 class="step-title"><i data-lucide="wrench"></i> Storitve</h2>
-            <div class="step-empty"><i data-lucide="alert-circle"></i>To podjetje nima navedenih storitev.</div></div>`;
-    }
-
-    const cards = services.map(s => {
-        const sel = state.selectedServiceIds.includes(s.id) ? 'selected' : '';
+    const cards = state.business.services.map(s => {
+        const sel = state.selectedServiceIds.includes(s.id);
         return `
-        <div class="service-check-card ${sel}" data-sid="${s.id}" role="checkbox" aria-checked="${!!sel}" tabindex="0">
-            <div class="service-check-icon"><i data-lucide="${s.icon}"></i></div>
+        <button type="button" class="service-check-card ${sel ? 'selected' : ''}" data-sid="${escHtml(s.id)}" role="checkbox" aria-checked="${sel}">
+            <div class="service-check-icon"><i data-lucide="${escHtml(s.icon || 'wrench')}"></i></div>
             <div class="service-check-info">
-                <div class="service-check-name">${s.label}</div>
-                <div class="service-check-price">${s.priceLabel}</div>
+                <div class="service-check-name">${escHtml(s.name)}</div>
+                <div class="service-check-price">${escHtml(priceLabel(s))}${s.duration ? ` · ${Number(s.duration)} min` : ''}</div>
             </div>
             <div class="service-check-mark"><i data-lucide="check"></i></div>
-        </div>`;
+        </button>`;
     }).join('');
 
     return `
@@ -647,138 +482,14 @@ function buildStep3() {
 }
 
 function bindStep3() {
-    document.querySelectorAll('.service-check-card').forEach(card => {
-        card.addEventListener('click', () => {
-            const sid = card.getAttribute('data-sid');
-            card.classList.toggle('selected');
-            const checked = card.classList.contains('selected');
-            const cb = card.querySelector('input[type="checkbox"]');
-            if (cb) cb.checked = checked;
-
-            if (checked) {
-                if (!state.selectedServiceIds.includes(sid)) state.selectedServiceIds.push(sid);
-            } else {
-                state.selectedServiceIds = state.selectedServiceIds.filter(id => id !== sid);
-                // Remove associated products if service deselected
-                state.selectedProducts = state.selectedProducts.filter(p => {
-                    const product = getProductsForServices([sid]).find(pr => pr.id === p.productId);
-                    return !product;
-                });
-            }
-            updateSummaryPanel();
-        });
-    });
-}
-
-// ── STEP 4: Products ──────────────────────────────────────────
-function buildStep4() {
-    const products = getProductsForServices(state.selectedServiceIds);
-
-    if (products.length === 0) {
-        return `
-        <div class="wizard-step">
-            <h2 class="step-title"><i data-lucide="package"></i> Izdelki</h2>
-            <div class="step-empty">
-                <i data-lucide="package"></i>
-                Za izbrane storitve ni dodatnih izdelkov.<br>
-                <small style="color:#94a3b8;">Kliknite Naprej za nadaljevanje.</small>
-            </div>
-        </div>`;
-    }
-
-    const cards = products.map(p => {
-        const saved = state.selectedProducts.find(sp => sp.productId === p.id);
-        const qty = saved ? saved.qty : p.defaultQty;
-        const sel = saved ? 'selected' : '';
-
-        return `
-        <div class="product-card ${sel}" data-pid="${p.id}">
-            <div class="product-selected-badge"><i data-lucide="check"></i></div>
-            <div class="product-img-placeholder"><i data-lucide="package"></i></div>
-            <div class="product-body">
-                <span class="product-tag">${p.tag}</span>
-                <div class="product-name">${p.name}</div>
-                <div class="product-brand">${p.brand}</div>
-                <div class="product-price">${p.price === 0 ? 'Po dogovoru' : `${p.price} € / ${p.unit}`}</div>
-            </div>
-            <div class="product-footer">
-                <div class="product-qty-row">
-                    <span class="qty-label">Kol.:</span>
-                    <div class="qty-controls">
-                        <button class="qty-btn qty-minus" data-pid="${p.id}">−</button>
-                        <span class="qty-val" id="qty-${p.id}">${qty}</span>
-                        <button class="qty-btn qty-plus" data-pid="${p.id}">+</button>
-                    </div>
-                </div>
-                <button class="${sel ? 'btn-product-remove' : 'btn-product-add'}" data-pid="${p.id}" id="pbtn-${p.id}">
-                    ${sel ? '✓ Dodano' : '+ Dodaj'}
-                </button>
-            </div>
-        </div>`;
-    }).join('');
-
-    return `
-    <div class="wizard-step">
-        <h2 class="step-title"><i data-lucide="package"></i> Izberite izdelke <small style="font-size:0.75rem;font-weight:500;color:#94a3b8;">(neobvezno)</small></h2>
-        <p class="step-subtitle">Naročite vnaprej — namestimo ob prihodu. Cene so prikazane brez montaže.</p>
-        <div class="products-grid">${cards}</div>
-    </div>`;
-}
-
-function bindStep4() {
-    const products = getProductsForServices(state.selectedServiceIds);
-
-    // Qty buttons
-    document.querySelectorAll('.qty-minus, .qty-plus').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const pid = btn.getAttribute('data-pid');
-            const qtyEl = document.getElementById(`qty-${pid}`);
-            if (!qtyEl) return;
-            const product = products.find(p => p.id === pid);
-            if (!product) return;
-
-            let current = parseInt(qtyEl.textContent) || product.defaultQty;
-            const isPlus = btn.classList.contains('qty-plus');
-            current = isPlus ? Math.min(current + 1, 8) : Math.max(current - 1, 1);
-            qtyEl.textContent = current;
-
-            // Update state
-            const idx = state.selectedProducts.findIndex(sp => sp.productId === pid);
-            if (idx >= 0) {
-                state.selectedProducts[idx].qty = current;
-                updateSummaryPanel();
-            }
-        });
-    });
-
-    // Add / Remove product buttons
-    document.querySelectorAll('[id^="pbtn-"]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const pid = btn.getAttribute('data-pid');
-            const card = document.querySelector(`.product-card[data-pid="${pid}"]`);
-            const qtyEl = document.getElementById(`qty-${pid}`);
-            const qty = qtyEl ? parseInt(qtyEl.textContent) : 1;
-
-            const isSelected = card?.classList.contains('selected');
-
-            if (isSelected) {
-                state.selectedProducts = state.selectedProducts.filter(sp => sp.productId !== pid);
-                card?.classList.remove('selected');
-                btn.textContent = '+ Dodaj';
-                btn.className = 'btn-product-add';
-            } else {
-                state.selectedProducts.push({ productId: pid, qty });
-                card?.classList.add('selected');
-                btn.textContent = '✓ Dodano';
-                btn.className = 'btn-product-remove';
-            }
-
-            btn.setAttribute('data-pid', pid);
-            updateSummaryPanel();
-        });
-    });
+    document.querySelectorAll('.service-check-card').forEach(card => card.addEventListener('click', () => {
+        const id = card.dataset.sid;
+        const selected = !state.selectedServiceIds.includes(id);
+        state.selectedServiceIds = selected ? [...state.selectedServiceIds, id] : state.selectedServiceIds.filter(value => value !== id);
+        card.classList.toggle('selected', selected);
+        card.setAttribute('aria-checked', String(selected));
+        updateSummaryPanel();
+    }));
 }
 
 // ── STEP 5: Date & Time — Modern Calendar ─────────────────────
@@ -800,21 +511,19 @@ function buildCalendarGrid(year, month) {
         cells += `<div class="cal-day other-month">${daysInPrev - i}</div>`;
     }
     // Days of current month
-    const minDate = getMinBookingDate();
     for (let d = 1; d <= daysInMonth; d++) {
         const date   = new Date(year, month, d);
-        const iso    = date.toISOString().slice(0, 10);
-        const isSun  = date.getDay() === 0;
-        const isPast = date < minDate;
+        const iso    = ymd(date);
+        const free   = date >= today && freeTimes(iso).length > 0;
         const isTod  = date.getTime() === today.getTime();
         const isSel  = state.selectedDate === iso;
 
         let cls = 'cal-day';
-        if (isPast || isSun) cls += ' disabled';
+        if (!free) cls += ' disabled';
         else if (isSel)      cls += ' selected';
         if (isTod)           cls += ' today';
 
-        const dataAttr = (!isPast && !isSun) ? `data-date="${iso}"` : '';
+        const dataAttr = free ? `data-date="${iso}" role="button" tabindex="0"` : '';
         cells += `<div class="${cls}" ${dataAttr}>${d}${isTod ? '<span class="cal-today-dot"></span>' : ''}</div>`;
     }
     // Trailing cells
@@ -827,28 +536,13 @@ function buildCalendarGrid(year, month) {
 }
 
 function buildStep5() {
-    const mode = state.business.bookingMode || 'hourly';
-    const slots = mode === 'halfday' ? ['dopoldan', 'popoldan'] : timeSlots;
-    const timeLabels = mode === 'halfday'
-        ? { dopoldan: 'Dopoldan (8:00 - 12:00)', popoldan: 'Popoldan (12:00 - 16:00)' }
-        : timeSlots.reduce((acc, t) => ({ ...acc, [t]: t }), {});
-
-    const timePills = slots.map(t => {
-        const disabled = mode === 'hourly' && unavailableSlots.includes(t) ? 'disabled' : '';
-        const sel = state.selectedTime === t && !disabled ? 'selected' : '';
-        const label = timeLabels[t];
-        return `<button class="time-pill ${sel}" data-time="${t}" ${disabled}>${label}</button>`;
-    }).join('');
+    const free = state.selectedDate ? freeTimes(state.selectedDate) : [];
+    const timePills = state.selectedDate
+        ? free.map(time => `<button type="button" class="time-pill ${state.selectedTime === time ? 'selected' : ''}" data-time="${time}">${time}</button>`).join('')
+        : '<div class="proposed-slots-empty">Najprej izberite datum.</div>';
 
     const { calendarYear: yr, calendarMonth: mo } = state;
     const prevOk = !(yr === new Date().getFullYear() && mo <= new Date().getMonth());
-
-    const deliveryNote = state.tireOrder?.estimatedDeliveryDate
-        ? `<div style="display:flex;align-items:center;gap:0.5rem;background:rgba(37,99,235,0.06);border:1px solid rgba(37,99,235,0.15);border-radius:0.625rem;padding:0.5rem 0.875rem;font-size:0.8rem;color:#1e40af;margin-bottom:1rem;">
-               <i data-lucide="truck" style="width:14px;height:14px;flex-shrink:0;"></i>
-               Gume pričakovane <strong style="margin-left:0.25rem;">${state.tireOrder.estimatedDeliveryDate}</strong> — termini pred tem datumom so onemogočeni.
-           </div>`
-        : '';
 
     // Render list of proposed slots
     const proposedListHtml = state.proposedSlots.length === 0
@@ -857,7 +551,7 @@ function buildStep5() {
             <div class="proposed-slot-item">
                 <div class="psi-info">
                     <i data-lucide="calendar"></i>
-                    <span><strong>${formatBookingDate(slot.date)}</strong> ob ${timeLabels[slot.time]}</span>
+                    <span><strong>${formatBookingDate(slot.date)}</strong> ob ${slot.time}</span>
                 </div>
                 <button class="psi-remove-btn" data-idx="${idx}" title="Odstrani">
                     <i data-lucide="x"></i>
@@ -865,13 +559,12 @@ function buildStep5() {
             </div>
         `).join('');
 
-    const canAdd = state.selectedDate && state.selectedTime;
+    const canAdd = state.selectedDate && state.selectedTime && state.proposedSlots.length < MAX_SLOTS;
 
     return `
     <div class="wizard-step">
         <h2 class="step-title"><i data-lucide="calendar"></i> Predlagajte termine za rezervacijo</h2>
-        <p class="step-subtitle-hint" style="font-size:0.8rem;color:#64748b;margin:-0.5rem 0 1.25rem 2.1rem;">Ponudnik ponuja termine <strong>${mode === 'halfday' ? 'dopoldan/popoldan' : 'po urah'}</strong>. Predlagajte enega ali več terminov, ko imate čas. Ponudnik bo potrdil enega izmed njih.</p>
-        ${deliveryNote}
+        <p class="step-subtitle-hint" style="font-size:0.8rem;color:#64748b;margin:-0.5rem 0 1.25rem 2.1rem;">Predlagajte enega ali več terminov (največ ${MAX_SLOTS}), ko imate čas. Ponudnik bo potrdil enega izmed njih.</p>
         
         <div class="datetime-layout">
             <div class="cal-section">
@@ -900,8 +593,8 @@ function buildStep5() {
             </div>
 
             <div class="time-section">
-                <div class="dt-section-label">${mode === 'halfday' ? 'Izberite del dneva' : 'Izberite uro'}</div>
-                <div class="time-grid ${mode === 'halfday' ? 'halfday-mode' : ''}">${timePills}</div>
+                <div class="dt-section-label">Izberite uro</div>
+                <div class="time-grid">${timePills}</div>
                 
                 <button class="add-slot-btn" id="addProposedSlotBtn" ${canAdd ? '' : 'disabled'}>
                     <i data-lucide="plus"></i> Dodaj ta termin v predloge
@@ -921,165 +614,81 @@ function buildStep5() {
 
         <div class="notes-section" style="margin-top: 1.5rem;">
             <div class="dt-section-label">Opomba za ponudnika (neobvezno)</div>
-            <textarea id="bookingNotes" class="glass-input" rows="2"
-                placeholder="Npr. Prosim pokličite dan prej...">${state.notes}</textarea>
+            <textarea id="bookingNotes" class="glass-input" rows="2" maxlength="2000"
+                placeholder="Npr. Prosim pokličite dan prej...">${escHtml(state.notes)}</textarea>
         </div>
     </div>`;
 }
 
-function updateAddButtonState() {
-    const btn = document.getElementById('addProposedSlotBtn');
-    if (btn) {
-        btn.disabled = !(state.selectedDate && state.selectedTime);
-    }
+function redrawStep5() {
+    const wizard = document.getElementById('bookingWizard');
+    wizard.innerHTML = buildStep5();
+    // The entrance animation belongs to a new step, not to every click in the calendar.
+    wizard.firstElementChild.style.animation = 'none';
+    bindStep5();
+    if (window.lucide) window.lucide.createIcons();
 }
 
 function bindStep5() {
-    // Calendar navigation — prev month
-    document.getElementById('calPrev')?.addEventListener('click', () => {
-        if (state.calendarMonth === 0) { state.calendarMonth = 11; state.calendarYear--; }
-        else state.calendarMonth--;
-        rerenderCalendar();
-    });
-
-    // Calendar navigation — next month
-    document.getElementById('calNext')?.addEventListener('click', () => {
+    const move = step => {
         const now = new Date();
-        const maxY = now.getFullYear() + (now.getMonth() + 6 > 11 ? 1 : 0);
-        const maxM = (now.getMonth() + 6) % 12;
-        if (state.calendarYear < maxY || (state.calendarYear === maxY && state.calendarMonth < maxM)) {
-            if (state.calendarMonth === 11) { state.calendarMonth = 0; state.calendarYear++; }
-            else state.calendarMonth++;
-            rerenderCalendar();
-        }
+        const month = new Date(state.calendarYear, state.calendarMonth + step, 1);
+        if (month < new Date(now.getFullYear(), now.getMonth(), 1) || month > new Date(now.getFullYear(), now.getMonth() + MONTHS_AHEAD, 1)) return;
+        state.calendarYear = month.getFullYear();
+        state.calendarMonth = month.getMonth();
+        redrawStep5();
+    };
+    document.getElementById('calPrev').addEventListener('click', () => move(-1));
+    document.getElementById('calNext').addEventListener('click', () => move(1));
+
+    const pickDay = event => {
+        const cell = event.target.closest('.cal-day[data-date]');
+        if (!cell || (event.type === 'keydown' && !['Enter', ' '].includes(event.key))) return;
+        event.preventDefault();
+        state.selectedDate = cell.dataset.date;
+        state.selectedTime = null;
+        redrawStep5();
+    };
+    document.getElementById('calGrid').addEventListener('click', pickDay);
+    document.getElementById('calGrid').addEventListener('keydown', pickDay);
+
+    document.querySelectorAll('.time-pill').forEach(btn => btn.addEventListener('click', () => {
+        state.selectedTime = btn.dataset.time;
+        redrawStep5();
+    }));
+    document.getElementById('addProposedSlotBtn').addEventListener('click', () => {
+        const { selectedDate: date, selectedTime: time } = state;
+        if (!state.proposedSlots.some(s => s.date === date && s.time === time)) state.proposedSlots.push({ date, time });
+        state.selectedTime = null;
+        clearStepError();
+        redrawStep5();
     });
-
-    // Day selection
-    document.getElementById('calGrid')?.addEventListener('click', (e) => {
-        const cell = e.target.closest('.cal-day[data-date]');
-        if (!cell) return;
-        state.selectedDate = cell.getAttribute('data-date');
-        rerenderCalendar();
-        updateAddButtonState();
-    });
-
-    // Time pills
-    document.querySelectorAll('.time-pill:not(:disabled)').forEach(btn => {
-        btn.addEventListener('click', () => {
-            state.selectedTime = btn.getAttribute('data-time');
-            document.querySelectorAll('.time-pill').forEach(b => b.classList.remove('selected'));
-            btn.classList.add('selected');
-            updateAddButtonState();
-        });
-    });
-
-    // Add proposed slot
-    document.getElementById('addProposedSlotBtn')?.addEventListener('click', () => {
-        if (!state.selectedDate || !state.selectedTime) return;
-        
-        const exists = state.proposedSlots.some(s => s.date === state.selectedDate && s.time === state.selectedTime);
-        if (!exists) {
-            state.proposedSlots.push({
-                date: state.selectedDate,
-                time: state.selectedTime
-            });
-            state.selectedTime = null;
-        }
-        
-        const wizard = document.getElementById('bookingWizard');
-        if (wizard) {
-            wizard.innerHTML = buildStep5();
-            bindStep5();
-        }
-    });
-
-    // Remove proposed slot
-    document.querySelectorAll('.psi-remove-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            const psiBtn = e.target.closest('.psi-remove-btn');
-            if (!psiBtn) return;
-            const idx = parseInt(psiBtn.getAttribute('data-idx'));
-            if (!isNaN(idx)) {
-                state.proposedSlots.splice(idx, 1);
-            }
-            const wizard = document.getElementById('bookingWizard');
-            if (wizard) {
-                wizard.innerHTML = buildStep5();
-                bindStep5();
-            }
-        });
-    });
-
-    document.getElementById('bookingNotes')?.addEventListener('input', function () {
-        state.notes = this.value;
-    });
-}
-
-function rerenderCalendar() {
-    const grid  = document.getElementById('calGrid');
-    const label = document.querySelector('.cal-month-label');
-    const prevBtn  = document.getElementById('calPrev');
-    const { calendarYear: yr, calendarMonth: mo } = state;
-
-    if (grid)  grid.innerHTML  = buildCalendarGrid(yr, mo);
-    if (label) label.textContent = `${SL_MONTHS[mo]} ${yr}`;
-    if (prevBtn) {
-        const prevOk = !(yr === new Date().getFullYear() && mo <= new Date().getMonth());
-        prevBtn.disabled = !prevOk;
-    }
-    
-    // Re-bind day clicks
-    document.getElementById('calGrid')?.addEventListener('click', (e) => {
-        const cell = e.target.closest('.cal-day[data-date]');
-        if (!cell) return;
-        state.selectedDate = cell.getAttribute('data-date');
-        rerenderCalendar();
-        updateAddButtonState();
-    });
-
-    // Update selected label
-    const widget = document.querySelector('.cal-widget');
-    if (widget) {
-        let sl = widget.querySelector('.cal-selected-label');
-        if (state.selectedDate) {
-            if (!sl) {
-                sl = document.createElement('div');
-                sl.className = 'cal-selected-label';
-                widget.appendChild(sl);
-            }
-            sl.innerHTML = `<i data-lucide="check-circle" style="width:13px;height:13px;color:#16a34a;"></i> ${formatBookingDate(state.selectedDate)}`;
-        } else if (sl) {
-            sl.remove();
-        }
-    }
-    if (window.lucide) window.lucide.createIcons();
+    document.querySelectorAll('.psi-remove-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.proposedSlots.splice(Number(btn.dataset.idx), 1);
+        redrawStep5();
+    }));
+    document.getElementById('bookingNotes').addEventListener('input', event => { state.notes = event.target.value; });
 }
 
 // ── STEP 6: Summary & Confirm ─────────────────────────────────
 function buildStep6() {
     const biz = state.business;
     const vehicle = state.vehicles.find(v => v.id === state.selectedVehicleId);
-    const { lineItems, total, hasQuoteItems } = calculateTotal(state.selectedServiceIds, state.selectedProducts);
+    const { lineItems, total, hasQuoteItems } = calculateTotal(state.business.services, state.selectedServiceIds);
 
     // Generate service number preview (final saved on confirm)
     if (!state.serviceNumber) state.serviceNumber = generateServiceNumber();
 
     const serviceLines = lineItems.map(item => `
         <div class="confirm-line-item">
-            <span class="confirm-line-label">${item.label}</span>
-            <strong class="confirm-line-price">${item.isQuote ? 'Po ogledu' : item.price + ' €'}</strong>
+            <span class="confirm-line-label">${escHtml(item.label)}</span>
+            <strong class="confirm-line-price">${escHtml(item.priceLabel)}</strong>
         </div>
     `).join('');
 
-    const bookingTypeLabel = {
-        bring_own: 'Prinesem lastne gume',
-        use_stored: 'Sezonska menjava (hramba)',
-        buy_new: 'Kupim nove gume',
-    }[state.bookingType] || '';
-
     return `
     <div class="wizard-step">
-        <h2 class="step-title"><i data-lucide="clipboard-check"></i> Potrdite rezervacijo</h2>
+        <h2 class="step-title"><i data-lucide="clipboard-check"></i> Preglejte in pošljite rezervacijo</h2>
         <div class="confirm-layout">
 
             <!-- Service number badge -->
@@ -1096,13 +705,13 @@ function buildStep6() {
 
             <div class="confirm-section glass-card">
                 <div class="confirm-section-label">Podjetje</div>
-                <div class="confirm-section-value">${escHtml(biz.name)} · ${escHtml(biz.location.city)}</div>
+                <div class="confirm-section-value">${escHtml([biz.name, biz.location.city].filter(Boolean).join(' · '))}</div>
             </div>
 
             <div class="confirm-section glass-card">
                 <div class="confirm-section-label">Vozilo</div>
                 <div class="confirm-section-value">
-                    ${vehicle ? `${vehicle.brand} ${vehicle.model} ${vehicle.year}${vehicle.licensePlate ? ' · ' + vehicle.licensePlate : ''}` : '—'}
+                    ${escHtml(vehicleLabel(vehicle) || '—')}
                 </div>
             </div>
 
@@ -1118,20 +727,16 @@ function buildStep6() {
                 <div class="confirm-section-value">
                     <ul style="margin: 0.25rem 0 0; padding-left: 1.25rem; font-size: 0.82rem; line-height: 1.5;">
                         ${state.proposedSlots.map(slot => {
-                            const mode = state.business.bookingMode || 'hourly';
-                            const timeLabel = mode === 'halfday' 
-                                ? (slot.time === 'dopoldan' ? 'dopoldan (8:00 - 12:00)' : 'popoldan (12:00 - 16:00)')
-                                : `ob ${slot.time}`;
-                            return `<li><strong>${formatBookingDate(slot.date)}</strong> ${timeLabel}</li>`;
+                            return `<li><strong>${formatBookingDate(slot.date)}</strong> ob ${slot.time}</li>`;
                         }).join('')}
                     </ul>
-                    ${state.notes ? `<br><small style="color:#94a3b8;">Opomba: ${state.notes}</small>` : ''}
+                    ${state.notes ? `<br><small style="color:#94a3b8;">Opomba: ${escHtml(state.notes)}</small>` : ''}
                 </div>
             </div>
 
             <div class="confirm-total-card">
                 <span class="confirm-total-label">Skupaj od</span>
-                <span class="confirm-total-price">${total > 0 ? total + ' €' : 'Po ogledu'}</span>
+                <span class="confirm-total-price">${total > 0 ? formatPrice(total) : 'Po ogledu'}</span>
             </div>
 
             ${hasQuoteItems ? `<p class="confirm-quote-note">
@@ -1139,7 +744,7 @@ function buildStep6() {
             </p>` : ''}
 
             <button class="btn-confirm-booking" id="confirmBookingBtn">
-                <i data-lucide="check-circle"></i> Potrdi rezervacijo
+                <i data-lucide="check-circle"></i> Pošlji rezervacijo
             </button>
         </div>
     </div>`;
@@ -1154,9 +759,8 @@ function bindStep6() {
 
 // ── Confirm and save booking ──────────────────────────────────
 async function confirmBooking() {
-    const userId = getUserId();
     const vehicle = state.vehicles.find(v => v.id === state.selectedVehicleId);
-    const { total } = calculateTotal(state.selectedServiceIds, state.selectedProducts);
+    const { total } = calculateTotal(state.business.services, state.selectedServiceIds);
     const serviceNumber = state.serviceNumber || generateServiceNumber();
 
     const btn = document.getElementById('confirmBookingBtn');
@@ -1167,25 +771,22 @@ async function confirmBooking() {
     }
 
     const bookingData = {
-        userId,
+        userId: state.user.id,
         businessId: state.businessId,
         businessName: state.business.name,
         vehicleId: state.selectedVehicleId,
-        vehicleLabel: vehicle
-            ? `${vehicle.brand} ${vehicle.model} ${vehicle.year}${vehicle.licensePlate ? ' · ' + vehicle.licensePlate : ''}`
-            : '',
-        services: state.selectedServiceIds,
-        products: state.selectedProducts,
-        bookingType: isVulcanizer(state.business) ? state.bookingType : null,
-        totalPrice: total,
-        total_price: total, // Add snake_case for Supabase compatibility
-        date: state.proposedSlots[0]?.date || null,
-        time: state.proposedSlots[0]?.time || null,
+        vehicleLabel: vehicleLabel(vehicle),
+        // Names are stored so the booking stays readable after the price list changes.
+        services: state.business.services.filter(s => state.selectedServiceIds.includes(s.id)).map(s => s.name),
+        serviceIds: state.selectedServiceIds,
+        totalPrice: total || null,
+        date: state.proposedSlots[0].date,
+        time: state.proposedSlots[0].time,
         proposedSlots: state.proposedSlots,
-        notes: state.notes,
+        notes: state.notes.trim(),
         serviceNumber,
-        ...(state.tireHandoff ? { tireHandoff: state.tireHandoff } : {}),
-        customerName: window.__currentUser?.user_metadata?.full_name || 'Anonimno',
+        customerName: state.customerName,
+        customerContact: state.user.email || '',
     };
 
     let saved;
@@ -1195,20 +796,13 @@ async function confirmBooking() {
             window.store.addBooking(saved);
         }
     } catch (e) {
-        alert(e.message || 'Napaka pri shranjevanju rezervacije. Poskusite ponovno.');
+        showStepError(e.message || 'Napaka pri shranjevanju rezervacije. Poskusite ponovno.');
         if (btn) {
             btn.disabled = false;
-            btn.innerHTML = '<i data-lucide="check-circle"></i> Potrdi rezervacijo';
+            btn.innerHTML = '<i data-lucide="check-circle"></i> Pošlji rezervacijo';
             if (window.lucide) window.lucide.createIcons();
         }
         return;
-    }
-
-    // Mark tire order as ordered if applicable
-    if (state.tireOrderId) {
-        markTireOrderOrdered(state.tireOrderId).catch(err =>
-            console.warn('[Booking] Failed to mark tire order as ordered', err)
-        );
     }
 
     // Build Google Calendar URL
@@ -1224,10 +818,10 @@ async function confirmBooking() {
     wizard.innerHTML = `
     <div class="booking-success">
         <div class="success-icon"><i data-lucide="check-circle"></i></div>
-        <h2 class="success-title">Rezervacija uspešna!</h2>
+        <h2 class="success-title">Rezervacija je poslana</h2>
         <p class="success-subtitle">
-            Vaš predlog termina čaka na potrditev ponudnika.
-            Vse rezervacije si oglejte v <a href="#/dashboard">svojem profilu</a>.
+            Ponudnik mora potrditi enega od predlaganih terminov.
+            Stanje rezervacije spremljajte v <a href="/dashboard?tab=bookings">svojem profilu</a>.
         </p>
 
         <!-- Service number + QR -->
@@ -1248,23 +842,17 @@ async function confirmBooking() {
         <div class="success-details">
             <div class="success-detail-row">
                 <span class="success-detail-key">Podjetje</span>
-                <span class="success-detail-val">${state.business.name}</span>
+                <span class="success-detail-val">${escHtml(state.business.name)}</span>
             </div>
             <div class="success-detail-row">
                 <span class="success-detail-key">Predlagani termini</span>
                 <span class="success-detail-val">
-                    ${state.proposedSlots.map(slot => {
-                        const mode = state.business.bookingMode || 'hourly';
-                        const timeLabel = mode === 'halfday' 
-                            ? (slot.time === 'dopoldan' ? 'dopoldan' : 'popoldan')
-                            : `${slot.time}`;
-                        return `${formatBookingDate(slot.date)} (${timeLabel})`;
-                    }).join(', ')}
+                    ${state.proposedSlots.map(slot => `${formatBookingDate(slot.date)} (${slot.time})`).join(', ')}
                 </span>
             </div>
             <div class="success-detail-row">
                 <span class="success-detail-key">Skupaj od</span>
-                <span class="success-detail-val">${total > 0 ? total + ' €' : 'Po ogledu'}</span>
+                <span class="success-detail-val">${total > 0 ? formatPrice(total) : 'Po ogledu'}</span>
             </div>
             <div class="success-detail-row">
                 <span class="success-detail-key">Status</span>
@@ -1273,15 +861,15 @@ async function confirmBooking() {
         </div>
 
         <div class="success-actions">
-            <a href="${gCalUrl}" target="_blank" rel="noopener" class="btn-gcal">
+            <a href="${escHtml(gCalUrl)}" target="_blank" rel="noopener" class="btn-gcal">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="flex-shrink:0">
                     <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2"/>
                     <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                     <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01" stroke="#4285f4" stroke-width="2.5" stroke-linecap="round"/>
                 </svg>
-                Shrani v Google Koledar
+                Prvi predlog shrani v Google Koledar
             </a>
-            <a href="#/dashboard" class="booking-btn-primary" style="text-decoration:none;">
+            <a href="/dashboard?tab=bookings" class="booking-btn-primary" style="text-decoration:none;">
                 <i data-lucide="layout-dashboard"></i> Pojdi na profil
             </a>
         </div>
@@ -1298,49 +886,23 @@ async function confirmBooking() {
 }
 
 // ── Navigation ────────────────────────────────────────────────
-function goNext() {
-    const logical = logicalStep(state.currentStep);
-    const error = validateStep(logical);
-
-    if (error) {
-        showStepError(error);
-        return;
-    }
-
+function showStep(step) {
+    state.currentStep = step;
     clearStepError();
-
-    if (state.currentStep >= state.totalSteps) {
-        confirmBooking();
-        return;
-    }
-
-    state.currentStep++;
-
-    // Auto-skip products step (logical 4) if no products available for selected services
-    if (logicalStep(state.currentStep) === 4 && shouldSkipProductsStep()) {
-        state.currentStep++;
-    }
-
     renderProgress();
-    renderStep(state.currentStep);
+    renderStep(step);
     updateNavButtons();
     scrollToTopOnMobile();
 }
 
+function goNext() {
+    const error = validateStep(state.currentStep);
+    if (error) showStepError(error);
+    else if (state.currentStep < getStepLabels().length) showStep(state.currentStep + 1);
+}
+
 function goBack() {
-    if (state.currentStep <= 1) return;
-    state.currentStep--;
-
-    // Auto-skip products step backwards if no products
-    if (logicalStep(state.currentStep) === 4 && shouldSkipProductsStep()) {
-        state.currentStep--;
-    }
-
-    clearStepError();
-    renderProgress();
-    renderStep(state.currentStep);
-    updateNavButtons();
-    scrollToTopOnMobile();
+    if (state.currentStep > 1) showStep(state.currentStep - 1);
 }
 
 function showStepError(msg) {
@@ -1348,6 +910,7 @@ function showStepError(msg) {
     if (!err) {
         err = document.createElement('div');
         err.id = 'wizardError';
+        err.setAttribute('role', 'alert');
         err.style.cssText = 'background:#fef2f2;border:1px solid #fecaca;border-radius:0.75rem;padding:0.65rem 1rem;font-size:0.82rem;color:#dc2626;font-weight:600;margin-bottom:0.75rem;display:flex;align-items:center;gap:0.4rem;';
         err.innerHTML = '<i data-lucide="alert-circle" style="width:14px;height:14px;flex-shrink:0;"></i><span></span>';
         const wizard = document.getElementById('bookingWizard');
@@ -1369,13 +932,11 @@ function renderBizContext() {
     const el = document.getElementById('bookingBizContext');
     if (!el) return;
 
-    const types = biz.businessTypes.map(t => {
-        const labels = { dealer: 'Avto hiša', service: 'Servis', vulcanizer: 'Vulkanizer' };
-        return `<span class="booking-biz-type-badge ${t}">${labels[t] || t}</span>`;
-    }).join('');
+    const labels = getTypeLabels(biz);
+    const types = biz.businessTypes.map((type, i) => `<span class="booking-biz-type-badge ${type}">${escHtml(labels[i])}</span>`).join('');
 
     el.innerHTML = `
-        <img class="booking-biz-logo" src="${escHtml(biz.logo)}" alt="${escHtml(biz.name)}" />
+        ${biz.logo ? `<img class="booking-biz-logo" src="${escHtml(biz.logo)}" alt="" />` : ''}
         <div class="booking-biz-info">
             <div class="booking-biz-name">${escHtml(biz.name)}</div>
             <div class="booking-biz-meta">
@@ -1383,235 +944,75 @@ function renderBizContext() {
                 &nbsp;${types}
             </div>
         </div>
-        <a href="#/poslovni-profil?id=${biz.id}" class="booking-back" style="margin:0;font-size:0.75rem;">
+        <a href="/poslovni-profil?id=${encodeURIComponent(biz.id)}" class="booking-back" style="margin:0;font-size:0.75rem;">
             Profil →
         </a>
     `;
     if (window.lucide) window.lucide.createIcons();
 }
 
-// ── Tire handoff banner ───────────────────────────────────────
-function renderTireHandoffBanner(handoff) {
-    const existing = document.getElementById('tireHandoffBanner');
-    if (existing) return;
-
-    const banner = document.createElement('div');
-    banner.id = 'tireHandoffBanner';
-    banner.style.cssText = [
-        'background:linear-gradient(135deg,rgba(37,99,235,0.12),rgba(79,70,229,0.10))',
-        'border:1px solid rgba(37,99,235,0.25)',
-        'border-radius:1rem',
-        'padding:0.875rem 1.125rem',
-        'margin-bottom:1.25rem',
-        'display:flex',
-        'align-items:center',
-        'gap:0.75rem',
-        'font-size:0.82rem',
-        'color:#1e40af',
-    ].join(';');
-    banner.innerHTML = `
-        <i data-lucide="package-check" style="width:18px;height:18px;flex-shrink:0;color:#2563eb;"></i>
-        <span>
-            <strong>Nadaljujemo z rezervacijo montaže za vaše nove pnevmatike.</strong>
-            ${handoff.quantity}× ${handoff.tireBrand} ${handoff.tireModel} (${handoff.tireDim}) —
-            izberite samo še termin.
-        </span>
-    `;
-
-    const progress = document.getElementById('bookingProgress');
-    progress?.insertAdjacentElement('afterend', banner);
-    if (window.lucide) window.lucide.createIcons();
-}
-
-// ── Tire order banner (for confirmed orders) ────────
-function renderTireOrderBanner(tireOrder) {
-    const existing = document.getElementById('tireHandoffBanner');
-    if (existing) return;
-
-    const td = tireOrder.tireData || {};
-    const banner = document.createElement('div');
-    banner.id = 'tireHandoffBanner';
-    banner.style.cssText = [
-        'background:linear-gradient(135deg,rgba(37,99,235,0.12),rgba(79,70,229,0.10))',
-        'border:1px solid rgba(37,99,235,0.25)',
-        'border-radius:1rem',
-        'padding:0.875rem 1.125rem',
-        'margin-bottom:1.25rem',
-        'display:flex',
-        'align-items:center',
-        'gap:0.75rem',
-        'font-size:0.82rem',
-        'color:#1e40af',
-    ].join(';');
-    banner.innerHTML = `
-        <i data-lucide="package-check" style="width:18px;height:18px;flex-shrink:0;color:#2563eb;"></i>
-        <span>
-            <strong>Gume so bile naročene preko Carcommerce in bodo dostavljene na vaš naslov.</strong>
-            ${td.quantity}× ${td.brand} ${td.model} (${td.dimension}) —
-            izberite termin montaže po dostavi.
-        </span>
-    `;
-
-    const progress = document.getElementById('bookingProgress');
-    progress?.insertAdjacentElement('afterend', banner);
-    if (window.lucide) window.lucide.createIcons();
-}
-
 // ── Page init ─────────────────────────────────────────────────
+function showNotice(title, text, link) {
+    document.getElementById('bookingNav').style.display = 'none';
+    document.getElementById('bookingSummary').style.display = 'none';
+    document.getElementById('bookingWizard').innerHTML = `
+        <div class="booking-error" role="alert">
+            <h2>${escHtml(title)}</h2>
+            <p>${escHtml(text)}</p>
+            <a href="${escHtml(link[0])}">${escHtml(link[1])}</a>
+        </div>`;
+}
+
 export async function initBookingPage() {
-    console.log('[BookingPage] init');
+    controller?.abort();
+    controller = new AbortController();
+    const { signal } = controller;
+    document.addEventListener('beforeRouteChange', () => controller.abort(), { once: true, signal });
     resetState();
 
-    // Check for tire purchase handoff
-    const tireHandoffRaw = sessionStorage.getItem(lsKey('tire_handoff'));
-    const tireHandoff = tireHandoffRaw ? (() => {
-        try { return JSON.parse(tireHandoffRaw); } catch { return null; }
-    })() : null;
-    // Clear immediately so it doesn't re-trigger on next visit
-    if (tireHandoff) sessionStorage.removeItem(lsKey('tire_handoff'));
+    const params = new URLSearchParams(location.search);
+    state.businessId = params.get('businessId') || '';
+    const profile = `/poslovni-profil?id=${encodeURIComponent(state.businessId)}`;
+    const wizard = document.getElementById('bookingWizard');
+    wizard.innerHTML = `<div class="step-empty" role="status">${t('loading', 'Nalagam…')}</div>`;
 
-    // Parse URL params
-    const urlParams = new URLSearchParams(window.location.search);
-    const serviceParam = urlParams.get('service');
-    const tireOrderIdParam = urlParams.get('tireOrderId') || null;
-
-    // Handoff overrides businessId from URL if present
-    state.businessId = (tireHandoff?.vulcanizerId) || urlParams.get('businessId');
-
-    if (!state.businessId) {
-        const wizard = document.getElementById('bookingWizard');
-        if (wizard) wizard.innerHTML = `
-            <div class="booking-error">
-                <h2>Napaka</h2>
-                <p>Ni določenega poslovnega profila. Pojdite nazaj na <a href="#/zemljevid">zemljevid</a>.</p>
-            </div>`;
+    const from = new Date();
+    const to = new Date(from.getFullYear(), from.getMonth() + MONTHS_AHEAD + 1, 0);
+    let session;
+    try {
+        [state.business, session] = await Promise.all([loadBusiness(state.businessId), supabase.auth.getSession()]);
+        if (state.business?.verified) [state.busy, state.catalog] = await Promise.all([loadBusySlots(state.businessId, ymd(from), ymd(to)), loadCatalog(VEHICLE_CATALOG)]);
+    } catch (error) {
+        console.error('[Booking]', error);
+        if (!signal.aborted) showNotice('Podatkov ni mogoče naložiti', 'Poskusite znova čez nekaj trenutkov.', [location.pathname + location.search, 'Poskusi znova']);
         return;
     }
+    if (signal.aborted) return;
 
-    // Load business
-    state.business = getBusinessById(state.businessId);
-
-    if (state.business) {
-        const wizard = document.getElementById('bookingWizard');
-        if (wizard) wizard.innerHTML = `
-            <div class="booking-error" role="alert">
-                <h2>Spletno naročanje trenutno ni na voljo</h2>
-                <p>To je vzorčno podjetje. Rezervacija ni bila oddana.</p>
-                <a href="/poslovni-profil?id=${encodeURIComponent(state.businessId)}">Nazaj na profil podjetja</a>
-            </div>`;
-        return;
+    const { business } = state;
+    if (!business) return showNotice('Podjetje ni najdeno', 'Tega poslovnega profila ni.', ['/zemljevid', 'Nazaj na zemljevid']);
+    if (!business.verified || !business.services.length) {
+        const reason = business.isSample ? 'To je vzorčno podjetje.' : business.verified ? 'Podjetje še nima objavljenih storitev.' : 'Podjetje še ni potrjeno.';
+        return showNotice('Spletno naročanje trenutno ni na voljo', `${reason} Rezervacija ni bila oddana.`, [profile, 'Nazaj na profil podjetja']);
     }
+    state.user = session.data.session?.user;
+    if (!state.user) return showNotice('Za rezervacijo se prijavite', 'Podjetje vam bo termin potrdilo v vašem računu.', [`/prijava?next=${encodeURIComponent(location.pathname + location.search)}`, 'Prijava']);
+    if (state.user.id === business.ownerId) return showNotice('To je vaše podjetje', 'Termin lahko zaprete v poslovnem delu.', ['/b2b/rezervacije', 'Odpri rezervacije']);
 
-    // Safety: if vulcanizer from handoff no longer exists, fall back to standard flow without handoff
-    if (!state.business) {
-        if (tireHandoff) {
-            console.warn('[Booking] Handoff vulcanizer not found, falling back to standard flow');
-            const wizard = document.getElementById('bookingWizard');
-            if (wizard) wizard.innerHTML = `
-                <div class="booking-error">
-                    <h2>Vulkanizer ni več na voljo</h2>
-                    <p>Izbrani vulkanizer ni bil najden. Izberite drugega na <a href="#/zemljevid">zemljevidu</a>.</p>
-                </div>`;
-            return;
-        }
-        const wizard = document.getElementById('bookingWizard');
-        if (wizard) wizard.innerHTML = `
-            <div class="booking-error">
-                <h2>Podjetje ni najdeno</h2>
-                <p>Poslovnega profila ni mogoče naložiti. <a href="#/zemljevid">Nazaj na zemljevid.</a></p>
-            </div>`;
-        return;
-    }
-
-    // Set step count
-    state.totalSteps = getEffectiveSteps(state.business).length;
-
-    // Load vehicles for user
-    const userId = getUserId();
-    state.vehicles = getVehiclesForUser(userId);
+    const { data: customer } = await supabase.from('profiles').select('display_name').eq('id', state.user.id).maybeSingle();
+    if (signal.aborted) return;
+    state.customerName = customer?.display_name || state.user.user_metadata?.full_name || '';
+    state.vehicles = getVehiclesForUser(state.user.id);
     store.setVehicles(state.vehicles);
+    if (business.servicesOffered.includes(params.get('service'))) state.selectedServiceIds = [params.get('service')];
 
-    // Pre-select service if specified in URL
-    if (serviceParam && state.business.servicesOffered.includes(serviceParam)) {
-        state.selectedServiceIds = [serviceParam];
-    }
-
-    // Load tire order if tireOrderId is in URL
-    if (tireOrderIdParam) {
-        try {
-            const tireOrder = await getTireOrder(tireOrderIdParam);
-            if (tireOrder && tireOrder.status === 'confirmed') {
-                state.tireOrderId = tireOrderIdParam;
-                state.tireOrder = tireOrder;
-                state.skipProductsForTireOrder = true;
-            } else if (tireOrder) {
-                const wizard = document.getElementById('bookingWizard');
-                if (wizard) wizard.innerHTML = `
-                    <div class="booking-error">
-                        <h2>Naročilo gum še ni potrjeno</h2>
-                        <p>Vulkanizer še ni potrdil sprejema gum. Termin boste lahko rezervirali po potrditvi.</p>
-                    </div>`;
-                return;
-            }
-        } catch (err) {
-            console.warn('[Booking] Failed to load tire order', err);
-        }
-    }
-
-    // Apply tire handoff automation
-    if (tireHandoff) {
-        state.tireHandoff = tireHandoff;
-
-        // Auto-select booking type: bring own tires (delivered via Carcommerce)
-        state.bookingType = 'bring_own';
-
-        // Auto-select tyre_change service if offered by this business
-        if (state.business.servicesOffered.includes('tyre_change')) {
-            if (!state.selectedServiceIds.includes('tyre_change')) {
-                state.selectedServiceIds.push('tyre_change');
-            }
-        }
-
-        // Pre-fill notes with system message
-        state.notes = `SISTEMSKO SPOROČILO: Naročene pnevmatike (${tireHandoff.quantity}× ${tireHandoff.tireBrand} ${tireHandoff.tireModel}, dimenzije: ${tireHandoff.tireDim}) bodo dostavljene na vaš naslov. Stranka želi montažo.`;
-    }
-
-    // Override notes if we have a confirmed tire order
-    if (state.tireOrder) {
-        const to = state.tireOrder;
-        state.bookingType = 'bring_own';
-        if (state.business.servicesOffered.includes('tyre_change') &&
-            !state.selectedServiceIds.includes('tyre_change')) {
-            state.selectedServiceIds.push('tyre_change');
-        }
-        state.notes = `Montaža dostavljenih gum (naročilo Carcommerce #${to.id}). Gume bodo dostavljene na vaš naslov.`;
-    }
-
-    // Update back button
-    const backLabel = document.getElementById('bookingBackLabel');
-    if (backLabel) backLabel.textContent = 'Nazaj na profil';
-    const backLink = document.getElementById('bookingBack');
-    if (backLink) backLink.href = `#/poslovni-profil?id=${state.businessId}`;
-
-    // Render business context card
+    document.getElementById('bookingBackLabel').textContent = 'Nazaj na profil';
+    document.getElementById('bookingBack').href = profile;
+    document.addEventListener('click', event => {
+        if (!event.target.closest('.custom-dropdown')) document.querySelectorAll('.custom-dropdown .open').forEach(el => el.classList.remove('open'));
+    }, { signal });
+    document.getElementById('wizardNext').addEventListener('click', goNext);
+    document.getElementById('wizardBack').addEventListener('click', goBack);
     renderBizContext();
-
-    // Render initial progress
-    renderProgress();
-
-    // Show handoff banner after progress bar
-    if (tireHandoff) renderTireHandoffBanner(tireHandoff);
-    if (state.tireOrder) renderTireOrderBanner(state.tireOrder);
-
-    // Render first step
-    renderStep(1);
-
-    // Update nav buttons
-    updateNavButtons();
-
-    // Wire nav button listeners
-    document.getElementById('wizardNext')?.addEventListener('click', goNext);
-    document.getElementById('wizardBack')?.addEventListener('click', goBack);
-
-    if (window.lucide) window.lucide.createIcons();
+    showStep(1);
 }

@@ -260,7 +260,7 @@ export async function createListing(draft, exteriorFiles, interiorFiles, user) {
         proposals.push(supabase.from('taxonomy_proposals').insert({ ...proposalBase, payload: { type: 'equipment', brand: data.make, category: ce.category, value: ce.value, listingId: newId } }));
     });
     if (data.customMake) proposals.push(supabase.from('taxonomy_proposals').insert({ ...proposalBase, payload: { type: 'make', brand: data.customMake, category: data.category, value: data.customMake, listingId: newId } }));
-    if (data.customModel) proposals.push(supabase.from('taxonomy_proposals').insert({ ...proposalBase, payload: { type: 'model', brand: data.customMake || data.make, model: data.customModel, value: data.customModel, listingId: newId } }));
+    if (data.customModel) proposals.push(supabase.from('taxonomy_proposals').insert({ ...proposalBase, payload: { type: 'model', category: data.category, brand: data.customMake || data.make, model: data.customModel, value: data.customModel, listingId: newId } }));
     if (data.customVrsta) proposals.push(supabase.from('taxonomy_proposals').insert({ ...proposalBase, payload: { type: 'vrsta', brand: data.customMake || data.make, value: data.customVrsta, listingId: newId } }));
     if (proposals.length) Promise.allSettled(proposals);
 

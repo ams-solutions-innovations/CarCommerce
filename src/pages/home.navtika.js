@@ -9,7 +9,7 @@ import { t, getCurrentLang } from '../core/i18n.js';
 import { initWordSlider } from './home.js';
 import { navigateTo } from '../router.js';
 import { initCustomSelects, createCustomSelect } from '../utils/customSelect.js';
-import { brandsFileFor } from '../data/brandFiles.js';
+import { brandsFileFor, loadCatalog } from '../data/brandFiles.js';
 import { popularBrandsFor } from '../data/popularBrands.js';
 
 const SEA_JOKES = {
@@ -150,8 +150,7 @@ function reloadNavtikaBrands(category) {
         };
     };
 
-    fetch(jsonFile)
-        .then(res => res.json())
+    loadCatalog(jsonFile)
         .then(applyBrandData)
         .catch(err => console.error('[NavtikaHome] brand file load failed:', jsonFile, err));
 }
@@ -441,7 +440,7 @@ function card(l) {
     const hp = powerHp(l); if (hp) pills.push(`${hp} KM`);
     if (l.year) pills.push(l.year);
     return `
-    <a href="#/oglas?id=${encodeURIComponent(l.id)}" class="glass-card carousel-card" style="min-width:260px;max-width:280px;overflow:hidden;border-radius:1.25rem;text-decoration:none;color:inherit;display:flex;flex-direction:column;">
+    <a href="/oglas?id=${encodeURIComponent(l.id)}" class="glass-card carousel-card" style="min-width:260px;max-width:280px;overflow:hidden;border-radius:1.25rem;text-decoration:none;color:inherit;display:flex;flex-direction:column;">
         <div style="position:relative;aspect-ratio:4/3;background:#e2e8f0;overflow:hidden;">
             <img src="${esc(img)}" alt="${esc(l.title || '')}" style="width:100%;height:100%;object-fit:cover;" loading="lazy">
             ${l.isRental ? `<span class="rental-badge" style="position:absolute;top:.6rem;left:.6rem;">Najem</span>` : ''}

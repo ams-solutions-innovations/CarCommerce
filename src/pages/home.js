@@ -16,7 +16,7 @@ import {
 import { t } from '../core/i18n.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
 import { MAIN_CATEGORIES } from '../data/categories.js';
-import { brandsFileFor } from '../data/brandFiles.js';
+import { brandsFileFor, loadCatalog } from '../data/brandFiles.js';
 import { popularBrandsFor } from '../data/popularBrands.js';
 import { appendModelOptions } from '../data/popularModels.js';
 import { PLATFORM } from '../config/platform.js';
@@ -163,7 +163,7 @@ function setupRotatingAds() {
 
         return `
             <div class="sponsored-mini-card-wrapper">
-                <a href="#/oglas?id=${car.id}" class="sponsored-mini-card">
+                <a href="/oglas?id=${car.id}" class="sponsored-mini-card">
                     <img src="${escHtml(img)}" alt="${escHtml(car.title)}">
                     <h4 class="sponsored-title">${escHtml(car.make)} ${escHtml(car.model)}</h4>
                     ${isMoto ? motoSpecs : carSpecs}
@@ -265,7 +265,7 @@ function renderListingsSection(containerId, sectionId, listings, hideIfEmpty = f
 
         return `
             <div class="sponsored-mini-card-wrapper">
-                <a href="#/oglas?id=${listing.id}" class="sponsored-mini-card" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+                <a href="/oglas?id=${listing.id}" class="sponsored-mini-card" onclick="window.scrollTo({top:0,behavior:'smooth'})">
                     <img src="${escHtml(imgUrl)}" alt="${escHtml(listing.make)} ${escHtml(listing.model)}">
                     <h4 class="sponsored-title">${escHtml(listing.make)} ${escHtml(listing.model)}</h4>
                     <div class="sponsored-specs centered">
@@ -450,8 +450,7 @@ function reloadBrands(category) {
     if (brandModelCache.has(jsonFile)) {
         applyBrandData(brandModelCache.get(jsonFile));
     } else {
-        fetch(jsonFile)
-            .then(res => res.ok ? res.json() : {})
+        loadCatalog(jsonFile)
             .then(brandModelData => {
                 brandModelCache.set(jsonFile, brandModelData);
                 applyBrandData(brandModelData);

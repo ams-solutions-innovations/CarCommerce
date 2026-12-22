@@ -23,7 +23,7 @@ for (const [platform, root] of [['avto','http://localhost:4173'],['navtika','htt
 
 test('pilot sample profile cannot contact a fictitious provider', async ({page}) => {
     await page.goto('/poslovni-profil?id=biz-1');
-    const content = page.locator('#bizProfileContent');
-    await expect(content).toContainText('Vzorčno podjetje');
+    await expect(page.locator('#bizProfileError')).toBeVisible();
+    const content = page.locator('#bizProfilePage');
     await expect(content.locator('a[href^="tel:"],a[href^="mailto:"],a[href*="booking"]')).toHaveCount(0);
 });

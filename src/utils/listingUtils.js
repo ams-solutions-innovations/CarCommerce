@@ -454,7 +454,7 @@ export function showCompareLimitToast() {
     toast.innerHTML = `
         <span style="font-size:1.1rem;flex-shrink:0">⚖️</span>
         <span>${PLATFORM.id==='avto'?t('vc_limit','Primerjate lahko do 4 vozila.'):t('compare_limit_toast_msg', 'Primerjaš lahko največ 3 vozila naenkrat.') }</span>
-        <a href="#/primerjava" style="background:#2563eb;color:#fff;border-radius:8px;padding:6px 12px;font-size:0.82rem;font-weight:600;text-decoration:none;white-space:nowrap;flex-shrink:0;">${t('compare_nav', 'Primerjalni kotiček')} →</a>
+        <a href="/primerjava" style="background:#2563eb;color:#fff;border-radius:8px;padding:6px 12px;font-size:0.82rem;font-weight:600;text-decoration:none;white-space:nowrap;flex-shrink:0;">${t('compare_nav', 'Primerjalni kotiček')} →</a>
         <button onclick="this.closest('#compare-limit-toast').remove()" style="background:none;border:none;color:#94a3b8;cursor:pointer;padding:2px;flex-shrink:0;font-size:1rem;line-height:1;">✕</button>
     `;
     document.body.appendChild(toast);

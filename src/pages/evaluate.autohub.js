@@ -1,7 +1,7 @@
 import { getVehicleSearchInventory } from '../services/vehicleSearchInventory.js';
 import { getVehicles, updateVehicle } from '../services/garageService.js';
 import { estimateVehicle } from '../services/vehicleEstimate.js';
-import { brandsFileFor } from '../data/brandFiles.js';
+import { brandsFileFor, loadCatalog } from '../data/brandFiles.js';
 import { brandOptionsHtml } from '../data/popularBrands.js';
 import { appendModelOptions, modelOptionsHtml } from '../data/popularModels.js';
 import { brandAsset, icon } from '../components/autohub/icons.js';
@@ -64,9 +64,7 @@ export async function initAutoHubEvaluatePage() {
 
     async function loadBrandsFor(cat) {
         try {
-            const response = await fetch(brandsFileFor(cat));
-            if (!response.ok) throw new Error('brands');
-            brands = await response.json();
+            brands = await loadCatalog(brandsFileFor(cat));
         } catch {
             brands = {};
             error = text('ve_brands_failed', 'Znamk ni mogoče naložiti. Vnesete jih lahko ročno.');

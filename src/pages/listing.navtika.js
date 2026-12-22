@@ -354,9 +354,9 @@ function renderListing(l, preloadedAll = []) {
 
             <!-- Breadcrumb -->
             <nav class="lp-breadcrumb">
-                <a href="#/">${t('nav_home')}</a>
+                <a href="/">${t('nav_home')}</a>
                 <span class="lp-bc-sep">›</span>
-                <a href="#/iskanje?cat=${encodeURIComponent(l.category || '')}">
+                <a href="/iskanje?cat=${encodeURIComponent(l.category || '')}">
                     ${escHtml(catLabel(l.category))}
                 </a>
                 ${l.make ? `<span class="lp-bc-sep">›</span><span class="lp-bc-current">${escHtml(l.make)} ${escHtml(l.model || '')} ${escHtml(l.variant || '')}</span>` : ''}
@@ -1132,7 +1132,7 @@ function renderSellerCardHtml(l) {
                             <span class="lp-dealer-btn-main">${escHtml(cleanWebsite)}</span>
                         </div>
                     </a>` : ''}
-                    <a href="#/navtika/oglasi?seller=${encodeURIComponent(name)}" class="lp-dealer-btn lp-dealer-btn--stock">
+                    <a href="/navtika/oglasi?seller=${encodeURIComponent(name)}" class="lp-dealer-btn lp-dealer-btn--stock">
                         <i data-lucide="anchor"></i>
                         <div>
                             <span class="lp-dealer-btn-sub">Zaloga plovil</span>
@@ -1265,7 +1265,7 @@ function renderSimilarCard(l) {
     const isSponsored = l.promotion?.tier === 'sponsored';
 
     return `
-        <a class="lp-similar-card listing-card ${isSponsored ? 'sponsored' : ''}" href="#/oglas?id=${l.id}">
+        <a class="lp-similar-card listing-card ${isSponsored ? 'sponsored' : ''}" href="/oglas?id=${l.id}">
             <div class="lp-similar-img-wrap">
                 <img src="${escHtml(img)}" alt="${escHtml(l.make || '')} ${escHtml(l.model || '')}" loading="lazy" />
                 ${isSponsored ? `<span class="listing-sponsored-badge">${t('sponsored_listing')}</span>` : ''}
@@ -1316,6 +1316,6 @@ function errorHtml(title, msg) {
             <div style="font-size:3rem;margin-bottom:1rem;">🔍</div>
             <h2 style="font-size:1.4rem;font-weight:700;margin:0 0 0.5rem;">${title}</h2>
             <p style="color:#64748b;margin-bottom:1.5rem;">${escHtml(msg)}</p>
-            <a href="#/" style="display:inline-block;padding:0.7rem 1.5rem;background:var(--color-primary-start);color:#fff;border-radius:0.75rem;text-decoration:none;font-weight:600;">← ${t('back_to_home')}</a>
+            <a href="/" style="display:inline-block;padding:0.7rem 1.5rem;background:var(--color-primary-start);color:#fff;border-radius:0.75rem;text-decoration:none;font-weight:600;">← ${t('back_to_home')}</a>
         </div>`;
 }

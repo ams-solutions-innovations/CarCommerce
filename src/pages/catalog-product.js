@@ -81,7 +81,7 @@ function render(root, p) {
 
     root.innerHTML = `
         <div class="catalog-detail">
-            <a href="#/gume-in-deli" class="catalog-back"><i data-lucide="arrow-left"></i> ${t('gd_back_to_search', 'Nazaj na iskanje')}</a>
+            <a href="/gume-in-deli" class="catalog-back"><i data-lucide="arrow-left"></i> ${t('gd_back_to_search', 'Nazaj na iskanje')}</a>
 
             <div class="catalog-detail-grid">
                 <div class="catalog-detail-media glass-card">
@@ -109,7 +109,7 @@ function render(root, p) {
 function errorBlock(msg) {
     return `<div class="catalog-detail" style="text-align:center;padding:4rem 1rem;">
         <p style="font-size:1.1rem;color:#64748b;">${escHtml(msg)}</p>
-        <a href="#/gume-in-deli" class="pill-btn primary" style="margin-top:1rem;display:inline-block;text-decoration:none;">${t('gd_back_to_search', 'Nazaj na iskanje')}</a>
+        <a href="/gume-in-deli" class="pill-btn primary" style="margin-top:1rem;display:inline-block;text-decoration:none;">${t('gd_back_to_search', 'Nazaj na iskanje')}</a>
     </div>`;
 }
 

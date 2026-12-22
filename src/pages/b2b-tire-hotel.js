@@ -94,7 +94,7 @@ export async function initB2bTireHotelPage() {
             _items = await listTireStorage(status || undefined);
             render();
         } catch (err) {
-            document.getElementById('tireContent').innerHTML = `<div class="b2b-empty"><p>Napaka: ${err.message}</p></div>`;
+            document.getElementById('tireContent').innerHTML = `<div class="b2b-empty"><p>Napaka: ${esc(err.message)}</p></div>`;
         }
     }
 

@@ -5,11 +5,20 @@ import { listMyBookings, updateBookingStatus, listServices } from '../services/b
 import { hasRole } from '../core/b2bContext.js';
 import { serviceLabels } from '../data/businesses.js';
 
+const PAGES = {
+    '/b2b/delavnica': { role: 'mechanic', title: 'Delavnica', denied: 'Delavnica je namenjena servisom.' },
+    '/b2b/tuning': { role: 'tuner', title: 'Tuning projekti', denied: 'Ta stran je namenjena tuning centrom.' },
+    '/b2b/detajling': { role: 'detailing', title: 'Detajling termini', denied: 'Ta stran je namenjena detajlingu.' },
+    '/b2b/pralnica': { role: 'carwash', title: 'Pranje termini', denied: 'Ta stran je namenjena avtopralnicam.' },
+};
+
 export async function initB2bWorkshopPage() {
-    const main = mountB2BShell({ activeRoute: '/b2b/delavnica', title: 'Delavnica' });
+    const activeRoute = Object.keys(PAGES).find(path => location.pathname.endsWith(path)) || '/b2b/delavnica';
+    const page = PAGES[activeRoute];
+    const main = mountB2BShell({ activeRoute, title: page.title });
     if (!main) return;
-    if (!hasRole('mechanic')) {
-        main.innerHTML = `<div class="b2b-empty"><p>Delavnica je namenjena pooblaščenim servisom.</p></div>`;
+    if (!hasRole(page.role)) {
+        main.innerHTML = `<div class="b2b-empty"><p>${page.denied}</p></div>`;
         return;
     }
 
@@ -31,7 +40,7 @@ export async function initB2bWorkshopPage() {
         </div>
 
         <div class="b2b-workshop-actions">
-            <a href="/b2b/servis-vnos" class="btn b2b-btn-primary"><i data-lucide="clipboard-list"></i> Nov servisni vnos (VIN)</a>
+            ${page.role === 'mechanic' ? `<a href="/b2b/servis-vnos" class="btn b2b-btn-primary"><i data-lucide="clipboard-list"></i> Nov servisni vnos (VIN)</a>` : ''}
             <a href="/b2b/rezervacije" class="btn b2b-btn-secondary"><i data-lucide="calendar"></i> Vse rezervacije</a>
         </div>
     `;

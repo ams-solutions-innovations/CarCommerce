@@ -1,4 +1,5 @@
 import { escHtml } from '../utils/escHtml.js';
+import { loadCatalog } from '../data/brandFiles.js';
 import { scoreCases } from '../services/trust.js';
 import { PLATFORM } from '../config/platform.js';
 // Profile page — Carcommerce
@@ -197,7 +198,7 @@ async function renderProfile() {
               ${t('tco_settings_subtitle') || 'Configure your vehicle cost estimates'}
             </p>
           </div>
-          <a href="#/nastavitve-tco" style="font-size:0.85rem;font-weight:700;color:#fff;background:linear-gradient(135deg,#16a34a,#15803d);padding:8px 20px;border-radius:9999px;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform='translateY(0)'">
+          <a href="/nastavitve-tco" style="font-size:0.85rem;font-weight:700;color:#fff;background:linear-gradient(135deg,#16a34a,#15803d);padding:8px 20px;border-radius:9999px;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform='translateY(0)'">
             ${t('cl_edit') || 'Edit'}
           </a>
         </div>
@@ -230,7 +231,7 @@ async function renderProfile() {
 
       <!-- Back link -->
       <div style="text-align:center;margin-top:2rem;margin-bottom:1rem;">
-        <a href="#/dashboard" class="profile-back-link" style="display:inline-block;font-size:0.9rem;font-weight:700;color:#fff;text-decoration:none;padding:11px 32px;background:#2563eb;border-radius:9999px;transition:background 0.2s;" onmouseover="this.style.background='#1d4ed8'" onmouseout="this.style.background='#2563eb'">${t('profile_back_to_dashboard_link')}</a>
+        <a href="/dashboard" class="profile-back-link" style="display:inline-block;font-size:0.9rem;font-weight:700;color:#fff;text-decoration:none;padding:11px 32px;background:#2563eb;border-radius:9999px;transition:background 0.2s;" onmouseover="this.style.background='#1d4ed8'" onmouseout="this.style.background='#2563eb'">${t('profile_back_to_dashboard_link')}</a>
       </div>
     </div>
     `;
@@ -243,9 +244,7 @@ async function renderProfile() {
     // The shared vehicle garage uses the same bundled catalog as the listing form.
     let garageCatalog = {};
     try {
-        const response = await fetch('json/brands_models_global.json');
-        if (!response.ok) throw new Error('Vehicle catalog unavailable');
-        garageCatalog = await response.json();
+        garageCatalog = await loadCatalog('avto');
         appendBrandOptions(makeSelect, Object.keys(garageCatalog), 'avto', {
             popularLabel: t('ah_popular_brands', 'Priljubljene znamke'),
         });
@@ -494,7 +493,7 @@ async function renderProfile() {
                 <div class="profile-vehicle-card" style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
                     ${img ? `<img src="${img}" alt="${title}" style="width:90px;height:64px;object-fit:cover;border-radius:0.75rem;flex-shrink:0;">` : `<div style="width:90px;height:64px;border-radius:0.75rem;background:#f1f5f9;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🚗</div>`}
                     <div style="flex:1;min-width:0;">
-                        <a href="#/oglas?id=${encodeURIComponent(fav.listingId)}" style="font-size:0.95rem;font-weight:700;color:#0f172a;text-decoration:none;display:block;margin-bottom:0.2rem;">${title}</a>
+                        <a href="/oglas?id=${encodeURIComponent(fav.listingId)}" style="font-size:0.95rem;font-weight:700;color:#0f172a;text-decoration:none;display:block;margin-bottom:0.2rem;">${title}</a>
                         ${priceStr ? `<span style="font-size:0.9rem;font-weight:700;color:#2563eb;">${priceStr}</span>` : ''}
                     </div>
                     <button class="remove-liked-btn" data-id="${escHtml(fav.listingId)}" title="${t('profile_remove_liked') || 'Odstrani'}" style="padding:6px 14px;font-size:0.78rem;font-weight:600;border:1.5px solid #fecaca;background:#fef2f2;color:#dc2626;border-radius:0.5rem;cursor:pointer;font-family:inherit;flex-shrink:0;">${t('profile_remove_liked') || 'Odstrani'}</button>

@@ -11,8 +11,21 @@ let _channel = null;
 const _listeners = new Set();
 
 // ── Normalize Supabase profile row to the flat shape the app expects ──────────
-function normalizeProfile(userId, row) {
-    return { uid: userId, id: userId, email: row.email, displayName: row.display_name, ...row.prefs };
+// The tier comes from the business record. Preferences are writable by the user.
+async function loadProfile(userId) {
+    const [{ data: row, error }, { data: business, error: businessError }] = await Promise.all([
+        supabase.from('profiles').select('*').eq('id', userId).single(),
+        supabase.from('businesses').select('tier').eq('owner_id', userId).maybeSingle(),
+    ]);
+    if (error || businessError) console.warn('[b2b] profile could not be loaded', error || businessError);
+    if (!row) return null;
+    return { ...row.prefs, uid: userId, id: userId, email: row.email, displayName: row.display_name, businessTier: business?.tier || 'unverified' };
+}
+
+function remember(profile) {
+    _profile = profile;
+    try { localStorage.setItem(LS_KEY, JSON.stringify(profile)); } catch { /* Storage is optional. */ }
+    window.__currentUserProfile = profile;
 }
 
 // ── Public API ────────────────────────────────────────────────────────────────
@@ -57,26 +70,13 @@ export function bindB2BContext(user) {
     } catch {}
 
     // Initial fetch
-    supabase.from('profiles').select('*').eq('id', user.id).single().then(({ data }) => {
-        if (!data) { _profile = null; _emit(); return; }
-        _profile = normalizeProfile(user.id, data);
-        try { localStorage.setItem(LS_KEY, JSON.stringify(_profile)); } catch {}
-        window.__currentUserProfile = _profile;
-        _emit();
-    });
+    loadProfile(user.id).then(profile => { remember(profile); _emit(); }).catch(error => console.warn('[b2b]', error));
 
     // Live subscription — keeps tier/role updates in sync
     _channel = supabase
         .channel(`profile-${user.id}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${user.id}` },
-            async () => {
-                const { data } = await supabase.from('profiles').select('*').eq('id', user.id).single();
-                if (!data) { _profile = null; _emit(); return; }
-                _profile = normalizeProfile(user.id, data);
-                try { localStorage.setItem(LS_KEY, JSON.stringify(_profile)); } catch {}
-                window.__currentUserProfile = _profile;
-                _emit();
-            })
+            async () => { remember(await loadProfile(user.id)); _emit(); })
         .subscribe();
 }
 
@@ -84,10 +84,9 @@ export function bindB2BContext(user) {
 export async function fetchB2BProfile(user,{force=false}={}) {
     if (!user) return null;
     if (!force && _profile && _profile.uid === user.id) return _profile;
-    const { data } = await supabase.from('profiles').select('*').eq('id', user.id).single();
-    if (!data) return null;
-    _profile = normalizeProfile(user.id, data);
-    window.__currentUserProfile = _profile;
-    if(force){try{localStorage.setItem(LS_KEY,JSON.stringify(_profile));}catch{} _emit();}
+    const profile = await loadProfile(user.id);
+    if (!profile) return null;
+    remember(profile);
+    if (force) _emit();
     return _profile;
 }

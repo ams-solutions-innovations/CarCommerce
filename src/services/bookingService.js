@@ -1,123 +1,52 @@
-// bookingService.js — Booking & Service business logic — Carcommerce
-// Pure functions. No DOM. localStorage for persistence.
-// Some vehicle helpers use browser storage.
-
-import {
-    mockVehicles,
-    mockProducts,
-    servicePrices,
-    perTyreServices,
-    serviceIcons,
-} from '../data/bookingData.js';
+// bookingService.js — Customer bookings and the vehicles they book for.
 import { key as lsKey } from '../config/storageKeys.js';
-import { serviceLabels } from '../data/businesses.js';
 
 // ── ID generator ──────────────────────────────────────────────
 function generateId(prefix) {
     return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-// ── Format price label ────────────────────────────────────────
-function formatPriceLabel(serviceId) {
-    const price = servicePrices[serviceId];
-    if (price === undefined || price === 0) return 'Po ogledu';
-    if (perTyreServices.includes(serviceId)) return `od ${price * 4} € (4 gume)`;
-    return `od ${price} €`;
+export const formatPrice = amount => amount.toLocaleString('sl-SI', { useGrouping: 'always', minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 }) + ' €';
+export const priceLabel = service => service.price == null ? 'Po ogledu' : `${service.from ? 'od ' : ''}${formatPrice(service.price)}`;
+
+/** Lines and sum of the chosen services of one business. */
+export function calculateTotal(services, selectedIds) {
+    const chosen = services.filter(service => selectedIds.includes(service.id));
+    return {
+        lineItems: chosen.map(service => ({ label: service.name, priceLabel: priceLabel(service), isQuote: service.price == null })),
+        total: Math.round(chosen.reduce((sum, service) => sum + (service.price || 0), 0) * 100) / 100,
+        hasQuoteItems: chosen.some(service => service.price == null),
+    };
 }
 
-// ── Get services for a business ───────────────────────────────
-/**
- * Returns enriched service objects for a business's servicesOffered array.
- * @param {Object} business
- * @returns {{ id, label, icon, price, priceLabel, isQuoteOnly }[]}
- */
-export function getServicesForBusiness(business) {
-    return (business.servicesOffered || []).map(id => {
-        const price = servicePrices[id] ?? 0;
-        const isQuoteOnly = price === 0;
-        const effectivePrice = perTyreServices.includes(id) ? price * 4 : price;
-        return {
-            id,
-            label: serviceLabels[id] || id,
-            icon: serviceIcons[id] || 'settings',
-            price: effectivePrice,
-            priceLabel: formatPriceLabel(id),
-            isQuoteOnly,
-        };
-    });
+/** Opening time of a day, read from free text such as "08:00 - 17:00" or "Zaprto". */
+export function openingHours(workingHours, day) {
+    const key = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][day];
+    const text = String(workingHours?.[key] || '').trim();
+    if (/zapr|closed/i.test(text)) return null;
+    const range = text.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(?:-|–|do)\s*(\d{1,2})(?:[:.](\d{2}))?/i);
+    if (range) return { from: `${range[1].padStart(2, '0')}:${range[2] || '00'}`, to: `${range[3].padStart(2, '0')}:${range[4] || '00'}` };
+    return day === 0 && !text ? null : { from: '00:00', to: '24:00' };
 }
 
-// ── Get products relevant to selected services ────────────────
-/**
- * Returns products whose serviceId is in the selectedServiceIds list.
- * @param {string[]} serviceIds
- * @returns {Object[]}
- */
-export function getProductsForServices(serviceIds) {
-    return mockProducts.filter(p => serviceIds.includes(p.serviceId));
-}
-
-// ── Calculate booking total ───────────────────────────────────
-/**
- * Calculates total price from selected services and products.
- * @param {string[]} serviceIds
- * @param {{ productId: string, qty: number }[]} selectedProducts
- * @returns {{ lineItems: {label: string, price: number, isQuote: boolean}[], total: number, hasQuoteItems: boolean }}
- */
-export function calculateTotal(serviceIds, selectedProducts) {
-    const lineItems = [];
-    let total = 0;
-    let hasQuoteItems = false;
-
-    for (const id of serviceIds) {
-        const price = servicePrices[id] ?? 0;
-        const label = serviceLabels[id] || id;
-
-        if (price === 0) {
-            hasQuoteItems = true;
-            lineItems.push({ label, price: 0, isQuote: true });
-        } else {
-            const effectivePrice = perTyreServices.includes(id) ? price * 4 : price;
-            lineItems.push({ label, price: effectivePrice, isQuote: false });
-            total += effectivePrice;
-        }
+/** Taken times of a business as day → set of times, or 'all' for a full day. */
+export async function loadBusySlots(businessId, from, to) {
+    const { data, error } = await supabase.rpc('business_busy_slots', { p_business: businessId, p_from: from, p_to: to });
+    if (error) throw error;
+    const busy = new Map();
+    for (const { day, slot } of Array.isArray(data) ? data : []) {
+        if (!slot) busy.set(day, 'all');
+        else if (busy.get(day) !== 'all') busy.set(day, (busy.get(day) || new Set()).add(slot));
     }
-
-    for (const { productId, qty } of selectedProducts) {
-        const product = mockProducts.find(p => p.id === productId);
-        if (!product) continue;
-        const lineTotal = product.price * qty;
-        lineItems.push({
-            label: `${product.name} × ${qty}`,
-            price: lineTotal,
-            isQuote: false
-        });
-        total += lineTotal;
-    }
-
-    return { lineItems, total, hasQuoteItems };
+    return busy;
 }
 
 // ── Vehicle persistence ───────────────────────────────────────
-/**
- * Returns vehicles for a user. Falls back to mockVehicles for demo user.
- * @param {string} userId
- * @returns {Object[]}
- */
 export function getVehiclesForUser(userId) {
     try {
-        const stored = localStorage.getItem(lsKey('vehicles', userId));
-        const vehicles = stored ? JSON.parse(stored) : [];
-        // Always include mock vehicles for the demo user
-        if (!userId || userId === 'mock-user') {
-            const storedIds = vehicles.map(v => v.id);
-            const extras = mockVehicles.filter(v => !storedIds.includes(v.id));
-            return [...extras, ...vehicles];
-        }
-        return vehicles;
-    } catch {
-        return userId === 'mock-user' ? mockVehicles : [];
-    }
+        const vehicles = JSON.parse(localStorage.getItem(lsKey('vehicles', userId)) || '[]');
+        return Array.isArray(vehicles) ? vehicles : [];
+    } catch { return []; }
 }
 
 /**
@@ -216,11 +145,11 @@ export async function saveBooking(bookingData) {
             status: 'pending',
             total_price: totalPrice ?? null,
             notes: notes || null,
-            data: { ...rest, customerName: rest.customerName || '' },
+            data: { ...rest, businessId, customerName: rest.customerName || '' },
         }).select('id').single();
         if (error) {
             console.error('[BookingService] Failed to save booking to Supabase', error);
-            throw new Error(error.message);
+            throw new Error(error.code === '23514' ? error.message : 'Rezervacije ni bilo mogoče oddati. Poskusite znova.');
         }
         booking.id = row.id;
         booking.providerId = business.owner_id;

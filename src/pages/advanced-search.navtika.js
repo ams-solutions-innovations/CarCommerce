@@ -8,7 +8,7 @@ import { isMarineListing } from '../lib/listingDisplay.js';
 import { getListings } from '../services/listingService.js';
 import { navigateTo } from '../router.js';
 import { MAIN_CATEGORIES } from '../data/categories.js';
-import { brandsFileFor } from '../data/brandFiles.js';
+import { brandsFileFor, loadCatalog } from '../data/brandFiles.js';
 import { popularBrandsFor } from '../data/popularBrands.js';
 import { t } from '../core/i18n.js';
 import { initCustomSelects, createCustomSelect } from '../utils/customSelect.js';
@@ -352,8 +352,7 @@ function applyCategory(ctx) {
 function loadEngineMakeDropdown() {
     const sel = document.getElementById('advEngineMake');
     if (!sel || sel.options.length > 1) return;
-    fetch('/json/brands_models_izvenkrmni.json')
-        .then(r => r.ok ? r.json() : {})
+    loadCatalog('izvenkrmni')
         .then(data => {
             const popular = popularBrandsFor('izvenkrmni').filter(b => data[b]);
             if (popular.length) {
@@ -389,8 +388,7 @@ function loadBrands(catSlug) {
     const modelSel = document.getElementById('model');
     const variantSel = document.getElementById('variant');
     if (!makeSel) return;
-    fetch(brandsFileFor(catSlug))
-        .then(r => r.ok ? r.json() : {})
+    loadCatalog(brandsFileFor(catSlug))
         .then(async data => {
             window._boatBrandData = data;
             makeSel.innerHTML = '<option value="">Znamka</option>';

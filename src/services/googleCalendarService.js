@@ -74,7 +74,7 @@ export function buildGoogleCalendarUrl(booking, business) {
     const serviceSummary = buildServiceSummary(booking.services || []);
     const title = `${serviceSummary} — ${business.name}`;
 
-    const confirmLink = `${window.location.origin}/#/potrditev?id=${booking.id}`;
+    const confirmLink = `${window.location.origin}/dashboard?tab=bookings`;
     const description = [
         `Rezervacija: ${booking.serviceNumber || booking.id}`,
         `Podjetje: ${business.name}`,
@@ -83,11 +83,11 @@ export function buildGoogleCalendarUrl(booking, business) {
         booking.totalPrice > 0 ? `Skupaj od: ${booking.totalPrice} €` : 'Cena po ogledu',
         booking.notes ? `Opomba: ${booking.notes}` : '',
         '',
-        `Potrditev: ${confirmLink}`,
+        `Moje rezervacije: ${confirmLink}`,
     ].filter(Boolean).join('\n');
 
     const location = [
-        business.location?.address,
+        business.contact?.address,
         business.location?.city,
         'Slovenija',
     ].filter(Boolean).join(', ');

@@ -21,7 +21,7 @@ import { mapError } from '../utils/errorMap.js';
 function isVerifiedBusiness(user) {
     if (!user) return false;
     const profile = window.__currentUserProfile || {};
-    return profile.businessTier === 'verified' || profile.role === 'mechanic';
+    return profile.businessTier === 'verified';
 }
 
 export async function initDashboardPage() {
@@ -50,28 +50,28 @@ export async function initDashboardPage() {
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:2rem;">
-        <a href="#/novi-oglas" class="dashboard-card dashboard-card-new-listing">
+        <a href="/novi-oglas" class="dashboard-card dashboard-card-new-listing">
           <span class="card-icon">➕</span>
           <span class="card-title">${t('dashboard_post_listing')}</span>
           <span class="card-desc">${t('dashboard_post_new_vehicle')}</span>
         </a>
-        <a href="#/garaža" class="dashboard-card dashboard-card-garage">
+        <a href="/garaža" class="dashboard-card dashboard-card-garage">
           <span class="card-icon">🏎️</span>
           <span class="card-title">${t('my_garage')}</span>
           <span class="card-desc">${t('dashboard_manage_vehicles')}</span>
         </a>
-        <a href="#/primerjava" class="dashboard-card dashboard-card-compare">
+        <a href="/primerjava" class="dashboard-card dashboard-card-compare">
           <span class="card-icon">⚖️</span>
           <span class="card-title">${t('compare_corner')}</span>
           <span class="card-desc">${t('dashboard_compare_selected')}</span>
         </a>
-        <a href="#/profil" class="dashboard-card dashboard-card-profile">
+        <a href="/profil" class="dashboard-card dashboard-card-profile">
           <span class="card-icon">👤</span>
           <span class="card-title">${t('my_profile')}</span>
           <span class="card-desc">${t('dashboard_edit_details')}</span>
         </a>
         ${isVerifiedBusiness(user) ? `
-        <a href="#/servis/vnos" class="dashboard-card dashboard-card-service">
+        <a href="/servis/vnos" class="dashboard-card dashboard-card-service">
           <span class="card-icon">🔧</span>
           <span class="card-title">${t('dashboard_service_record')}</span>
           <span class="card-desc">${t('dashboard_add_service_entry')}</span>
@@ -87,7 +87,7 @@ export async function initDashboardPage() {
       <div class="dashboard-section" id="bookings-section">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
           <h2 style="margin:0;">📅 ${t('dashboard_my_bookings')}</h2>
-          <a href="#/zemljevid" style="font-size:0.85rem;font-weight:700;color:#2563eb;text-decoration:none;padding:8px 16px;background:rgba(37,99,235,0.1);border-radius:9999px;transition:all 0.2s;" onmouseover="this.style.background='rgba(37,99,235,0.2)'" onmouseout="this.style.background='rgba(37,99,235,0.1)'">+ ${t('dashboard_new_booking')}</a>
+          <a href="/zemljevid" style="font-size:0.85rem;font-weight:700;color:#2563eb;text-decoration:none;padding:8px 16px;background:rgba(37,99,235,0.1);border-radius:9999px;transition:all 0.2s;" onmouseover="this.style.background='rgba(37,99,235,0.2)'" onmouseout="this.style.background='rgba(37,99,235,0.1)'">+ ${t('dashboard_new_booking')}</a>
         </div>
         <div id="bookings-container">
           <div style="text-align:center;padding:1.5rem;color:#9ca3af;font-size:0.85rem;">${t('dashboard_loading_bookings')}</div>
@@ -180,7 +180,7 @@ function renderUserListings(listingsContainer, listings) {
                   <div style="font-weight:700;font-size:1.2rem;color:${isSold ? '#16a34a' : '#f97316'};margin-bottom:0.5rem;">${isSold ? 'Prodano ✓' : price}</div>
                   ${isSold ? '' : `
                   <div style="display:flex;gap:0.5rem;justify-content:flex-end;flex-wrap:wrap;">
-                      <a href="#/novi-oglas?edit=${listing.id}" class="btn btn-outline btn-sm" style="border-color:#f97316;color:#f97316;">✎ Uredi</a>
+                      <a href="/novi-oglas?edit=${listing.id}" class="btn btn-outline btn-sm" style="border-color:#f97316;color:#f97316;">✎ Uredi</a>
                       <button class="btn btn-outline btn-sm print-listing-btn" data-id="${listing.id}" style="border-color:#3b82f6;color:#3b82f6;" title="${t('dashboard_print_sheet')}">🖨️ ${t('dashboard_print_sheet')}</button>
                       <button class="btn btn-outline btn-sm delete-listing-btn" data-id="${listing.id}" data-title="${escHtml(listing.make)} ${escHtml(listing.model)}">${t('remove')}</button>
                   </div>`}
@@ -303,7 +303,7 @@ async function renderBookingsSection(userId) {
             <div style="text-align:center;padding:1.5rem;color:#94a3b8;font-size:0.85rem;">
                 <div style="font-size:1.75rem;margin-bottom:0.5rem;">📅</div>
                 ${t('dashboard_no_bookings_yet')}
-                <br><a href="#/zemljevid" style="color:#2563eb;font-weight:600;font-size:0.82rem;">${t('dashboard_find_service_shop')}</a>
+                <br><a href="/zemljevid" style="color:#2563eb;font-weight:600;font-size:0.82rem;">${t('dashboard_find_service_shop')}</a>
             </div>`;
         return;
     }
@@ -327,7 +327,7 @@ async function renderBookingsSection(userId) {
         const sc = statusColors[cls] || { bg: '#f8fafc', color: '#64748b', border: '#e2e8f0' };
 
         let dateLabel = '';
-        if (b.proposedSlots && b.proposedSlots.length > 0) {
+        if (b.status === 'pending' && b.proposedSlots?.length > 0) {
             dateLabel = b.proposedSlots.map(s => {
                 const timeLabel = s.time === 'dopoldan' ? 'dopoldan' : s.time === 'popoldan' ? 'popoldan' : `ob ${s.time}`;
                 return `${formatBookingDate(s.date)} (${timeLabel})`;
@@ -350,6 +350,7 @@ async function renderBookingsSection(userId) {
                 ${(b.status === 'pending' || b.status === 'confirmed')
                     ? `<button onclick="window._cancelBooking('${b.id}','${userId}')" class="btn-cancel">${t('cancel')}</button>`
                     : ''}
+                ${b.status === 'completed' && b.businessId ? `<a href="/poslovni-profil?id=${encodeURIComponent(b.businessId)}#ocene">${t('ds_rate_business', 'Oceni podjetje')}</a>` : ''}
             </div>
         </div>`;
     }).join('');

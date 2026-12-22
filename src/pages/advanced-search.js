@@ -13,7 +13,7 @@ import { t } from '../core/i18n.js';
 import { translateAdvancedSearchPage } from '../data/advancedSearchI18n.js';
 import { resolveCategory, SEARCH_TYPE_OPTIONS } from '../data/categories.js';
 import { PLATFORM } from '../config/platform.js';
-import { brandsFileFor } from '../data/brandFiles.js';
+import { brandsFileFor, loadCatalog } from '../data/brandFiles.js';
 import { popularBrandsFor } from '../data/popularBrands.js';
 import { appendModelOptions } from '../data/popularModels.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
@@ -1196,8 +1196,7 @@ function bindSearchLogic(catContext) {
     let _vehicleLinesData = null;
     function loadVehicleLines() {
         if (_vehicleLinesData) return Promise.resolve(_vehicleLinesData);
-        return fetch('/json/vehicle_lines.json')
-            .then(r => r.ok ? r.json() : {})
+        return loadCatalog('linije')
             .then(d => { _vehicleLinesData = d; return d; })
             .catch(() => { _vehicleLinesData = {}; return {}; });
     }
@@ -1334,8 +1333,7 @@ function bindSearchLogic(catContext) {
     function fetchBrandData(category) {
         const jsonFile = brandsFileFor(category);
 
-        return fetch(jsonFile)
-            .then(r => r.ok ? r.json() : {})
+        return loadCatalog(jsonFile)
             .then(data => {
                 if (category !== activeTab || !searchForm.isConnected) return;
                 window._brandModelDataRaw = data;
@@ -1493,8 +1491,7 @@ function bindSearchLogic(catContext) {
             updateLiveCount();
         }
 
-        fetch('/json/exhaust_brands.json')
-            .then(r => r.json())
+        loadCatalog('izpuhi')
             .then(brands => {
                 brands.forEach(b => {
                     const o = document.createElement('option');

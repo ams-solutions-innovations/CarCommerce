@@ -1,7 +1,6 @@
-// b2b-leads.js — Lead inbox CRM for dealers
+// b2b-leads.js — Inbox of inquiries sent from public business profiles
 import { mountB2BShell } from '../layouts/b2b-layout.js';
 import { listLeads, updateLead } from '../services/b2bService.js';
-import { hasRole } from '../core/b2bContext.js';
 
 const LEAD_STATUS = [
     { key: 'new',       label: 'Novo',     color: '#2563eb', bg: '#eff6ff' },
@@ -14,10 +13,6 @@ const LEAD_STATUS = [
 export async function initB2bLeadsPage() {
     const main = mountB2BShell({ activeRoute: '/b2b/leads', title: 'Povpraševanja' });
     if (!main) return;
-    if (!hasRole('dealer')) {
-        main.innerHTML = `<div class="b2b-empty"><p>Ta sekcija je namenjena avtohišam/preprodajalcem.</p></div>`;
-        return;
-    }
 
     main.innerHTML = `
         <div class="b2b-inbox" id="leadInboxGrid">
@@ -91,9 +86,8 @@ export async function initB2bLeadsPage() {
             root.innerHTML = `<div class="b2b-empty">
                 <i data-lucide="inbox"></i>
                 <p>${noLeadsAtAll
-                    ? 'Trenutno ni prejetih povpraševanj. Ko kupci pošljejo povpraševanje na vaših oglasih ali javnem profilu, se prikaže tukaj.'
+                    ? 'Trenutno ni prejetih povpraševanj. Ko stranka pošlje povpraševanje z vašega javnega profila, se prikaže tukaj.'
                     : 'Ni povpraševanj za izbrani filter ali iskalni niz.'}</p>
-                ${noLeadsAtAll ? '<a href="/novi-oglas" class="btn b2b-btn-secondary btn-sm"><i data-lucide="plus"></i> Objavi nov oglas</a>' : ''}
             </div>`;
             if (window.lucide) window.lucide.createIcons();
             return;
@@ -110,7 +104,7 @@ export async function initB2bLeadsPage() {
                         <span class="b2b-inbox-name">${esc(l.customerName || 'Anonimno')}</span>
                         <span class="b2b-pill" style="background:${meta.bg};color:${meta.color};">${meta.label}</span>
                     </div>
-                    <div class="b2b-inbox-sub">${esc(l.vehicleLabel || l.vehicleId || '—')}</div>
+                    <div class="b2b-inbox-sub">${esc(l.vehicleLabel || l.vehicleId || formatLeadDate(l))}</div>
                     <div class="b2b-inbox-preview">${esc((l.message || '').slice(0, 80))}</div>
                 </button>`;
         }).join('');
@@ -143,7 +137,7 @@ export async function initB2bLeadsPage() {
             </header>
 
             <dl class="b2b-kv">
-                <dt>Vozilo</dt><dd>${esc(l.vehicleLabel || l.vehicleId || '—')}</dd>
+                ${l.vehicleLabel || l.vehicleId ? `<dt>Vozilo</dt><dd>${esc(l.vehicleLabel || l.vehicleId)}</dd>` : ''}
                 <dt>Prejeto</dt><dd>${esc(formatLeadDate(l))}</dd>
             </dl>
 
@@ -157,7 +151,7 @@ export async function initB2bLeadsPage() {
                 <textarea id="replyBox" rows="4" placeholder="Odgovor stranki…">${esc(l.replyDraft || '')}</textarea>
                 <div class="b2b-dialog-actions">
                     <button class="btn b2b-btn-secondary" id="saveDraft">Shrani osnutek</button>
-                    <a class="btn b2b-btn-primary" id="sendMail" href="mailto:${esc(l.customerContact || '')}?subject=Odgovor na vaše povpraševanje&body=" target="_blank"><i data-lucide="mail"></i> Pošlji po e-pošti</a>
+                    ${l.contactEmail ? '<a class="btn b2b-btn-primary" id="sendMail" href="#"><i data-lucide="mail"></i> Pošlji po e-pošti</a>' : ''}
                 </div>
             </div>
         `;
@@ -171,10 +165,12 @@ export async function initB2bLeadsPage() {
             try { await updateLead(l.id, { replyDraft: document.getElementById('replyBox').value }); }
             catch (err) { alert(err.message); }
         });
-        document.getElementById('sendMail').addEventListener('click', () => {
-            const body = encodeURIComponent(document.getElementById('replyBox').value);
-            document.getElementById('sendMail').href = `mailto:${l.customerContact || ''}?subject=Odgovor na vaše povpraševanje&body=${body}`;
-        });
+        const mail = document.getElementById('sendMail');
+        const updateMail = () => {
+            if (mail) mail.href = `mailto:${encodeURIComponent(l.contactEmail)}?subject=${encodeURIComponent('Odgovor na vaše povpraševanje')}&body=${encodeURIComponent(document.getElementById('replyBox').value)}`;
+        };
+        updateMail();
+        document.getElementById('replyBox').addEventListener('input', updateMail);
     }
 
     document.getElementById('leadStatusFilter').addEventListener('change', load);

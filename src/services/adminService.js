@@ -4,6 +4,22 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { supabase } from '../lib/supabase.js';
+import { bundledCatalog, catalogChanges, forgetCatalogChanges } from '../data/brandFiles.js';
+import { LIST_CATEGORIES, mergeCatalog, trimOf, variantsOf } from '../data/catalogMerge.js';
+import { normalizeCatalogProduct } from './catalogService.js';
+import { IMPORT_CATEGORIES, categoryOf, planTaxonomyImport } from './taxonomyImport.js';
+
+// An administrator must see a failed read or write, never an empty success.
+function must({ data, error }) {
+    if (error) throw error;
+    return data;
+}
+/** A write hidden by row security reports no error, only no rows. */
+function mustChange(result) {
+    const data = must(result);
+    if (!data?.length) throw new Error('Zapis ne obstaja več ali ga ni dovoljeno spremeniti.');
+    return data;
+}
 
 // ── Admin guard ───────────────────────────────────────────────────────────────
 
@@ -70,7 +86,9 @@ export async function getDashboardStats() {
 
 function listingRow(r) {
     return { id:r.id, title:r.title, promotion:r.promotion, make:r.brand, model:r.model, price:r.price, year:r.year,
-        authorId:r.owner_id, status:r.status, createdAt:r.created_at, category:r.platform };
+        authorId:r.owner_id, status:r.status, createdAt:r.created_at, category:r.platform,
+        variant:r.data?.variant, fuel:r.data?.fuel, mileageKm:r.data?.mileageKm ?? r.data?.mileage,
+        image:(Array.isArray(r.images) ? r.images[0] : null) || r.data?.images?.exterior?.[0] || '' };
 }
 
 export async function getRecentListings(limitN = 10) {
@@ -102,21 +120,27 @@ export async function adminDeleteListing(listingId) {
     if (error) throw error;
 }
 
+export async function getFeaturedListings() {
+    return must(await supabase.from('listings').select('*').in('promotion->>tier', ['homepage', 'sponsored'])
+        .order('updated_at', { ascending: false }).limit(200)).map(listingRow);
+}
+
 export async function adminSetFeatured(listingId, tier, durationDays) {
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + durationDays);
-    const { data: row } = await supabase.from('listings').select('promotion').eq('id', listingId).single();
-    await supabase.from('listings').update({
-        promotion: { ...(row?.promotion || {}), tier, activatedAt: new Date().toISOString(), expiresAt: expiresAt.toISOString() },
-        updated_at: new Date().toISOString(),
-    }).eq('id', listingId);
+    const row = must(await supabase.from('listings').select('promotion').eq('id', listingId).single());
+    const now = new Date();
+    const promotion = { ...(row.promotion || {}), tier, activatedAt: now.toISOString(),
+        expiresAt: tier === 'free' ? null : new Date(now.getTime() + durationDays * 86400000).toISOString() };
+    mustChange(await supabase.from('listings').update({ promotion }).eq('id', listingId).select('id'));
 }
 
 // ── Users management ──────────────────────────────────────────────────────────
 
-export async function getAllUsers(limitN = 100) {
-    const { data } = await supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(limitN);
-    return (data || []).map(r => ({ id: r.id, uid: r.id, email: r.email, displayName: r.display_name, createdAt:r.created_at,
+export async function getAllUsers(limitN = 100, search = '') {
+    let q = supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(limitN);
+    // Characters with a meaning in the filter syntax cannot be part of the term.
+    const term = search.replace(/[%_*,()"\\]/g, ' ').trim();
+    if (term) q = q.or(`email.ilike.%${term}%,display_name.ilike.%${term}%`);
+    return must(await q).map(r => ({ id: r.id, uid: r.id, email: r.email, displayName: r.display_name, createdAt:r.created_at,
         role:r.is_admin ? 'admin' : r.prefs?.role === 'moderator' ? 'moderator' : 'user' }));
 }
 
@@ -149,181 +173,75 @@ export async function setBusinessVerified(business, verified) {
         { name: business.name, taxId: business.taxId });
 }
 
-export async function getUserListingsCount(uid) {
-    try {
-        const { count } = await supabase.from('listings').select('*', { count: 'exact', head: true }).eq('owner_id', uid);
-        return count || 0;
-    } catch { return 0; }
+// ── Vehicle and brand lists ───────────────────────────────────────────────────
+// The bundled files stay as they are. Every change is a row that the portals
+// merge in (src/data/brandFiles.js), so it is live without a new release.
+
+export async function getAdminCatalog(category) {
+    forgetCatalogChanges(category);
+    const [base, entries] = await Promise.all([bundledCatalog(category), catalogChanges(category)]);
+    return { base, merged: mergeCatalog(base, entries, category) };
 }
 
-// ── Taxonomy: Brands ──────────────────────────────────────────────────────────
+const entryRow = (category, [brand, model = '', variant = '', specs = {}, hidden = false]) =>
+    ({ category, brand, model, variant, specs, hidden });
 
-export async function getBrands(categoryFilter = null) {
-    let q = supabase.from('brands').select('*');
-    if (categoryFilter) q = q.eq('category', categoryFilter);
-    const { data } = await q;
-    return (data || []).sort((a, b) => a.name.localeCompare(b.name, 'en'));
+/** Each entry is [brand, model, variant, specs, hidden]. */
+export async function saveCatalogEntries(category, entries) {
+    for (let i = 0; i < entries.length; i += 500) {
+        must(await supabase.from('vehicle_catalog').upsert(
+            entries.slice(i, i + 500).map(entry => entryRow(category, entry)), { onConflict: 'category,brand,model,variant' }));
+    }
+    forgetCatalogChanges(category);
 }
 
-export async function createBrand(data) {
-    const { data: row, error } = await supabase.from('brands').insert({ name: data.name.trim(), slug: data.slug || slugify(data.name), category: data.category || 'avto', logo_url: data.logoUrl || '' }).select('id').single();
-    if (error) throw new Error(error.message);
-    return row.id;
+function inBase(base, category, brand, model, variant) {
+    if (LIST_CATEGORIES.includes(category)) return base.includes(brand);
+    if (!Object.hasOwn(base, brand)) return false;
+    if (!model) return true;
+    if (category === 'linije') return base[brand].includes(model);
+    if (!Object.hasOwn(base[brand], model)) return false;
+    return !variant || variantsOf(base[brand][model]).some(v => trimOf(v) === variant);
 }
 
-export async function updateBrand(id, data) {
-    await supabase.from('brands').update({ ...data, updated_at: new Date().toISOString() }).eq('id', id);
-}
-
-export async function deleteBrand(id) {
-    await supabase.from('brands').delete().eq('id', id);
-}
-
-// ── Taxonomy: Models ──────────────────────────────────────────────────────────
-
-export async function getModels(brandId = null) {
-    let q = supabase.from('models').select('*');
-    if (brandId) q = q.eq('brand_id', brandId);
-    const { data } = await q;
-    return (data || []).sort((a, b) => a.name.localeCompare(b.name, 'en'));
-}
-
-export async function createModel(data) {
-    const { data: row, error } = await supabase.from('models').insert({ name: data.name.trim(), slug: data.slug || slugify(data.name), brand_id: data.brandId, brand_name: data.brandName || '', category: data.category || 'avto', subcategory: data.subcategory || '' }).select('id').single();
-    if (error) throw new Error(error.message);
-    return row.id;
-}
-
-export async function updateModel(id, data) {
-    await supabase.from('models').update({ ...data, updated_at: new Date().toISOString() }).eq('id', id);
-}
-
-export async function deleteModel(id) {
-    await supabase.from('models').delete().eq('id', id);
+/** Removes a brand, model or variant together with everything below it. */
+export async function removeCatalogEntry(category, brand, model = '', variant = '') {
+    const base = await bundledCatalog(category);
+    const bundled = inBase(base, category, brand, model, variant);
+    if (bundled) await saveCatalogEntries(category, [[brand, model, variant, {}, true]]);
+    let q = supabase.from('vehicle_catalog').delete().eq('category', category).eq('brand', brand);
+    if (model) q = q.eq('model', model);
+    if (variant) q = q.eq('variant', variant);
+    must(await (bundled ? q.eq('hidden', false) : q));
+    forgetCatalogChanges(category);
 }
 
 // ── Excel/Bulk import ─────────────────────────────────────────────────────────
 
-const ALLOWED_FUEL_TYPES    = ['Petrol','Diesel','Electric','Hybrid','Plug-in Hybrid','LPG','CNG','Hydrogen','Steam'];
-const ALLOWED_ENGINE_TYPES  = ['4-stroke','2-stroke','Electric','Rotary'];
-const ALLOWED_ENGINE_CONFIGS = ['Single','Parallel Twin','V-Twin','Triple','Inline-4','Boxer','V4'];
-const ALLOWED_MOTO_STROKE     = ['2T','4T','Električni','Wankel'];
-const ALLOWED_MOTO_DRIVETRAIN = ['veriga','zobati jermen','jekleni jermen','kardan'];
-
-function validateTrimSpecs(row, rowLabel) {
-    const errs = [];
-    const specs = {};
-    const navCat = (row.category || '').toLowerCase();
-    if (navCat === 'plovila') {
-        if (row.vrsta) specs.vrsta = String(row.vrsta);
-        if (row.kategorija) specs.kategorija = String(row.kategorija);
-        return { valid: true, specs, errors: errs };
-    }
-    if (navCat === 'izvenkrmni') {
-        if (row.horsepower_km !== '' && row.horsepower_km != null) {
-            const km = parseInt(row.horsepower_km, 10);
-            if (isNaN(km) || km < 1 || km > 2000) errs.push(`${rowLabel}: KM "${row.horsepower_km}" mora biti celo število 1–2000 (ali prazno)`);
-            else specs.horsepower_km = km;
-        }
-        return { valid: errs.length === 0, specs, errors: errs };
-    }
-    if ((row.category || '').toLowerCase() === 'moto') {
-        if (row.displacement_cc !== '' && row.displacement_cc != null) {
-            const cc = parseInt(row.displacement_cc, 10);
-            if (isNaN(cc) || cc < 50 || cc > 3000) errs.push(`${rowLabel}: prostornina "${row.displacement_cc}" mora biti 50–3000`);
-            else specs.displacement_cc = cc;
-        }
-        if (row.stroke) { if (!ALLOWED_MOTO_STROKE.includes(row.stroke)) errs.push(`${rowLabel}: takt "${row.stroke}" ni veljaven`); else specs.stroke = row.stroke; }
-        if (row.drivetrain) { if (!ALLOWED_MOTO_DRIVETRAIN.includes(row.drivetrain)) errs.push(`${rowLabel}: prenos "${row.drivetrain}" ni veljaven`); else specs.drivetrain = row.drivetrain; }
-        if (row.engine_type) specs.engine_type = String(row.engine_type);
-        if (row.engine_code) specs.engine_code = String(row.engine_code);
-        if (row.cylinders) specs.cylinders = String(row.cylinders);
-        if (row.cylinder_layout) specs.cylinder_layout = String(row.cylinder_layout);
-        if (row.sub_type) specs.sub_type = String(row.sub_type);
-        return { valid: errs.length === 0, specs, errors: errs };
-    }
-    if (row.engine_capacity_cc !== '' && row.engine_capacity_cc != null) {
-        const cc = parseInt(row.engine_capacity_cc, 10);
-        if (isNaN(cc) || cc < 50 || cc > 10000) errs.push(`${rowLabel}: engine_capacity_cc must be 50–10000`);
-        else specs.engine_capacity_cc = cc;
-    }
-    if (row.fuel_type) { if (!ALLOWED_FUEL_TYPES.includes(row.fuel_type)) errs.push(`${rowLabel}: fuel_type "${row.fuel_type}" not allowed`); else specs.fuel_type = row.fuel_type; }
-    const parseC = (val, label) => { if (val === '' || val == null) return null; const f = parseFloat(val); if (isNaN(f) || f < 0.1 || f > 99.9) { errs.push(`${rowLabel}: ${label} must be 0.1–99.9`); return undefined; } return f; };
-    ['fuel_consumption_city','fuel_consumption_highway','fuel_consumption_combined','fuel_consumption'].forEach(k => { const v = parseC(row[k], k); if (v !== undefined && v !== null) specs[k] = v; });
-    if (row.electric_range_km !== '' && row.electric_range_km != null) { const r = parseInt(row.electric_range_km, 10); if (isNaN(r) || r < 1 || r > 2000) errs.push(`${rowLabel}: electric_range_km must be 1–2000`); else specs.electric_range_km = r; }
-    if (row.engine_type) { if (!ALLOWED_ENGINE_TYPES.includes(row.engine_type)) errs.push(`${rowLabel}: engine_type not allowed`); else specs.engine_type = row.engine_type; }
-    if (row.engine_configuration) { if (!ALLOWED_ENGINE_CONFIGS.includes(row.engine_configuration)) errs.push(`${rowLabel}: engine_configuration not allowed`); else specs.engine_configuration = row.engine_configuration; }
-    if (row.capacity) { if (String(row.capacity).length > 20) errs.push(`${rowLabel}: capacity exceeds 20 chars`); else specs.capacity = String(row.capacity); }
-    return { valid: errs.length === 0, specs, errors: errs };
+export async function prepareTaxonomyImport(rows) {
+    const categories = [...new Set(rows.map(categoryOf))]
+        .filter(category => IMPORT_CATEGORIES.includes(category));
+    const catalogs = Object.fromEntries(await Promise.all(
+        categories.map(async category => [category, (await getAdminCatalog(category)).merged])));
+    return planTaxonomyImport(rows, catalogs);
 }
 
-export async function importTaxonomyRows(rows, adminUid, adminName) {
-    const report = { imported: 0, skipped: 0, errors: [] };
-    const existingBrands = await getBrands();
-    const existingModels = await getModels();
-    const brandMap = new Map(existingBrands.map(b => [normalize(b.name + '|' + b.category), b]));
-    const modelMap = new Map(existingModels.map(m => [normalize(m.name + '|' + (m.brand_id || m.brandId)), m]));
-
-    for (const row of rows) {
-        try {
-            const cat = (row.category || 'avto').trim().toLowerCase();
-            const brandName = (row.brand || '').trim();
-            const modelName = (row.model || '').trim();
-            if (!brandName) { report.errors.push(`Vrstica brez znamke: ${JSON.stringify(row)}`); continue; }
-
-            const brandKey = normalize(brandName + '|' + cat);
-            let brand = brandMap.get(brandKey);
-            if (!brand) {
-                const id = await createBrand({ name: brandName, category: cat });
-                brand = { id, name: brandName, category: cat };
-                brandMap.set(brandKey, brand);
-                report.imported++;
-            }
-
-            if (modelName) {
-                const modelKey = normalize(modelName + '|' + brand.id);
-                if (!modelMap.has(modelKey)) {
-                    const id = await createModel({ name: modelName, brandId: brand.id, brandName, category: cat });
-                    modelMap.set(modelKey, { id });
-                    report.imported++;
-                }
-            }
-
-            if (modelName && row.variant) {
-                const trimName = String(row.variant).trim();
-                if (trimName) {
-                    const rowLabel = `${brandName} / ${modelName} / ${trimName}`;
-                    const { valid, specs, errors: specErrors } = validateTrimSpecs(row, rowLabel);
-                    specErrors.forEach(e => report.errors.push(e));
-                    if (valid || Object.keys(specs).length === 0) {
-                        const variantObj = { trim: trimName, brand: brandName, model: modelName, category: cat, ...specs };
-                        const { data: existing } = await supabase.from('taxonomy_import_log').select('id, specs').eq('category', cat).eq('brand', brandName).eq('model', modelName).eq('trim', trimName).maybeSingle();
-                        if (existing) {
-                            const merged = { ...existing.specs, ...variantObj };
-                            if (JSON.stringify(existing.specs) !== JSON.stringify(merged)) {
-                                await supabase.from('taxonomy_import_log').update({ specs: merged, updated_at: new Date().toISOString(), updated_by: adminUid }).eq('id', existing.id);
-                                report.imported++;
-                            } else { report.skipped++; }
-                        } else {
-                            await supabase.from('taxonomy_import_log').insert({ ...variantObj, specs: variantObj, imported_by: adminUid });
-                            report.imported++;
-                        }
-                    }
-                }
-            }
-        } catch (e) { report.errors.push(`Napaka: ${e.message}`); }
+export async function importTaxonomyRows(rows) {
+    const plan = await prepareTaxonomyImport(rows);
+    let imported = 0;
+    for (const [category, entries] of plan.entries) {
+        await saveCatalogEntries(category, [...entries.values()]);
+        imported += entries.size;
     }
-    await addAuditLog(adminUid, adminName, 'TAXONOMY_IMPORT', 'taxonomy', { imported: report.imported, skipped: report.skipped, errors: report.errors.length });
-    return report;
+    if (imported) await addAuditLog(null, null, 'TAXONOMY_IMPORT', [...plan.entries.keys()].join(', '), { imported, skipped: plan.skipped, errors: plan.errors.length });
+    return { imported, skipped: plan.skipped, errors: plan.errors };
 }
 
-export async function clearCarTaxonomy(adminUid, adminName) {
-    await Promise.all([
-        supabase.from('brands').delete().eq('category', 'avto'),
-        supabase.from('models').delete().eq('category', 'avto'),
-        supabase.from('taxonomy_import_log').delete().eq('category', 'avto'),
-    ]);
-    await addAuditLog(adminUid, adminName, 'TAXONOMY_CLEAR', 'taxonomy', { category: 'avto' });
+/** Drops every change made for a category, back to the bundled list. */
+export async function resetCatalog(category) {
+    must(await supabase.from('vehicle_catalog').delete().eq('category', category));
+    forgetCatalogChanges(category);
+    await addAuditLog(null, null, 'TAXONOMY_RESET', category);
 }
 
 // ── Reports / Moderation ──────────────────────────────────────────────────────
@@ -369,15 +287,17 @@ export async function resolveReport(reportId, action) {
 
 // ── Site settings ─────────────────────────────────────────────────────────────
 
-const DEFAULT_SETTINGS = { packages: { free: { name: 'Brezplačni', price: 0, maxListings: 3, durationDays: 30 }, premium: { name: 'Premium', price: 9.99, maxListings: 20, durationDays: 60 }, dealer: { name: 'Dealer', price: 49.99, maxListings: 999, durationDays: 365 } }, maxImagesPerListing: 20, listingAutoExpireDays: 90, featuredPricePerDay: 2.99, maintenanceMode: false, allowGuestListings: false };
-
-export async function getSiteSettings() {
-    const { data } = await supabase.from('site_config').select('*').eq('id', 'main').maybeSingle();
-    return { ...DEFAULT_SETTINGS, ...(data?.settings || {}), heroBackgroundUrl: data?.settings?.heroBackgroundUrl || '' };
+/** The portal home page reads this too and must open without it. */
+export async function getSiteSettings({ strict = false } = {}) {
+    const { data, error } = await supabase.from('site_config').select('settings').eq('id', 'main').maybeSingle();
+    if (error && strict) throw error;
+    return { ...(data?.settings || {}), heroBackgroundUrl: data?.settings?.heroBackgroundUrl || '' };
 }
 
-export async function updateSiteSettings(settings) {
-    await supabase.from('site_config').upsert({ id: 'main', settings, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+export async function updateSiteSettings(changes) {
+    const current = must(await supabase.from('site_config').select('settings').eq('id', 'main').maybeSingle());
+    mustChange(await supabase.from('site_config').upsert({ id: 'main', settings: { ...(current?.settings || {}), ...changes },
+        updated_at: new Date().toISOString() }, { onConflict: 'id' }).select('id'));
 }
 
 export async function uploadSiteHeroImage(file) {
@@ -392,19 +312,23 @@ export async function uploadSiteHeroImage(file) {
 
 // ── SEO Management ────────────────────────────────────────────────────────────
 
-export async function getSeoPages(limitN = 100) {
-    const { data } = await supabase.from('seo_pages').select('*').order('slug').limit(limitN);
-    return data || [];
+export async function getSeoPages(limitN = 200) {
+    return must(await supabase.from('seo_pages').select('*').order('slug').limit(limitN))
+        .map(r => ({ slug: r.slug, metaTitle: r.meta_title, metaDescription: r.meta_description, updatedAt: r.updated_at }));
 }
 
-export async function upsertSeoPage(slug, pageData) {
-    await supabase.from('seo_pages').upsert({ slug, ...pageData, updated_at: new Date().toISOString() }, { onConflict: 'slug' });
+export async function upsertSeoPage(slug, { metaTitle, metaDescription }) {
+    must(await supabase.from('seo_pages').upsert({ slug, meta_title: metaTitle, meta_description: metaDescription }, { onConflict: 'slug' }));
+}
+
+export async function deleteSeoPage(slug) {
+    mustChange(await supabase.from('seo_pages').delete().eq('slug', slug).select('slug'));
 }
 
 // ── Analytics ─────────────────────────────────────────────────────────────────
 
 export async function getTopBrands(limitN = 10) {
-    const { data } = await supabase.from('listings').select('brand').eq('status', 'active').limit(500);
+    const data = must(await supabase.from('listings').select('brand').eq('status', 'active').limit(1000));
     const counts = Object.create(null);
     (data || []).forEach(r => { const b = r.brand || 'Neznano'; counts[b] = (counts[b] || 0) + 1; });
     return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, limitN).map(([name, count]) => ({ name, count }));
@@ -412,7 +336,7 @@ export async function getTopBrands(limitN = 10) {
 
 export async function getListingsByDay(days = 14) {
     const since = new Date(); since.setDate(since.getDate() - days);
-    const { data } = await supabase.from('listings').select('created_at').gte('created_at', since.toISOString()).order('created_at', { ascending: false }).limit(500);
+    const data = must(await supabase.from('listings').select('created_at').gte('created_at', since.toISOString()).order('created_at', { ascending: false }).limit(1000));
     const byDay = {};
     (data || []).forEach(r => { const key = r.created_at.slice(0, 10); byDay[key] = (byDay[key] || 0) + 1; });
     const result = [];
@@ -420,9 +344,18 @@ export async function getListingsByDay(days = 14) {
     return result;
 }
 
-export async function getSearchAnalytics(limitN = 20) {
-    const { data } = await supabase.from('search_logs').select('*').order('count', { ascending: false }).limit(limitN);
-    return data || [];
+// ── Payments ──────────────────────────────────────────────────────────────────
+
+/** Everything the payment provider confirmed: listing fees and auction payments. */
+export async function getPayments(limitN = 200) {
+    const [listings, auctions] = await Promise.all([
+        supabase.from('listings').select('id,title,paid_amount,payment_ref,updated_at').gt('paid_amount', 0).order('updated_at', { ascending: false }).limit(limitN),
+        supabase.from('auction_payments').select('id,auction_id,price_amount,premium_amount,currency,status,payment_intent_id,created_at,paid_at').order('created_at', { ascending: false }).limit(limitN),
+    ]);
+    return [
+        ...must(listings).map(r => ({ kind: 'Oglas', label: r.title, amount: Number(r.paid_amount), status: 'paid', ref: r.payment_ref, at: r.updated_at })),
+        ...must(auctions).map(r => ({ kind: 'Dražba', label: r.auction_id, amount: Number(r.price_amount || 0) + Number(r.premium_amount || 0), status: r.status, ref: r.payment_intent_id, at: r.paid_at || r.created_at })),
+    ].sort((a, b) => new Date(b.at) - new Date(a.at));
 }
 
 // ── Webscraping: approved sources ─────────────────────────────────────────────
@@ -433,90 +366,83 @@ function canonicalDomain(input) {
     return s;
 }
 
+const scrapingRow = data => Object.fromEntries(Object.entries({
+    domain: data.domain === undefined ? undefined : canonicalDomain(data.domain), name: data.name?.trim(), base_url: data.baseUrl?.trim(),
+    category: data.category, permission_note: data.permissionNote?.trim(), approved: data.approved, status: data.status,
+}).filter(([, value]) => value !== undefined));
+
 export async function getScrapingSources() {
-    const { data } = await supabase.from('scraping_sources').select('*');
-    return (data || []).sort((a, b) => (a.domain || '').localeCompare(b.domain || ''));
+    return must(await supabase.from('scraping_sources').select('*').order('domain'))
+        .map(r => ({ ...r, baseUrl: r.base_url, permissionNote: r.permission_note, lastScrapedAt: r.last_scraped_at }));
 }
 
 export async function createScrapingSource(data) {
-    const { data: row, error } = await supabase.from('scraping_sources').insert({ domain: canonicalDomain(data.domain), name: (data.name || '').trim(), base_url: (data.baseUrl || '').trim(), category: data.category || 'oboje', approved: !!data.approved, permission_note: (data.permissionNote || '').trim(), robots_allowed: data.robotsAllowed !== false, status: data.status || 'active' }).select('id').single();
-    if (error) throw new Error(error.message);
-    return row.id;
+    return must(await supabase.from('scraping_sources').insert(scrapingRow(data)).select('id').single()).id;
 }
 
 export async function updateScrapingSource(id, data) {
-    const updates = { ...data, updated_at: new Date().toISOString() };
-    if (data.domain) updates.domain = canonicalDomain(data.domain);
-    await supabase.from('scraping_sources').update(updates).eq('id', id);
+    mustChange(await supabase.from('scraping_sources').update(scrapingRow(data)).eq('id', id).select('id'));
 }
 
 export async function deleteScrapingSource(id) {
-    await supabase.from('scraping_sources').delete().eq('id', id);
-}
-
-export async function getApprovedScrapingDomains() {
-    const { data } = await supabase.from('scraping_sources').select('domain').eq('approved', true);
-    return (data || []).map(r => r.domain).filter(Boolean);
+    mustChange(await supabase.from('scraping_sources').delete().eq('id', id).select('id'));
 }
 
 // ── Price-comparison catalog ───────────────────────────────────────────────────
 
-function computeOfferStats(offers = []) {
-    const prices = offers.map(o => Number(o.price)).filter(n => !isNaN(n));
-    return { lowestPrice: prices.length ? Math.min(...prices) : null, offerCount: offers.length };
+function catalogRow(data) {
+    const offers = Array.isArray(data.offers) ? data.offers : [];
+    const prices = offers.map(o => Number(o.price)).filter(n => n > 0);
+    return { item_type: data.itemType || 'part', vehicle_category: data.vehicleCategory || 'avto', title: (data.title || '').trim(),
+        brand: (data.brand || '').trim(), image_url: data.imageUrl || '', attributes: data.attributes || {}, offers,
+        lowest_price: prices.length ? Math.min(...prices) : null, offer_count: offers.length, status: data.status || 'active' };
 }
 
 export async function getCatalogProductsAdmin() {
-    const { data } = await supabase.from('parts_catalog').select('*').order('updated_at', { ascending: false });
-    return data || [];
+    return must(await supabase.from('parts_catalog').select('*').order('updated_at', { ascending: false }).limit(500))
+        .map(row => ({ ...normalizeCatalogProduct(row), lowestPrice: row.lowest_price, offerCount: row.offer_count }));
 }
 
 export async function createCatalogProduct(data) {
-    const offers = Array.isArray(data.offers) ? data.offers : [];
-    const stats = computeOfferStats(offers);
-    const { data: row, error } = await supabase.from('parts_catalog').insert({ item_type: data.itemType || 'part', vehicle_category: data.vehicleCategory || 'avto', title: (data.title || '').trim(), brand: (data.brand || '').trim(), image_url: data.imageUrl || '', attributes: data.attributes || {}, offers, ...stats, status: data.status || 'active', ingest_source: 'manual' }).select('id').single();
-    if (error) throw new Error(error.message);
-    return row.id;
+    return must(await supabase.from('parts_catalog').insert(catalogRow(data)).select('id').single()).id;
 }
 
 export async function updateCatalogProduct(id, data) {
-    const updates = { ...data, updated_at: new Date().toISOString() };
-    if (Array.isArray(data.offers)) Object.assign(updates, computeOfferStats(data.offers));
-    await supabase.from('parts_catalog').update(updates).eq('id', id);
+    mustChange(await supabase.from('parts_catalog').update(catalogRow(data)).eq('id', id).select('id'));
 }
 
 export async function deleteCatalogProduct(id) {
-    await supabase.from('parts_catalog').delete().eq('id', id);
+    mustChange(await supabase.from('parts_catalog').delete().eq('id', id).select('id'));
 }
 
 // ── Taxonomy Proposals ────────────────────────────────────────────────────────
 
-export async function submitTaxonomyProposal({ type, brand, model = null, category = null, value, submittedBy }) {
-    const trimmed = value.trim();
-    if (!trimmed || !brand) throw new Error('Manjka vrednost ali znamka.');
-    const { data, error } = await supabase.from('taxonomy_proposals').insert({ author_id: submittedBy || null, status: 'pending', payload: { type, brand, model, category, value: trimmed } }).select('id').single();
-    if (error) throw new Error(error.message);
-    return data.id;
-}
-
-export async function getTaxonomyProposals({ status = null, type = null } = {}) {
+export async function getTaxonomyProposals({ status = null } = {}) {
     let q = supabase.from('taxonomy_proposals').select('*').order('created_at', { ascending: false }).limit(200);
     if (status) q = q.eq('status', status);
-    const { data } = await q;
-    return (data || []).map(r => ({ id: r.id, status: r.status, createdAt: r.created_at, ...r.payload }));
+    return must(await q).map(r => ({ ...r.payload, id: r.id, status: r.status, createdAt: r.created_at }));
 }
 
-export async function approveTaxonomyProposal(id, editedValue = null) {
-    const updates = { status: 'approved' };
-    if (editedValue) {
-        const { data } = await supabase.from('taxonomy_proposals').select('payload').eq('id', id).single();
-        updates.payload = { ...(data?.payload || {}), value: editedValue.trim() };
+const ENGINE_CATEGORIES = ['izvenkrmni-motorji', 'izvenkrmni_motorji'];
+
+/** Adds the approved name to the list that the portal offers, then closes the proposal. */
+export async function approveTaxonomyProposal(proposal, editedValue = null) {
+    const value = (editedValue || proposal.value || '').trim();
+    const brand = proposal.type === 'make' ? value : proposal.brand;
+    if (!value || !brand) throw new Error('Predlog nima znamke ali vrednosti.');
+    if (proposal.type === 'linija') await saveCatalogEntries('linije', [[brand, value]]);
+    if (['make', 'model'].includes(proposal.type)) {
+        const category = ENGINE_CATEGORIES.includes(proposal.category) ? 'izvenkrmni' : 'plovila';
+        await saveCatalogEntries(category, [[brand], ...(proposal.type === 'model' ? [[brand, value]] : [])]);
     }
-    await supabase.from('taxonomy_proposals').update(updates).eq('id', id);
+    const { id, status: _status, createdAt: _createdAt, ...payload } = proposal;
+    mustChange(await supabase.from('taxonomy_proposals')
+        .update({ status: 'approved', payload: { ...payload, value, ...(proposal.type === 'make' && { brand }) } })
+        .eq('id', id).eq('status', 'pending').select('id'));
 }
 
 export async function rejectTaxonomyProposal(id) {
-    await supabase.from('taxonomy_proposals').update({ status: 'rejected' }).eq('id', id);
+    mustChange(await supabase.from('taxonomy_proposals').update({ status: 'rejected' }).eq('id', id).eq('status', 'pending').select('id'));
 }
 
 export async function getApprovedProposalsForBrand(brand) {
@@ -528,26 +454,11 @@ export async function getApprovedProposalsForBrand(brand) {
 // ── Auctions ──────────────────────────────────────────────────────────────────
 
 export async function getAdminAuctions() {
-    const { data } = await supabase.from('auctions').select('*').order('created_at', { ascending: false }).limit(200);
-    return data || [];
+    const rows = must(await supabase.from('auctions').select('*,bids(count)').order('created_at', { ascending: false }).limit(200));
+    return rows.map(r => ({ id: r.id, listingId: r.listing_id, startPrice: r.starting_bid, currentBid: r.current_bid,
+        bidCount: r.bids?.[0]?.count || 0, endsAt: r.ends_at, status: r.status }));
 }
 
-export async function getAdminAuctionBids(listingId) {
-    const { data } = await supabase.from('bids').select('*').eq('auction_id', listingId).order('created_at', { ascending: false });
-    return data || [];
+export async function getAdminAuctionBids(auctionId) {
+    return must(await supabase.from('bids').select('id,bidder_id,amount,created_at').eq('auction_id', auctionId).order('created_at', { ascending: false }).limit(200));
 }
-
-
-export async function getAuctionAlertsAdmin() {
-    const { data } = await supabase.from('auction_alerts').select('*').order('created_at', { ascending: false }).limit(500);
-    return data || [];
-}
-
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function slugify(str) {
-    return str.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-}
-
-function normalize(str) { return str.toLowerCase().trim(); }

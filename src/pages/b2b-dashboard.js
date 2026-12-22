@@ -18,7 +18,7 @@ export async function initB2bDashboardPage() {
                 ${kpiCard('Storitve', '—', 'services', 'tags', '#16a34a')}
                 ${kpiCard('Prihodki (opravljeno)', '—', 'revenue', 'euro', '#0d9488')}
                 ${roles.includes('dealer') ? kpiCard('Zaloga vozil', '—', 'inventory', 'warehouse', '#f59e0b') : ''}
-                ${roles.includes('dealer') ? kpiCard('Nova povpraševanja', '—', 'leads', 'inbox', '#ea580c') : ''}
+                ${kpiCard('Nova povpraševanja', '—', 'leads', 'inbox', '#ea580c')}
             </div>
 
             <section class="b2b-card">

@@ -3,7 +3,7 @@ import { t, getCurrentLang } from '../core/i18n.js';
 import { escHtml } from '../utils/escHtml.js';
 import { createCustomSelect } from '../utils/customSelect.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
-import { brandsFileFor } from '../data/brandFiles.js';
+import { brandsFileFor, loadCatalog } from '../data/brandFiles.js';
 import { popularBrandsFor } from '../data/popularBrands.js';
 import { appendModelOptions } from '../data/popularModels.js';
 import { COUNTRIES, getRegions } from '../data/locationData.js';
@@ -196,9 +196,7 @@ export async function initAutoHubHomePage() {
     async function loadBrands() {
         const generation = ++brandGeneration;
         try {
-            const response = await fetch(brandsFileFor(category),options);
-            if (!response.ok) throw new Error('Brand catalogue unavailable');
-            const data = await response.json();
+            const data = await loadCatalog(brandsFileFor(category),options);
             if (controller.signal.aborted || generation !== brandGeneration) return;
             catalog = data;
             make.length = 1;

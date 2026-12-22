@@ -55,7 +55,7 @@ function renderComparison() {
                 <i data-lucide="scale" class="compare-empty-icon"></i>
                 <h2>${t('compare_empty_title', 'Niste izbrali nobenega vozila za primerjavo')}</h2>
                 <p>${t('compare_empty_desc', 'Pojdite na oglasno desko in pri oglasih kliknite na ikono tehtnice, da jih dodate v primerjavo.')}</p>
-                <a href="#/oglasi"><i data-lucide="search" style="width:16px;height:16px;"></i> ${t('compare_go_listings', 'Pojdi na oglase')}</a>
+                <a href="/oglasi"><i data-lucide="search" style="width:16px;height:16px;"></i> ${t('compare_go_listings', 'Pojdi na oglase')}</a>
             </div>
         `;
         if (window.lucide) window.lucide.createIcons();
@@ -113,7 +113,7 @@ function renderComparison() {
             <button class="compare-edit-fields-btn" id="editFieldsBtn">
                 <i data-lucide="sliders-horizontal" style="width:16px;height:16px;"></i> ${t('compare_edit_fields', 'Uredi polja')}
             </button>
-            ${compareList.length < 3 ? `<a href="#/oglasi" class="compare-add-more"><i data-lucide="plus" style="width:16px;height:16px;"></i> ${t('compare_add_more', 'Dodaj vozilo')}</a>` : ''}
+            ${compareList.length < 3 ? `<a href="/oglasi" class="compare-add-more"><i data-lucide="plus" style="width:16px;height:16px;"></i> ${t('compare_add_more', 'Dodaj vozilo')}</a>` : ''}
         </div>
     `;
 

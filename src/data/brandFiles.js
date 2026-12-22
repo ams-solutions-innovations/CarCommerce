@@ -6,6 +6,49 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { PLATFORM } from '../config/platform.js';
+import { supabase } from '../lib/supabase.js';
+import { mergeCatalog } from './catalogMerge.js';
+
+// Bundled list → category of the administrator's changes (public.vehicle_catalog).
+export const CATALOG_FILES = {
+    avto: 'brands_models_global', moto: 'brands_models_moto', gospodarska: 'brands_models_gospodarska',
+    prosti_cas: 'brands_models_prosti_cas', plovila: 'brands_models_plovila', izvenkrmni: 'brands_models_izvenkrmni',
+    izpuhi: 'exhaust_brands', oprema: 'equipment_brands', oprema_navtika: 'equipment_brands_navtika', linije: 'vehicle_lines',
+};
+const changes = new Map();
+
+/** Rejects if the database does not answer. Kept for the lifetime of the page. */
+export function catalogChanges(category) {
+    if (!changes.has(category)) {
+        const request = Promise.resolve(supabase.rpc('vehicle_catalog_entries', { p_category: category }))
+            .then(({ data, error }) => { if (error) throw error; return Array.isArray(data) ? data : []; });
+        request.catch(() => changes.delete(category));
+        changes.set(category, request);
+    }
+    return changes.get(category);
+}
+export const forgetCatalogChanges = category => changes.delete(category);
+
+export async function bundledCatalog(category, options) {
+    const response = await fetch(`/json/${CATALOG_FILES[category]}.json`, options);
+    if (!response.ok) throw new Error(`Seznama ${CATALOG_FILES[category]} ni mogoče naložiti.`);
+    return response.json();
+}
+
+/**
+ * A bundled list with the administrator's changes. `file` is a path from
+ * brandsFileFor() or a category. The bundled list is used alone when the
+ * database is slow or unavailable, so a form never waits for it.
+ */
+export async function loadCatalog(file, options) {
+    const name = file.replace(/^.*\/|\.json$/g, '');
+    const category = Object.keys(CATALOG_FILES).find(key => key === name || CATALOG_FILES[key] === name);
+    const [base, entries] = await Promise.all([
+        bundledCatalog(category, options),
+        Promise.race([catalogChanges(category), new Promise(resolve => setTimeout(resolve, 2500, []))]).catch(() => []),
+    ]);
+    return mergeCatalog(base, entries, category);
+}
 
 export function brandsFileFor(category) {
     if (PLATFORM.id === 'navtika') {

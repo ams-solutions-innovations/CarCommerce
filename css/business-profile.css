@@ -17,6 +17,7 @@
     overflow: hidden;
     margin-bottom: 1.75rem;
     box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+    background: linear-gradient(120deg, #1e3a8a, #2563eb);
 }
 
 .biz-hero-cover {
@@ -119,6 +120,10 @@
 .biz-badge.dealer { background: rgba(37,99,235,0.85); color: white; }
 .biz-badge.service { background: rgba(22,163,74,0.85); color: white; }
 .biz-badge.vulcanizer { background: rgba(234,88,12,0.85); color: white; }
+
+.biz-badge.tuner { background: #7c3aed; color: white; }
+.biz-badge.detailing { background: #be185d; color: white; }
+.biz-badge.carwash { background: #0e7490; color: white; }
 
 .biz-hero-actions {
     display: flex;
@@ -658,9 +663,11 @@ body.dark-mode .biz-brand-tag.authorized {
 
 /* ── Responsive ──────────────────────────────────────────── */
 @media (max-width: 640px) {
-    .biz-hero-cover { height: 180px; }
-    .biz-hero-content { flex-direction: column; align-items: flex-start; padding: 1rem; }
-    .biz-hero-actions { flex-direction: row; }
+    /* The content sets the height here, so a long name or many buttons are never cut off. */
+    .biz-hero { min-height: 180px; display: flex; align-items: flex-end; }
+    .biz-hero-cover { position: absolute; inset: 0; height: 100%; }
+    .biz-hero-content { position: relative; width: 100%; box-sizing: border-box; flex-direction: column; align-items: flex-start; padding: 1rem; }
+    .biz-hero-actions { flex-direction: row; flex-wrap: wrap; }
     .biz-hero-name { font-size: 1.25rem; }
     .biz-tabs-nav { overflow-x: auto; width: 100%; }
     .biz-booking-banner { flex-direction: column; }

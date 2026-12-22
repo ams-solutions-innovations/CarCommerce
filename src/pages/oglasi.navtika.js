@@ -19,7 +19,7 @@ import { initCustomSelects } from '../utils/customSelect.js';
 import { getCurrentLang, t } from '../core/i18n.js';
 import { showCompareLimitToast } from '../utils/listingUtils.js';
 import { key as lsKey } from '../config/storageKeys.js';
-import { brandsFileFor } from '../data/brandFiles.js';
+import { brandsFileFor, loadCatalog } from '../data/brandFiles.js';
 import { popularBrandsFor } from '../data/popularBrands.js';
 import { renderLoading } from '../utils/uiState.js';
 
@@ -938,8 +938,7 @@ function loadSidebarBrands(category, onReady) {
     }
 
     _sidebarBrandFile = file;
-    fetch(file)
-        .then(res => res.json())
+    loadCatalog(file)
         .then(resetMake)
         .catch(err => console.error('[OglasiNavtika] brand file load failed:', file, err));
 }
@@ -993,8 +992,7 @@ async function initSidebarFiltering() {
     // Populate engine make dropdown from taxonomy
     const engineMakeSel = document.getElementById('sidebarEngineMake');
     if (engineMakeSel && engineMakeSel.options.length <= 1) {
-        fetch('/json/brands_models_izvenkrmni.json')
-            .then(r => r.ok ? r.json() : {})
+        loadCatalog('izvenkrmni')
             .then(data => {
                 const popular = popularBrandsFor('izvenkrmni').filter(b => data[b]);
                 if (popular.length) {

@@ -59,7 +59,7 @@ select public.log_admin_action('BUSINESS_VERIFY', 'QA renamed');
 
 select pg_temp.act('shop');
 insert into public.service_records(vin, mechanic_id) values ('QA000000000000001', auth.uid());
-update public.businesses set name = 'QA verified' where owner_id = auth.uid();
+update public.businesses set data = data || '{"tagline":"QA"}' where owner_id = auth.uid();
 do $$ begin
   if (select tier::text from public.businesses where owner_id = auth.uid()) <> 'verified' then raise exception 'tier lost'; end if;
 end $$;

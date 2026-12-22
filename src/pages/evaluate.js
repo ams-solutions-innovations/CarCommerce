@@ -4,7 +4,7 @@ import { getVehicleRating } from '../utils/valuationScore.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
 import { t } from '../core/i18n.js';
 import { PLATFORM } from '../config/platform.js';
-import { brandsFileFor } from '../data/brandFiles.js';
+import { brandsFileFor, loadCatalog } from '../data/brandFiles.js';
 import { appendBrandOptions } from '../data/popularBrands.js';
 import { appendModelOptions } from '../data/popularModels.js';
 
@@ -48,8 +48,7 @@ function bindEvaluationLogic() {
     const category = PLATFORM.id === 'navtika' ? 'colni' : 'avto';
     const jsonFile = brandsFileFor(category);
 
-    fetch(jsonFile)
-        .then(res => res.json())
+    loadCatalog(jsonFile)
         .then(brandModelData => {
             appendBrandOptions(brandSelect, Object.keys(brandModelData), category, {
                 popularLabel: t('ah_popular_brands', 'Priljubljene znamke')
@@ -190,7 +189,7 @@ function bindEvaluationLogic() {
                 const km = l.mileageKm || l.mileage || l.engineHours;
                 const unit = PLATFORM.id === 'navtika' ? ' ur' : ' km';
                 html += `
-                    <a href="#/oglas?id=${l.id}" target="_blank" class="listing-card glass-card" style="text-decoration:none; color:inherit; display:block; padding:0; overflow:hidden; border-radius:1rem;">
+                    <a href="/oglas?id=${l.id}" target="_blank" class="listing-card glass-card" style="text-decoration:none; color:inherit; display:block; padding:0; overflow:hidden; border-radius:1rem;">
                         <div style="position:relative; padding-top:60%; overflow:hidden;">
                             <img src="${escHtml(imgUrl)}" alt="${escHtml(l.title || l.make + ' ' + l.model)}" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover;">
                         </div>

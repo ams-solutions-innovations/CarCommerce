@@ -4,14 +4,12 @@
 import { escHtml } from '../utils/escHtml.js';
 import { store } from '../store/store.js';
 import {
-    getAllBusinesses,
+    loadBusinesses,
     filterBusinesses,
     sortBusinesses,
-    getDistance,
     getBusinessTypeInfo,
     getTypeLabels
 } from '../services/businessService.js';
-import { allBrands, serviceLabels } from '../data/businesses.js';
 import { appendBrandOptions } from '../data/popularBrands.js';
 import { getBrandLogo, getBrandInitial, isBrandMonochrome } from '../data/brandLogos.js';
 import { getBrandRgb } from '../data/brandColors.js';
@@ -26,6 +24,7 @@ let markers = {}; // { bizId: L.Marker }
 let userMarker = null;
 let filterDebounce = null;
 let selectedBrands = [];
+let businesses = [];
 
 // ── Helpers ──────────────────────────────────────────────────
 function getStars(rating) {
@@ -64,21 +63,21 @@ function renderBusinessList(businesses) {
     }
 
     container.innerHTML = businesses.map(biz => {
-        const typeInfo = getBusinessTypeInfo(biz);
+
         const dist = biz._distance != null ? `<div class="biz-card-distance"><i data-lucide="navigation"></i>${biz._distance} km</div>` : '';
         const verifiedBadge = biz.verified ? `<div class="biz-badge-icon verified" title="Verificirano"><i data-lucide="badge-check"></i></div>` : '';
         const leasingBadge = biz.offersLeasing ? `<div class="biz-badge-icon leasing" title="Leasing"><i data-lucide="landmark"></i></div>` : '';
         const tyreBadge = biz.offersTyreStorage ? `<div class="biz-badge-icon tyre" title="Hramba gum"><i data-lucide="circle"></i></div>` : '';
 
         return `
-        <div class="biz-card" data-biz-id="${biz.id}" onclick="window._openBizProfile('${biz.id}')">
-            <img class="biz-card-logo" src="${escHtml(biz.logo)}" alt="${escHtml(biz.name)}" />
+        <div class="biz-card" data-biz-id="${escHtml(biz.id)}" role="link" tabindex="0">
+            ${biz.logo ? `<img class="biz-card-logo" src="${escHtml(biz.logo)}" alt="" />` : ''}
             <div class="biz-card-body">
                 <div class="biz-card-name">${escHtml(biz.name)}</div>
                 <div class="biz-card-meta">
                     ${getTypeBadgesHtml(biz)}
                     <div class="biz-card-rating">
-                        ★ ${biz.rating.toFixed(1)} <span class="count">(${biz.reviewCount})</span>
+                        ${biz.reviewCount ? `★ ${biz.rating.toFixed(1)} <span class="count">(${biz.reviewCount})</span>` : 'Ni še ocen'}
                     </div>
                 </div>
                 <div class="biz-card-desc">${escHtml(biz.description)}</div>
@@ -97,6 +96,8 @@ function renderBusinessList(businesses) {
     // Hover sync: list → map
     container.querySelectorAll('.biz-card').forEach(card => {
         const id = card.getAttribute('data-biz-id');
+        card.addEventListener('click', () => openProfile(id));
+        card.addEventListener('keydown', event => { if (event.key === 'Enter') openProfile(id); });
         card.addEventListener('mouseenter', () => highlightMarker(id, true));
         card.addEventListener('mouseleave', () => highlightMarker(id, false));
     });
@@ -134,7 +135,7 @@ function createMarkerIcon(business) {
 
 // ── Build popup HTML ──────────────────────────────────────────
 function buildPopupHtml(biz) {
-    const typeInfo = getBusinessTypeInfo(biz);
+
     const typeLabels = getTypeLabels(biz);
     const typeBadges = typeLabels.map(l => {
         const cls = biz.businessTypes.length > 1 ? 'multi' : biz.businessTypes[0];
@@ -145,7 +146,7 @@ function buildPopupHtml(biz) {
     return `
     <div class="map-popup">
         <div class="map-popup-header">
-            <img class="map-popup-logo" src="${escHtml(biz.logo)}" alt="${escHtml(biz.name)}" />
+            ${biz.logo ? `<img class="map-popup-logo" src="${escHtml(biz.logo)}" alt="" />` : ''}
             <div>
                 <div class="map-popup-name">${escHtml(biz.name)}</div>
                 <div class="map-popup-city">${escHtml(biz.location.city)}</div>
@@ -153,13 +154,9 @@ function buildPopupHtml(biz) {
         </div>
         <div class="map-popup-types">${typeBadges}</div>
         <div class="map-popup-rating">
-            <span class="stars">${stars}</span>
-            <span class="num">${biz.rating.toFixed(1)}</span>
-            <span class="cnt">(${biz.reviewCount} ocen)</span>
+            ${biz.reviewCount ? `<span class="stars">${stars}</span><span class="num">${biz.rating.toFixed(1)}</span><span class="cnt">(${biz.reviewCount} ocen)</span>` : 'Ni še ocen'}
         </div>
-        <button class="map-popup-btn" onclick="window._openBizProfile('${biz.id}')">
-            Poglej profil →
-        </button>
+        <a class="map-popup-btn" href="/poslovni-profil?id=${encodeURIComponent(biz.id)}">Poglej profil →</a>
     </div>`;
 }
 
@@ -178,7 +175,7 @@ function renderMarkers(businesses) {
 
     // Add/update markers
     businesses.forEach(biz => {
-        if (markers[biz.id]) return; // already on map
+        if (markers[biz.id] || biz.location.lat == null) return;
 
         const marker = window.L.marker([biz.location.lat, biz.location.lng], {
             icon: createMarkerIcon(biz)
@@ -209,7 +206,6 @@ function renderMarkers(businesses) {
 
 // ── Apply filters and re-render ───────────────────────────────
 function applyFilters() {
-    const businesses = getAllBusinesses().filter(b => !b.isSample);
     const filtered = filterBusinesses(businesses, store.filters, store.userLocation);
     const sortBy = document.getElementById('mapListSort')?.value || 'distance';
     const sorted = sortBusinesses(filtered, sortBy);
@@ -289,7 +285,7 @@ function setupFilters() {
 
     if (brandSelect) {
         selectedBrands = [];
-        appendBrandOptions(brandSelect, allBrands, PLATFORM.id === 'navtika' ? 'plovila' : 'avto', {
+        appendBrandOptions(brandSelect, [...new Set(businesses.flatMap(b => [...b.authorizedBrands, ...b.supportedBrands]))].sort(), PLATFORM.id === 'navtika' ? 'plovila' : 'avto', {
             popularLabel: t('ah_popular_brands', 'Priljubljene znamke')
         });
 
@@ -478,9 +474,9 @@ function locateUser() {
 }
 
 // ── Navigate to business profile ──────────────────────────────
-window._openBizProfile = function (id) {
-    navigateTo(`/poslovni-profil?id=${id}`);
-};
+function openProfile(id) {
+    navigateTo(`/poslovni-profil?id=${encodeURIComponent(id)}`);
+}
 
 // ── Mobile filter drawer ──────────────────────────────────────
 function setupMobileDrawer() {
@@ -526,12 +522,21 @@ function patchMapUIForPlatform() {
 }
 
 // ── Map Page Init ─────────────────────────────────────────────
-export function initMapPage() {
+export async function initMapPage() {
     if(PLATFORM.id==='avto')return import('./business-directory.js').then(module=>module.initBusinessDirectoryPage({mapPage:true}));
+    const host = document.getElementById('mapBusinessList');
+    markers = {};
+    userMarker = null;
+    let failed = false;
+    try { businesses = await loadBusinesses(); }
+    catch (error) { console.error('[MapPage]', error); businesses = []; failed = true; }
+    if (!host?.isConnected) return;
     const notice = document.createElement('p');
-    notice.setAttribute('role','note');
+    notice.setAttribute('role', failed ? 'alert' : 'note');
     notice.className = 'ah-container';
-    notice.textContent = 'Na zemljevidu še ni potrjenih podjetij. Kontakt in naročanje nista na voljo.';
+    notice.textContent = failed ? 'Podjetij trenutno ni mogoče naložiti. Osvežite stran.'
+        : businesses.some(b => b.isSample) ? 'Podjetja na zemljevidu so vzorčna. Kontakt in naročanje nista na voljo.'
+        : businesses.length ? 'Prikazana so potrjena podjetja. Mesto na zemljevidu je središče kraja.' : 'Na zemljevidu še ni potrjenih podjetij.';
     document.getElementById('app-container')?.prepend(notice);
 
     // Make sure Leaflet is available
@@ -541,7 +546,7 @@ export function initMapPage() {
     }
 
     // Load all businesses into store
-    store.setBusinesses(getAllBusinesses().filter(b => !b.isSample));
+    store.setBusinesses(businesses);
 
     // Init Leaflet map
     leafletMap = window.L.map('businessMap', {

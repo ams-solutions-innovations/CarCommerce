@@ -1,4 +1,5 @@
 import { test,expect } from '@playwright/test';
+import { mockBusinesses } from './businessFixtures.js';
 
 const uid='11111111-1111-4111-8111-111111111111';
 const user={id:uid,aud:'authenticated',role:'authenticated',email:'design@example.com',user_metadata:{display_name:'Testni uporabnik'},app_metadata:{provider:'email'},created_at:'2026-01-01T00:00:00Z'};
@@ -89,13 +90,14 @@ test('board column, vote, note and drag movement survive reload',async({page})=>
     await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
-test('directory filters preserve labelled examples without live contact or booking actions',async({page})=>{
+test('directory filters show verified businesses and only offer booking where services exist',async({page})=>{
+    await mockBusinesses(page);
     await page.goto('/avtohise');await expect(page.locator('.ah-business-card').first()).toBeVisible();
     await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:'scratch/autohub-qa/stage2-directory-desktop.png',fullPage:true});
     const count=await page.locator('.ah-business-card').count();await page.locator('[data-type="service"]').click();expect(await page.locator('.ah-business-card').count()).toBeLessThan(count);
-    await expect(page.getByRole('note').filter({hasText:'Vzorčni imenik'})).toBeVisible();
-    await expect(page.locator('.ah-directory a[href^="/booking"], .ah-directory a[href^="tel:"]')).toHaveCount(0);
-    await expect(page.locator('.ah-business-card').first()).toContainText('Vzorec');
+    await expect(page.getByRole('note').filter({hasText:'potrjena podjetja'})).toBeVisible();
+    await expect(page.locator('.ah-directory a[href^="/booking"]')).toHaveCount(1);
+    await expect(page.locator('.ah-business-card').first()).toContainText('4.7');
     await page.locator('[data-reset]').first().click();await page.locator('.custom-select-container:has(+ #ah-dir-brand) .custom-select-trigger').click();await page.locator('.custom-select-container:has(+ #ah-dir-brand) .custom-select-option[data-value="BMW"]').click();await page.locator('.ah-directory-search button[type="submit"]').click();
     for(const card of await page.locator('.ah-business-card').all())await expect(card.locator('.ah-authorized-brands')).toContainText('BMW');
     await page.locator('[data-select-business]').first().click();await expect(page.locator('.ah-business-card.is-selected')).toHaveCount(1);

@@ -7,6 +7,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { escHtml } from '../utils/escHtml.js';
+import { loadCatalog } from '../data/brandFiles.js';
 import { t } from '../core/i18n.js';
 import { getListings } from '../services/listingService.js';
 import { getCatalogProducts, getLowestPrice } from '../services/catalogService.js';
@@ -69,7 +70,7 @@ export async function initGumeInDeliPage() {
 
     const brandLoads = [
         fetch('/json/tire_brands.json').then(r => r.json()).then(d => { tireBrands = d || []; }).catch(() => {}),
-        fetch('/json/equipment_brands.json').then(r => r.json()).then(d => { equipmentBrands = d || []; }).catch(() => {}),
+        loadCatalog('oprema').then(d => { equipmentBrands = d || []; }).catch(() => {}),
         fetch('/json/parts_brands.json').then(r => r.json()).then(d => { partsBrands = d || {}; }).catch(() => {}),
     ];
 
@@ -86,7 +87,7 @@ export async function initGumeInDeliPage() {
 function renderCarcommerceLanding(root) {
     // Brand lists loaded lazily so dropdowns can populate after initial render.
     fetch('/json/tire_brands.json').then(r => r.json()).then(d => { tireBrands = d || []; refreshLandingBrand(); }).catch(() => {});
-    fetch('/json/equipment_brands.json').then(r => r.json()).then(d => { equipmentBrands = d || []; refreshLandingBrand(); }).catch(() => {});
+    loadCatalog('oprema').then(d => { equipmentBrands = d || []; refreshLandingBrand(); }).catch(() => {});
     fetch('/json/parts_brands.json').then(r => r.json()).then(d => { partsBrands = d || {}; refreshLandingBrand(); }).catch(() => {});
 
     const tileGroups = () => {
@@ -332,7 +333,7 @@ function renderCarcommerceLanding(root) {
             initCustomSelects();
             bindChrome();
             fetch('/json/tire_brands.json').then(r => r.json()).then(d => { tireBrands = d || []; renderFilters(); }).catch(() => {});
-            fetch('/json/equipment_brands.json').then(r => r.json()).then(d => { equipmentBrands = d || []; renderFilters(); }).catch(() => {});
+            loadCatalog('oprema').then(d => { equipmentBrands = d || []; renderFilters(); }).catch(() => {});
             await loadData();
             renderFilters();
             applyAndRender();
@@ -479,7 +480,7 @@ function renderNavtikaLanding(root) {
     });
 
     // Brand / model cascade
-    fetch('/json/brands_models_plovila.json').then(r => r.json()).then(d => {
+    loadCatalog('plovila').then(d => {
         navBrands = d || {};
         const brandSel = document.getElementById('navBrand');
         if (brandSel) {
@@ -530,7 +531,7 @@ function renderNavtikaLanding(root) {
         renderShell(root);
         initCustomSelects();
         bindChrome();
-        fetch('/json/equipment_brands.json').then(r => r.json()).then(d => { equipmentBrands = d || []; renderFilters(); }).catch(() => {});
+        loadCatalog('oprema').then(d => { equipmentBrands = d || []; renderFilters(); }).catch(() => {});
         await loadData();
         renderFilters();
         applyAndRender();
@@ -1270,7 +1271,7 @@ function peerCard(l) {
             ? [l.brand, getEquipmentTypeLabel(l.equipmentGroup, l.equipmentType), l.equipmentSize].filter(Boolean).join(' · ')
             : [l.brand, l.oemNumber].filter(Boolean).join(' · ');
     return `
-        <a href="#/oglas?id=${encodeURIComponent(l.id)}" class="gd-card gd-card--peer">
+        <a href="/oglas?id=${encodeURIComponent(l.id)}" class="gd-card gd-card--peer">
             <div class="gd-card-img">
                 ${img ? `<img src="${escAttr(img)}" alt="${escAttr(l.title || '')}" loading="lazy" />`
             : `<i data-lucide="${l.itemType === 'tire' ? 'disc-3' : l.itemType === 'oprema' ? 'shield' : 'wrench'}"></i>`}
@@ -1296,7 +1297,7 @@ function catalogCard(p) {
             ? [p.brand, getEquipmentTypeLabel(a.equipmentGroup, a.equipmentType), a.equipmentSize].filter(Boolean).join(' · ')
             : [p.brand, a.oemNumber].filter(Boolean).join(' · ');
     return `
-        <a href="#/katalog?id=${encodeURIComponent(p.id)}" class="gd-card gd-card--catalog">
+        <a href="/katalog?id=${encodeURIComponent(p.id)}" class="gd-card gd-card--catalog">
             <div class="gd-card-img">
                 ${p.imageUrl ? `<img src="${escAttr(p.imageUrl)}" alt="${escAttr(p.title || '')}" loading="lazy" />`
             : `<i data-lucide="${p.itemType === 'tire' ? 'disc-3' : p.itemType === 'oprema' ? 'shield' : 'wrench'}"></i>`}

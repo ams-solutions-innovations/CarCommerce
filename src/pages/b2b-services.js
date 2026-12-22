@@ -114,7 +114,7 @@ export async function initB2bServicesPage() {
                             const isActive = s.active !== false;
                             return `
                             <tr class="${isActive ? '' : 'b2b-row-faded'}">
-                                <td><div class="b2b-svc-icon"><i data-lucide="${s.icon || 'wrench'}"></i></div></td>
+                                <td><div class="b2b-svc-icon"><i data-lucide="${esc(s.icon || 'wrench')}"></i></div></td>
                                 <td>
                                     <div class="b2b-cell-primary">${esc(s.name)}</div>
                                     ${s.description ? `<div class="b2b-cell-sub">${esc(s.description)}</div>` : ''}
@@ -237,7 +237,7 @@ export async function initB2bServicesPage() {
                     <div class="b2b-icon-grid">
                         ${filtered.map(i => `
                             <button type="button" class="b2b-icon-tile ${_pickedIcon?.id === i.id ? 'active' : ''}" data-pick="${i.id}" title="${esc(i.name)}">
-                                <i data-lucide="${i.icon}"></i>
+                                <i data-lucide="${esc(i.icon)}"></i>
                                 <span>${esc(i.name)}</span>
                             </button>`).join('')}
                     </div>

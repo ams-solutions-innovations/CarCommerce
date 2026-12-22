@@ -130,7 +130,10 @@ export async function saveMyBusiness(partial = {}) {
     if (logo !== undefined) payload.logo_url = logo || null;
     if (coverImage !== undefined) payload.cover_url = coverImage || null;
     const primaryRole = getRoles()[0];
-    if (primaryRole) payload.role = primaryRole;
+    if (primaryRole) {
+        payload.role = primaryRole;
+        payload.data.businessTypes = getRoles().map(role => role === 'mechanic' ? 'service' : role);
+    }
 
     if (existing) {
         must(await supabase.from('businesses').update(payload).eq('owner_id', uid));

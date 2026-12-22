@@ -426,9 +426,9 @@ function renderListing(l, preloadedAll = []) {
 
             <!-- Breadcrumb -->
             <nav class="lp-breadcrumb">
-                <a href="#/">${t('nav_home')}</a>
+                <a href="/">${t('nav_home')}</a>
                 <span class="lp-bc-sep">›</span>
-                <a href="#/iskanje?cat=${encodeURIComponent(l.category || '')}">
+                <a href="/iskanje?cat=${encodeURIComponent(l.category || '')}">
                     ${escHtml(catLabel(l.category))}
                 </a>
                 ${l.make ? `<span class="lp-bc-sep">›</span><span class="lp-bc-current">${escHtml(l.make)} ${escHtml(l.model || '')} ${escHtml(l.variant || '')}</span>` : ''}
@@ -626,7 +626,7 @@ function renderListing(l, preloadedAll = []) {
         bar.className = 'lp-owner-bar';
         bar.innerHTML = `
             <span class="lp-owner-bar-label"><i data-lucide="pencil-ruler"></i> ${t('owner_bar_label', 'Vaš oglas')}</span>
-            <a class="lp-owner-bar-btn" href="#/novi-oglas?edit=${encodeURIComponent(l.id)}">
+            <a class="lp-owner-bar-btn" href="/novi-oglas?edit=${encodeURIComponent(l.id)}">
                 <i data-lucide="pencil"></i> ${t('owner_bar_edit', 'Uredi oglas')}
             </a>`;
         const container = document.getElementById('listingPage');
@@ -1431,7 +1431,7 @@ function renderSellerCardHtml(l) {
                             <span class="lp-dealer-btn-main">${escHtml(cleanWebsite)}</span>
                         </div>
                     </a>` : ''}
-                    <a href="#/iskanje?seller=${encodeURIComponent(name)}" class="lp-dealer-btn lp-dealer-btn--stock">
+                    <a href="/iskanje?seller=${encodeURIComponent(name)}" class="lp-dealer-btn lp-dealer-btn--stock">
                         <i data-lucide="car"></i>
                         <div>
                             <span class="lp-dealer-btn-sub">Zaloga vozil</span>
@@ -1559,7 +1559,7 @@ function renderSimilarCard(l) {
     const isSponsored = l.promotion?.tier === 'sponsored';
 
     return `
-        <a class="lp-similar-card listing-card ${isSponsored ? 'sponsored' : ''}" href="#/oglas?id=${l.id}">
+        <a class="lp-similar-card listing-card ${isSponsored ? 'sponsored' : ''}" href="/oglas?id=${l.id}">
             <div class="lp-similar-img-wrap">
                 <img src="${escHtml(img)}" alt="${escHtml(l.make || '')} ${escHtml(l.model || '')}" loading="lazy" />
                 ${isSponsored ? `<span class="listing-sponsored-badge">${t('sponsored_listing')}</span>` : ''}
@@ -1607,6 +1607,6 @@ function errorHtml(title, msg) {
             <div style="font-size:3rem;margin-bottom:1rem;">🔍</div>
             <h2 style="font-size:1.4rem;font-weight:700;margin:0 0 0.5rem;">${title}</h2>
             <p style="color:#64748b;margin-bottom:1.5rem;">${escHtml(msg)}</p>
-            <a href="#/" style="display:inline-block;padding:0.7rem 1.5rem;background:var(--color-primary-start);color:#fff;border-radius:0.75rem;text-decoration:none;font-weight:600;">← ${t('back_to_home')}</a>
+            <a href="/" style="display:inline-block;padding:0.7rem 1.5rem;background:var(--color-primary-start);color:#fff;border-radius:0.75rem;text-decoration:none;font-weight:600;">← ${t('back_to_home')}</a>
         </div>`;
 }

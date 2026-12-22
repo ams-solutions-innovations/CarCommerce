@@ -2915,5 +2915,13 @@
   "eq_jetski_cover": "Zaščitno pokrivalo",
   "eq_jetski_trailer": "Prikolica za jet-ski vključena",
   "eq_jetski_cruise": "Tempomat / No-Wake način",
-  "eq_jetski_learning_key": "Learning ključ / omejevalnik moči"
+  "eq_jetski_learning_key": "Learning ključ / omejevalnik moči",
+  "ah_business_brand": "Znamka",
+  "ah_business_brands": "Znamke",
+  "ah_businesses_by_brand": "Podjetja po znamki",
+  "ah_no_reviews": "Ni še ocen",
+  "ah_directory_note": "Prikazana so potrjena podjetja. Mesto na zemljevidu je središče kraja.",
+  "ah_directory_failed": "Imenika trenutno ni mogoče naložiti.",
+  "ds_rate_business": "Oceni podjetje",
+  "business_contact_note": "Podjetje bo videlo vaš e-naslov, da vam lahko odgovori."
 }

@@ -1,6 +1,6 @@
 // b2b-reservations.js — Provider-side booking management
 import { mountB2BShell } from '../layouts/b2b-layout.js';
-import { listMyBookings, updateBookingStatus, confirmBookingSlot, blockSlot, listPendingTireOrders, confirmTireOrderReceival } from '../services/b2bService.js';
+import { listMyBookings, updateBookingStatus, confirmBookingSlot, blockSlot } from '../services/b2bService.js';
 import { serviceLabels } from '../data/businesses.js';
 
 // Booking services are stored as ids; show the human label when one is known.
@@ -15,6 +15,9 @@ const STATUS_META = {
     blocked:   { label: 'Blokiran termin', color: '#6b7280', bg: '#f3f4f6' },
 };
 
+// The same steps the database allows.
+const NEXT_STATUS = { pending: ['confirmed', 'cancelled'], confirmed: ['completed', 'cancelled'], blocked: ['cancelled'] };
+
 export async function initB2bReservationsPage() {
     const main = mountB2BShell({ activeRoute: '/b2b/rezervacije', title: 'Rezervacije' });
     if (!main) return;
@@ -22,16 +25,6 @@ export async function initB2bReservationsPage() {
     const urlStatus = new URLSearchParams(location.search).get('status') || '';
 
     main.innerHTML = `
-        <div class="b2b-tabs" id="b2bResTabs">
-            <button class="b2b-tab active" data-tab="bookings">
-                <i data-lucide="calendar-check"></i> Rezervacije
-            </button>
-            <button class="b2b-tab" data-tab="tire-orders">
-                <i data-lucide="package"></i> Naročila gum
-                <span class="b2b-tab-badge" id="tireOrderBadge" style="display:none;">0</span>
-            </button>
-        </div>
-
         <div id="panelBookings">
             <div class="b2b-toolbar">
                 <div class="b2b-filters">
@@ -51,11 +44,6 @@ export async function initB2bReservationsPage() {
             </div>
         </div>
 
-        <div id="panelTireOrders" style="display:none;">
-            <div id="tireOrdersContent" class="b2b-card b2b-card-flush">
-                <div class="b2b-loading"><i data-lucide="loader"></i> Nalagam naročila…</div>
-            </div>
-        </div>
     `;
     if (window.lucide) window.lucide.createIcons();
 
@@ -70,7 +58,7 @@ export async function initB2bReservationsPage() {
             render();
         } catch (err) {
             document.getElementById('resContent').innerHTML =
-                `<div class="b2b-empty"><i data-lucide="alert-triangle"></i><p>Napaka: ${err.message}</p></div>`;
+                `<div class="b2b-empty"><i data-lucide="alert-triangle"></i><p>Napaka: ${esc(err.message)}</p></div>`;
             if (window.lucide) window.lucide.createIcons();
         }
     }
@@ -114,85 +102,7 @@ export async function initB2bReservationsPage() {
     });
     document.getElementById('blockSlotBtn').addEventListener('click', () => openBlockDialog());
 
-    // Tab switching
-    document.querySelectorAll('.b2b-tab').forEach(tab => {
-        tab.addEventListener('click', () => {
-            document.querySelectorAll('.b2b-tab').forEach(t => t.classList.remove('active'));
-            tab.classList.add('active');
-            const which = tab.dataset.tab;
-            document.getElementById('panelBookings').style.display = which === 'bookings' ? '' : 'none';
-            document.getElementById('panelTireOrders').style.display = which === 'tire-orders' ? '' : 'none';
-            if (which === 'tire-orders') loadTireOrders();
-        });
-    });
-
     load();
-    loadTireOrdersBadge();
-
-    async function loadTireOrders() {
-        const root = document.getElementById('tireOrdersContent');
-        root.innerHTML = `<div class="b2b-loading"><i data-lucide="loader"></i> Nalagam naročila…</div>`;
-        if (window.lucide) window.lucide.createIcons();
-        try {
-            const orders = await listPendingTireOrders();
-            const badge = document.getElementById('tireOrderBadge');
-            if (badge) {
-                badge.textContent = orders.length;
-                badge.style.display = orders.length ? 'inline-flex' : 'none';
-            }
-            if (orders.length === 0) {
-                root.innerHTML = `<div class="b2b-empty"><i data-lucide="package"></i><p>Ni čakajočih naročil gum.</p></div>`;
-                if (window.lucide) window.lucide.createIcons();
-                return;
-            }
-            root.innerHTML = `<div class="b2b-tire-orders-list">${orders.map(renderTireOrderCard).join('')}</div>`;
-            bindTireOrderActions(root);
-            if (window.lucide) window.lucide.createIcons();
-        } catch (err) {
-            root.innerHTML = `<div class="b2b-empty"><i data-lucide="alert-triangle"></i><p>Napaka: ${esc(err.message)}</p></div>`;
-            if (window.lucide) window.lucide.createIcons();
-        }
-    }
-
-    async function loadTireOrdersBadge() {
-        try {
-            const orders = await listPendingTireOrders();
-            const badge = document.getElementById('tireOrderBadge');
-            if (badge && orders.length > 0) {
-                badge.textContent = orders.length;
-                badge.style.display = 'inline-flex';
-            }
-        } catch (_) {}
-    }
-
-    function bindTireOrderActions(root) {
-        root.querySelectorAll('.b2b-confirm-tire-order').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                const orderId = btn.dataset.orderId;
-                btn.disabled = true;
-                btn.innerHTML = '<i data-lucide="loader"></i> Potrjujem...';
-                if (window.lucide) window.lucide.createIcons();
-                try {
-                    await confirmTireOrderReceival(orderId);
-                    const card = btn.closest('.b2b-tire-order-card');
-                    card.innerHTML = `
-                        <div class="b2b-tire-order-confirmed">
-                            <i data-lucide="check-circle" style="color:#16a34a;width:20px;height:20px;"></i>
-                            <div>
-                                <strong>Sprejem potrjen!</strong><br>
-                                <span style="font-size:0.82rem;color:#475569;">Kupec bo prejel SMS z linkom za rezervacijo termina.</span>
-                            </div>
-                        </div>`;
-                    if (window.lucide) window.lucide.createIcons();
-                } catch (err) {
-                    alert('Napaka: ' + err.message);
-                    btn.disabled = false;
-                    btn.innerHTML = '<i data-lucide="check-circle"></i> Potrdi sprejem';
-                    if (window.lucide) window.lucide.createIcons();
-                }
-            });
-        });
-    }
 
     function openBlockDialog(prefillDate = '') {
         document.getElementById('blockSlotModal')?.remove();
@@ -304,7 +214,7 @@ function renderList(bookings) {
                     <th>Storitev</th>
                     <th>Znesek</th>
                     <th>Status</th>
-                    <th></th>
+                    <th>Opomba</th>
                 </tr>
             </thead>
             <tbody>
@@ -317,7 +227,7 @@ function rowHtml(b) {
     const meta = STATUS_META[b.status] || { label: b.status, color: '#64748b', bg: '#f1f5f9' };
     const services = servicesText(b);
     const price = b.total_price !== undefined ? b.total_price : b.totalPrice;
-    const priceStr = price ? price + ' €' : '—';
+    const priceStr = price ? 'od ' + esc(price) + ' €' : '—';
     const slots = b.proposed_slots || b.proposedSlots || [];
 
     let dateCol = `<td>${esc(b.date || '—')}</td><td>${esc(b.time || '—')}</td>`;
@@ -325,7 +235,7 @@ function rowHtml(b) {
         dateCol = `<td colspan="2">
             <div style="display:flex;flex-wrap:wrap;gap:0.25rem;">
                 ${slots.map(s => `
-                    <button class="btn btn-sm b2b-btn-secondary" style="font-size:0.75rem;padding:0.25rem 0.5rem;" data-action="confirm-slot" data-id="${b.id}" data-date="${s.date}" data-time="${s.time}">
+                    <button class="btn btn-sm b2b-btn-secondary" style="font-size:0.75rem;padding:0.25rem 0.5rem;" data-action="confirm-slot" data-id="${esc(b.id)}" data-date="${esc(s.date)}" data-time="${esc(s.time)}">
                         ${esc(s.date)} ob ${esc(s.time)}
                     </button>
                 `).join('')}
@@ -339,15 +249,16 @@ function rowHtml(b) {
             <td>
                 <div class="b2b-cell-primary">${esc(b.customerName || b.customer_name || b.customerId || 'Anonimno')}</div>
                 <div class="b2b-cell-sub">${esc(b.customerContact || '')}</div>
+                <div class="b2b-cell-sub">${esc(b.vehicleLabel || '')}</div>
             </td>
             <td>${esc(services)}</td>
             <td>${priceStr}</td>
             <td>
-                <select class="b2b-status-select" data-action="status" data-id="${b.id}" style="background:${meta.bg};color:${meta.color};">
-                    ${Object.entries(STATUS_META).map(([k, v]) => `<option value="${k}" ${k === b.status ? 'selected' : ''}>${v.label}</option>`).join('')}
+                <select class="b2b-status-select" data-action="status" data-id="${esc(b.id)}" aria-label="Stanje rezervacije" style="background:${meta.bg};color:${meta.color};">
+                    ${[b.status, ...(NEXT_STATUS[b.status] || [])].map(k => `<option value="${esc(k)}">${esc(STATUS_META[k]?.label || k)}</option>`).join('')}
                 </select>
             </td>
-            <td>${b.notes ? `<span title="${esc(b.notes)}"><i data-lucide="message-square"></i></span>` : ''}</td>
+            <td>${b.notes ? `<span class="b2b-cell-sub">${esc(b.notes)}</span>` : ''}</td>
         </tr>`;
 }
 
@@ -397,40 +308,6 @@ function renderCalendar(bookings) {
                     </div>
                 </div>`;
             }).join('')}
-        </div>
-    `;
-}
-
-function renderTireOrderCard(order) {
-    const td = order.tireData || {};
-    const submittedDate = order.submittedAt ? new Date(order.submittedAt) : null;
-    const submittedLabel = submittedDate && !isNaN(submittedDate)
-        ? submittedDate.toLocaleString('sl-SI', { useGrouping: 'always' })
-        : '—';
-    return `
-        <div class="b2b-tire-order-card" data-order-id="${order.id}">
-            <div class="b2b-tire-order-header">
-                <div class="b2b-tire-order-title">
-                    <i data-lucide="circle-dot" style="color:#2563eb;width:16px;height:16px;"></i>
-                    <strong>${esc(td.brand)} ${esc(td.model)}</strong>
-                    &mdash; ${esc(td.dimension)} &times; ${td.quantity || '?'} kos
-                </div>
-                <div class="b2b-tire-order-time">
-                    <i data-lucide="clock" style="width:12px;height:12px;"></i>
-                    ${esc(submittedLabel)}
-                </div>
-            </div>
-            <div class="b2b-tire-order-meta">
-                <span>Kupec: ${esc(order.buyerId)}</span>
-                <span>Pričakovana dostava: <strong>${esc(order.estimatedDeliveryDate || '—')}</strong></span>
-            </div>
-            <div class="b2b-tire-order-banner">
-                <i data-lucide="truck" style="width:14px;height:14px;"></i>
-                Gume bodo dostavljene na vaš naslov.
-            </div>
-            <button class="btn b2b-btn-primary b2b-confirm-tire-order" data-order-id="${order.id}">
-                <i data-lucide="check-circle"></i> Potrdi sprejem
-            </button>
         </div>
     `;
 }

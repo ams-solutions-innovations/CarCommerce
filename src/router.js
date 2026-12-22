@@ -60,6 +60,9 @@ const routes = {
     '/b2b/zaloga': { view: 'b2b-inventory', protected: true, b2bOnly: true, title: 'B2B zaloga' },
     '/b2b/leads': { view: 'b2b-leads', protected: true, b2bOnly: true, title: 'B2B leadi' },
     '/b2b/delavnica': { view: 'b2b-workshop', protected: true, b2bOnly: true, title: 'B2B delavnica' },
+    '/b2b/tuning': { view: 'b2b-workshop', protected: true, b2bOnly: true, title: 'B2B tuning' },
+    '/b2b/detajling': { view: 'b2b-workshop', protected: true, b2bOnly: true, title: 'B2B detajling' },
+    '/b2b/pralnica': { view: 'b2b-workshop', protected: true, b2bOnly: true, title: 'B2B avtopralnica' },
     '/b2b/servis-vnos': { view: 'service-entry', protected: true, b2bOnly: true, title: 'Vnos servisa' },
     '/b2b/hotel-gum': { view: 'b2b-tire-hotel', protected: true, b2bOnly: true, title: 'Hotel gum' },
     '/b2b/bulk-import': { view: 'bulk-import', protected: true, b2bOnly: true, title: 'Uvoz oglasov' },
@@ -143,6 +146,19 @@ function applyRouteMeta(route) {
     if (route.view !== 'listing' && description) description.content = defaultDescription || PLATFORM.brandName;
     const b = `${PLATFORM.brandName}${PLATFORM.tld}`;
     document.title = route.title ? `${route.title} — ${b}` : b;
+}
+
+// Titles and descriptions an administrator set for fixed pages.
+let seoPages;
+async function applySeoPage(path) {
+    seoPages ||= Promise.resolve(supabase.from('seo_pages').select('slug,meta_title,meta_description'))
+        .then(({ data, error }) => { if (error) throw error; return Array.isArray(data) ? data : []; });
+    try {
+        const page = (await seoPages).find(row => row.slug === path);
+        if (!page || (location.pathname.replace(/\/$/, '') || '/') !== path) return;
+        if (page.meta_title) document.title = `${page.meta_title} — ${PLATFORM.brandName}${PLATFORM.tld}`;
+        if (page.meta_description) document.querySelector('meta[name="description"]')?.setAttribute('content', page.meta_description);
+    } catch { seoPages = null; }
 }
 
 // Called by page inits to set a data-driven title (e.g. listing title) and/or description.
@@ -256,6 +272,7 @@ async function router(guardApproved=false) {
     route = route || { view: '404', protected: false, title: null };
 
     applyRouteMeta(route);
+    if (!route.protected && route.view !== 'listing') void applySeoPage(path);
 
     if (route.protected) {
         const { data: { session } } = await supabase.auth.getSession();
@@ -278,7 +295,8 @@ async function router(guardApproved=false) {
                 await loadView(route.view);
             }
         } else if (route.b2bOnly) {
-            const profile = await fetchB2BProfile(user);
+            // An administrator may have verified the business since the last page.
+            const profile = await fetchB2BProfile(user, { force: true });
             if (profile?.sellerType !== 'business') {
                 navigateTo('/dashboard');
             } else {

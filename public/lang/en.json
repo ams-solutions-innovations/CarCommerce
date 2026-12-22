@@ -3043,5 +3043,13 @@
   "eq_jetski_cover": "Protective cover",
   "eq_jetski_trailer": "Jet-ski trailer included",
   "eq_jetski_cruise": "Cruise control / No-Wake mode",
-  "eq_jetski_learning_key": "Learning key / speed limiter"
+  "eq_jetski_learning_key": "Learning key / speed limiter",
+  "ah_business_brand": "Brand",
+  "ah_business_brands": "Brands",
+  "ah_businesses_by_brand": "Businesses by brand",
+  "ah_no_reviews": "No reviews yet",
+  "ah_directory_note": "Verified businesses are shown. Map positions mark the town centre.",
+  "ah_directory_failed": "The directory cannot be loaded right now.",
+  "ds_rate_business": "Rate the business",
+  "business_contact_note": "The business will see your email address so it can reply."
 }

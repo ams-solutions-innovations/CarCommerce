@@ -342,12 +342,12 @@ export function renderAutoHubListing(page, listing, allListings = []) {
 
             <!-- Breadcrumbs -->
             <nav class="lp-breadcrumb" aria-label="Pot">
-                <a href="#/">Domov</a>
+                <a href="/">Domov</a>
                 <svg class="i" style="width:14px;height:14px"><use href="#i-right"></use></svg>
-                <a href="#/oglasi?cat=${encodeURIComponent(l.category || 'avto')}">${escHtml(catLabel)}</a>
+                <a href="/oglasi?cat=${encodeURIComponent(l.category || 'avto')}">${escHtml(catLabel)}</a>
                 ${make ? `
                     <svg class="i" style="width:14px;height:14px"><use href="#i-right"></use></svg>
-                    <a href="#/oglasi?make=${encodeURIComponent(make)}">${escHtml(make)}</a>
+                    <a href="/oglasi?make=${encodeURIComponent(make)}">${escHtml(make)}</a>
                 ` : ''}
                 ${model ? `
                     <svg class="i" style="width:14px;height:14px"><use href="#i-right"></use></svg>
@@ -527,7 +527,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                             <button type="button" class="btn-cta" data-seller-contact><svg class="i"><use href="#i-msg"></use></svg>Kontakt</button>
                             <button type="button" class="pill" data-seller-book><svg class="i"><use href="#i-cal"></use></svg>Rezerviraj ogled</button>
                         </div>
-                        <a href="#/oglasi?seller=${encodeURIComponent(sellerName)}" class="pill" style="height:46px;width:100%;box-sizing:border-box">
+                        <a href="/oglasi?seller=${encodeURIComponent(sellerName)}" class="pill" style="height:46px;width:100%;box-sizing:border-box">
                             Vsi oglasi prodajalca<svg class="i" style="width:15px;height:15px"><use href="#i-right"></use></svg>
                         </a>
                         <a href="#" id="lpReportBtn" style="display:inline-flex;align-items:center;gap:6px;align-self:center;font-size:13px;color:#5a6b83;min-height:44px">
@@ -551,7 +551,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                     <section class="lp-similar" aria-label="Podobni oglasi">
                         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
                             <h2 class="h3">Podobni oglasi</h2>
-                            <a href="#/oglasi?cat=${encodeURIComponent(l.category || 'avto')}" style="font-size:13px;font-weight:700;color:#1d4ed8;display:inline-flex;align-items:center;gap:6px">
+                            <a href="/oglasi?cat=${encodeURIComponent(l.category || 'avto')}" style="font-size:13px;font-weight:700;color:#1d4ed8;display:inline-flex;align-items:center;gap:6px">
                                 Vsi podobni<svg class="i" style="width:15px;height:15px"><use href="#i-right"></use></svg>
                             </a>
                         </div>

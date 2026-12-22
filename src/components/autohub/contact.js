@@ -75,3 +75,39 @@ export function openSellerContact(listing, initialMessage = '') {
     }));
     return modal;
 }
+
+/** Sends an inquiry to a business through the leads API. */
+export function openBusinessContact(business) {
+    if (!currentUser()) { location.assign('/prijava?next=' + encodeURIComponent(location.pathname + location.search)); return null; }
+    // One key per opened form, so a repeated click cannot send the same inquiry twice.
+    let key = crypto.randomUUID();
+    const modal = openAutoHubDialog({
+        title: escHtml(business.name),
+        body: `<label class="ah-form-field">${t('full_name','Ime in priimek')}<input name="name" minlength="2" maxlength="60" autocomplete="name" required value="${escHtml(currentUser().user_metadata?.full_name || '')}"></label>
+        <label class="ah-form-field">${t('phone','Telefon')}<input name="phone" type="tel" maxlength="20" autocomplete="tel"></label>
+        <label class="ah-form-field">${t('message','Sporočilo')}<textarea name="message" rows="5" minlength="10" maxlength="2000" required></textarea></label>
+        <p>${t('business_contact_note','Podjetje bo videlo vaš e-naslov, da vam lahko odgovori.')}</p><div data-contact-turnstile></div>`,
+        submitLabel: t('ah_send_message','Pošlji sporočilo'),
+        onSubmit: async (values, dialog) => {
+            const name = String(values.get('name') || '').trim();
+            const contactPhone = String(values.get('phone') || '').trim();
+            const message = String(values.get('message') || '').trim();
+            checkedText(name,2,60,t('full_name','Ime in priimek'));
+            checkedText(message,10,2000,t('message','Sporočilo'));
+            try {
+                const receipt = await withTurnstile(dialog.querySelector('[data-contact-turnstile]'), 'lead', token =>
+                    api.post('/api/leads', { businessId: business.id, name, message, ...(contactPhone && { contactPhone }), ...(token && { turnstileToken: token }) },
+                        { headers: { 'Idempotency-Key': key } }));
+                if (!receipt?.id) throw new Error('Pošiljanje ni potrjeno.');
+            } catch (error) {
+                key = crypto.randomUUID();
+                if (error.status >= 500) throw new Error('Sporočila ni bilo mogoče poslati. Poskusite znova.');
+                throw error;
+            }
+            showToast('Povpraševanje je poslano.');
+        },
+    });
+    modal.dialog.classList.add('ah-contact-dialog');
+    document.addEventListener('beforeRouteChange', () => modal.close(), { once: true });
+    return modal;
+}

@@ -27,7 +27,7 @@ import { initCustomSelects } from '../utils/customSelect.js';
 import { getCurrentLang, t } from '../core/i18n.js';
 import { showCompareLimitToast } from '../utils/listingUtils.js';
 import { key as lsKey } from '../config/storageKeys.js';
-import { brandsFileFor } from '../data/brandFiles.js';
+import { brandsFileFor, loadCatalog } from '../data/brandFiles.js';
 import { popularBrandsFor } from '../data/popularBrands.js';
 import { getPopularModelsForBrand, compareModelsAlphabetical } from '../data/popularModels.js';
 
@@ -1726,14 +1726,12 @@ function loadSidebarBrands(category, onReady) {
     }
 
     _sidebarBrandFile = file;
-    fetch(file)
-        .then(res => res.json())
+    loadCatalog(file)
         .then(resetMake)
         .catch(err => console.error('[Oglasi] brand file load failed:', file, err));
 
     if (!window._vehicleLinesData) {
-        fetch('/json/vehicle_lines.json')
-            .then(res => res.json())
+        loadCatalog('linije')
             .then(data => {
                 window._vehicleLinesData = data;
                 updateFiltersUI();

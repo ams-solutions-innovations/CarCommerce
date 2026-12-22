@@ -1,9 +1,11 @@
 import { escHtml } from '../utils/escHtml.js';
 import { navigateTo } from '../router.js';
 import '../../css/business-profile.css';
-import { getBusinessById, getTypeLabels, getBusinessTypeInfo } from '../services/businessService.js';
-import { serviceLabels } from '../data/businesses.js';
-import { SAMPLE_LISTINGS as sampleCars } from '../data/sampleListings.js'; // Reuse platform listings
+import { loadBusiness, loadBusinessListings, loadReviews, canReview, saveReview, getTypeLabels } from '../services/businessService.js';
+import { priceLabel } from '../services/bookingService.js';
+import { openBusinessContact } from '../components/autohub/contact.js';
+import { showToast } from '../utils/toast.js';
+import { supabase } from '../lib/supabase.js';
 import { initBusinessListingsFilters } from './oglasi.js';
 import { getBrandLogo, getBrandInitial, isBrandMonochrome } from '../data/brandLogos.js';
 import { getBrandRgb } from '../data/brandColors.js';
@@ -16,9 +18,10 @@ function getStars(rating) {
     return '★'.repeat(full) + (half ? '½' : '') + '☆'.repeat(empty);
 }
 
-function getTypeColor(type) {
-    return { dealer: '#2563eb', service: '#16a34a', vulcanizer: '#ea580c', tuner: '#9333ea', detailing: '#0891b2', carwash: '#0ea5e9' }[type] || '#7c3aed';
-}
+const reviewsLabel = n => `${n} ${{ one: 'ocena', two: 'oceni', few: 'ocene' }[new Intl.PluralRules('sl').select(n)] || 'ocen'}`;
+const bookable = biz => biz.verified && biz.services.length > 0;
+const bookingLink = (biz, service) => `/booking?businessId=${encodeURIComponent(biz.id)}${service ? `&service=${encodeURIComponent(service)}` : ''}`;
+const telLink = phone => 'tel:' + phone.replace(/[^\d+]/g, '');
 
 // ── Build Hero ────────────────────────────────────────────────
 function buildHero(biz) {
@@ -27,52 +30,47 @@ function buildHero(biz) {
         if (biz.coverImage) {
             coverImg.src = biz.coverImage;
             coverImg.alt = '';
-            coverImg.onerror = () => { coverImg.style.display = 'none'; };
+            coverImg.onerror = () => { coverImg.style.visibility = 'hidden'; };
         } else {
-            coverImg.style.display = 'none';
+            // Hidden, not removed: the image gives the header its height.
+            coverImg.style.visibility = 'hidden';
         }
     }
     const logoImg = document.getElementById('bizLogoImg');
     if (logoImg) {
-        logoImg.src = biz.logo || '';
-        logoImg.alt = biz.name || '';
+        if (biz.logo) logoImg.src = biz.logo; else logoImg.style.display = 'none';
+        logoImg.alt = '';
         logoImg.onerror = () => { logoImg.style.display = 'none'; };
     }
     document.getElementById('bizName').textContent = biz.name;
-    document.getElementById('bizStars').textContent = '★'.repeat(Math.round(biz.rating || 5)) + '☆'.repeat(Math.max(0, 5 - Math.round(biz.rating || 5)));
-    document.getElementById('bizRatingNum').textContent = biz.rating.toFixed(1);
-    document.getElementById('bizRatingCount').textContent = `(${biz.reviewCount} ocen)`;
+    renderRating(biz);
 
     // Badges
     const badges = [];
     // Type badges
-    biz.businessTypes.forEach(t => {
-        const labels = { dealer: 'Avto hiša', service: 'Servis', vulcanizer: 'Vulkanizer', tuner: 'Tuning center', detailing: 'Avto detajling', carwash: 'Avtopralnica' };
-        const icons = { dealer: 'building-2', service: 'wrench', vulcanizer: 'circle', tuner: 'gauge', detailing: 'sparkles', carwash: 'droplets' };
-        badges.push(`<span class="biz-badge ${t}"><i data-lucide="${icons[t] || 'store'}"></i>${labels[t] || t}</span>`);
-    });
-    if (biz.verified) badges.push(`<span class="biz-badge verified"><i data-lucide="badge-check"></i>Verificirano</span>`);
-    if (biz.authorizedBrands.length) badges.push(`<span class="biz-badge authorized"><i data-lucide="award"></i>Pooblaščen servis</span>`);
+    const labels = getTypeLabels(biz);
+    const icons = { dealer: 'building-2', service: 'wrench', vulcanizer: 'circle', tuner: 'gauge', detailing: 'sparkles', carwash: 'droplets' };
+    biz.businessTypes.forEach((type, i) => badges.push(`<span class="biz-badge ${type}"><i data-lucide="${icons[type]}"></i>${escHtml(labels[i])}</span>`));
+    badges.push(biz.verified
+        ? `<span class="biz-badge verified"><i data-lucide="badge-check"></i>Potrjeno podjetje</span>`
+        : `<span class="biz-badge"><i data-lucide="clock"></i>Podjetje še ni potrjeno</span>`);
     if (biz.offersLeasing) badges.push(`<span class="biz-badge leasing"><i data-lucide="landmark"></i>Leasing</span>`);
     if (biz.offersTyreStorage) badges.push(`<span class="biz-badge tyre"><i data-lucide="circle"></i>Hramba gum</span>`);
 
     document.getElementById('bizBadges').innerHTML = badges.join('');
 
     // CTA buttons
-    const actions = [];
-    actions.push(`<a href="tel:${biz.contact.phone}" class="biz-cta-btn primary"><i data-lucide="phone"></i>Kontaktiraj</a>`);
-    if (['service', 'vulcanizer', 'detailing', 'carwash', 'tuner'].some(t => biz.businessTypes.includes(t))) {
-        actions.push(`<button class="biz-cta-btn outline" id="bookingHeroBtn"><i data-lucide="calendar"></i>Rezerviraj termin</button>`);
-    }
-    if (biz.businessTypes.includes('dealer')) {
-        actions.push(`<button class="biz-cta-btn outline" onclick="window._showBizTab('oglasi')"><i data-lucide="car"></i>Poglej oglase</button>`);
-    }
+    const actions = [`<button type="button" class="biz-cta-btn primary" id="bizContactBtn"><i data-lucide="mail"></i>Pošlji povpraševanje</button>`];
+    if (biz.contact.phone) actions.push(`<a href="${escHtml(telLink(biz.contact.phone))}" class="biz-cta-btn outline"><i data-lucide="phone"></i>Pokliči</a>`);
+    if (bookable(biz)) actions.push(`<a class="biz-cta-btn outline" id="bookingHeroBtn" href="${escHtml(bookingLink(biz))}"><i data-lucide="calendar"></i>Rezerviraj termin</a>`);
     document.getElementById('bizHeroActions').innerHTML = actions.join('');
+    document.getElementById('bizContactBtn').addEventListener('click', () => openBusinessContact(biz));
+}
 
-    // Booking hook (no implementation)
-    document.getElementById('bookingHeroBtn')?.addEventListener('click', () => {
-        navigateTo(`/booking?businessId=${biz.id}`);
-    });
+function renderRating(biz) {
+    document.getElementById('bizStars').textContent = biz.reviewCount ? getStars(biz.rating) : '';
+    document.getElementById('bizRatingNum').textContent = biz.reviewCount ? biz.rating.toFixed(1) : '';
+    document.getElementById('bizRatingCount').textContent = biz.reviewCount ? `(${reviewsLabel(biz.reviewCount)})` : 'Ni še ocen';
 }
 
 // ── Helper to render brand tags with logos and colors ───────────
@@ -83,8 +81,8 @@ function renderBrandTag(b, isAuthorized = false) {
     const isAdaptive = isBrandMonochrome(b);
     const adaptiveClass = isAdaptive ? 'logo-adaptive' : '';
     const logoHtml = logoUrl
-        ? `<img src="${logoUrl}" class="biz-brand-tag-logo ${adaptiveClass}" alt="" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" /><span class="biz-brand-tag-badge" style="display:none;">${initial}</span>`
-        : `<span class="biz-brand-tag-badge">${initial}</span>`;
+        ? `<img src="${escHtml(logoUrl)}" class="biz-brand-tag-logo ${adaptiveClass}" alt="" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" /><span class="biz-brand-tag-badge" style="display:none;">${escHtml(initial)}</span>`
+        : `<span class="biz-brand-tag-badge">${escHtml(initial)}</span>`;
     const authCls = isAuthorized ? ' authorized' : '';
     const authTitle = isAuthorized ? ' title="Pooblaščen"' : '';
     return `<span class="biz-brand-tag${authCls}" style="--brand-rgb: ${rgb};"${authTitle}>${logoHtml}<span>${escHtml(b)}</span></span>`;
@@ -100,28 +98,22 @@ function buildInfoBar(biz) {
            </div>`
         : '';
 
-    document.getElementById('bizInfoBar').innerHTML = `
-        <div class="biz-info-item">
-            <i data-lucide="map-pin"></i>
-            ${escHtml(biz.contact.address)}
-        </div>
-        <div class="biz-info-item">
-            <i data-lucide="phone"></i>
-            <a href="tel:${escHtml(biz.contact.phone)}">${escHtml(biz.contact.phone)}</a>
-        </div>
-        <div class="biz-info-item">
-            <i data-lucide="mail"></i>
-            <a href="mailto:${escHtml(biz.contact.email)}">${escHtml(biz.contact.email)}</a>
-        </div>
-        ${brandsHtml ? `<div class="biz-info-item"><i data-lucide="tag"></i>${brandsHtml}</div>` : ''}
-    `;
+    const { address, phone, email } = biz.contact;
+    const item = (icon, html) => `<div class="biz-info-item"><i data-lucide="${icon}"></i>${html}</div>`;
+    document.getElementById('bizInfoBar').innerHTML = [
+        address && item('map-pin', escHtml(address)),
+        phone && item('phone', `<a href="${escHtml(telLink(phone))}">${escHtml(phone)}</a>`),
+        email && item('mail', `<a href="mailto:${escHtml(email)}">${escHtml(email)}</a>`),
+        biz.website && item('globe', `<a href="${escHtml(biz.website)}" target="_blank" rel="noopener nofollow">${escHtml(new URL(biz.website).hostname)}</a>`),
+        brandsHtml && item('tag', brandsHtml),
+    ].filter(Boolean).join('');
 }
 
 // ── Build Tabs ────────────────────────────────────────────────
-function buildTabs(biz) {
+function buildTabs(biz, listings) {
     const tabs = [];
-    if (biz.businessTypes.includes('dealer')) tabs.push({ id: 'oglasi', label: 'Oglasi', icon: 'car' });
-    if (biz.businessTypes.includes('service') || biz.businessTypes.includes('vulcanizer')) {
+    if (listings.length || biz.businessTypes.includes('dealer')) tabs.push({ id: 'oglasi', label: 'Oglasi', icon: 'car' });
+    if (biz.services.length || !biz.businessTypes.includes('dealer')) {
         tabs.push({ id: 'storitve', label: 'Storitve', icon: 'wrench' });
     }
     tabs.push({ id: 'ocene', label: 'Ocene', icon: 'star' });
@@ -135,7 +127,8 @@ function buildTabs(biz) {
     `).join('');
 
     // Show first tab
-    if (tabs.length > 0) showTab(tabs[0].id);
+    const wanted = location.hash.slice(1);
+    showTab(tabs.some(tab => tab.id === wanted) ? wanted : tabs[0].id);
 
     // Bind tab clicks
     nav.querySelectorAll('.biz-tab-btn').forEach(btn => {
@@ -155,155 +148,95 @@ function showTab(tabId) {
     if (window.lucide) window.lucide.createIcons();
 }
 
-// Global for CTA button in hero
-window._showBizTab = showTab;
-
 // ── Build Listings Tab ────────────────────────────────────────
-// Reuses the full AutoHub /oglasi sidebar + topbar filtering logic and card renderer
-// so a dealer's inventory offers the exact same rich filtering experience as /oglasi.
-let bizAllListings = [];
-
-function buildListingsTab(biz) {
-    const grid = document.getElementById('carListingsContainer');
-    if (!grid) return;
-
-    const bizNameLower = (biz.name || '').toLowerCase();
-    const bizWords = bizNameLower.split(/\s+/).filter(w => w.length >= 4 && !['auto', 'avto', 'center', 'hiša', 'hisa', 'slovenia', 'slovenija', 'ljubljana', 'maribor', 'koper', 'celje', 'kranj'].includes(w));
-
-    // Match sampleCars by sellerId, exact seller name, or partial company name match
-    let listings = sampleCars.filter(c => {
-        if (c.seller === biz.name || c.sellerId === biz.id) return true;
-        const sLower = (c.seller || '').toLowerCase();
-        if (bizWords.length > 0 && bizWords.some(w => sLower.includes(w))) return true;
-        return false;
-    });
-
-    // Enrich dealer inventory in demo mode so all filters (brands, fuels, body types, years, prices) are rich & interactive
-    if (biz.businessTypes.includes('dealer')) {
-        const dealerPool = sampleCars.filter(c => c.sellerType === 'dealer' && (!c.category || c.category === 'avto'));
-        const brandMatches = dealerPool.filter(c =>
-            (biz.authorizedBrands || []).includes(c.make) ||
-            (biz.supportedBrands || []).includes(c.make)
-        );
-        const combined = [...listings];
-        brandMatches.forEach(c => {
-            if (!combined.some(existing => existing.id === c.id)) combined.push(c);
-        });
-        dealerPool.forEach(c => {
-            if (combined.length < 12 && !combined.some(existing => existing.id === c.id)) combined.push(c);
-        });
-        listings = combined;
-    }
-
-    bizAllListings = listings;
-    initBusinessListingsFilters(bizAllListings);
+// Reuses the full /oglasi sidebar, filters and card renderer for the dealer's own listings.
+function buildListingsTab(listings) {
+    if (listings.length) initBusinessListingsFilters(listings);
+    else document.getElementById('tab-oglasi').innerHTML = '<div class="biz-empty">Podjetje trenutno nima aktivnih oglasov.</div>';
 }
 
 // ── Build Services Tab ────────────────────────────────────────
-const serviceIcons = {
-    tyre_change: 'circle', tyre_storage: 'archive', tyre_repair: 'tool',
-    oil_change: 'droplets', brake_service: 'disc', diagnostics: 'activity',
-    inspection: 'clipboard-check', air_conditioning: 'wind', wheel_alignment: 'settings',
-    wheel_balancing: 'loader', clutch_repair: 'settings-2', body_repair: 'shield',
-    electrical_repair: 'zap', battery_service: 'battery-charging',
-    software_update: 'cpu', hybrid_service: 'leaf', washing: 'sparkles'
-};
-
-const servicePricesMock = {
-    tyre_change: 'od 15 €/guma', tyre_storage: 'od 40 €/sezona', tyre_repair: 'od 8 €',
-    oil_change: 'od 49 €', brake_service: 'od 79 €', diagnostics: 'od 29 €',
-    inspection: 'po dogovoru', air_conditioning: 'od 59 €', wheel_alignment: 'od 39 €',
-    wheel_balancing: 'od 8 €/guma', clutch_repair: 'od 299 €', body_repair: 'po ogledu',
-    electrical_repair: 'od 49 €', battery_service: 'po ogledu', software_update: 'od 99 €',
-    hybrid_service: 'od 119 €', washing: 'od 12 €'
-};
-
 function buildServicesTab(biz) {
     const grid = document.getElementById('bizServicesGrid');
-    const bookingBanner = document.getElementById('bizBookingBanner');
-    const bookingBtn = document.getElementById('bizBookingBtn');
-    if (!grid) return;
-
-    if (biz.servicesOffered.length === 0) {
-        grid.innerHTML = `<div class="biz-empty" style="grid-column:1/-1;"><div style="font-size:2rem;margin-bottom:0.5rem;">🔧</div><div>Storitve niso navedene.</div></div>`;
-        if (bookingBanner) bookingBanner.style.display = 'none';
-        return;
-    }
-
-    grid.innerHTML = biz.servicesOffered.map(s => `
+    if (!biz.services.length) grid.innerHTML = '<div class="biz-empty" style="grid-column:1/-1;">Storitve niso navedene.</div>';
+    else grid.innerHTML = biz.services.map(s => `
         <div class="biz-service-card">
-            <div class="biz-service-icon">
-                <i data-lucide="${serviceIcons[s] || 'settings'}"></i>
-            </div>
-            <div class="biz-service-name">${serviceLabels[s] || s}</div>
-            <div class="biz-service-price">${servicePricesMock[s] || 'po dogovoru'}</div>
-            <button class="biz-service-cta" onclick="window.navigateTo('/booking?businessId=${biz.id}&service=${s}')">
-                Rezerviraj →
-            </button>
-        </div>
-    `).join('');
-
-    // Booking banner
-    if (bookingBtn) {
-        bookingBtn.addEventListener('click', () => {
-            navigateTo(`/booking?businessId=${biz.id}`);
-        });
-    }
+            <div class="biz-service-icon"><i data-lucide="${escHtml(s.icon || 'wrench')}"></i></div>
+            <div class="biz-service-name">${escHtml(s.name)}</div>
+            ${s.description ? `<div>${escHtml(s.description)}</div>` : ''}
+            <div class="biz-service-price">${escHtml(priceLabel(s))}</div>
+            ${bookable(biz) ? `<a class="biz-service-cta" href="${escHtml(bookingLink(biz, s.id))}">Rezerviraj →</a>` : ''}
+        </div>`).join('');
+    const banner = document.getElementById('bizBookingBanner');
+    if (banner && !bookable(biz)) banner.style.display = 'none';
+    document.getElementById('bizBookingBtn')?.addEventListener('click', () => navigateTo(bookingLink(biz)));
 }
 
 // ── Build Reviews Tab ─────────────────────────────────────────
-const mockReviews = [
-    { author: 'Marko K.', avatar: 'https://ui-avatars.com/api/?name=MK&background=2563eb&color=fff&size=64', rating: 5, date: '15. 3. 2024', text: 'Odlična izkušnja! Hitri, strokovni in prijazni. Termin sem dobil isti dan.' },
-    { author: 'Ana L.', avatar: 'https://ui-avatars.com/api/?name=AL&background=7c3aed&color=fff&size=64', rating: 4, date: '2. 2. 2024', text: 'Zelo zadovoljna s storitvijo. Cena je bila transparentna, brez skritih stroškov.' },
-    { author: 'Jure P.', avatar: 'https://ui-avatars.com/api/?name=JP&background=16a34a&color=fff&size=64', rating: 5, date: '18. 1. 2024', text: 'Najboljši servis v mestu. Priporočam vsem!' },
-    { author: 'Petra M.', avatar: 'https://ui-avatars.com/api/?name=PM&background=ea580c&color=fff&size=64', rating: 4, date: '5. 12. 2023', text: 'Dobra komunikacija in kakovostno delo. Vrnil sem se že tretjič.' },
-    { author: 'Tomaž V.', avatar: 'https://ui-avatars.com/api/?name=TV&background=0891b2&color=fff&size=64', rating: 3, date: '22. 11. 2023', text: 'Solidno, je pa bilo treba malo počakati na termin.' }
-];
-
-function buildReviewsTab(biz) {
+function buildReviewsTab(biz, reviews, user, mayReview) {
     const summary = document.getElementById('bizReviewsSummary');
     const list = document.getElementById('bizReviewsList');
-    if (!summary || !list) return;
-
-    // Rating distribution (mock)
-    const distMock = [
-        { stars: 5, pct: 68 }, { stars: 4, pct: 20 }, { stars: 3, pct: 8 },
-        { stars: 2, pct: 2 }, { stars: 1, pct: 2 }
-    ];
-
-    summary.innerHTML = `
+    summary.style.display = reviews.length ? '' : 'none';
+    summary.innerHTML = reviews.length ? `
         <div class="biz-reviews-big-rating">
             <div class="biz-rating-big">${biz.rating.toFixed(1)}</div>
             <div class="biz-rating-stars-big">${getStars(biz.rating)}</div>
-            <div class="biz-rating-total">${biz.reviewCount} ocen</div>
+            <div class="biz-rating-total">${reviewsLabel(biz.reviewCount)}</div>
         </div>
         <div class="biz-rating-bars">
-            ${distMock.map(d => `
+            ${[5, 4, 3, 2, 1].map(stars => {
+                const pct = Math.round(100 * reviews.filter(r => r.rating === stars).length / reviews.length);
+                return `
                 <div class="biz-rating-bar-row">
-                    <span style="min-width:12px;">${d.stars}</span>
+                    <span style="min-width:12px;">${stars}</span>
                     <i data-lucide="star" style="width:11px;height:11px;color:#f59e0b;"></i>
-                    <div class="biz-rating-bar-bg">
-                        <div class="biz-rating-bar-fill" style="width:${d.pct}%;"></div>
-                    </div>
-                    <span style="min-width:30px;">${d.pct}%</span>
-                </div>
-            `).join('')}
-        </div>
-    `;
+                    <div class="biz-rating-bar-bg"><div class="biz-rating-bar-fill" style="width:${pct}%;"></div></div>
+                    <span style="min-width:30px;">${pct}%</span>
+                </div>`;
+            }).join('')}
+        </div>` : '';
 
-    list.innerHTML = mockReviews.map(r => `
+    const form = mayReview && !reviews.some(r => r.author_id === user.id) ? `
+        <form class="biz-review-card" id="bizReviewForm">
+            <h3>Ocenite podjetje</h3>
+            <label class="ah-form-field">Ocena
+                <select name="rating" required><option value="">Izberite</option>${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${n} – ${['slabo', 'zadostno', 'dobro', 'prav dobro', 'odlično'][n - 1]}</option>`).join('')}</select></label>
+            <label class="ah-form-field">Mnenje (neobvezno)<textarea name="comment" rows="3" maxlength="2000"></textarea></label>
+            <p role="alert" hidden></p>
+            <button type="submit" class="biz-cta-btn primary">Objavi oceno</button>
+        </form>` : '';
+    list.innerHTML = form + (reviews.map(r => `
         <div class="biz-review-card">
             <div class="biz-review-header">
-                <img class="biz-review-avatar" src="${escHtml(r.avatar)}" alt="${escHtml(r.author)}" />
                 <div>
-                    <div class="biz-review-author">${escHtml(r.author)}</div>
-                    <div class="biz-review-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</div>
-                    <div class="biz-review-date">${escHtml(r.date)}</div>
+                    <div class="biz-review-author">Stranka z zaključeno rezervacijo</div>
+                    <div class="biz-review-stars">${getStars(r.rating)}</div>
+                    <div class="biz-review-date">${new Date(r.created_at).toLocaleDateString('sl-SI')}</div>
                 </div>
             </div>
-            <div class="biz-review-text">${escHtml(r.text)}</div>
-        </div>
-    `).join('');
+            ${r.comment ? `<div class="biz-review-text">${escHtml(r.comment)}</div>` : ''}
+        </div>`).join('') || '<div class="biz-empty">Podjetje še nima ocen. Oceno lahko odda stranka po zaključeni rezervaciji.</div>');
+
+    document.getElementById('bizReviewForm')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        const values = new FormData(event.target);
+        const button = event.target.querySelector('button');
+        const alert = event.target.querySelector('[role="alert"]');
+        button.disabled = true;
+        alert.hidden = true;
+        try {
+            await saveReview(biz.id, user.id, Number(values.get('rating')), String(values.get('comment')).trim());
+            const [fresh, updated] = await Promise.all([loadBusiness(biz.id), loadReviews(biz.id)]);
+            renderRating(fresh);
+            buildReviewsTab(fresh, updated, user, mayReview);
+            if (window.lucide) window.lucide.createIcons();
+            showToast('Hvala, ocena je objavljena.');
+        } catch (error) {
+            alert.textContent = error.message;
+            alert.hidden = false;
+            button.disabled = false;
+        }
+    });
 }
 
 // ── Build About Tab ───────────────────────────────────────────
@@ -311,79 +244,49 @@ function buildAboutTab(biz) {
     const container = document.getElementById('bizAboutContent');
     if (!container) return;
 
-    const sections = [];
-
-    sections.push(`
-        <div class="biz-about-section">
-            <h3><i data-lucide="info"></i>O podjetju</h3>
-            <p class="biz-about-text">${escHtml(biz.description)}</p>
-        </div>
-    `);
-
-    if (biz.offersLeasing && biz.leasingPartners.length > 0) {
-        sections.push(`
-            <div class="biz-about-section">
-                <h3><i data-lucide="landmark"></i>Leasing partnerji</h3>
-                <div class="biz-leasing-partners">
-                    ${biz.leasingPartners.map(p => `<span class="biz-leasing-tag">✓ ${escHtml(p)}</span>`).join('')}
-                </div>
-            </div>
-        `);
-    }
-
-    if (biz.authorizedBrands.length > 0) {
-        sections.push(`
-            <div class="biz-about-section">
-                <h3><i data-lucide="award"></i>Pooblaščene znamke</h3>
-                <div class="biz-brands-row">
-                    ${biz.authorizedBrands.map(b => renderBrandTag(b, true)).join('')}
-                </div>
-            </div>
-        `);
-    }
-
-    const typeLabels = getTypeLabels(biz);
-    sections.push(`
-        <div class="biz-about-section">
-            <h3><i data-lucide="map-pin"></i>Kontakt & lokacija</h3>
-            <p class="biz-about-text">
-                <strong>Naslov:</strong> ${escHtml(biz.contact.address)}<br/>
-                <strong>Telefon:</strong> <a href="tel:${escHtml(biz.contact.phone)}" style="color:var(--color-primary-start);">${escHtml(biz.contact.phone)}</a><br/>
-                <strong>E-pošta:</strong> <a href="mailto:${escHtml(biz.contact.email)}" style="color:var(--color-primary-start);">${escHtml(biz.contact.email)}</a><br/>
-                <strong>Tip:</strong> ${typeLabels.map(escHtml).join(', ')}
-            </p>
-        </div>
-    `);
-
-    container.innerHTML = sections.join('');
+    const section = (icon, title, html) => `<div class="biz-about-section"><h3><i data-lucide="${icon}"></i>${title}</h3>${html}</div>`;
+    const days = { monday: 'Ponedeljek', tuesday: 'Torek', wednesday: 'Sreda', thursday: 'Četrtek', friday: 'Petek', saturday: 'Sobota', sunday: 'Nedelja' };
+    const hours = Object.entries(days).filter(([key]) => biz.workingHours[key]);
+    const { address, phone, email } = biz.contact;
+    const contact = [
+        address && `<strong>Naslov:</strong> ${escHtml(address)}`,
+        phone && `<strong>Telefon:</strong> <a href="${escHtml(telLink(phone))}">${escHtml(phone)}</a>`,
+        email && `<strong>E-pošta:</strong> <a href="mailto:${escHtml(email)}">${escHtml(email)}</a>`,
+        ...Object.entries(biz.social).map(([name, url]) => `<a href="${escHtml(url)}" target="_blank" rel="noopener nofollow">${escHtml(name[0].toUpperCase() + name.slice(1))}</a>`),
+    ].filter(Boolean);
+    container.innerHTML = [
+        (biz.tagline || biz.description) && section('info', 'O podjetju', `${biz.tagline ? `<p class="biz-about-text"><strong>${escHtml(biz.tagline)}</strong></p>` : ''}<p class="biz-about-text">${escHtml(biz.description)}</p>`),
+        biz.certifications.length && section('award', 'Certifikati', `<p class="biz-about-text">${biz.certifications.map(escHtml).join(', ')}</p>`),
+        hours.length && section('clock', 'Delovni čas', `<p class="biz-about-text">${hours.map(([key, label]) => `<strong>${label}:</strong> ${escHtml(biz.workingHours[key])}`).join('<br>')}</p>`),
+        biz.gallery.length && section('image', 'Galerija', `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:.6rem">${biz.gallery.map(url => `<img src="${escHtml(url)}" alt="" loading="lazy" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:.6rem">`).join('')}</div>`),
+        contact.length && section('map-pin', 'Kontakt & lokacija', `<p class="biz-about-text">${contact.join('<br>')}</p>`),
+    ].filter(Boolean).join('') || '<div class="biz-empty">Podjetje še ni dodalo opisa.</div>';
 }
 
 // ── Page Init ─────────────────────────────────────────────────
-export function initBusinessProfilePage() {
-    console.log('[BusinessProfile] init');
-
+export async function initBusinessProfilePage() {
     const loading = document.getElementById('bizProfileLoading');
     const error = document.getElementById('bizProfileError');
     const content = document.getElementById('bizProfileContent');
+    const id = new URLSearchParams(location.search).get('id');
 
-    const bizId = new URLSearchParams(window.location.search).get('id');
-
-    if (!bizId) {
-        loading.style.display = 'none';
-        error.style.display = 'block';
+    let biz, listings = [], reviews = [], user = null, mayReview = false;
+    try {
+        biz = await loadBusiness(id);
+        if (biz && !biz.isSample) {
+            user = (await supabase.auth.getSession()).data.session?.user || null;
+            [listings, reviews, mayReview] = await Promise.all([loadBusinessListings(biz), loadReviews(biz.id), canReview(biz, user?.id)]);
+        }
+    } catch (failure) {
+        console.error('[BusinessProfile]', failure);
+        if (!loading.isConnected) return;
+        loading.setAttribute('role', 'alert');
+        loading.textContent = 'Profila trenutno ni mogoče naložiti. Osvežite stran.';
         return;
     }
-
-    const biz = getBusinessById(bizId);
-
-    if (!biz) {
-        loading.style.display = 'none';
-        error.style.display = 'block';
-        return;
-    }
-
-    // Render
+    if (!loading.isConnected) return;
     loading.style.display = 'none';
+    if (!biz) { error.style.display = 'block'; return; }
     content.style.display = 'block';
 
     if (biz.isSample) {
@@ -393,12 +296,10 @@ export function initBusinessProfilePage() {
     }
     buildHero(biz);
     buildInfoBar(biz);
-    buildTabs(biz);
-    buildListingsTab(biz);
+    buildListingsTab(listings);
     buildServicesTab(biz);
-    buildReviewsTab(biz);
+    buildReviewsTab(biz, reviews, user, mayReview);
     buildAboutTab(biz);
-
-    // Init Lucide icons
+    buildTabs(biz, listings);
     if (window.lucide) window.lucide.createIcons();
 }

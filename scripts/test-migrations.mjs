@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const image = 'public.ecr.aws/supabase/postgres:17.6.1.159';
-const newest = '20261222120000_pilot_integrity.sql';
+const newest = '20261223090000_admin_b2b.sql';
 const name = 'carcommerce-migrations-' + process.pid;
 const psql = (user, file, single = true) => {
   const result = spawnSync('docker', ['exec', '-i', '-e', 'PGPASSWORD=local', '-e', 'PGOPTIONS=-c client_min_messages=warning', name,
@@ -28,8 +28,10 @@ try {
   psql('supabase_admin', 'supabase/tests/local_setup.sql');
   for (const file of readdirSync('supabase/migrations').sort()) psql('postgres', 'supabase/migrations/' + file);
   const test = () => {
-    const last = psql('postgres', 'supabase/tests/pilot_integrity.sql', false).split('\n').at(-1).trim();
-    if (last !== 'pilot integrity ok') throw new Error('Unexpected result: ' + last);
+    for (const [file, expected] of [['pilot_integrity', 'pilot integrity ok'], ['admin_b2b', 'admin b2b ok']]) {
+      const last = psql('postgres', `supabase/tests/${file}.sql`, false).split('\n').at(-1).trim();
+      if (last !== expected) throw new Error('Unexpected result: ' + last);
+    }
   };
   test();
   psql('postgres', 'supabase/rollbacks/' + newest);
