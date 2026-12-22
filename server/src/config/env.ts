@@ -71,13 +71,21 @@ const schema = z.object({
   AUTH_EMAIL_HOOK_SECRET: z.string().trim().regex(/^v1,whsec_[A-Za-z0-9+/]{43}=$/).optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
 
-  // ── Stripe (payments + Connect for auction escrow) ────────────────────
-  // Secret API key (sk_...). Unset → payment endpoints return 503 (dev).
-  STRIPE_SECRET_KEY: z.string().optional(),
-  // Buyer's premium charged on the winning price (fraction). Default 3 %.
-  AUCTION_BUYER_PREMIUM: z.coerce.number().min(0).max(1).default(0.03),
-  // Hours the buyer's payment is held in escrow before auto-release to seller.
-  AUCTION_ESCROW_HOURS: z.coerce.number().int().min(0).default(48),
+  // ── Auctions ──────────────────────────────────────────────────────────
+  // The only switch. Off: the portals show auctions as unavailable, writes are
+  // refused and no scheduled job runs.
+  AUCTIONS_ENABLED: z.string().trim().toLowerCase().default('false').transform((v) => v === 'true'),
+  // Outside production, auction mail goes only to these comma-separated
+  // addresses. Empty: nobody gets any.
+  AUCTION_EMAIL_ALLOWLIST: z.string().default(''),
+  // Links in auction mail and the return address after payment.
+  PORTAL_URL_AVTO: z.string().trim().default('').transform((v) => v || 'https://carcommerce.net').pipe(z.string().url()),
+  PORTAL_URL_NAVTIKA: z.string().trim().default('').transform((v) => v || 'https://navtika.carcommerce.net').pipe(z.string().url()),
+
+  // ── Stripe (auction listing fee and buyer premium) ────────────────────
+  // Production needs a live key and STRIPE_WEBHOOK_SECRET. Elsewhere a live key
+  // stops the server, and without a key fees are marked as a test.
+  STRIPE_SECRET_KEY: z.string().trim().optional(),
 
   // ── Internal cron auth ────────────────────────────────────────────────
   // Shared secret the scheduler (EventBridge / Cloudflare cron) sends as
@@ -89,6 +97,9 @@ const schema = z.object({
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
 });
+
+const inProduction = (e: { NODE_ENV: string; APP_ENV?: string }) =>
+  e.APP_ENV === 'production' || (e.NODE_ENV === 'production' && e.APP_ENV !== 'development');
 
 function load() {
   const parsed = schema.safeParse(process.env);
@@ -112,6 +123,10 @@ function load() {
       process.exit(1);
     }
   }
+  if (!inProduction(parsed.data) && /^[rs]k_live_/.test(parsed.data.STRIPE_SECRET_KEY ?? '')) {
+    console.error('A live STRIPE_SECRET_KEY is allowed only in production');
+    process.exit(1);
+  }
   return parsed.data;
 }
 
@@ -119,4 +134,6 @@ export const env = load();
 export type Env = z.infer<typeof schema>;
 
 export const isProd = env.NODE_ENV === 'production';
+/** The real production deployment. The dev server also runs with NODE_ENV=production. */
+export const isProduction = inProduction(env);
 export const corsOrigins = env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean);

@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import { env } from '../config/env.js';
-import { runCloseDueAuctions } from '../jobs/closeAuctions.js';
+import { runAuctionJobs } from '../lib/auctionJobs.js';
 import { HeadBucketCommand } from '@aws-sdk/client-s3';
 import { r2 } from '../lib/r2.js';
 import { redis } from '../lib/redis.js';
@@ -42,10 +42,11 @@ export const internalRoutes: FastifyPluginAsync = async (app) => {
     return reply.code(failed.length ? 503 : 200).send({ status: failed.length ? 'degraded' : 'ok', checks, note: 'Provider delivery and sending-only permissions require an end-to-end test.' });
   });
 
-  // Close due auctions + flip pre-bid windows into their live phase.
+  // The same work the in-process timer does; safe to run alongside it.
   app.post('/cron/close-auctions', async (req, reply) => {
     if (!requireCronSecret(req, reply)) return;
-    const result = await runCloseDueAuctions();
+    if (!env.AUCTIONS_ENABLED) return reply.send({ ok: true, enabled: false });
+    const result = await runAuctionJobs(req.log);
     req.log.info(result, 'cron close-auctions');
     return reply.send({ ok: true, ...result });
   });

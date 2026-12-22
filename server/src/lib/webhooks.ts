@@ -46,8 +46,6 @@ export function verifySvixSignature(
  * Verify a Stripe webhook signature (the `Stripe-Signature` header). Same shape
  * as Stripe's SDK does internally: HMAC-SHA256 of `${t}.${body}` keyed by the
  * `whsec_...` endpoint secret, constant-time compared, with a replay window.
- * (Use this in the Stripe payments webhook when payments land — see
- * routes/webhooks.ts. Avoids pulling the full Stripe SDK just to verify.)
  */
 export function verifyStripeSignature(
   secret: string,
@@ -56,15 +54,14 @@ export function verifyStripeSignature(
   toleranceSeconds = 300,
 ): boolean {
   if (!secret || !header) return false;
-  const parts = Object.fromEntries(
-    header.split(',').map((kv) => kv.split('=') as [string, string]),
-  );
-  const t = Number(parts.t);
-  const v1 = parts.v1;
-  if (!Number.isFinite(t) || !v1) return false;
+  const parts = header.split(',').map((kv) => kv.trim().split('=') as [string, string]);
+  const t = Number(parts.find(([k]) => k === 't')?.[1]);
+  // While a secret is being rotated the header has one signature per secret.
+  const signatures = parts.filter(([k, v]) => k === 'v1' && v).map(([, v]) => v);
+  if (!Number.isFinite(t) || !signatures.length) return false;
   if (Math.abs(Date.now() / 1000 - t) > toleranceSeconds) return false;
 
   const body = typeof rawBody === 'string' ? rawBody : rawBody.toString('utf8');
   const expected = crypto.createHmac('sha256', secret).update(`${t}.${body}`).digest('hex');
-  return timingSafeEqual(v1, expected);
+  return signatures.some((v1) => timingSafeEqual(v1, expected));
 }

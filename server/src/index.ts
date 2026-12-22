@@ -5,10 +5,12 @@ import { buildApp } from './app.js';
 import { env } from './config/env.js';
 import { initSentry, flushSentry } from './lib/sentry.js';
 import { shutdownPosthog } from './lib/posthog.js';
+import { startAuctionJobs } from './lib/auctionJobs.js';
 
 initSentry();
 
 const app = await buildApp();
+if (startAuctionJobs(app)) app.log.info('Auctions are enabled');
 if (env.APP_ENV === 'production' && env.BREVO_API_KEY) {
   const timer = setInterval(() => {
     void reviewDigest().catch(() => app.log.warn('Review notification pending'));
