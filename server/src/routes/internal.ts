@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import { env } from '../config/env.js';
 import { runCloseDueAuctions } from '../jobs/closeAuctions.js';
+import { importEnabled, importer } from '../catalog/run.js';
 import { HeadBucketCommand } from '@aws-sdk/client-s3';
 import { r2 } from '../lib/r2.js';
 import { redis } from '../lib/redis.js';
@@ -48,5 +49,14 @@ export const internalRoutes: FastifyPluginAsync = async (app) => {
     const result = await runCloseDueAuctions();
     req.log.info(result, 'cron close-auctions');
     return reply.send({ ok: true, ...result });
+  });
+
+  // Collect prices from approved shops that were not read today. Works in the
+  // background; results are in public.scraping_runs.
+  app.post('/cron/scrape-catalog', async (req, reply) => {
+    if (!requireCronSecret(req, reply)) return;
+    if (!importEnabled()) return reply.send({ ok: true, enabled: false });
+    void importer.runDue().then((started) => req.log.info({ started }, 'cron scrape-catalog'), (err) => req.log.error({ err }, 'cron scrape-catalog failed'));
+    return reply.code(202).send({ ok: true, enabled: true });
   });
 };

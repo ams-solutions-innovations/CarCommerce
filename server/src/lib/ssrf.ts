@@ -9,21 +9,22 @@ import net from 'node:net';
 const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 const ALLOWED_CONTENT = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
 
-function isPrivateIp(ip: string): boolean {
+/** True for every address that is not an ordinary public internet host. */
+export function isPrivateIp(ip: string): boolean {
   if (net.isIPv4(ip)) {
-    const [a, b] = ip.split('.').map(Number) as [number, number];
+    const [a, b, c] = ip.split('.').map(Number) as [number, number, number];
     if (a === 10 || a === 127 || a === 0) return true; // private / loopback / "this"
     if (a === 169 && b === 254) return true; // link-local incl. cloud metadata
     if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
+    if (a === 192 && (b === 168 || (b === 0 && (c === 0 || c === 2)))) return true;
+    if (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) return true; // benchmarking / documentation
+    if (a === 203 && b === 0 && c === 113) return true;
     if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
-    return false;
+    return a >= 224; // multicast, reserved, broadcast
   }
   const v = ip.toLowerCase();
-  return (
-    v === '::1' || v === '::' || v.startsWith('fc') || v.startsWith('fd') || // ULA
-    v.startsWith('fe80') || v.startsWith('::ffff:') // link-local / IPv4-mapped
-  );
+  // Only global unicast (2000::/3), without tunnels that can wrap a private IPv4.
+  return !/^[23][0-9a-f]{3}:/.test(v) || v.startsWith('2002:') || /^2001:(0{0,4}:|db8:)/.test(v);
 }
 
 async function assertPublicHost(hostname: string) {

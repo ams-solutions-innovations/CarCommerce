@@ -25,6 +25,8 @@ import { leadRoutes } from './routes/leads.js';
 import { emailRoutes } from './routes/emails.js';
 import { webhookRoutes } from './routes/webhooks.js';
 import { internalRoutes } from './routes/internal.js';
+import { catalogRoutes } from './routes/catalog.js';
+import { importer } from './catalog/run.js';
 import { accountRoutes } from './routes/account.js';
 import { retryAccountCleanups } from './lib/accountCleanup.js';
 
@@ -109,7 +111,7 @@ export async function buildApp() {
   await app.register(rateLimitPlugin);
   const cleanupTimer = setInterval(() => { void retryAccountCleanups().catch(error => app.log.error({ err: error }, 'Account cleanup scan failed')); }, 60000);
   cleanupTimer.unref();
-  app.addHook('onClose', async () => { clearInterval(cleanupTimer); });
+  app.addHook('onClose', async () => { clearInterval(cleanupTimer); await importer.close(); });
 
   // Register before child plugins inherit the parent error handler.
   // ── Error handling (#17) ─────────────────────────────────────────────
@@ -165,6 +167,7 @@ export async function buildApp() {
       await api.register(leadRoutes);
       await api.register(emailRoutes);
       await api.register(accountRoutes);
+      await api.register(catalogRoutes);
     },
     { prefix: '/api' },
   );
