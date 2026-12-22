@@ -821,6 +821,42 @@ body.dark-mode .chip.on {
 }
 body.dark-mode .chip .ct { color: #94a3b8; }
 body.dark-mode .chip.on .ct { color: #bfdbfe; }
+body.dark-mode .drazbe-board-page .chip.on,
+body.dark-mode.platform-avto .drazbe-board-page .chip.on {
+    background: rgba(37, 99, 235, 0.24) !important;
+    border-color: #3b82f6 !important;
+    color: #93c5fd !important;
+}
+body.dark-mode .drazbe-board-page .chip.on .ct,
+body.dark-mode.platform-avto .drazbe-board-page .chip.on .ct {
+    color: #dbeafe !important;
+}
+.drazbe-board-page #sidebarPriceFrom,
+.drazbe-board-page #sidebarPriceTo {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    width: 100% !important;
+    color: inherit !important;
+}
+body.dark-mode .drazbe-board-page .sec:has(#drazbeSidebarAdvBtn) {
+    background: var(--ah-soft, #1d304a) !important;
+}
+body.dark-mode .drazbe-board-page #drazbeSidebarAdvBtn {
+    color: var(--ah-link, #93bbff) !important;
+}
+.drazbe-board-page .sm {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px !important;
+}
+.drazbe-board-page .sh > svg.i {
+    display: none !important;
+}
 
 /* Brand chips with logo and gradient tint */
 .bchip {
@@ -3587,6 +3623,35 @@ body.dark-mode .drazbe-sort-item:hover {
 body.dark-mode .drazbe-sort-item.on {
     background: rgba(37, 99, 235, 0.25) !important;
     color: #93c5fd !important;
+}
+.drazbe-type-picker {
+    display: none;
+}
+@media (max-width: 599px) {
+    #auctionTypeCardsGroup {
+        display: none !important;
+    }
+    .drazbe-type-picker {
+        display: flex !important;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        margin: 14px 0;
+        padding: 14px 18px;
+        border: 1px solid var(--ah-line);
+        border-radius: 999px;
+        background: var(--ah-surface);
+        color: var(--ah-ink);
+        font: inherit;
+        cursor: pointer;
+    }
+    .drazbe-type-picker span {
+        flex: 1;
+        text-align: left;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
 }
 
 .az-bar {

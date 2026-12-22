@@ -30,6 +30,24 @@
     overflow: hidden !important;
     touch-action: none !important;
   }
+  /* Keep sibling selects, header, and bottom nav strictly behind the open sheet on iOS Safari. */
+  body.custom-select-sheet-open #app-container {
+    position: relative;
+    z-index: 0 !important;
+    isolation: isolate;
+  }
+  body.custom-select-sheet-open .custom-select-container {
+    z-index: 0 !important;
+  }
+  body.custom-select-sheet-open #header,
+  body.custom-select-sheet-open .ah-header-wrap {
+    z-index: 1 !important;
+    pointer-events: none !important;
+  }
+  body.custom-select-sheet-open .ah-bottom-nav,
+  body.platform-avto:has(.custom-select-sheet.open) .ah-bottom-nav {
+    display: none !important;
+  }
 
   /* Custom Select Menu in Sheet Mode */
   .platform-avto .custom-select-sheet,
@@ -44,9 +62,9 @@
     width: 100% !important;
     max-width: 100vw !important;
     height: auto !important;
-    max-height: 84vh !important;
-    max-height: 84dvh !important;
-    min-height: 380px !important;
+    max-height: 86vh !important;
+    max-height: 86dvh !important;
+    min-height: 420px !important;
     margin: 0 !important;
     border-radius: 28px 28px 0 0 !important;
     border: none !important;
@@ -56,9 +74,10 @@
     z-index: 99999 !important;
     display: flex !important;
     flex-direction: column !important;
-    padding: 0 0 calc(18px + env(safe-area-inset-bottom)) 0 !important;
-    transform: translateY(100%) !important;
-    transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease !important;
+    padding: 0 0 calc(28px + env(safe-area-inset-bottom)) 0 !important;
+    transform: translate3d(0, 100%, 0) !important;
+    isolation: isolate !important;
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease-out !important;
     opacity: 0 !important;
     pointer-events: none !important;
     visibility: visible !important;
@@ -84,7 +103,7 @@
   .platform-avto .custom-select-container.custom-select-sheet-mode .custom-select-menu.open,
   .custom-select-container.custom-select-sheet-mode.open .custom-select-menu,
   .custom-select-container.custom-select-sheet-mode .custom-select-menu.open {
-    transform: translateY(0) !important;
+    transform: translate3d(0, 0, 0) !important;
     opacity: 1 !important;
     pointer-events: auto !important;
     visibility: visible !important;
@@ -306,8 +325,8 @@
   .platform-avto .custom-select-container.custom-select-sheet-mode .custom-select-option,
   .custom-select-container.custom-select-sheet-mode .custom-select-option {
     min-height: 52px !important;
-    padding: 12px 16px !important;
-    border-radius: 14px !important;
+    padding: 12px 18px !important;
+    border-radius: 9999px !important;
     margin-bottom: 4px !important;
     font-size: 15.5px !important;
     font-weight: 550 !important;
@@ -408,18 +427,20 @@
     color: #ffffff !important;
   }
 
-  /* Checkmark */
+  /* Checkmark — reserve slot on every row so flags/badges stay aligned */
   .custom-select-check {
-    display: none !important;
+    display: inline-flex !important;
+    visibility: hidden !important;
     align-items: center !important;
     justify-content: center !important;
     color: #3863e9 !important;
     flex-shrink: 0 !important;
+    width: 18px !important;
     margin-left: 12px !important;
     z-index: 3 !important;
   }
   .custom-select-option.selected .custom-select-check {
-    display: inline-flex !important;
+    visibility: visible !important;
   }
 
   /* Watermark logo positioning inside sheet options (never in trigger) */
@@ -557,14 +578,16 @@
     color: #cbd5e1;
   }
   .custom-select-check {
-    display: none;
+    display: inline-flex;
+    visibility: hidden;
     align-items: center;
     justify-content: center;
     color: #3863e9;
     flex-shrink: 0;
+    width: 18px;
     margin-left: auto;
   }
   .custom-select-option.selected .custom-select-check {
-    display: inline-flex;
+    visibility: visible;
   }
 }

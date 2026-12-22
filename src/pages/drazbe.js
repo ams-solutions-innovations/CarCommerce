@@ -8,6 +8,8 @@ import { PLATFORM } from '../config/platform.js';
 import { showToast } from '../utils/toast.js';
 import { endsAtMillis } from '../utils/countdown.js';
 import { attachTabGlider } from '../utils/tabGlider.js';
+import { openAutoHubDialog } from '../components/autohub/dialog.js';
+import { icon } from '../components/autohub/icons.js';
 
 let _auctionRows = [];
 let _timerInterval = null;
@@ -293,9 +295,10 @@ function applyFiltersAndSort() {
         result = result.filter(r => r.listing.category !== 'motorna-kolesa' && r.listing.category !== 'moto');
     }
 
-    // 2. Auction Type ('live' | 'prebid' | 'silent')
+    // 2. Auction Type ('live' | 'prebid' | 'silent' or comma-separated)
     if (_filters.auctionType) {
-        result = result.filter(r => (r.auction?.auctionType || r.listing.auctionType) === _filters.auctionType);
+        const allowed = _filters.auctionType.split(',').filter(Boolean);
+        result = result.filter(r => allowed.includes(r.auction?.auctionType || r.listing.auctionType));
     }
 
     // 3. Status ('active' | 'upcoming' | 'ended')
@@ -600,6 +603,10 @@ function resetAllFilters() {
         b.classList.toggle('on', b.classList.contains('all'));
         b.setAttribute('aria-pressed', b.classList.contains('all') ? 'true' : 'false');
     });
+    const typePickerEl = document.querySelector('.drazbe-type-picker');
+    if (typePickerEl) {
+        typePickerEl.innerHTML = `${icon('sliders')}<span>Vrsta dražbe: Vse</span>${icon('down')}`;
+    }
 
     const swBinding = document.getElementById('swBinding');
     if (swBinding) { swBinding.classList.remove('on'); swBinding.setAttribute('aria-checked', 'false'); }
@@ -758,6 +765,51 @@ export async function initDrazbePage() {
         auction: states[i] || sampleAuctionState[l.id]?.auction || null,
     })).filter(row => row.auction && endsAtMillis(row.auction.endsAt));
 
+    // Hydrate filter state from URL query params (e.g. submitted from /iskanje-drazbe)
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.toString()) {
+        const cat = urlParams.get('cat');
+        if (cat === 'moto' || cat === 'motor') _filters.vehicleType = 'moto';
+        else if (cat) _filters.vehicleType = 'avto';
+
+        const aucType = urlParams.get('aucType');
+        if (aucType !== null) _filters.auctionType = aucType;
+
+        const aucStatus = urlParams.get('aucStatus');
+        if (aucStatus === 'active' || aucStatus === 'upcoming' || aucStatus === 'ended') {
+            _filters.status = aucStatus;
+        } else if (aucStatus === 'endingSoon') {
+            _filters.status = 'active';
+            _filters.timeRemaining = '24h';
+        } else if (aucStatus === '') {
+            _filters.status = '';
+        }
+
+        const tf = urlParams.get('aucTimeframe');
+        if (tf === 'today' || tf === '24h') _filters.timeRemaining = '24h';
+        else if (tf === '3d') _filters.timeRemaining = '3d';
+        else if (tf === '7d') _filters.timeRemaining = '7d';
+
+        if (urlParams.get('aucBinding') === 'yes') _filters.binding = true;
+        if (urlParams.get('aucCash') === 'yes') _filters.cash = true;
+        if (urlParams.get('aucReserve') === 'met') _filters.reserveMet = true;
+
+        const pFrom = Number(urlParams.get('startPriceFrom') || urlParams.get('priceFrom'));
+        const pTo = Number(urlParams.get('startPriceTo') || urlParams.get('priceTo'));
+        if (Number.isFinite(pFrom) && pFrom > 0) _filters.priceMin = pFrom;
+        if (Number.isFinite(pTo) && pTo > 0) _filters.priceMax = pTo;
+
+        const yFrom = Number(urlParams.get('yearFrom'));
+        const yTo = Number(urlParams.get('yearTo'));
+        if (Number.isFinite(yFrom) && yFrom > 1900) _filters.yearMin = yFrom;
+        if (Number.isFinite(yTo) && yTo > 1900) _filters.yearMax = yTo;
+
+        const make = urlParams.get('make');
+        if (make) _filters.selectedBrands = new Set(make.split(',').filter(Boolean));
+        const model = urlParams.get('model');
+        if (model) _filters.selectedModel = model;
+    }
+
     // Populate model dropdown options based on available listings
     populateModelOptions();
 
@@ -814,8 +866,53 @@ export async function initDrazbePage() {
     }
 
     // 3. Wire 4 Top Auction Type filter cards (.az-ty)
+    const typeGroup = document.getElementById('auctionTypeCardsGroup');
     const typeCards = document.querySelectorAll('#auctionTypeCardsGroup .az-ty');
+    const auctionTypeOptions = [
+        { id: 'live', label: 'Živa dražba' },
+        { id: 'prebid', label: 'Pred-dražba' },
+        { id: 'silent', label: 'Tiha dražba' },
+    ];
+    let typePicker = document.querySelector('.drazbe-type-picker');
+    const syncTypePickerLabel = () => {
+        if (!typePicker) return;
+        const selectedIds = _filters.auctionType ? _filters.auctionType.split(',').filter(Boolean) : [];
+        const labelText = selectedIds.length
+            ? selectedIds.map(id => auctionTypeOptions.find(o => o.id === id)?.label || id).join(', ')
+            : 'Vse';
+        typePicker.innerHTML = `${icon('sliders')}<span>Vrsta dražbe: ${escapeHtml(labelText)}</span>${icon('down')}`;
+    };
+    if (typeGroup && !typePicker) {
+        typePicker = document.createElement('button');
+        typePicker.type = 'button';
+        typePicker.className = 'ah-directory-type-picker drazbe-type-picker';
+        typeGroup.insertAdjacentElement('afterend', typePicker);
+        typePicker.addEventListener('click', () => {
+            const selected = _filters.auctionType ? _filters.auctionType.split(',').filter(Boolean) : [];
+            openAutoHubDialog({
+                title: 'Vrsta dražbe',
+                body: `<div class="ah-directory-type-options">${auctionTypeOptions.map(opt => `<label class="ah-directory-type-option"><span>${escapeHtml(opt.label)}</span><input type="checkbox" name="auctionType" value="${escapeHtml(opt.id)}" ${selected.includes(opt.id) ? 'checked' : ''}></label>`).join('')}</div>`,
+                submitLabel: 'Prikaži',
+                onSubmit: values => {
+                    _filters.auctionType = values.getAll('auctionType').join(',');
+                    typeCards.forEach(c => {
+                        const t = c.dataset.type;
+                        const active = !_filters.auctionType ? c.classList.contains('all') : _filters.auctionType.split(',').includes(t);
+                        c.classList.toggle('on', active);
+                        c.setAttribute('aria-pressed', active ? 'true' : 'false');
+                    });
+                    syncTypePickerLabel();
+                    renderView();
+                }
+            });
+        });
+    }
+    syncTypePickerLabel();
     typeCards.forEach(card => {
+        const t = card.dataset.type;
+        const active = !_filters.auctionType ? card.classList.contains('all') : _filters.auctionType.split(',').includes(t);
+        card.classList.toggle('on', active);
+        card.setAttribute('aria-pressed', active ? 'true' : 'false');
         card.addEventListener('click', () => {
             const t = card.dataset.type;
             _filters.auctionType = t;
@@ -824,6 +921,7 @@ export async function initDrazbePage() {
                 c.classList.toggle('on', isCur);
                 c.setAttribute('aria-pressed', isCur ? 'true' : 'false');
             });
+            syncTypePickerLabel();
             renderView();
         });
     });

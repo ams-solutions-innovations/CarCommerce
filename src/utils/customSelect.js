@@ -524,7 +524,9 @@ export function createCustomSelect(select) {
             void menu.offsetHeight;
 
             requestAnimationFrame(() => {
-                menu.classList.add('open');
+                requestAnimationFrame(() => {
+                    menu.classList.add('open');
+                });
             });
 
             // Scroll selected option into view within bottom sheet

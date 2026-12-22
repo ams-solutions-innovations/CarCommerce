@@ -37,11 +37,14 @@ export function attachTabGlider(navEl, {
     }
 
     let initialized = false;
+    let lastActiveBtn = null;
+    let animatingUntil = 0;
 
     function measure({ immediate = false, scroll = false } = {}) {
         const activeBtn = navEl.querySelector(activeSelector);
         if (!activeBtn || activeBtn.offsetWidth === 0) {
             glider.style.opacity = '0';
+            lastActiveBtn = null;
             return;
         }
 
@@ -58,9 +61,12 @@ export function attachTabGlider(navEl, {
             h = btnRect.height;
         }
 
-        const skipAnim = immediate || !initialized || prefersReducedMotion();
+        const btnChanged = lastActiveBtn && lastActiveBtn !== activeBtn;
+        const skipAnim = (immediate && !btnChanged && performance.now() >= animatingUntil) || !initialized || prefersReducedMotion();
         if (skipAnim) {
             glider.style.transition = 'none';
+        } else if (btnChanged || !immediate) {
+            animatingUntil = performance.now() + 340;
         }
 
         glider.style.opacity = '1';
@@ -69,6 +75,7 @@ export function attachTabGlider(navEl, {
         navEl.style.setProperty('--glider-w', `${w}px`);
         navEl.style.setProperty('--glider-h', `${h}px`);
 
+        lastActiveBtn = activeBtn;
         if (persistKey) {
             lastGliderRects.set(persistKey, { x, y, w, h });
         }
@@ -102,18 +109,25 @@ export function attachTabGlider(navEl, {
         void glider.offsetWidth;
         glider.style.transition = '';
         initialized = true;
+        animatingUntil = performance.now() + 340;
         requestAnimationFrame(() => measure({ immediate: false }));
     } else {
         requestAnimationFrame(() => measure({ immediate: true }));
     }
     if (document.fonts?.ready) {
         document.fonts.ready.then(() => {
-            if (!signal?.aborted) measure({ immediate: true });
+            if (!signal?.aborted && performance.now() >= animatingUntil) {
+                measure({ immediate: true });
+            }
         }).catch(() => {});
     }
 
     if (typeof ResizeObserver !== 'undefined') {
-        const ro = new ResizeObserver(() => measure({ immediate: true }));
+        const ro = new ResizeObserver(() => {
+            const cur = navEl.querySelector(activeSelector);
+            const active = performance.now() < animatingUntil || (initialized && cur && lastActiveBtn && cur !== lastActiveBtn);
+            measure({ immediate: !active });
+        });
         ro.observe(navEl);
         signal?.addEventListener('abort', () => ro.disconnect(), { once: true });
     }

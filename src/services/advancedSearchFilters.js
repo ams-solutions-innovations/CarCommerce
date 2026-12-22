@@ -441,6 +441,33 @@ export function matchesAdvancedSearch(car,params){
     const custom=(car.customEquipment||[]).map(item=>typeof item==='string'?item:item.value);
     if(list(params,'customEquipment').some(value=>!custom.includes(value)))return false;
     for(const key of ['parking','airbags','cruiseControl','history']){const values=list(params,key);const recorded=car[key];const available=Array.isArray(recorded)?recorded:recorded?[recorded]:[];if(values.some(value=>!available.includes(value)&&!features.has(value)))return false;}
+    const ownersParam = params.get('owners');
+    if (ownersParam) {
+        const carOwners = car.owners ?? car.ownerCount ?? car.previousOwners;
+        const hist = Array.isArray(car.history) ? car.history : (car.history ? [car.history] : []);
+        const isFirst = hist.includes('FirstOwner') || features.has('FirstOwner');
+        if (ownersParam === '1') {
+            if (carOwners != null ? Number(carOwners) !== 1 : !isFirst) return false;
+        } else if (ownersParam === '4+') {
+            if (carOwners == null || Number(carOwners) < 4) return false;
+        } else {
+            if (carOwners == null || Number(carOwners) !== Number(ownersParam)) return false;
+        }
+    }
+    const originParam = params.get('origin');
+    if (originParam) {
+        const knownOrigins = ['SI', 'IT', 'HR', 'AT', 'HU', 'DE'];
+        const rawOrigin = String(car.origin || car.originCountry || car.countryOfOrigin || '').trim().toUpperCase();
+        const hist = Array.isArray(car.history) ? car.history : (car.history ? [car.history] : []);
+        const isSlOrigin = hist.includes('SlovenianOrigin') || features.has('SlovenianOrigin') || rawOrigin === 'SI' || rawOrigin === 'SLOVENIJA';
+        if (originParam === 'SI') {
+            if (!isSlOrigin) return false;
+        } else if (originParam === 'other') {
+            if (isSlOrigin || !rawOrigin || knownOrigins.includes(rawOrigin)) return false;
+        } else {
+            if (rawOrigin !== originParam) return false;
+        }
+    }
     const vendor=list(params,'vendor');if(vendor.length&&!vendor.includes(car.sellerType==='private'?'Private':car.sellerType==='dealer'?'Dealer':car.sellerType))return false;
     if(params.get('country')&&car.location?.country!==params.get('country')&&car.country!==params.get('country'))return false;
     if(params.get('region')&&car.location?.region!==params.get('region'))return false;

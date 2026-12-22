@@ -39,7 +39,7 @@ import {
 } from '../data/searchRelevance.js';
 import { bindPaintworkColorDynamics } from '../utils/paintworkDynamics.js';
 import { getBrandLogo } from '../data/brandLogos.js';
-import { initLocationRadiusMap } from '../components/autohub/locationRadiusMap.js';
+import { initLocationRadiusMap, syncRegionSelectForCountry, detectDefaultMarket } from '../components/autohub/locationRadiusMap.js';
 
 // Search target: 'oglasi' (normal listings) | 'drazbe' (auctions). Set by the
 // search-mode pills; drives whether submit routes to /oglasi or /drazbe.
@@ -933,26 +933,35 @@ function bindSearchLogic(catContext) {
 
         // 8. Warranty & history accordion (hide NonSmoker on moto/trailers/machinery, etc.)
         const accWarranty = document.getElementById('acc-warranty');
+        const historyGroup = document.getElementById('historyChipsGroup');
         const w = spec.warranty || {};
         setSectionVisible(accWarranty, w.visible !== false, { display: 'block', skipDisable: true });
-        if (accWarranty && w.visible !== false) {
-            accWarranty.querySelectorAll('[data-warranty-field]').forEach(el => {
-                const fieldKey = el.dataset.warrantyField;
-                const ok = Boolean(w[fieldKey]);
-                setSectionVisible(el, ok);
-                if (!ok) {
-                    el.querySelectorAll('input[type="checkbox"]').forEach(chk => {
-                        if (chk.checked) {
-                            chk.checked = false;
-                            chk.closest('.chip')?.classList.remove('on', 'active');
-                            chk.closest('.sw')?.classList.remove('on');
-                            chk.closest('.sw')?.setAttribute('aria-checked', 'false');
-                        }
-                    });
-                }
+        if (w.visible !== false) {
+            [accWarranty, historyGroup].filter(Boolean).forEach(scope => {
+                scope.querySelectorAll('[data-warranty-field]').forEach(el => {
+                    const fieldKey = el.dataset.warrantyField;
+                    const ok = Boolean(w[fieldKey]);
+                    setSectionVisible(el, ok);
+                    if (!ok) {
+                        el.querySelectorAll('input[type="checkbox"]').forEach(chk => {
+                            if (chk.checked) {
+                                chk.checked = false;
+                                chk.closest('.chip')?.classList.remove('on', 'active');
+                                chk.closest('.sw')?.classList.remove('on');
+                                chk.closest('.sw')?.setAttribute('aria-checked', 'false');
+                            }
+                        });
+                        el.querySelectorAll('select').forEach(sel => {
+                            if (sel.value) {
+                                sel.value = '';
+                                sel._syncCustomSelect?.();
+                            }
+                        });
+                    }
+                });
             });
             const anyHistoryChip = Boolean(w.firstOwner || w.slovenianOrigin || w.garaged);
-            setSectionVisible(document.getElementById('historyChipsGroup'), anyHistoryChip, { skipDisable: true });
+            setSectionVisible(historyGroup, anyHistoryChip, { skipDisable: true });
             const anySwitch = Boolean(w.serviceBook || w.warranty || w.nonSmoker);
             setSectionVisible(document.getElementById('warrantySwitchesRow'), anySwitch, { display: 'grid', skipDisable: true });
         }
@@ -1135,10 +1144,7 @@ function bindSearchLogic(catContext) {
         const regionSel = document.getElementById('vendor-region');
         if (regionSel) {
             const countryVal = document.getElementById('vendor-country')?.value || '';
-            const enabled = !countryVal || countryVal === 'SI';
-            regionSel.disabled = !enabled;
-            const group = regionSel.closest('.fg');
-            if (group) group.hidden = !enabled;
+            syncRegionSelectForCountry(regionSel, countryVal);
         }
 
         // ── Moto engine cascade (faceted, data-driven) ──
@@ -2232,6 +2238,7 @@ function bindSearchLogic(catContext) {
         touchOffsetY = touch.clientY - cardRect.top;
 
         touchStartTimeout = setTimeout(() => {
+            if (!card.isConnected || !touchDraggingCard) return;
             touchDragging = true;
             if (navigator.vibrate) navigator.vibrate(20);
 
@@ -2261,6 +2268,7 @@ function bindSearchLogic(catContext) {
             });
             document.body.appendChild(touchClone);
             card.classList.add('vec-dragging');
+            setDragTargetZoneVisible(touchStartData.zone, true);
         }, 250);
     }
 
@@ -2334,6 +2342,7 @@ function bindSearchLogic(catContext) {
 
             if (vehicleCardsEl) vehicleCardsEl.classList.remove('vec-drag-over');
             if (excludedVehicleCardsEl) excludedVehicleCardsEl.classList.remove('vec-drag-over');
+            setDragTargetZoneVisible(null, false);
 
             if (targetZone && targetZone !== touchStartData.zone) {
                 const { idx, zone: fromZone } = touchStartData;
@@ -2352,6 +2361,7 @@ function bindSearchLogic(catContext) {
         touchDraggingCard = null;
         touchDragging = false;
         touchStartData = null;
+        setDragTargetZoneVisible(null, false);
         detachTouchDragListeners();
     }
 
@@ -2368,14 +2378,38 @@ function bindSearchLogic(catContext) {
         document.removeEventListener('touchcancel', handleTouchEnd);
     }
 
+    function setDragTargetZoneVisible(fromZone, active) {
+        if (active && fromZone === 'include' && vehicles.length > 0) {
+            if (excludedVehiclesSection) {
+                excludedVehiclesSection.classList.add('vec-drop-target-visible');
+                excludedVehiclesSection.style.display = 'block';
+            }
+            if (excludedVehicleCardsEl) {
+                excludedVehicleCardsEl.classList.add('vec-drop-target-visible');
+            }
+        } else if (active && fromZone === 'exclude' && excludedVehicles.length > 0) {
+            if (vehicleCardsEl) {
+                vehicleCardsEl.classList.add('vec-drop-target-visible');
+            }
+        } else {
+            if (excludedVehiclesSection) excludedVehiclesSection.classList.remove('vec-drop-target-visible');
+            if (excludedVehicleCardsEl) excludedVehicleCardsEl.classList.remove('vec-drop-target-visible');
+            updateExcludedSectionVisibility();
+        }
+    }
+
     function bindCardDrag(el) {
         el.querySelectorAll('[draggable]').forEach(card => {
             card.addEventListener('dragstart', e => {
                 e.dataTransfer.setData('text/plain', JSON.stringify({ idx: +card.dataset.idx, zone: card.dataset.zone }));
                 e.dataTransfer.effectAllowed = 'move';
+                setDragTargetZoneVisible(card.dataset.zone, true);
                 setTimeout(() => card.classList.add('vec-dragging'), 0);
             });
-            card.addEventListener('dragend', () => card.classList.remove('vec-dragging'));
+            card.addEventListener('dragend', () => {
+                card.classList.remove('vec-dragging');
+                setDragTargetZoneVisible(null, false);
+            });
 
             card.addEventListener('touchstart', (e) => handleTouchStart(e, card), { passive: true });
         });
@@ -2398,6 +2432,7 @@ function bindSearchLogic(catContext) {
             dstArr.push(item);
             renderVehicleCards();
             renderExcludedCards();
+            setDragTargetZoneVisible(null, false);
             updateLiveCount();
         });
     }
@@ -2409,7 +2444,11 @@ function bindSearchLogic(catContext) {
         if (!vehicleCardsEl) return;
         vehicleCardsEl.innerHTML = vehicles.map((v, i) => makeCardHTML(v, i, 'include')).join('');
         vehicleCardsEl.querySelectorAll('.vec-remove').forEach(btn => btn.addEventListener('click', () => {
+            clearTimeout(touchStartTimeout);
+            touchDraggingCard = null;
+            touchDragging = false;
             vehicles.splice(+btn.dataset.idx, 1);
+            setDragTargetZoneVisible(null, false);
             renderVehicleCards();
             updateLiveCount();
         }));
@@ -2421,8 +2460,9 @@ function bindSearchLogic(catContext) {
     }
 
     function updateExcludedSectionVisibility() {
+        const draggingToExclude = excludedVehiclesSection?.classList.contains('vec-drop-target-visible');
         if (excludedVehiclesSection) {
-            excludedVehiclesSection.style.display = (vehicles.length > 0 || excludedVehicles.length > 0) ? 'block' : 'none';
+            excludedVehiclesSection.style.display = (excludedVehicles.length > 0 || draggingToExclude) ? 'block' : 'none';
         }
         if (vehicleCardsEl) {
             vehicleCardsEl.classList.toggle('vec-drop-target-visible', vehicles.length === 0 && excludedVehicles.length > 0);
@@ -2433,7 +2473,11 @@ function bindSearchLogic(catContext) {
         if (!excludedVehicleCardsEl) return;
         excludedVehicleCardsEl.innerHTML = excludedVehicles.map((v, i) => makeCardHTML(v, i, 'exclude')).join('');
         excludedVehicleCardsEl.querySelectorAll('.vec-remove').forEach(btn => btn.addEventListener('click', () => {
+            clearTimeout(touchStartTimeout);
+            touchDraggingCard = null;
+            touchDragging = false;
             excludedVehicles.splice(+btn.dataset.idx, 1);
+            setDragTargetZoneVisible(null, false);
             renderExcludedCards();
             updateLiveCount();
         }));
@@ -2617,8 +2661,24 @@ bindCardDrag(excludedVehicleCardsEl);
     pTo?.addEventListener('input', validatePriceRange);
     pTo?.addEventListener('change', validatePriceRange);
 
+    const rememberPrefix = searchMode === 'drazbe' ? 'avto_advanced_drazbe' : 'avto_advanced';
+    const REMEMBER_NUMERIC_FIELDS = new Set([
+        'priceFrom', 'priceTo', 'startPriceFrom', 'startPriceTo',
+        'bidPriceFrom', 'bidPriceTo', 'mileageFrom', 'mileageTo'
+    ]);
+
+    function syncRememberToggleUi(chk, checked) {
+        if (!chk) return;
+        chk.checked = checked;
+        const toggle = chk.closest('.remember-toggle');
+        if (toggle) {
+            toggle.classList.toggle('on', checked);
+            toggle.setAttribute('aria-checked', String(checked));
+        }
+    }
+
     function saveRememberSection(category) {
-        const key = `avto_advanced_${activeTab}_${category}`;
+        const key = `${rememberPrefix}_${activeTab}_${category}`;
         const chk = document.querySelector(`.remember-check[data-category="${category}"]`);
         if (!chk || !chk.checked) {
             localStorage.removeItem(key);
@@ -2627,13 +2687,17 @@ bindCardDrag(excludedVehicleCardsEl);
         const section = chk.closest('.adv-accordion') || chk.closest('.card') || document;
         const params = new URLSearchParams();
         section.querySelectorAll('input:not(.remember-check), select').forEach(el => {
-            if (!el.name) return;
+            if (!el.name || el.disabled) return;
             if ((el.type === 'checkbox' || el.type === 'radio') && !el.checked) return;
-            if (el.value) {
-                if (['priceFrom', 'priceTo', 'mileageFrom', 'mileageTo'].includes(el.name)) {
-                    params.set(el.name, String(parseFormattedNumber(el.value)));
+            if (el.value !== '' && el.value != null) {
+                const rawVal = REMEMBER_NUMERIC_FIELDS.has(el.name)
+                    ? String(parseFormattedNumber(el.value) || '')
+                    : el.value;
+                if (!rawVal) return;
+                if (el.type === 'checkbox') {
+                    params.append(el.name, rawVal);
                 } else {
-                    params.set(el.name, el.value);
+                    params.set(el.name, rawVal);
                 }
             }
         });
@@ -2646,20 +2710,23 @@ bindCardDrag(excludedVehicleCardsEl);
     }
 
     function restoreRememberSection(category) {
-        const key = `avto_advanced_${activeTab}_${category}`;
+        const key = `${rememberPrefix}_${activeTab}_${category}`;
         const saved = localStorage.getItem(key);
         const chk = document.querySelector(`.remember-check[data-category="${category}"]`);
         if (!chk) return;
-        if (!saved) {
-            chk.checked = false;
-            chk.closest('.remember-toggle')?.classList.remove('on');
+        if (saved === null) {
+            syncRememberToggleUi(chk, false);
             return;
         }
-        chk.checked = true;
-        chk.closest('.remember-toggle')?.classList.add('on');
+        syncRememberToggleUi(chk, true);
         const params = new URLSearchParams(saved);
         const section = chk.closest('.adv-accordion') || chk.closest('.card') || document;
-        params.forEach((val, name) => {
+        const seenNames = new Set();
+        params.forEach((_, name) => seenNames.add(name));
+
+        seenNames.forEach(name => {
+            const vals = params.getAll(name);
+            const val = vals[0];
             if (name === 'make') {
                 if (makeSelect.querySelector(`option[value="${val}"]`)) {
                     makeSelect.value = val;
@@ -2683,23 +2750,46 @@ bindCardDrag(excludedVehicleCardsEl);
                 } catch {}
                 return;
             }
-            const inputs = section.querySelectorAll(`[name="${name}"]`);
+            if (name === 'bodyType' && bodyTypeHidden) {
+                const selectedBodies = new Set(String(val || '').split(',').filter(Boolean));
+                bodyTypeHidden.value = [...selectedBodies].join(',');
+                section.querySelectorAll('.body-type-card[data-value]').forEach(card => {
+                    const active = selectedBodies.has(card.dataset.value);
+                    card.classList.toggle('active', active);
+                    card.classList.toggle('on', active);
+                });
+                return;
+            }
+            const valSet = new Set(vals);
+            const inputs = section.querySelectorAll(`[name="${CSS.escape(name)}"]`);
             inputs.forEach(inp => {
-                if (inp.type === 'checkbox' || inp.type === 'radio') {
-                    if (inp.value === val) {
-                        inp.checked = true;
-                        inp.closest('.chip')?.classList.add('on', 'active');
-                        inp.dispatchEvent(new Event('change', { bubbles: true }));
+                if (inp.type === 'checkbox') {
+                    const isOn = valSet.has(inp.value);
+                    inp.checked = isOn;
+                    inp.closest('.chip')?.classList.toggle('on', isOn);
+                    inp.closest('.chip')?.classList.toggle('active', isOn);
+                    const sw = inp.closest('.sw');
+                    if (sw) {
+                        sw.classList.toggle('on', isOn);
+                        sw.setAttribute('aria-checked', String(isOn));
                     }
+                    inp.dispatchEvent(new Event('change', { bubbles: true }));
+                } else if (inp.type === 'radio') {
+                    const isOn = valSet.has(inp.value);
+                    inp.checked = isOn;
+                    inp.closest('.chip')?.classList.toggle('on', isOn);
+                    inp.closest('.chip')?.classList.toggle('active', isOn);
+                    if (isOn) inp.dispatchEvent(new Event('change', { bubbles: true }));
                 } else {
                     inp.value = val;
+                    inp._syncCustomSelect?.();
                     inp.dispatchEvent(new Event('change', { bubbles: true }));
                 }
             });
         });
     }
 
-    const REMEMBER_CATEGORIES = ['osnovni', 'dimenzije', 'motor', 'barva', 'zunanjost', 'notranjost', 'oprema', 'ponudnik', 'garancija', 'prodajalec', 'stanje'];
+    const REMEMBER_CATEGORIES = ['drazba_parametri', 'osnovni', 'dimenzije', 'motor', 'barva', 'zunanjost', 'notranjost', 'oprema', 'ponudnik', 'garancija', 'prodajalec', 'stanje'];
 
     function syncAllRemember() {
         REMEMBER_CATEGORIES.forEach(cat => {
@@ -2713,7 +2803,7 @@ bindCardDrag(excludedVehicleCardsEl);
         const cat = chk.getAttribute('data-category');
         if (!cat) return;
         chk.addEventListener('change', () => {
-            chk.closest('.remember-toggle')?.classList.toggle('on', chk.checked);
+            syncRememberToggleUi(chk, chk.checked);
             saveRememberSection(cat);
         });
         const section = chk.closest('.adv-accordion') || chk.closest('.card');
@@ -2729,17 +2819,24 @@ bindCardDrag(excludedVehicleCardsEl);
 
     searchForm.addEventListener('reset', () => {
         REMEMBER_CATEGORIES.forEach(cat => {
-            localStorage.removeItem(`avto_advanced_${activeTab}_${cat}`);
-            localStorage.removeItem(`avto_advanced_avto_${cat}`);
-            localStorage.removeItem(`avto_advanced_moto_${cat}`);
-            localStorage.removeItem(`avto_advanced_gospodarska_${cat}`);
-            localStorage.removeItem(`avto_advanced_prosti-cas_${cat}`);
+            localStorage.removeItem(`${rememberPrefix}_${activeTab}_${cat}`);
+            localStorage.removeItem(`${rememberPrefix}_avto_${cat}`);
+            localStorage.removeItem(`${rememberPrefix}_moto_${cat}`);
+            localStorage.removeItem(`${rememberPrefix}_gospodarska_${cat}`);
+            localStorage.removeItem(`${rememberPrefix}_prosti-cas_${cat}`);
             const chk = document.querySelector(`.remember-check[data-category="${cat}"]`);
-            if (chk) {
-                chk.checked = false;
-                chk.closest('.remember-toggle')?.classList.remove('on');
-            }
+            syncRememberToggleUi(chk, false);
         });
+        setTimeout(() => {
+            searchForm.querySelectorAll('.chip').forEach(chip => {
+                const inp = chip.querySelector('input');
+                if (!inp) return;
+                chip.classList.toggle('on', inp.checked);
+                chip.classList.toggle('active', inp.checked);
+            });
+            searchForm.querySelectorAll('select').forEach(sel => sel._syncCustomSelect?.());
+            updateLiveCount();
+        }, 0);
     });
 
     const curYear = new Date().getFullYear();
@@ -2904,6 +3001,7 @@ bindCardDrag(excludedVehicleCardsEl);
             count += body.querySelectorAll('.body-type-card.active, .body-type-card.on').length;
             body.querySelectorAll('input[type="checkbox"]:checked, input[type="radio"]:checked').forEach(inp => {
                 if (inp.disabled) return;
+                if (inp.name === 'aucStatus' && inp.value === 'active') return;
                 if (!inp.classList.contains('remember-check') && inp.value && inp.value !== 'exclude') {
                     count++;
                 }
@@ -2912,7 +3010,7 @@ bindCardDrag(excludedVehicleCardsEl);
                 if (inp.disabled) return;
                 if (inp.type === 'hidden' && inp.name !== 'chargeTimeTo' && inp.name !== 'a2Eligible') return;
                 if (inp.value && inp.value !== '' && inp.name !== 'bodyType' && inp.name !== 'cat' && inp.name !== 'sub' && inp.name !== 'searchType' && inp.name !== 'najem' && inp.name !== 'vtype') {
-                    if (inp.name === 'country' && inp.value === 'SI') return;
+                    if (inp.name === 'country' && inp.value === detectDefaultMarket({ ignoreSaved: true })) return;
                     if (inp.name === 'radius' && !body.querySelector('#cityInput')?.value?.trim()) return;
                     count++;
                 }
@@ -2940,7 +3038,17 @@ bindCardDrag(excludedVehicleCardsEl);
             chip.classList.toggle('active', inp.checked);
         };
         inp.addEventListener('change', () => {
-            syncChip();
+            if (inp.type === 'radio' && inp.name) {
+                searchForm.querySelectorAll(`input[type="radio"][name="${CSS.escape(inp.name)}"]`).forEach(sibling => {
+                    const sibChip = sibling.closest('.chip');
+                    if (sibChip) {
+                        sibChip.classList.toggle('on', sibling.checked);
+                        sibChip.classList.toggle('active', sibling.checked);
+                    }
+                });
+            } else {
+                syncChip();
+            }
             updateLiveCount();
         });
         syncChip();
@@ -3005,7 +3113,8 @@ bindCardDrag(excludedVehicleCardsEl);
                 const pct = ((t.v - mn0) / (mx0 - mn0)) * 100;
                 const s = document.createElement('span');
                 s.textContent = t.label;
-                s.style.cssText = `position:absolute;top:0;white-space:nowrap;left:${pct}%;transform:translateX(-50%)`;
+                const pos = pct <= 0 ? 'left:0' : pct >= 100 ? 'right:0' : `left:${pct}%;transform:translateX(-50%)`;
+                s.style.cssText = `position:absolute;top:0;white-space:nowrap;${pos}`;
                 tickEl.appendChild(s);
             });
         }
@@ -3161,6 +3270,7 @@ bindCardDrag(excludedVehicleCardsEl);
     setupDualSlider({ sliderId: 'seatsSlider', inputFromId: 'seatsFromInput', inputToId: 'seatsToInput', min: () => currentSeatsRange.min, max: () => currentSeatsRange.max, step: 1, summaryId: 'seatsRangeSummary' });
     setupDualSlider({ sliderId: 'wltpSlider', inputFromId: 'rangeKmFromInput', min: 100, max: 700, step: 10, unit: 'km', summaryId: 'wltpSummary', single: true });
     setupDualSlider({ sliderId: 'batterySlider', inputFromId: 'batteryKwhFromInput', min: 20, max: 130, step: 5, unit: 'kWh', summaryId: 'batterySummary', single: true, ticks: [{ v: 20, label: '20' }, { v: 60, label: '60' }, { v: 100, label: '100' }, { v: 130, label: '130+ kWh' }] });
+    setupDualSlider({ sliderId: 'consumptionSlider', inputToId: 'consumptionToInput', min: 0, max: 15, step: 0.5, unit: 'L/100 km', summaryId: 'consumptionSummary', ticks: [{ v: 0, label: '0' }, { v: 5, label: '5' }, { v: 10, label: '10' }, { v: 15, label: '15+ L/100 km' }] });
 
     searchForm.querySelectorAll('input, select').forEach(el => {
         el.addEventListener('change', updateLiveCount);
@@ -3209,10 +3319,22 @@ bindCardDrag(excludedVehicleCardsEl);
                     && !Array.from(field.options).some(option => option.value === value)) {
                     field.add(new Option(`Do ${value} km`, value));
                 }
+                if (key === 'country') {
+                    syncRegionSelectForCountry(document.getElementById('vendor-region'), value);
+                }
                 field.value = value;
                 if (field.matches('.js-format-number')) field.dispatchEvent(new Event('input'));
             }
             field._syncCustomSelect?.();
+        }
+        if (!initialParams.has('country')) {
+            const countrySel = document.getElementById('vendor-country');
+            const defaultMarket = detectDefaultMarket();
+            if (countrySel && defaultMarket && Array.from(countrySel.options).some(o => o.value === defaultMarket)) {
+                countrySel.value = defaultMarket;
+                countrySel._syncCustomSelect?.();
+                syncRegionSelectForCountry(document.getElementById('vendor-region'), defaultMarket);
+            }
         }
         try {
             await fetchBrandData(activeTab);
@@ -3307,10 +3429,19 @@ bindCardDrag(excludedVehicleCardsEl);
                     if (b) b.style.display = 'none';
                 }
             });
+            const countrySelReset = document.getElementById('vendor-country');
+            const defaultMarketReset = detectDefaultMarket({ ignoreSaved: true });
+            if (countrySelReset) {
+                countrySelReset.value = defaultMarketReset && Array.from(countrySelReset.options).some(o => o.value === defaultMarketReset)
+                    ? defaultMarketReset
+                    : '';
+                countrySelReset._syncCustomSelect?.();
+                countrySelReset.dispatchEvent(new Event('change'));
+            }
             const regionSelReset = document.getElementById('vendor-region');
             if (regionSelReset) {
                 regionSelReset.value = '';
-                regionSelReset._syncCustomSelect?.();
+                syncRegionSelectForCountry(regionSelReset, countrySelReset?.value || '');
                 regionSelReset.dispatchEvent(new Event('change'));
             }
             applyCategoryFilterSpec();

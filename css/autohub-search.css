@@ -66,7 +66,7 @@ body.platform-avto.dark-mode .ah-search-layout #sidebarFiltersForm .adv-chip,
 body.platform-avto.dark-mode .ah-search-layout #sidebarFiltersForm .adv-chip:hover,
 .platform-avto.dark-mode .ah-search-layout #sidebarFiltersForm .adv-chip:hover{background:rgba(255,255,255,0.09)!important;border-color:rgba(255,255,255,0.2)!important}
 body.platform-avto.dark-mode .ah-search-layout #sidebarFiltersForm .adv-chip:has(input:checked),
-.platform-avto.dark-mode .ah-search-layout #sidebarFiltersForm .adv-chip:has(input:checked){color:#93c5fd!important;background:rgba(37,99,235,0.28)!important;border-color:#3b82f6!important;box-shadow:0 0 10px rgba(59,130,246,0.25)!important}
+.platform-avto.dark-mode .ah-search-layout #sidebarFiltersForm .adv-chip:has(input:checked){color:#93c5fd!important;background:rgba(37,99,235,0.28)!important;border-color:#3b82f6!important;box-shadow:none!important}
 
 /* Auction chips layout (Tip dražbe & Posebnosti) */
 .platform-avto .ah-search-layout #sidebarFiltersForm .ah-auction-type-chips,
@@ -81,11 +81,11 @@ body.platform-avto.dark-mode .ah-search-layout #sidebarFiltersForm .adv-chip:has
 .platform-avto .ah-search-layout .ah-sidebar-footer,
 .platform-avto .ah-search-layout #sidebarFiltersForm>div:last-child{padding:16px 20px 20px!important;margin:0!important;display:flex!important;flex-direction:column!important;gap:10px!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;border-bottom-left-radius:28px;border-bottom-right-radius:28px}
 .platform-avto .ah-search-layout .ah-sidebar-adv-btn{margin:0!important;width:100%!important;min-height:44px!important;height:44px!important;border-radius:9999px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;font-size:13.5px!important;font-weight:700!important;font-family:inherit!important;cursor:pointer!important;text-decoration:none!important;background:rgba(37,99,235,0.12)!important;border:1px solid rgba(59,130,246,0.3)!important;color:#2563eb!important;transition:all .2s cubic-bezier(0.4,0,0.2,1)!important;box-sizing:border-box!important}
-.platform-avto .ah-search-layout .ah-sidebar-adv-btn:hover{background:#2563eb!important;border-color:#2563eb!important;color:#ffffff!important;transform:translateY(-1px);box-shadow:0 4px 14px rgba(37,99,235,0.35)!important}
+.platform-avto .ah-search-layout .ah-sidebar-adv-btn:hover{background:#2563eb!important;border-color:#2563eb!important;color:#ffffff!important;transform:translateY(-1px);box-shadow:none!important}
 body.platform-avto.dark-mode .ah-search-layout .ah-sidebar-adv-btn,
 .platform-avto.dark-mode .ah-search-layout .ah-sidebar-adv-btn{background:rgba(59,130,246,0.16)!important;border:1px solid rgba(96,165,250,0.32)!important;color:#93c5fd!important}
 body.platform-avto.dark-mode .ah-search-layout .ah-sidebar-adv-btn:hover,
-.platform-avto.dark-mode .ah-search-layout .ah-sidebar-adv-btn:hover{background:#2563eb!important;border-color:#3b82f6!important;color:#ffffff!important;box-shadow:0 4px 18px rgba(37,99,235,0.45)!important}
+.platform-avto.dark-mode .ah-search-layout .ah-sidebar-adv-btn:hover{background:#2563eb!important;border-color:#3b82f6!important;color:#ffffff!important;box-shadow:none!important}
 .platform-avto .ah-search-layout .ah-sidebar-adv-btn .ah-icon{width:16px!important;height:16px!important;color:currentColor!important;flex-shrink:0!important}
 .platform-avto .ah-search-layout #sidebarResetBtn{margin:0!important;width:100%!important;min-height:46px!important;height:46px!important;border-radius:9999px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;font-size:14px!important;font-weight:700!important;font-family:inherit!important;cursor:pointer!important;box-shadow:none!important;background:var(--ah-surface)!important;border:1px solid var(--ah-line)!important;color:var(--ah-ink)!important;transition:all .2s cubic-bezier(0.4,0,0.2,1)!important}
 .platform-avto .ah-search-layout #sidebarResetBtn:hover{background:#e6eefc!important;border-color:#a5bcff!important;color:#1d4ed8!important;transform:translateY(-1px)}
@@ -112,7 +112,7 @@ body.platform-avto.dark-mode .ah-search-layout #sidebarResetBtn:hover,
 /* Tabs */
 .platform-avto .tabs { display: flex; gap: 4px; padding: 6px; border-radius: 9999px; width: fit-content; margin: 26px auto 28px; }
 .platform-avto .tabs button { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 26px; border-radius: 9999px; border: 0; background: transparent; font-weight: 700; font-size: 15px; color: #4a5b73; white-space: nowrap; cursor: pointer; transition: all .2s ease; }
-.platform-avto .tabs button.on { background: #2563eb; color: #fff; box-shadow: 0 8px 18px -8px rgba(37,99,235,.7); }
+.platform-avto .tabs button.on { background: #2563eb; color: #fff; box-shadow: none; }
 .platform-avto .tabs button .i { width: 20px; height: 20px; }
 
 /* Accordions */
@@ -227,7 +227,7 @@ body.dark-mode .platform-avto .rem:not(.on) .ts::after,
 .platform-avto .sl { position: relative; height: 28px; margin: 0 8px; }
 .platform-avto .sl-t { position: absolute; left: 0; right: 0; top: 12px; height: 4px; border-radius: 9999px; background: #d9e5f5; }
 .platform-avto .sl-f { position: absolute; top: 12px; height: 4px; border-radius: 9999px; background: #2563eb; }
-.platform-avto .handle { position: absolute; top: 4px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: #fff; border: 3px solid #2563eb; box-shadow: 0 2px 6px rgba(37,99,235,.35); padding: 0; cursor: grab; z-index: 2; }
+.platform-avto .handle { position: absolute; top: 4px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: #fff; border: 3px solid #2563eb; box-shadow: none; padding: 0; cursor: grab; z-index: 2; }
 .platform-avto .tk { display: flex; justify-content: space-between; margin: 2px 8px 0; font-size: 11.5px; color: #5a6b83; font-weight: 500; font-variant-numeric: tabular-nums; }
 
 /* Inputs and Selects */
@@ -396,7 +396,7 @@ body.dark-mode .platform-avto .chip.adv-chip-paintwork:has(input:checked),
 /* Bottom Action Bar */
 .platform-avto .actions { display: flex; justify-content: flex-end; align-items: center; gap: 14px; padding: 12px 4px 40px; }
 .platform-avto .actions .pill { height: 56px; padding: 0 32px; font-size: 15px; border-radius: 9999px; border: 1px solid #dbe5f1; background: #fff; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
-.platform-avto .actions .btn-cta { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 58px; padding: 0 44px; border-radius: 9999px; border: 0; background: linear-gradient(180deg,#fb923c,#f97316); color: #0b1f3f; font-weight: 800; font-size: 17px; cursor: pointer; box-shadow: 0 12px 24px -10px rgba(249,115,22,.65); }
+.platform-avto .actions .btn-cta { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 58px; padding: 0 44px; border-radius: 9999px; border: 0; background: linear-gradient(180deg,#fb923c,#f97316); color: #0b1f3f; font-weight: 800; font-size: 17px; cursor: pointer; box-shadow: none; }
 .platform-avto .actions .btn-cta:hover { background: linear-gradient(180deg,#fdab6a,#fb7f2f); transform: translateY(-1px); }
 
 /* Dark mode overrides */
@@ -469,7 +469,7 @@ body.platform-avto.dark-mode .ah-search-body-tiles button:hover,
 body.platform-avto.dark-mode .ah-search-body-tiles button:hover img,
 .platform-avto.dark-mode .ah-search-body-tiles button:hover img{transform:scale(1.04)}
 body.platform-avto.dark-mode .ah-search-body-tiles button[aria-pressed=true],
-.platform-avto.dark-mode .ah-search-body-tiles button[aria-pressed=true]{background:rgba(37,99,235,0.25);border-color:#3b82f6;color:#93c5fd;box-shadow:0 0 14px rgba(59,130,246,0.3)}
+.platform-avto.dark-mode .ah-search-body-tiles button[aria-pressed=true]{background:rgba(37,99,235,0.25);border-color:#3b82f6;color:#93c5fd;box-shadow:none}
 body.platform-avto.dark-mode .ah-search-body-tiles button[aria-pressed=true] img,
 .platform-avto.dark-mode .ah-search-body-tiles button[aria-pressed=true] img{transform:scale(1.04);filter:invert(0.95) hue-rotate(180deg) brightness(1.2) contrast(1.1) drop-shadow(0 0 8px rgba(96,165,250,0.45))}
 body.platform-avto.dark-mode .ah-search-body-tiles img,
@@ -864,7 +864,7 @@ body.platform-avto.dark-mode .ah-sidebar-vec.vec-excluded,
     border-color: #2563eb !important;
     color: #2563eb !important;
     transform: translateX(-3px) !important;
-    box-shadow: 0 3px 10px rgba(37,99,235,.2) !important;
+    box-shadow: none !important;
 }
 
 .platform-avto .commercial-back-btn svg,
@@ -1319,7 +1319,7 @@ body.dark-mode .platform-avto .commercial-drill-title,
     border-radius: 50%;
     background: #fff;
     border: 3px solid #2563eb;
-    box-shadow: 0 2px 6px rgba(37,99,235,.35);
+    box-shadow: none;
     padding: 0;
     cursor: pointer;
     user-select: none;
@@ -1461,7 +1461,7 @@ body.dark-mode .platform-avto .commercial-drill-title,
     font-weight: 800;
     font-size: 16px;
     white-space: nowrap;
-    box-shadow: 0 12px 24px -10px rgba(249,115,22,.65);
+    box-shadow: none;
     cursor: pointer;
     transition: all .2s ease;
 }
@@ -1489,11 +1489,62 @@ body.dark-mode .platform-avto .commercial-drill-title,
 .platform-avto .ah-vehicle-selector .pill-select-wrapper,
 .platform-avto .ah-vehicle-selector .custom-select-container { width: 100%; min-width: 0; }
 .platform-avto .ah-vehicle-selector :is(.btn-blue, .pill) { white-space: nowrap; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9999px; }
-.platform-avto .ah-vehicle-selector .btn-blue { border: 0; background: #2563eb; color: #fff; font-weight: 700; cursor: pointer; }
+.platform-avto .ah-vehicle-selector .btn-blue { border: 0; background: #2563eb; color: #fff; font-weight: 700; cursor: pointer; box-shadow: none; }
 .platform-avto .ah-vehicle-selector .btn-blue:hover { background: #1d4ed8; }
 @media (max-width: 1000px) { .platform-avto .ah-vehicle-selector { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .platform-avto .ah-vehicle-selector { grid-template-columns: minmax(0, 1fr); } }
-.platform-avto #excludedVehiclesSection:has(#excludedVehicleCards:empty) { display: none !important; }
+.platform-avto #excludedVehiclesSection:not(.vec-drop-target-visible):has(#excludedVehicleCards:empty) { display: none !important; }
+.platform-avto #excludedVehiclesSection.vec-drop-target-visible { display: block !important; }
+.platform-avto #excludedVehicleCards.vec-drop-target-visible:empty,
+.platform-avto #vehicleCards.vec-drop-target-visible:empty {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 10px 16px;
+    border-radius: 16px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+.platform-avto #excludedVehicleCards.vec-drop-target-visible:empty {
+    border: 1.5px dashed rgba(239, 68, 68, 0.55);
+    background: rgba(239, 68, 68, 0.06);
+    color: #dc2626;
+}
+.platform-avto #excludedVehicleCards.vec-drop-target-visible:empty::before {
+    content: 'Spusti sem za izločitev';
+}
+.platform-avto #excludedVehicleCards.vec-drag-over {
+    border: 1.5px dashed #ef4444 !important;
+    background: rgba(239, 68, 68, 0.14) !important;
+    border-radius: 16px;
+}
+.platform-avto #vehicleCards.vec-drop-target-visible:empty {
+    border: 1.5px dashed rgba(37, 99, 235, 0.55);
+    background: rgba(37, 99, 235, 0.06);
+    color: #2563eb;
+}
+.platform-avto #vehicleCards.vec-drop-target-visible:empty::before {
+    content: 'Spusti sem za vključitev';
+}
+.platform-avto #vehicleCards.vec-drag-over {
+    border: 1.5px dashed #3b82f6 !important;
+    background: rgba(37, 99, 235, 0.14) !important;
+    border-radius: 16px;
+}
+body.dark-mode .platform-avto #excludedVehicleCards.vec-drop-target-visible:empty,
+.platform-avto.dark-mode #excludedVehicleCards.vec-drop-target-visible:empty {
+    border-color: rgba(248, 113, 113, 0.55);
+    background: rgba(239, 68, 68, 0.10);
+    color: #fca5a5;
+}
+body.dark-mode .platform-avto #vehicleCards.vec-drop-target-visible:empty,
+.platform-avto.dark-mode #vehicleCards.vec-drop-target-visible:empty {
+    border-color: rgba(96, 165, 250, 0.55);
+    background: rgba(59, 130, 246, 0.10);
+    color: #93c5fd;
+}
 
 /* Inputs / selects inside a pill field must not draw a second pill */
 .platform-avto .search-container .fld :is(input:not(.custom-select-search), select, .custom-select-trigger, .pill-input) { border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; min-width: 0; }
@@ -1563,7 +1614,7 @@ body.dark-mode .platform-avto .search-container .chip:is(.on, .active),
 body.dark-mode .platform-avto .search-container .seg button:not(.on):not(.active),
 .platform-avto.dark-mode .search-container .seg button:not(.on):not(.active) { color: #cbd5e1; }
 body.dark-mode .platform-avto .search-container .seg button:is(.on, .active),
-.platform-avto.dark-mode .search-container .seg button:is(.on, .active) { background: #2563eb !important; color: #ffffff !important; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.38) !important; }
+.platform-avto.dark-mode .search-container .seg button:is(.on, .active) { background: #2563eb !important; color: #ffffff !important; box-shadow: none !important; }
 
 /* Segmented controls: one consistent look (A2, damaged, transmission …) */
 .platform-avto .seg { position: relative; }
@@ -1589,7 +1640,7 @@ body.dark-mode .platform-avto .search-container .seg button:is(.on, .active),
 body.dark-mode .platform-avto .seg .ah-tab-glider--seg-pill,
 .platform-avto.dark-mode .seg .ah-tab-glider--seg-pill {
     background: #2563eb;
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.38);
+    box-shadow: none;
 }
 .platform-avto .search-container .seg[data-has-glider] :is(button, .unit-btn),
 .platform-avto .search-container .seg[data-has-glider] .seg-btn > button {
@@ -1614,7 +1665,7 @@ body.dark-mode .platform-avto .search-container .adv-a2-cell .seg[data-has-glide
 .platform-avto .search-container #moto-cylinder-layout { display: none !important; }
 .platform-avto .search-container .seg .seg-btn { padding: 0; height: auto; background: transparent !important; box-shadow: none !important; border-radius: 9999px; position: relative; }
 .platform-avto .search-container .seg .seg-btn > input { position: absolute; opacity: 0; pointer-events: none; }
-.platform-avto .search-container .seg .seg-btn > button { height: 38px; padding: 0 18px; border-radius: 9999px; font-size: 14px; font-weight: 600; color: #4a5b73; background: transparent; border: 0; cursor: pointer; }
+.platform-avto .search-container .seg .seg-btn > button { height: 38px; padding: 0 18px; border-radius: 9999px; font-size: 14px; font-weight: 700; color: #4a5b73; background: transparent; border: 0; cursor: pointer; }
 .platform-avto .search-container .seg .seg-btn > button:is(.on, .active) { background: #fff; color: #1d4ed8; font-weight: 700; box-shadow: 0 1px 2px rgba(12,27,48,.08), 0 4px 10px -4px rgba(12,27,48,.16); }
 .platform-avto .search-container .seg.sm { padding: 3px !important; gap: 2px !important; border-radius: 9999px !important; }
 .platform-avto .search-container .seg.sm :is(button, .unit-btn),
@@ -1629,7 +1680,7 @@ body.dark-mode .platform-avto .search-container .seg.sm :is(button, .unit-btn):i
 body.dark-mode .platform-avto .search-container .adv-a2-cell .seg .unit-btn:is(.on, .active),
 .platform-avto.dark-mode .search-container .seg .seg-btn > button:is(.on, .active),
 .platform-avto.dark-mode .search-container .seg.sm :is(button, .unit-btn):is(.on, .active),
-.platform-avto.dark-mode .search-container .adv-a2-cell .seg .unit-btn:is(.on, .active) { background: #2563eb !important; color: #ffffff !important; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.38) !important; }
+.platform-avto.dark-mode .search-container .adv-a2-cell .seg .unit-btn:is(.on, .active) { background: #2563eb !important; color: #ffffff !important; box-shadow: none !important; }
 @media (max-width: 599px) {
     .platform-avto .search-container .adv-a2-cell #advA2Toggle {
         display: flex !important;
@@ -1790,7 +1841,7 @@ body.dark-mode .platform-avto .search-container .vt:hover,
     background: #eff5ff !important;
     border: 1.5px solid #3b82f6 !important;
     color: #1d4ed8 !important;
-    box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.25) !important;
+    box-shadow: none !important;
 }
 .platform-avto .search-container .vt:is(.on, .active) .vi {
     background: #dbeafe !important;
@@ -1814,7 +1865,7 @@ body.dark-mode .platform-avto .search-container .vt:is(.on, .active),
     background: rgba(37, 99, 235, 0.2) !important;
     border: 1.5px solid #60a5fa !important;
     color: #ffffff !important;
-    box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.45) !important;
+    box-shadow: none !important;
 }
 body.dark-mode .platform-avto .search-container .vt:is(.on, .active) .vi,
 .platform-avto.dark-mode .search-container .vt:is(.on, .active) .vi {
@@ -2113,7 +2164,7 @@ body.dark-mode .platform-avto .map-floating-badge {
     background: #eff6ff;
     border-color: #93c5fd;
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+    box-shadow: none;
 }
 
 body.dark-mode .platform-avto .map-reset-btn {

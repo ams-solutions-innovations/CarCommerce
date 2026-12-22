@@ -13,7 +13,7 @@ export function initAutoHubHeader() {
     let bindings;
     const label = (key, fallback) => escHtml(t(key, fallback));
     const flag = language => `<img class="ah-flag" src="${language === 'sl' ? `${import.meta.env.BASE_URL}images/flags/si.svg` : brandAsset('flag-gb.svg')}" alt="">`;
-    const menuVehicleArt = { avto: 'dac15b24c64a4c96063768274c2416d1.svg', moto: 'abcb78f9f651d44572536bbf0f0d5c76.svg', gospodarska: 'vc-rigid-truck-lorry', 'prosti-cas': 'camping-avtodom', 'potniski-kombi': 'v-van', pocitniska: 'v-camper' };
+    const menuVehicleArt = { avto: 'dac15b24c64a4c96063768274c2416d1.svg', moto: 'abcb78f9f651d44572536bbf0f0d5c76.svg', gospodarska: 'vc-rigid-truck-lorry', 'prosti-cas': 'camping-avtodom', 'potniski-kombi': 'v-van', pocitniska: 'camping-avtodom' };
     const menuLink = (href, glyph, text) => {
         const category = href.match(/[?&]cat=([^&]+)/)?.[1];
         const art = menuVehicleArt[category];
@@ -70,7 +70,7 @@ export function initAutoHubHeader() {
                                     ${menuLink('/iskanje-najem','sliders',label('adv_search_rentals','Napredno iskanje najema'))}
                                     <div class="ah-menu-divider"></div>
                                     ${menuLink('/najem?cat=avto','car',label('cat_cars','Avtomobili'))}
-                                    ${menuLink('/najem?cat=potniski-kombi','users',label('cat_vans','Potniški kombiji'))}
+                                    ${menuLink('/najem?cat=gospodarska','truck',label('cat_commercial','Gospodarska vozila'))}
                                     ${menuLink('/najem?cat=pocitniska','tent',label('cat_campers','Avtodomi'))}
                                 </div>
                             </div>

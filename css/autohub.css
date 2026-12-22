@@ -1,29 +1,29 @@
 /* AutoHub / Claude Design. Loaded only by the avto platform. */
 body.platform-avto {
-  --ah-bg: #e8f1fb;
-  --ah-surface: #fff;
+  --ah-bg: #dbeafe;
+  --ah-surface: #f4f9ff;
   --ah-ink: #0c1b30;
-  --ah-muted: #5a6b83;
-  --ah-line: #d5e0ee;
+  --ah-muted: #4b607b;
+  --ah-line: #bfd4f2;
   --ah-blue: #2563eb;
   --ah-link: #1d4ed8;
   color-scheme: light;
   --ah-blue-hover: #1d4ed8;
-  --ah-soft: #eaf0f8;
+  --ah-soft: #e0ecfc;
   --ah-orange: #f97316;
-  --ah-card-shadow: 0 1px 2px rgba(12,27,48,.05), 0 12px 32px -14px rgba(12,27,48,.16);
+  --ah-card-shadow: 0 1px 2px rgba(15,43,92,.06), 0 12px 32px -14px rgba(15,43,92,.18);
   --color-bg-base: var(--ah-bg);
   --text-dark: var(--ah-ink);
   --text-muted: var(--ah-muted);
   --bg-glass: var(--ah-surface);
-  --border-glass: 1px solid rgba(12,27,48,.05);
+  --border-glass: 1px solid rgba(15,43,92,.07);
   --shadow-glass: var(--ah-card-shadow);
   --md-sys-color-surface: var(--ah-surface);
   --md-sys-color-surface-container: var(--ah-surface);
   --md-sys-color-on-surface: var(--ah-ink);
   margin: 0;
   color: var(--ah-ink);
-  background: radial-gradient(1200px 520px at 50% -80px,#cfe3fa 0%,rgba(232,241,251,0) 70%),var(--ah-bg);
+  background: radial-gradient(1200px 560px at 50% -80px,#bfdbfe 0%,rgba(219,234,254,0) 72%),linear-gradient(180deg,#dbeafe 0%,#cfe3fb 100%);
   font-family: Inter,system-ui,-apple-system,'Segoe UI',sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -226,6 +226,8 @@ body.dark-mode .platform-avto .seg .ah-tab-glider--seg-pill,
 .platform-avto .seg[data-has-glider] > button:is(.on, .active),
 body.dark-mode .platform-avto .seg[data-has-glider] > button:is(.on, .active),
 .platform-avto.dark-mode .seg[data-has-glider] > button:is(.on, .active) { background: transparent !important; box-shadow: none !important; }
+body.dark-mode .platform-avto .seg[data-has-glider] > button:is(.on, .active),
+.platform-avto.dark-mode .seg[data-has-glider] > button:is(.on, .active) { color: #ffffff !important; }
 @media (prefers-reduced-motion: reduce) { .platform-avto .ah-tab-glider { transition: none !important; } }
 body.dark-mode .platform-avto :is(.ah-segment button, .home-search-mode-pill):hover,
 body.platform-avto.dark-mode :is(.ah-segment button, .home-search-mode-pill):hover { color: #ffffff; }
@@ -420,12 +422,13 @@ body.dark-mode .custom-select-menu {
 body > .custom-select-sheet .custom-select-vehicle-art { display:inline-flex; align-items:center; justify-content:center; width:52px; height:34px; flex:0 0 52px; overflow:hidden; }
 .platform-avto .ah-category-art { width:42px; height:28px; flex:0 0 42px; }
 body > .custom-select-sheet .custom-select-vehicle-art { width:58px; height:38px; flex:0 0 58px; }
-.platform-avto .ah-category-tabs .ah-category-art { width:46px; height:30px; flex:0 0 46px; }
+.platform-avto :is(.ah-category-tabs, .ah-adv-category-tabs) .ah-category-art { width:48px; height:32px; flex:0 0 48px; }
 .platform-avto .custom-select-vehicle-art, body > .custom-select-sheet .custom-select-vehicle-art { margin-right:12px; }
 .platform-avto .ah-category-art :is(img,svg),
 .platform-avto .custom-select-vehicle-art :is(img,svg),
 body > .custom-select-sheet .custom-select-vehicle-art :is(img,svg) { width:100%; height:100%; object-fit:contain; fill:currentColor; }
 .platform-avto .ah-category-tabs button:not([data-category="prosti-cas"]) .ah-category-art :is(img,svg),
+.platform-avto .ah-adv-category-tabs button:not([data-tab="prosti-cas"]) .ah-category-art :is(img,svg),
 .platform-avto .custom-select-vehicle-art:not([data-vehicle-art="camping-avtodom"]) :is(img,svg),
 body > .custom-select-sheet .custom-select-vehicle-art:not([data-vehicle-art="camping-avtodom"]) :is(img,svg) { transform:scale(1.5); transform-origin:center; }
 body.dark-mode :is(.ah-category-art,.custom-select-vehicle-art) :is(img,svg) { filter:brightness(0) invert(1); }
@@ -1943,6 +1946,7 @@ body.dark-mode .custom-select-option.brand-option.selected .custom-select-brand-
   .ah-cta,
   .ah-orange-button,
   .ah-blue-button,
+  .btn-blue,
   .ah-publish,
   .ah-mobile-auth-btn.is-primary,
   .ah-sidebar-adv-btn,
@@ -1953,12 +1957,15 @@ body.dark-mode .custom-select-option.brand-option.selected .custom-select-brand-
   .btn-sticky,
   .dtabs a.on,
   .tabs button.on,
-  .ah-tab-glider--blue-pill
+  .ah-tab-glider--blue-pill,
+  .ah-garage-tire-tabs .ah-tab-glider,
+  .ah-seller-dashboard-tabs .ah-tab-glider
 ),
 .platform-avto :is(
   .ah-cta,
   .ah-orange-button,
   .ah-blue-button,
+  .btn-blue,
   .ah-publish,
   .ah-sidebar-adv-btn,
   .btn-cta,

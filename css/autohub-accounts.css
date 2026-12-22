@@ -20,9 +20,11 @@
 .platform-avto .ah-account-panel{padding:36px 44px;background:#fff;border-radius:36px;border:1px solid #e8ebef;box-shadow:0 14px 40px #15233705;animation:ah-account-enter 280ms ease-out both;min-width:0}
 .platform-avto :is(.ah-account-panel,.ah-onboarding-card) h1{font-family:Manrope,Inter,sans-serif;font-size:30px;font-weight:800;letter-spacing:-.9px;line-height:1.25;margin:18px 0 12px}
 .platform-avto :is(.ah-account-panel,.ah-onboarding-card)>p{color:#6d7888;line-height:1.65;font-size:13px}
-.platform-avto .ah-account-types{display:flex;gap:6px;background:#eef3fb;border:1px solid #dae6f6;border-radius:30px;padding:6px;margin-bottom:22px}
-.platform-avto .ah-account-types button{flex:1;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:24px;background:transparent;color:#6b7686;cursor:pointer;font-size:13px;font-weight:700;transition:background 160ms,color 160ms,box-shadow 160ms}
-.platform-avto .ah-account-types button[aria-selected=true],.platform-avto .ah-account-types button[aria-pressed=true]{background:#2563eb;color:white;box-shadow:0 4px 10px #2563eb2b}
+.platform-avto .ah-account-types{position:relative;display:flex;gap:6px;background:#eef3fb;border:1px solid #dae6f6;border-radius:30px;padding:6px;margin-bottom:22px}
+.platform-avto .ah-account-types .ah-tab-glider--blue-pill{position:absolute;left:0;top:0;width:var(--glider-w,0px);height:var(--glider-h,0px);transform:translate3d(var(--glider-x,0px),var(--glider-y,0px),0);border-radius:24px;background:#2563eb;pointer-events:none;z-index:0;opacity:0;transition:transform 260ms cubic-bezier(.22,1,.36,1),width 260ms cubic-bezier(.22,1,.36,1),height 260ms cubic-bezier(.22,1,.36,1),opacity 180ms ease;will-change:transform,width,height}
+.platform-avto .ah-account-types button{position:relative;z-index:1;flex:1;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:24px;background:transparent;color:#6b7686;cursor:pointer;font-size:13px;font-weight:700;transition:color 180ms ease}
+.platform-avto .ah-account-types[data-has-glider] button[aria-selected=true],.platform-avto .ah-account-types[data-has-glider] button[aria-pressed=true]{background:transparent;color:white;box-shadow:none}
+.platform-avto .ah-account-types button[aria-selected=true],.platform-avto .ah-account-types button[aria-pressed=true]{background:#2563eb;color:white;box-shadow:none}
 .platform-avto .ah-account-google{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border:1px solid #e0e5eb;border-radius:24px;background:#fff;min-height:48px;font-size:13px;font-weight:650;cursor:pointer;margin-top:24px;transition:background 160ms,transform 160ms}
 .platform-avto .ah-account-google:hover{background:#f7f9fb;transform:translateY(-1px)}
 .platform-avto .ah-google-mark{width:20px;height:20px;flex-shrink:0}

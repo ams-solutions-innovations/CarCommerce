@@ -54,6 +54,7 @@ export function renderAutoHubListingCard(car, { images: allImages, inCompare, fa
     const marker = rating?.stars >= 4 ? '22%' : rating?.stars <= 2 ? '78%' : '49%';
     const title = [car.make || car.brand, car.model].filter(Boolean).join(' ') || car.title;
     const isAuction = !!auction || car.entryType === 'auction';
+    const isRental = car.listingType === 'rental' || Boolean(car.isRental);
     const electrified = isElectrifiedVehicle(car);
     const electric = isElectricVehicle(car);
     const phev = isPlugInHybrid(car);
@@ -78,7 +79,7 @@ export function renderAutoHubListingCard(car, { images: allImages, inCompare, fa
     return `<article class="listing-card ah-listing-card" data-car-id="${id}">
         <div class="card-gallery-wrapper ah-card-photo">
             <div class="card-gallery-scroll">${images.map((src,index) => `<img src="${escHtml(src)}" alt="${escHtml(car.title || title)}${index ? ` — ${index + 1}` : ''}" loading="lazy" decoding="async">`).join('')}</div>
-            ${discounted ? `<span class="ah-photo-badge">−${Math.round((1-salePrice/originalPrice)*100)} %</span>` : car.isNew ? `<span class="ah-photo-badge ah-badge-blue">${t('badge_new','NOVO')}</span>` : ''}
+            ${isRental ? `<span class="ah-photo-badge ah-badge-blue">${t('badge_rental','Najem')}</span>` : discounted ? `<span class="ah-photo-badge">−${Math.round((1-salePrice/originalPrice)*100)} %</span>` : car.isNew ? `<span class="ah-photo-badge ah-badge-blue">${t('badge_new','NOVO')}</span>` : ''}
             ${images.length > 1 ? `<button type="button" class="card-gallery-arrow card-gallery-prev ah-gallery-prev" aria-label="${t('gallery_prev','Prejšnja slika')}">${icon('right')}</button><button type="button" class="card-gallery-arrow card-gallery-next" aria-label="${t('gallery_next','Naslednja slika')}">${icon('right')}</button><div class="card-gallery-dots">${images.map((_,i)=>`<span class="card-gallery-dot ${i ? '' : 'active'}" data-dot-idx="${i}"></span>`).join('')}</div>` : ''}
             ${totalPhotos > 1 ? `<span class="ah-photo-count">${icon('camera')}${images.length > 1 ? `<span class="ah-photo-index">1</span> / ${images.length}` : totalPhotos}</span>` : ''}
             ${isAuction ? `<span class="drazba-card-timer" data-ends="${ends ? new Date(ends).getTime() : ''}">—</span>${auction?.bidCount > 0 ? `<span class="drazba-card-live">${t('auction_live_badge','● V ŽIVO')}</span>` : ''}` : ''}

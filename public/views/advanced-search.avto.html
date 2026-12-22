@@ -513,6 +513,48 @@
                     </div>
                 </div>
 
+                <div class="dv"></div>
+
+                <!-- Zgodovina in poreklo (Lastniki & Poreklo) -->
+                <div class="fg" id="historyChipsGroup">
+                    <div class="fl">
+                        <svg class="i"><use href="/icons/filter-custom.svg#servisna-zgodovina"></use></svg>
+                        <span>Zgodovina in poreklo</span>
+                    </div>
+                    <div class="g3" style="width:100%; align-items:end;">
+                        <div data-warranty-field="firstOwner">
+                            <div class="lbl">Lastniki</div>
+                            <div class="fld">
+                                <select name="owners" id="advOwnersSelect" data-no-search="true" aria-label="Lastniki">
+                                    <option value="" selected>Vse</option>
+                                    <option value="1">1. lastnik</option>
+                                    <option value="2">2. lastnik</option>
+                                    <option value="3">3. lastnik</option>
+                                    <option value="4+">4. lastnik ali več</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div data-warranty-field="slovenianOrigin">
+                            <div class="lbl">Poreklo</div>
+                            <div class="fld">
+                                <select name="origin" id="advOriginSelect" data-type="country" data-no-search="true" aria-label="Poreklo">
+                                    <option value="" selected>Vse</option>
+                                    <option value="SI">Slovensko</option>
+                                    <option value="IT">Italijansko</option>
+                                    <option value="HR">Hrvaško</option>
+                                    <option value="AT">Avstrijsko</option>
+                                    <option value="HU">Madžarsko</option>
+                                    <option value="DE">Nemško</option>
+                                    <option value="other">Ostalo</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="chips" style="margin:0;">
+                            <label class="chip" data-warranty-field="garaged"><input type="checkbox" name="history" value="Garaged" >Garažirano</label>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Price options checkboxes -->
                 <div class="chips">
                     <label class="chip"><input type="checkbox" name="hideVAT" value="1" >Prikaži cene brez DDV</label>
@@ -829,10 +871,18 @@
                         <div class="fl">
                             <svg class="i"><use href="#i-fuel"></use></svg>
                             <span>Poraba goriva do</span>
+                            <small id="consumptionSummary">Vse</small>
                         </div>
-                        <div class="fld num sm">
-                            <input type="number" name="consumptionTo" id="consumptionToInput" min="0" max="50" step="0.5" placeholder="npr. 7.0" value="" class="fld-raw">
-                            <span style="margin-left:auto;color:#5a6b83">L/100 km</span>
+                        <div class="sl adv-slider" id="consumptionSlider">
+                            <div class="sl-t"></div>
+                            <div class="sl-f" style="left:0%;right:0%"></div>
+                            <button type="button" class="handle" style="left:0%;display:none" aria-hidden="true" tabindex="-1"></button>
+                            <button type="button" class="handle" style="left:100%" aria-label="Največja poraba"></button>
+                        </div>
+                        <div class="tk"><span>0</span><span>5</span><span>10</span><span>15+ L/100 km</span></div>
+                        <div class="fld num sm" style="margin-top:8px">
+                            <input type="number" name="consumptionTo" id="consumptionToInput" min="0" max="50" step="0.5" placeholder="Brez omejitve" value="" class="fld-raw">
+                            <span style="margin-left:auto;color:#5a6b83;white-space:nowrap;flex-shrink:0">L/100 km</span>
                         </div>
                     </div>
 
@@ -1434,7 +1484,7 @@
                     <span class="fi"><svg class="i"><use href="/icons/filter-custom.svg#ponudnik-in-lokacija"></use></svg></span>
                     <h2>Ponudnik in lokacija</h2>
                     <span class="cnt">0</span>
-                    <span class="sm" id="locationSummary">Celotna Slovenija</span>
+                    <span class="sm" id="locationSummary">Vse države</span>
                 </button>
                 <button type="button" class="rem remember-toggle" role="switch" aria-checked="false" aria-label="Zapomni izbiro">
                     <input type="checkbox" class="remember-check" data-category="ponudnik" >
@@ -1468,10 +1518,13 @@
                                     <select id="vendor-country" name="country" class="pill-input" data-no-search="true">
                                         <option value="">Vse države</option>
                                         <option value="SI">Slovenija</option>
-                                        <option value="DE">Nemčija</option>
-                                        <option value="AT">Avstrija</option>
-                                        <option value="IT">Italija</option>
                                         <option value="HR">Hrvaška</option>
+                                        <option value="RS">Srbija</option>
+                                        <option value="BA">Bosna in Hercegovina</option>
+                                        <option value="ME">Črna gora</option>
+                                        <option value="MK">Severna Makedonija</option>
+                                        <option value="XK">Kosovo</option>
+                                        <option value="IT">Italija</option>
                                     </select>
                                 </div>
                             </div>
@@ -1523,8 +1576,8 @@
                             </div>
                             <div class="fld sm location-city-input-wrap">
                                 <svg class="i location-city-search-icon" style="width:16px;height:16px;margin-right:2px;flex-shrink:0;"><use href="#i-search"></use></svg>
-                                <input type="text" name="city" id="cityInput" value="" placeholder="npr. Ljubljana, Maribor, 1000..." class="fld-raw">
-                                <button type="button" id="clearCityBtn" class="clear-city-btn" title="Počisti mesto (Vsa Slovenija)" style="display:none;">&times;</button>
+                                <input type="text" name="city" id="cityInput" value="" placeholder="npr. Ljubljana, Zagreb, Beograd, Milano..." class="fld-raw">
+                                <button type="button" id="clearCityBtn" class="clear-city-btn" title="Počisti mesto" style="display:none;">&times;</button>
                             </div>
                         </div>
 
@@ -1534,16 +1587,41 @@
                                 <span>Hitra izbira lokacije</span>
                             </div>
                             <div class="chips" id="quickCityChips">
-                                <button type="button" class="chip sm on active" id="chipAllSlovenia" data-city="">
-                                    <span class="flag-mini"><img src="/images/flags/si.svg" alt="SI"></span>
-                                    <span>Celotna Slovenija</span>
+                                <button type="button" class="chip sm on active" id="chipAllCountries" data-country="">
+                                    <span>Vse države</span>
                                 </button>
-                                <button type="button" class="chip sm" data-city="Ljubljana">Ljubljana</button>
-                                <button type="button" class="chip sm" data-city="Maribor">Maribor</button>
-                                <button type="button" class="chip sm" data-city="Celje">Celje</button>
-                                <button type="button" class="chip sm" data-city="Kranj">Kranj</button>
-                                <button type="button" class="chip sm" data-city="Koper">Koper</button>
-                                <button type="button" class="chip sm" data-city="Novo mesto">Novo mesto</button>
+                                <button type="button" class="chip sm" data-country="SI">
+                                    <span class="flag-mini"><img src="/images/flags/si.svg" alt="SI"></span>
+                                    <span>Slovenija</span>
+                                </button>
+                                <button type="button" class="chip sm" data-country="HR">
+                                    <span class="flag-mini"><img src="/images/flags/hr.svg" alt="HR"></span>
+                                    <span>Hrvaška</span>
+                                </button>
+                                <button type="button" class="chip sm" data-country="RS">
+                                    <span class="flag-mini"><img src="/images/flags/rs.svg" alt="RS"></span>
+                                    <span>Srbija</span>
+                                </button>
+                                <button type="button" class="chip sm" data-country="BA">
+                                    <span class="flag-mini"><img src="/images/flags/ba.svg" alt="BA"></span>
+                                    <span>BiH</span>
+                                </button>
+                                <button type="button" class="chip sm" data-country="ME">
+                                    <span class="flag-mini"><img src="/images/flags/me.svg" alt="ME"></span>
+                                    <span>Črna gora</span>
+                                </button>
+                                <button type="button" class="chip sm" data-country="MK">
+                                    <span class="flag-mini"><img src="/images/flags/mk.svg" alt="MK"></span>
+                                    <span>S. Makedonija</span>
+                                </button>
+                                <button type="button" class="chip sm" data-country="XK">
+                                    <span class="flag-mini"><img src="/images/flags/xk.svg" alt="XK"></span>
+                                    <span>Kosovo</span>
+                                </button>
+                                <button type="button" class="chip sm" data-country="IT">
+                                    <span class="flag-mini"><img src="/images/flags/it.svg" alt="IT"></span>
+                                    <span>Italija</span>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -1553,20 +1631,17 @@
                             <div id="locationRadiusMap" class="location-radius-map"></div>
                             <div class="map-floating-badge" id="mapStatusBadge">
                                 <span class="map-badge-dot"></span>
-                                <span class="map-badge-text" id="mapStatusText">
-                                    <span class="badge-flag-wrap"><img src="/images/flags/si.svg" class="badge-flag-img" alt="SI"></span>
-                                    <span>Celotna Slovenija (brez omejitev)</span>
-                                </span>
+                                <span class="map-badge-text" id="mapStatusText">Vse države</span>
                             </div>
-                            <button type="button" class="map-reset-btn" id="mapResetBtn" title="Ponastavi na celotno Slovenijo">
+                            <button type="button" class="map-reset-btn" id="mapResetBtn" title="Ponastavi na vse države" style="display:none;">
                                 <svg class="i" style="width:13px;height:13px;"><use href="#i-reset"></use></svg>
-                                <span>Vsa Slovenija</span>
+                                <span>Vse države</span>
                             </button>
                         </div>
                         <div class="map-hint-text">
                             <svg class="i" style="width:13px;height:13px;"><use href="#i-pin"></use></svg>
                             <span>Tapnite na regijo za izbiro ali izberite mesto za prikaz radija</span>
-                            <span class="map-attribution-note" title="Vir meja: Geodetska uprava Republike Slovenije (GURS), CC-BY 4.0 · Podlaga: OpenStreetMap">© GURS · OSM</span>
+                            <span class="map-attribution-note" title="Vir meja: GURS, Eurostat GISCO, geoBoundaries, openpolis · Podlaga: OpenStreetMap">© GURS · GISCO · OSM</span>
                         </div>
                     </div>
                 </div>
@@ -1612,17 +1687,6 @@
                         <button type="button" class="sw" role="switch" aria-checked="false" aria-label="Nekadilsko vozilo" style="margin-left:auto">
                             <input type="checkbox" name="history" value="NonSmoker" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
                         </button>
-                    </div>
-                </div>
-                <div class="fg" id="historyChipsGroup">
-                    <div class="fl">
-                        <svg class="i"><use href="/icons/filter-custom.svg#servisna-zgodovina"></use></svg>
-                        <span>Zgodovina in poreklo</span>
-                    </div>
-                    <div class="chips">
-                        <label class="chip" data-warranty-field="firstOwner"><input type="checkbox" name="history" value="FirstOwner" >1. lastnik</label>
-                        <label class="chip" data-warranty-field="slovenianOrigin"><input type="checkbox" name="history" value="SlovenianOrigin" >Slovensko poreklo</label>
-                        <label class="chip" data-warranty-field="garaged"><input type="checkbox" name="history" value="Garaged" >Garažirano</label>
                     </div>
                 </div>
 

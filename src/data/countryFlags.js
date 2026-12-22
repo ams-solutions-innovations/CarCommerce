@@ -6,6 +6,9 @@ export const COUNTRY_COLORS_RGB = {
   'HR': '238, 28, 37',      // Croatian Red
   'RS': '198, 54, 60',      // Serbian Red
   'BA': '0, 35, 102',       // Bosnian Blue
+  'ME': '212, 175, 55',     // Montenegrin Gold
+  'MK': '210, 0, 0',        // North Macedonian Red
+  'XK': '36, 74, 165',      // Kosovar Blue
   'IT': '0, 140, 69',       // Italian Green
   'AT': '200, 16, 46',      // Austrian Red
   'HU': '71, 112, 80',      // Hungarian Green
@@ -35,6 +38,17 @@ const NAME_TO_CODE = {
   'bosna': 'BA',
   'bosnia': 'BA',
   'ba': 'BA',
+  'crna gora': 'ME',
+  'črna gora': 'ME',
+  'montenegro': 'ME',
+  'me': 'ME',
+  'severna makedonija': 'MK',
+  'makedonija': 'MK',
+  'north macedonia': 'MK',
+  'macedonia': 'MK',
+  'mk': 'MK',
+  'kosovo': 'XK',
+  'xk': 'XK',
   'italija': 'IT',
   'italy': 'IT',
   'it': 'IT',

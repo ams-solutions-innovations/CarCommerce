@@ -297,7 +297,9 @@ export function renderAutoHubListing(page, listing, allListings = []) {
     // Views stats
     const viewStats = getListingViewStats(l);
 
-    // TCO breakdown (estimate derived from price; shown only with a price)
+    // TCO breakdown (estimate derived from price; shown only with a price and never for rentals)
+    const isRental = l.listingType === 'rental' || Boolean(l.isRental);
+    const showTco = currentPrice > 0 && !isRental;
     const monthlyTotal = Math.round(currentPrice * 0.0195);
     const depVal = Math.round(monthlyTotal * 0.62);
     const fuelCostVal = Math.round(monthlyTotal * 0.21);
@@ -328,7 +330,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
         podatki: hasKeyBox || hasDescription,
         'ocena-cene': Boolean(rating),
         oprema: standardCount + customEquipment.length > 0,
-        stroski: currentPrice > 0,
+        stroski: showTco,
         prodajalec: true
     };
     const tabsHtml = [['pregled', 'Pregled'], ['podatki', 'Podatki'], ['ocena-cene', 'Ocena cene'], ['oprema', 'Oprema'], ['stroski', 'Stroški'], ['prodajalec', 'Prodajalec']]
@@ -474,7 +476,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                         </div>` : ''}
                     </section>` : ''}
 
-                    ${currentPrice > 0 ? `
+                    ${showTco ? `
                     <!-- Realni mesečni strošek (TCO) card -->
                     <div id="stroski" data-tab-panel="stroski" class="card lp-section" style="padding:24px 26px;display:flex;flex-direction:column;gap:16px">
                         <div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#5a6b83">REALNI MESEČNI STROŠEK</div>
@@ -690,6 +692,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
             });
         });
         showTab('pregled');
+        attachTabGlider(tabsNav, { activeSelector: '.tab.on, .tab.is-active', variant: 'detail-pill', observe: true });
     }
 
     const bookMessage = 'Pozdravljeni, želim se dogovoriti za termin za ogled vozila.';
@@ -856,9 +859,11 @@ export async function loadAutoHubSimilar(current, allListings = []) {
         }
 
         const currentPrice = Number(current.salePriceEur || current.priceEur || current.priceRaw || current.price || 0);
+        const currentIsRental = current.listingType === 'rental' || Boolean(current.isRental);
         const similar = all.filter(l =>
             l.id !== current.id &&
             (!l.status || l.status === 'active') &&
+            (l.listingType === 'rental' || Boolean(l.isRental)) === currentIsRental &&
             (l.make === current.make || l.category === current.category)
         ).slice(0, 3);
 

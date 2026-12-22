@@ -183,12 +183,12 @@ body.dark-mode .platform-avto :is(.ah-parts-page,.ah-catalog-page) .ah-tag,
 body.dark-mode .platform-avto .ah-parts-page .ah-segment button[aria-pressed="true"],
 .platform-avto.dark-mode .ah-parts-page .ah-segment button[aria-pressed="true"],
 body.dark-mode .platform-avto .ah-parts-page .ah-season-segment button[aria-pressed="true"],
-.platform-avto.dark-mode .ah-parts-page .ah-season-segment button[aria-pressed="true"] { background:#2563eb; color:#ffffff; box-shadow:0 4px 12px rgba(37,99,235,.35); }
+.platform-avto.dark-mode .ah-parts-page .ah-season-segment button[aria-pressed="true"] { background:#2563eb; color:#ffffff; box-shadow:none; }
 .platform-avto .ah-parts-page :is(.ah-segment,.ah-season-segment) { position:relative; }
 .platform-avto .ah-parts-page :is(.ah-segment,.ah-season-segment) .ah-tab-glider--surface-pill { position:absolute; left:0; top:0; width:var(--glider-w,0px); height:var(--glider-h,0px); transform:translate3d(var(--glider-x,0px),var(--glider-y,0px),0); border-radius:9999px; background:var(--ah-surface); box-shadow:0 1px 4px #0c1b3018; pointer-events:none; z-index:0; opacity:0; transition:transform 260ms cubic-bezier(.22,1,.36,1),width 260ms cubic-bezier(.22,1,.36,1),height 260ms cubic-bezier(.22,1,.36,1),opacity 180ms ease; will-change:transform,width,height; }
 .platform-avto .ah-parts-page .ah-parts-filters .ah-season-segment .ah-tab-glider--surface-pill { border-radius:12px; }
 body.dark-mode .platform-avto .ah-parts-page :is(.ah-segment,.ah-season-segment) .ah-tab-glider--surface-pill,
-.platform-avto.dark-mode .ah-parts-page :is(.ah-segment,.ah-season-segment) .ah-tab-glider--surface-pill { background:#2563eb; box-shadow:0 4px 12px rgba(37,99,235,.35); }
+.platform-avto.dark-mode .ah-parts-page :is(.ah-segment,.ah-season-segment) .ah-tab-glider--surface-pill { background:#2563eb; box-shadow:none; }
 .platform-avto .ah-parts-page :is(.ah-segment,.ah-season-segment)[data-has-glider] button { position:relative; z-index:1; transition:color 180ms ease; }
 .platform-avto .ah-parts-page :is(.ah-segment,.ah-season-segment)[data-has-glider] button[aria-pressed="true"],
 body.dark-mode .platform-avto .ah-parts-page :is(.ah-segment,.ah-season-segment)[data-has-glider] button[aria-pressed="true"],
@@ -209,6 +209,6 @@ body.dark-mode .platform-avto .ah-product-switch input:not(:checked),
 .platform-avto.dark-mode .ah-product-switch input:not(:checked) { background:#334155; }
 body.dark-mode .platform-avto .ah-parts-errors,
 .platform-avto.dark-mode .ah-parts-errors { background:rgba(245,158,11,.14); color:#fde68a; border:1px solid rgba(245,158,11,.3); }
-.platform-avto .ah-parts-hero [data-find-products] { background:linear-gradient(180deg,#fb923c,#f97316); color:#0b1f3f; font-weight:800; box-shadow:0 10px 24px -8px rgba(249,115,22,.55); }
+.platform-avto .ah-parts-hero [data-find-products] { background:linear-gradient(180deg,#fb923c,#f97316); color:#0b1f3f; font-weight:800; box-shadow:none; }
 .platform-avto .ah-parts-layout { grid-template-columns:270px minmax(0,1fr); }
 @media(max-width:700px) { .platform-avto .ah-parts-layout { grid-template-columns:minmax(0,1fr); } }
