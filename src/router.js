@@ -303,7 +303,10 @@ async function router(guardApproved=false) {
 }
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
-window.addEventListener('popstate', router);
+window.addEventListener('popstate', (e) => {
+    if (window.__ahHandlePopstate?.(e)) return;
+    router(e);
+});
 
 let _booted = false;
 function bootRouter() {

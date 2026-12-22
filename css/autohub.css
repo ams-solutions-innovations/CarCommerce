@@ -1937,3 +1937,45 @@ body.dark-mode .custom-select-option.brand-option.selected .custom-select-brand-
 .platform-avto .ah-hero-sponsored strong { font-size: 15px; }
 .platform-avto .ah-hero-sponsored b { font-size: 18px; }
 .platform-avto .ah-home-card-grid .ah-rating-track { width: 100%; }
+
+/* Flat modern buttons: remove colored neon glow shadows everywhere */
+.platform-avto :is(
+  .ah-cta,
+  .ah-orange-button,
+  .ah-blue-button,
+  .ah-publish,
+  .ah-mobile-auth-btn.is-primary,
+  .ah-sidebar-adv-btn,
+  .ah-search-actions .ah-cta,
+  .ah-account-panel .ah-orange-button,
+  .ah-parts-hero [data-find-products],
+  .btn-cta,
+  .btn-sticky,
+  .dtabs a.on,
+  .tabs button.on,
+  .ah-tab-glider--blue-pill
+),
+.platform-avto :is(
+  .ah-cta,
+  .ah-orange-button,
+  .ah-blue-button,
+  .ah-publish,
+  .ah-sidebar-adv-btn,
+  .btn-cta,
+  .btn-sticky
+):hover,
+.platform-avto .ah-bottom-nav [data-bottom-tab=publish] > svg,
+body.dark-mode .platform-avto .seg .ah-tab-glider--seg-pill,
+.platform-avto.dark-mode .seg .ah-tab-glider--seg-pill,
+body.dark-mode .platform-avto .ah-parts-page :is(.ah-segment, .ah-season-segment) .ah-tab-glider--surface-pill,
+.platform-avto.dark-mode .ah-parts-page :is(.ah-segment, .ah-season-segment) .ah-tab-glider--surface-pill,
+body.dark-mode .platform-avto .ah-parts-page :is(.ah-segment, .ah-season-segment) button[aria-pressed="true"],
+.platform-avto.dark-mode .ah-parts-page :is(.ah-segment, .ah-season-segment) button[aria-pressed="true"],
+body.dark-mode .platform-avto .search-container .seg button:is(.on, .active),
+.platform-avto.dark-mode .search-container .seg button:is(.on, .active),
+body.dark-mode .platform-avto .search-container .adv-a2-cell .seg .unit-btn:is(.on, .active),
+.platform-avto.dark-mode .search-container .adv-a2-cell .seg .unit-btn:is(.on, .active),
+body.dark-mode .platform-avto .ah-search-layout #sidebarFiltersForm .adv-chip:has(input:checked),
+.platform-avto.dark-mode .ah-search-layout #sidebarFiltersForm .adv-chip:has(input:checked) {
+  box-shadow: none !important;
+}

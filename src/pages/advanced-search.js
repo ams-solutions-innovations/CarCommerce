@@ -3933,21 +3933,31 @@ function setupMotoGroupSelector({ bodyTypeHidden, getActiveTab, onChange }) {
         bodyTypeHidden.value = combined.join(',');
     }
 
-    function showSub() {
+    let isDrilled = false;
+    let pushedHistory = false;
+
+    function showSub({ fromHistory = false } = {}) {
         mainGrid.classList.add('is-hidden');
         mainGrid.style.setProperty('display', 'none', 'important');
         subGrid.classList.remove('is-hidden');
-        subGrid.style.setProperty('display', 'flex', 'important');
-        subGrid.style.justifyContent = 'center';
+        subGrid.style.removeProperty('display');
+        subGrid.style.removeProperty('justify-content');
         if (header) {
             header.classList.remove('is-hidden');
             header.style.setProperty('display', 'flex', 'important');
         }
         if (title) title.textContent = '4 in 3 kolesna vozila';
+        if (!fromHistory && !isDrilled) {
+            history.pushState({ ...(history.state || {}), ahDrill: 'moto' }, '', location.href);
+            pushedHistory = true;
+        }
+        isDrilled = true;
         if (window.lucide) window.lucide.createIcons();
     }
 
     function showMain() {
+        isDrilled = false;
+        pushedHistory = false;
         subGrid.classList.add('is-hidden');
         subGrid.style.setProperty('display', 'none', 'important');
         if (header) {
@@ -3966,7 +3976,22 @@ function setupMotoGroupSelector({ bodyTypeHidden, getActiveTab, onChange }) {
         if (onChange) onChange();
     }
 
+    const prevMotoPop = window.__ahHandlePopstate;
+    const handleMotoPop = (e) => {
+        if (isDrilled && e?.state?.ahDrill !== 'moto') {
+            showMain();
+            return true;
+        }
+        return typeof prevMotoPop === 'function' ? prevMotoPop(e) : false;
+    };
+    window.__ahHandlePopstate = handleMotoPop;
+    document.addEventListener('beforeRouteChange', () => {
+        if (window.__ahHandlePopstate === handleMotoPop) window.__ahHandlePopstate = prevMotoPop;
+    }, { once: true });
+
     function reset() {
+        isDrilled = false;
+        pushedHistory = false;
         selected.clear();
         subGrid.querySelectorAll('.body-type-card').forEach(c => c.classList.remove('active', 'on'));
         const grp = document.querySelector('.moto-group-card[data-group="4in3kolesa"]');
@@ -4010,7 +4035,11 @@ function setupMotoGroupSelector({ bodyTypeHidden, getActiveTab, onChange }) {
 
     if (backBtn) backBtn.addEventListener('click', (e) => {
         e.preventDefault();
-        showMain();
+        if (pushedHistory && history.state?.ahDrill === 'moto') {
+            history.back();
+        } else {
+            showMain();
+        }
     });
 
     return { reset, drillInto: showSub };
@@ -4052,6 +4081,7 @@ function setupCommercialSelector({ bodyTypeHidden, hiddenVType, getActiveTab, on
 
     function renderVrste() {
         currentVrsta = null;
+        pushedCommHistory = false;
         selected.clear();
         grid.style.display = 'flex';
         grid.style.justifyContent = 'center';
@@ -4078,10 +4108,32 @@ function setupCommercialSelector({ bodyTypeHidden, hiddenVType, getActiveTab, on
         refreshIcons();
     }
 
+    let pushedCommHistory = false;
+
+    const prevCommPop = window.__ahHandlePopstate;
+    const handleCommPop = (e) => {
+        if (currentVrsta && e?.state?.ahDrill !== 'commercial') {
+            pushedCommHistory = false;
+            renderVrste();
+            if (onChange) onChange();
+            return true;
+        }
+        return typeof prevCommPop === 'function' ? prevCommPop(e) : false;
+    };
+    window.__ahHandlePopstate = handleCommPop;
+    document.addEventListener('beforeRouteChange', () => {
+        if (window.__ahHandlePopstate === handleCommPop) window.__ahHandlePopstate = prevCommPop;
+    }, { once: true });
+
     function drillInto(key) {
         const vrsta = COMMERCIAL_BY_KEY[key];
         if (!vrsta) return;
+        const wasDrilled = Boolean(currentVrsta);
         currentVrsta = key;
+        if (!wasDrilled) {
+            history.pushState({ ...(history.state || {}), ahDrill: 'commercial', key }, '', location.href);
+            pushedCommHistory = true;
+        }
         selected.clear();
         grid.style.display = 'flex';
         grid.style.justifyContent = 'center';
@@ -4121,8 +4173,12 @@ function setupCommercialSelector({ bodyTypeHidden, hiddenVType, getActiveTab, on
     }
 
     if (backBtn) backBtn.addEventListener('click', () => {
-        renderVrste();
-        if (onChange) onChange();
+        if (pushedCommHistory && history.state?.ahDrill === 'commercial') {
+            history.back();
+        } else {
+            renderVrste();
+            if (onChange) onChange();
+        }
     });
 
     renderVrste();
