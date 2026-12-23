@@ -47,7 +47,8 @@ function fmtEur(n) {
 
 function fmtMileage(km) {
     if (typeof km === 'string' && km.includes('km')) return km;
-    const num = Number(km) || 0;
+    if (km == null || km === '' || !Number.isFinite(Number(km))) return '—';
+    const num = Number(km);
     return num.toLocaleString('sl-SI', { useGrouping: 'always' }) + ' km';
 }
 

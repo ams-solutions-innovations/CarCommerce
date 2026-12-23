@@ -3748,6 +3748,7 @@ body.dark-mode .lc.az-c .lc-f { border-top-color: rgba(255,255,255,.1); }
 .az-msg.err { background: #fee2e2; color: #991b1b; }
 .az-msg.ok { background: #e6f6f2; color: #0b5c53; }
 .az-msg[hidden] { display: none; }
+.auc-gallery-section [hidden] { display: none !important; }
 .az-form { display: flex; flex-direction: column; gap: 10px; }
 .az-form small { font-size: 12.5px; color: #52637c; }
 .az-in input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font: 800 24px 'Manrope', 'Inter', sans-serif; }

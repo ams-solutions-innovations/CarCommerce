@@ -218,6 +218,29 @@ test('changes by others appear without a reload and keep what is typed', async (
     await expect(page.locator('#tileMins')).toHaveText('03');
 });
 
+test('the bid confirmation goes away once someone bids more', async ({ page }) => {
+    const soon = new Date(Date.now() + 100_000).toISOString();
+    const state = { auction: view({ ends_at: soon, viewer: viewer({ accepted_at: inHours(-1), own_bid: 20000 }) }) };
+    state.on = { 'POST /:id/bids': body => (state.auction = view({ ends_at: soon, current_bid: body.amount, minimum_bid: body.amount + 50,
+        viewer: viewer({ is_leading: true, own_bid: body.amount, accepted_at: inHours(-1) }) })) };
+    await mock(page, state);
+    await page.goto(`/drazba?id=${ID}`);
+    await page.locator('#aucSubmitBidBtn').click();
+    await page.locator('#commitmentAgreementCheck').check();
+    await page.locator('#confirmCommitmentBtn').click();
+    await expect(page.locator('#aucMessage')).toHaveText('Ponudba je oddana.');
+    state.auction = { ...state.auction, current_bid: 22000, minimum_bid: 22050, viewer: { ...state.auction.viewer, is_leading: false } };
+    await expect(page.locator('[data-auction-state]')).toContainText('Nekdo je ponudil več', { timeout: 12_000 });
+    await expect(page.locator('#aucMessage')).toBeHidden();
+});
+
+test('an auction without photos says so', async ({ page }) => {
+    await mock(page, { auction: view({ listing: listing({ images: [], data: { category: 'avto' } }) }) }, { signed: false });
+    await page.goto(`/drazba?id=${ID}`);
+    await expect(page.locator('.auc-gallery-section')).toContainText('Brez fotografij');
+    await expect(page.locator('#aucPhotoCounter')).toBeHidden();
+});
+
 test('the form disappears at the deadline and the result follows', async ({ page }) => {
     const state = { auction: view({ ends_at: new Date(Date.now() + 5000).toISOString(), viewer: viewer() }) };
     await mock(page, state);

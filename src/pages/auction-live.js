@@ -21,6 +21,7 @@ const $ = id => document.getElementById(id);
 const svg = name => `<svg class="i" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
 const banner = (tone, icon, title, text) => `<div class="az-st ${tone}" data-auction-state><span class="ic">${svg(icon)}</span><div><b>${title}</b>${text}</div></div>`;
 const dateTime = value => new Date(value).toLocaleString('sl-SI', { dateStyle: 'medium', timeStyle: 'short' });
+const BID_SENT = 'Ponudba je oddana.';
 const TYPES = {
     live: ['liv', 'eye', 'Živa dražba'],
     prebid: ['pre', 'clock', 'Pred-dražba'],
@@ -184,7 +185,8 @@ export async function initLiveAuction(id) {
         if ($('aucBidInput') && !force && (focused === 'aucBidInput' || parseEuro(keep.aucBidInput) >= auction.minimum_bid)) $('aucBidInput').value = keep.aucBidInput;
         if (keep.aucThresholdInput && $('aucThresholdInput')) $('aucThresholdInput').value = keep.aucThresholdInput;
         if (focused) $(focused)?.focus();
-        if (spoken) say(...spoken);
+        // Someone else bid since: the confirmation would contradict the banner.
+        if (spoken && !(spoken[0] === BID_SENT && !auction.viewer?.is_leading && !auction.sealed)) say(...spoken);
         fees();
         tick();
         paintBids();
@@ -465,7 +467,7 @@ export async function initLiveAuction(id) {
                 accept(next);
                 dialog.close();
                 paint(true);
-                say('Ponudba je oddana.', 'ok');
+                say(BID_SENT, 'ok');
                 schedule();
             } catch (failure) {
                 busy = false;

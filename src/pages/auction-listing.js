@@ -189,10 +189,15 @@ export function hydrateGallery(listing) {
 
     if (curIdxEl) curIdxEl.textContent = _allPhotos.length ? 1 : 0;
     if (totalEl) totalEl.textContent = _allPhotos.length;
+    if (curIdxEl) curIdxEl.parentElement.hidden = !_allPhotos.length;
+    for (const button of [prevBtn, nextBtn]) if (button) button.hidden = _allPhotos.length < 2;
     if (mainImg) {
         mainImg.hidden = !_allPhotos.length;
         if (_allPhotos[0]) mainImg.src = _allPhotos[0];
         else mainImg.removeAttribute('src');
+        const stage = mainImg.parentElement;
+        stage.querySelector('[data-no-photos]')?.remove();
+        if (!_allPhotos.length) stage.insertAdjacentHTML('beforeend', '<div data-no-photos style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#c3d4f3;font-weight:600"><svg class="i" style="width:56px;height:56px;stroke-width:1.2"><use href="#i-car"></use></svg>Brez fotografij</div>');
     }
 
     if (prevBtn) prevBtn.onclick = () => updatePhoto(_activePhotoIndex - 1);
