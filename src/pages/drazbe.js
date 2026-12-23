@@ -825,7 +825,7 @@ export async function initDrazbePage() {
 
         if (urlParams.get('aucBinding') === 'yes') _filters.binding = true;
         if (urlParams.get('aucCash') === 'yes') _filters.cash = true;
-        if (urlParams.get('aucReserve') === 'met') _filters.reserveMet = true;
+        if (!_live && urlParams.get('aucReserve') === 'met') _filters.reserveMet = true;
 
         const pFrom = Number(urlParams.get('startPriceFrom') || urlParams.get('priceFrom'));
         const pTo = Number(urlParams.get('startPriceTo') || urlParams.get('priceTo'));

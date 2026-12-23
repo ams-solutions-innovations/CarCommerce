@@ -394,21 +394,12 @@ Pricing (as defined in frontend):
 - Free listing: €0
 - Featured (Homepage): price defined in i18n key `cl_price_featured`
 - Sponsored: price defined in i18n key `cl_price_sponsored`
-- Auction 3 weeks: €4.99
-- Auction 6 weeks: €9.99
+- Auction 7 days: €49.99, 10 days: €54.98 (built, see `docs/AUCTIONS_HANDOFF.md`)
 
 ---
 
 ### 5.2 Auction Auto-Close + Winner Selection
-**Priority:** HIGH — auctions currently only close via manual admin action  
-**Docs:** `docs/AUCTIONS_HANDOFF.md` has full spec
-
-What to implement:
-- Scheduled Cloud Function triggered at `auctions/{id}.endsAt`
-- Sets `status: 'ended'`, `winnerId: currentBidderId`
-- Checks reserve price — if `currentBidEur < reservePriceEur`, set `status: 'reserve_not_met'`
-- Sends email to winner and seller (see 5.3)
-- Marks listing as `status: 'sold'` if reserve was met
+Built, off by default. See `docs/AUCTIONS_HANDOFF.md`.
 
 ---
 

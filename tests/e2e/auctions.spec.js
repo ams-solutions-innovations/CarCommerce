@@ -33,11 +33,11 @@ const viewer = (over = {}) => ({
 });
 
 /** state.auction is the mocked database; handlers may change it. */
-async function mock(page, state, { signed = true, enabled = true } = {}) {
+async function mock(page, state, { signed = true, enabled = true, admin = false } = {}) {
     const user = { id: ME, email: 'kupec@example.test', aud: 'authenticated', role: 'authenticated', email_confirmed_at: '2026-10-13T00:00:00Z', user_metadata: { display_name: 'Kupec' } };
     const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
     const exp = Math.floor(Date.now() / 1000) + 3600;
-    const session = { access_token: `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: ME, aud: 'authenticated', role: 'authenticated', exp })}.fixture`,
+    const session = { access_token: `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: ME, aud: 'authenticated', role: 'authenticated', exp, aal: admin ? 'aal2' : 'aal1' })}.fixture`,
         refresh_token: 'fixture', expires_at: exp, expires_in: 3600, token_type: 'bearer', user };
     const calls = [];
     const errors = [];
@@ -50,7 +50,13 @@ async function mock(page, state, { signed = true, enabled = true } = {}) {
     }, [signed, session]);
     await page.route(/supabase\.co/, route => {
         const path = new URL(route.request().url()).pathname;
-        return route.fulfill({ json: path === '/auth/v1/user' ? user : path === '/rest/v1/profiles' ? { id: ME, email: user.email, prefs: { sellerType: 'private' } } : [] });
+        const rpc = path.split('/rest/v1/rpc/')[1];
+        if (state.rpc?.[rpc]) {
+            const body = route.request().postDataJSON();
+            calls.push({ key: `RPC ${rpc}`, body });
+            return route.fulfill({ json: state.rpc[rpc](body) ?? null });
+        }
+        return route.fulfill({ json: path === '/auth/v1/user' ? user : path === '/rest/v1/profiles' ? { id: ME, email: user.email, is_admin: admin, prefs: { sellerType: 'private' } } : [] });
     });
     await page.route(/assets\.example\.test/, route => route.request().url() === PHOTO
         ? route.fulfill({ path: 'public/brand/autohub/33fcc153d1461b1858fc0ed2282bfe1d.jpg' }) : route.fulfill({ contentType: 'image/png', body: PNG }));
@@ -467,4 +473,33 @@ test('the dashboard lists my auctions and my bids', async ({ page, baseURL }) =>
     await expect(page.locator('#my-auctions .az-mine-row')).toHaveCount(3);
     await shot(page, 'dashboard-navtika-390');
     expect(api.errors).toEqual([]);
+});
+
+test('an administrator sees the real state, cancels with a reason and is told what to refund', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const row = over => ({ id: ID, listing_id: ID, title: 'Toyota RAV4', platform: 'avto', auction_type: 'silent', status: 'active', starting_bid: 20000, reserve_price: 25000,
+        highest_bid: 23000, bid_count: 2, ends_at: inHours(20), sold: null, final_price: null, is_test: false, fee_status: 'paid', premium_status: null, premium_amount: null,
+        cancel_reason: null, refunds_due: [], failed_mail: 0, ...over });
+    const rows = [row(), row({ id: 'ended', title: '<b>Elan</b>', auction_type: 'live', reserve_price: null, status: 'ended', sold: true, final_price: 21000, premium_status: 'pending', premium_amount: 630, failed_mail: 1 }),
+        row({ id: 'late', title: 'BMW', status: 'cancelled', fee_status: 'cancelled', cancel_reason: 'Preklical prodajalec', refunds_due: [{ intent: 'pi_late', amount: 49.99, reason: 'late_payment' }] })];
+    const api = await mock(page, { payments: 'stripe', rpc: { admin_auctions: () => rows, admin_cancel_auction: body => { Object.assign(rows[0], { status: 'cancelled', cancel_reason: body.p_reason }); } } }, { admin: true });
+    await page.route(/cdn\.jsdelivr\.net/, route => route.fulfill({ contentType: 'text/javascript', body: '' }));
+    await page.goto('/admin');
+    await page.locator('.adm-nav-item[data-section="drazbe"]').click();
+    const table = page.locator('#drazbe-table tbody tr');
+    await expect(table).toHaveCount(3);
+    await expect(page.locator('#drazbe-switch')).toHaveText('Dražbe so vklopljene. Plačila: Stripe.');
+    await expect(table.nth(0)).toContainText('min. 25.000 €');
+    await expect(table.nth(1)).toContainText('<b>Elan</b>');
+    await expect(table.nth(1)).toContainText('Prodano, 21.000 €');
+    await expect(table.nth(1)).toContainText('Neposlana e-pošta: 1');
+    await expect(table.nth(1).locator('[data-auction-cancel], [data-auction-close]')).toHaveCount(0);
+    await expect(table.nth(2)).toContainText('Vrnite 49,99 €');
+    await expect(table.nth(2)).toContainText('pi_late');
+    await shot(page, 'admin-1440');
+    await table.nth(0).locator('[data-auction-cancel]').click();
+    await page.locator('[data-reason]').fill('Lažni oglas');
+    await page.locator('#adm-modal-confirm').click();
+    await expect(table.nth(0)).toContainText('Lažni oglas');
+    expect(api.sent('RPC admin_cancel_auction')[0].body).toEqual({ p_auction: ID, p_reason: 'Lažni oglas' });
 });
