@@ -1,5 +1,7 @@
 // Dashboard page — Carcommerce
 // Shows after login — user's listings, stats, quick actions
+import { getAuctionConfig } from '../services/auctionService.js';
+import { mountMyAuctions } from '../components/myAuctions.js';
 import { escHtml } from '../utils/escHtml.js';
 import QRCode from 'qrcode';
 import { PLATFORM } from '../config/platform.js';
@@ -82,6 +84,7 @@ export async function initDashboardPage() {
         <h2>📋 ${t('dashboard_my_active_listings')}</h2>
         <div id="user-listings-container" style="min-height: 100px;"></div>
       </div>
+      <div class="dashboard-section" id="my-auctions" hidden></div>
 
       <!-- Reservations section -->
       <div class="dashboard-section" id="bookings-section">
@@ -135,10 +138,20 @@ export async function initDashboardPage() {
   }
 
   loadListings();
+  void showMyAuctions();
 
   // Render bookings and service history
   renderBookingsSection(user.uid);
   renderServiceHistorySection(user.uid);
+}
+
+// Only while auctions are switched on.
+async function showMyAuctions() {
+  if (!(await getAuctionConfig()).enabled) return;
+  const host = document.getElementById('my-auctions');
+  if (!host) return;
+  host.hidden = false;
+  await mountMyAuctions(host);
 }
 
 // Renders the user's active-listings list into `listingsContainer`.
@@ -178,7 +191,7 @@ function renderUserListings(listingsContainer, listings) {
               </div>
               <div style="text-align:right;">
                   <div style="font-weight:700;font-size:1.2rem;color:${isSold ? '#16a34a' : '#f97316'};margin-bottom:0.5rem;">${isSold ? 'Prodano ✓' : price}</div>
-                  ${isSold ? '' : `
+                  ${listing.entryType === 'auction' ? `<a href="/drazba?id=${encodeURIComponent(listing.id)}" class="btn btn-outline btn-sm">Odpri dražbo</a>` : isSold ? '' : `
                   <div style="display:flex;gap:0.5rem;justify-content:flex-end;flex-wrap:wrap;">
                       <a href="/novi-oglas?edit=${listing.id}" class="btn btn-outline btn-sm" style="border-color:#f97316;color:#f97316;">✎ Uredi</a>
                       <button class="btn btn-outline btn-sm print-listing-btn" data-id="${listing.id}" style="border-color:#3b82f6;color:#3b82f6;" title="${t('dashboard_print_sheet')}">🖨️ ${t('dashboard_print_sheet')}</button>

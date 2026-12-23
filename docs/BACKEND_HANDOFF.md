@@ -23,7 +23,7 @@ Supabase (DB + Auth) + Fastify API + Cloudflare. A backend developer's job:
 | Public images       | Cloudflare R2    | `server/src/lib/r2.ts`, `src/lib/uploads.js`    |
 | Search / filtering  | Typesense        | `server/src/lib/typesense.ts`, `src/lib/search.js` |
 | Rate limiting       | Upstash Redis    | `server/src/plugins/rateLimit.ts`               |
-| Email               | Resend           | `server/src/lib/resend.ts`                      |
+| Email               | Brevo            | `server/src/lib/email.ts`                       |
 | Error tracking      | Sentry           | `server/src/lib/sentry.ts`, `src/lib/monitoring.js` |
 | Analytics           | PostHog          | `src/lib/analytics.js`, `server/src/lib/posthog.ts` |
 | Edge / WAF / CDN    | Cloudflare       | `infra/cloudflare-notes.md`                      |
@@ -68,7 +68,7 @@ server/                     Fastify API (Docker container)
       auth.ts               Bearer→JWT verify (HS256), request.user, requireAuth/requireAdmin
       rateLimit.ts          Upstash limiters (global + IP-keyed email/auth/upload)
     routes/                 health, uploads, search, listings, emails, webhooks
-    lib/                    supabase, redis, r2, typesense, resend, sentry, posthog,
+    lib/                    supabase, redis, r2, typesense, email, sentry, posthog,
                             validation, turnstile, ssrf, webhooks, ownership, audit
     scripts/syncTypesense.ts  (re)create + backfill the search index
   Dockerfile, .env.example, tsconfig.json, package.json
@@ -117,7 +117,7 @@ with only Supabase + (local) Typesense/Redis configured.
 | Cloudflare | Free/Pro | account + R2 bucket; R2 access key/secret; custom CDN domain; Turnstile keys; WAF |
 | Upstash | Free+ | Redis DB → REST URL + token |
 | Typesense | Cloud | cluster host; admin API key; **search-only** API key |
-| Resend | Free+ | API key; verify both sending domains; webhook signing secret |
+| Brevo | Free+ | API key; verify the sender address and domain (both portals share it) |
 | Sentry | — | DSN (one project, or one per portal) |
 | PostHog | EU cloud | project API key (`phc_...`), host `https://eu.i.posthog.com` |
 
@@ -133,7 +133,7 @@ SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY, SUPABASE_JWT_SECRET
 UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN
 R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_PUBLIC_BASE_URL
 TYPESENSE_HOST, TYPESENSE_PORT, TYPESENSE_PROTOCOL, TYPESENSE_ADMIN_API_KEY, TYPESENSE_SEARCH_ONLY_API_KEY
-RESEND_API_KEY, RESEND_FROM_AVTO, RESEND_FROM_NAVTIKA, RESEND_WEBHOOK_SECRET
+BREVO_API_KEY, BREVO_FROM_EMAIL, AUTH_EMAIL_HOOK_SECRET
 SENTRY_DSN, SENTRY_TRACES_SAMPLE_RATE
 POSTHOG_API_KEY, POSTHOG_HOST
 TURNSTILE_SECRET_KEY
@@ -164,7 +164,7 @@ are injected at runtime from the host's secret store, never written to disk.
 - `schema.sql` — tables/enums/triggers; auto-creates a `profiles` row per new
   `auth.users`; `updated_at` triggers. UUID PKs everywhere.
 - `policies.sql` — RLS; `is_admin()` helper.
-- `security.sql` — `place_bid()` with `SELECT … FOR UPDATE`, append-only
+- `security.sql` — append-only
   `private.audit_log`, the non-exposed `private` schema.
 
 **Supabase Auth config (dashboard):**
@@ -198,15 +198,11 @@ After loading data: `cd server && npm run typesense:sync` to build the search in
 
 ## 9. Business logic to build
 
-- **Auction auto-close + winner** — a scheduled worker querying
-  `auctions(status=open, ends_at<=now)`; close in a transaction, set winner,
-  enqueue "won" email. Use `place_bid()` for bids (already has `FOR UPDATE`).
+- **Auctions** — built, off by default. See `docs/AUCTIONS_HANDOFF.md` section 0.
 - **Boost/promotion expiry** — same scheduler clears `listings.promotion` past `expiresAt`.
-- **Payments** — Stripe Checkout (hosted) + a signed webhook (reuse
-  `verifySvixSignature` pattern in `server/src/lib/webhooks.ts`, adapt for Stripe);
-  the webhook is the only place that grants a boost.
-- **Transactional emails** — outbid / won / sold via `server/src/lib/resend.ts`
-  (respect notify prefs + GDPR consent in `profiles.prefs`).
+- **Boost payments** — reuse the auction pattern: Stripe Checkout (hosted) and
+  the signed webhook in `server/src/routes/webhooks.ts`; the webhook is the only
+  place that grants a boost.
 - **Business verification** — admin flips `businesses.tier='verified'`; gate via
   `requireAdmin` + write an `audit_log` entry.
 

@@ -19,11 +19,12 @@ import {
     runScrapingSource, previewScrapingSource, scrapingSourceProblem, canonicalDomain,
     getCatalogProductsAdmin, createCatalogProduct, updateCatalogProduct, deleteCatalogProduct,
     getTaxonomyProposals, approveTaxonomyProposal, rejectTaxonomyProposal,
-    getAdminAuctions, getAdminAuctionBids,
+    getAdminAuctions, getAdminAuctionBids, cancelAdminAuction, closeAdminAuction,
 } from '../services/adminService.js';
 import { PLATFORM } from '../config/platform.js';
 import { getPartGroups, getPartTypes } from '../data/partTypes.js';
 import { isHttpsUrl } from '../services/catalogService.js';
+import { getAuctionConfig } from '../services/auctionService.js';
 import { navigateTo } from '../router.js';
 
 
@@ -2226,19 +2227,23 @@ async function renderDrazbe() {
       <div class="adm-card">
         <div class="adm-card-header">
           <h3>Dražbe</h3>
-          <span class="adm-sub">Backend (samodejno zaprtje, e-pošta, plačila) je še v pripravi — glej docs/AUCTIONS_HANDOFF.md</span>
+          <span class="adm-sub" id="drazbe-switch"></span>
         </div>
         <div class="adm-table-wrap" id="drazbe-table"><div class="adm-loading"><div class="adm-spinner"></div></div></div>
       </div>`;
     loadDrazbeTable();
+    const { enabled, payments } = await getAuctionConfig();
+    const note = document.getElementById('drazbe-switch');
+    if (note) note.textContent = !enabled ? 'Dražbe so izklopljene (AUCTIONS_ENABLED).'
+        : `Dražbe so vklopljene. Plačila: ${{ stripe: 'Stripe', test: 'test, brez zaračunavanja' }[payments] || 'niso na voljo'}.`;
 }
 
 function auctionStatusBadge(s) {
     const map = {
         open:     ['Aktivna', 'adm-badge-green'],
         active:   ['Aktivna', 'adm-badge-green'],
-        paused:   ['Pavza',   'adm-badge-yellow'],
-        closed:   ['Zaključena', 'adm-badge'],
+        awaiting_payment: ['Čaka na plačilo', 'adm-badge-yellow'],
+        expired:  ['Neplačana', 'adm-badge'],
         ended:    ['Zaključena', 'adm-badge'],
         cancelled:['Preklicana', 'adm-badge-red'],
     };
@@ -2253,32 +2258,63 @@ async function loadDrazbeTable() {
         const auctions = await getAdminAuctions();
         if (!auctions.length) { wrap.innerHTML = '<div class="adm-empty">Ni dražb.</div>'; return; }
         const eur = n => (Number(n) || 0).toLocaleString('sl-SI', { useGrouping: 'always' }) + ' €';
+        const types = { live: 'Živa', prebid: 'Pred-dražba', silent: 'Tiha' };
+        const pay = { pending: 'ni plačano', paid: 'plačano', test: 'test', cancelled: 'preklicano', refunded: 'vrnjeno' };
+        const reasons = { late_payment: 'plačano po preklicu ali zaključku', second_payment: 'dvojno plačilo', mismatch: 'napačen znesek' };
+        const running = a => ['open', 'active'].includes(a.status);
         wrap.innerHTML = `
           <table class="adm-table">
-            <thead><tr><th>Oglas ID</th><th>Izklicna</th><th>Trenutna</th><th>Ponudb</th><th>Konec</th><th>Status</th><th>Akcije</th></tr></thead>
+            <thead><tr><th>Dražba</th><th>Vrsta</th><th>Izklicna</th><th>Najvišja</th><th>Ponudb</th><th>Konec</th><th>Status</th><th>Plačila</th><th>Akcije</th></tr></thead>
             <tbody>
               ${auctions.map(a => `
-                <tr>
-                  <td class="adm-sub"><a href="/drazba?id=${encodeURIComponent(a.listingId)}" target="_blank">${escHtml(a.listingId)}</a></td>
-                  <td class="adm-sub">${eur(a.startPrice)}</td>
-                  <td><strong>${a.currentBid ? eur(a.currentBid) : '—'}</strong></td>
-                  <td class="adm-sub">${a.bidCount}</td>
-                  <td class="adm-sub">${fmtDate(a.endsAt)}</td>
-                  <td>${auctionStatusBadge(a.status)}</td>
+                <tr data-auction="${escHtml(a.id)}">
+                  <td><a href="/drazba?id=${encodeURIComponent(a.id)}" target="_blank">${escHtml(a.title || a.id)}</a><br><span class="adm-sub">${escHtml(a.platform)}${a.is_test ? ' · TEST' : ''}</span></td>
+                  <td class="adm-sub">${types[a.auction_type] || escHtml(a.auction_type)}</td>
+                  <td class="adm-sub">${eur(a.starting_bid)}${a.reserve_price ? `<br>min. ${eur(a.reserve_price)}` : ''}</td>
+                  <td><strong>${a.highest_bid ? eur(a.highest_bid) : '—'}</strong></td>
+                  <td class="adm-sub">${Number(a.bid_count)}</td>
+                  <td class="adm-sub">${a.status === 'awaiting_payment' || a.status === 'expired' ? '—' : new Date(a.ends_at).toLocaleString('sl-SI')}</td>
+                  <td>${auctionStatusBadge(a.status)}${a.status === 'ended' ? `<br><span class="adm-sub">${a.sold ? `Prodano, ${eur(a.final_price)}` : 'Brez prodaje'}</span>` : ''}${a.cancel_reason ? `<br><span class="adm-sub">${escHtml(a.cancel_reason)}</span>` : ''}</td>
+                  <td class="adm-sub">Objava: ${pay[a.fee_status] || '—'}${a.premium_status ? `<br>Premija ${eur(a.premium_amount)}: ${pay[a.premium_status]}` : ''}${(a.refunds_due || []).map(r => `<br><strong class="adm-badge adm-badge-red">Vrnite ${Number(r.amount).toLocaleString('sl-SI', { minimumFractionDigits: 2 })} €</strong><br>${reasons[r.reason] || escHtml(r.reason)}, Stripe ${escHtml(r.intent)}`).join('')}${a.failed_mail ? `<br><strong>Neposlana e-pošta: ${Number(a.failed_mail)}</strong>` : ''}</td>
                   <td class="adm-actions">
-                    <button class="adm-btn adm-btn-xs" data-auction-bids="${escHtml(a.id)}">Ponudbe</button>
+                    <button class="adm-btn adm-btn-xs" data-auction-bids>Ponudbe</button>
+                    ${running(a) ? '<button class="adm-btn adm-btn-xs" data-auction-close>Zaključi</button>' : ''}
+                    ${running(a) || ['awaiting_payment', 'expired'].includes(a.status) ? '<button class="adm-btn adm-btn-xs adm-btn-red" data-auction-cancel>Prekliči</button>' : ''}
                   </td>
                 </tr>`).join('')}
             </tbody>
           </table>`;
 
-        wrap.querySelectorAll('[data-auction-bids]').forEach(button => button.addEventListener('click', async () => {
+        const change = (title, body, work) => openModal(title, `${body}<p role="alert" data-error></p>`, async modal => {
+            const confirm = modal.querySelector('#adm-modal-confirm');
+            confirm.disabled = true;
             try {
-                const bids = await getAdminAuctionBids(button.dataset.auctionBids);
-                openModal('Ponudbe', bids.length ? `<table class="adm-table"><thead><tr><th>Ponudnik</th><th>Znesek</th><th>Čas</th></tr></thead><tbody>
-                  ${bids.map(b => `<tr><td class="adm-sub">${escHtml(b.bidder_id?.slice(0, 8) || '—')}</td><td><strong>${eur(b.amount)}</strong></td><td class="adm-sub">${new Date(b.created_at).toLocaleString('sl-SI')}</td></tr>`).join('')}
-                  </tbody></table>` : '<p>Ni ponudb.</p>');
-            } catch (e) { showToast('Napaka: ' + e.message, 'error'); }
+                await work(modal);
+                modal.remove();
+                showToast('Dražba je posodobljena.');
+                loadDrazbeTable();
+            } catch (e) {
+                modal.querySelector('[data-error]').textContent = e.message;
+                confirm.disabled = false;
+            }
+        });
+        wrap.querySelectorAll('tr[data-auction] button').forEach(button => button.addEventListener('click', async () => {
+            const a = auctions.find(item => item.id === button.closest('tr').dataset.auction);
+            const name = `<p><strong>${escHtml(a.title || a.id)}</strong></p>`;
+            if (button.hasAttribute('data-auction-close')) {
+                change('Zaključi dražbo zdaj', `${name}<p>Dražba se konča takoj. Če je najvišja ponudba veljavna, je vozilo prodano. Tega ni mogoče razveljaviti.</p>`, () => closeAdminAuction(a.id));
+            } else if (button.hasAttribute('data-auction-cancel')) {
+                change('Prekliči dražbo', `${name}<p>Vse ponudbe prenehajo veljati. Plačana objava se ne vrne samodejno, vračilo uredite v Stripe. Razlog vidijo prodajalec in ponudniki.</p>
+                    <label>Razlog<textarea class="adm-input" data-reason rows="3" maxlength="500" style="width:100%"></textarea></label>`,
+                modal => cancelAdminAuction(a.id, modal.querySelector('[data-reason]').value));
+            } else {
+                try {
+                    const bids = await getAdminAuctionBids(a.id);
+                    openModal('Ponudbe', bids.length ? `<table class="adm-table"><thead><tr><th>Ponudnik</th><th>Znesek</th><th>Čas</th></tr></thead><tbody>
+                      ${bids.map(b => `<tr><td class="adm-sub">${escHtml(b.bidder_id?.slice(0, 8) || '—')}</td><td><strong>${eur(b.amount)}</strong></td><td class="adm-sub">${new Date(b.created_at).toLocaleString('sl-SI')}</td></tr>`).join('')}
+                      </tbody></table>` : '<p>Ni ponudb.</p>');
+                } catch (e) { showToast('Napaka: ' + e.message, 'error'); }
+            }
         }));
     } catch (e) { wrap.innerHTML = errBox(e); }
 }
@@ -2406,7 +2442,7 @@ async function loadSeoTable() {
 
 // ── 9. PAYMENTS ───────────────────────────────────────────────────────────────
 const PAYMENT_STATUS = { paid: ['Plačano', 'green'], released: ['Izplačano', 'green'], pending: ['Čaka', 'yellow'], held: ['Zadržano', 'yellow'],
-    failed: ['Neuspešno', 'red'], refunded: ['Vrnjeno', 'gray'], disputed: ['Spor', 'red'] };
+    failed: ['Neuspešno', 'red'], test: ['Test, ni zaračunano', 'gray'], cancelled: ['Preklicano', 'gray'], refunded: ['Vrnjeno', 'gray'], disputed: ['Spor', 'red'] };
 
 async function renderPayments() {
     const c = document.getElementById('adm-content');

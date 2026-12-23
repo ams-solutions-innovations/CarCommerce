@@ -3736,3 +3736,79 @@ body.dark-mode .drazbe-board-page #carListingsContainer.grid-layout .az-r {
 body.dark-mode .lc.az-c .lc-f { border-top-color: rgba(255,255,255,.1); }
 @media (max-width: 900px) { .lc.az-c .lc-ph { aspect-ratio: 16/10; min-height: 0; } }
 .lc.az-c .az-r .sub { border: 0; }
+
+/* ── Live auction page, board notices, dashboard rows (auctions switched on) ── */
+.az-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.az-split { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.az-bd.az-test { background: #fef3c7; color: #92400e; margin-left: auto; }
+.az-lbl { font-size: 11.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #52637c; }
+.az-small { margin: 0; font-size: 12.5px; line-height: 1.5; color: #52637c; }
+#aucTilesSection .az-small { margin-top: 9px; }
+.az-msg { margin: 0; padding: 10px 14px; border-radius: 14px; font-size: 13.5px; line-height: 1.45; font-weight: 600; background: #f1f5f9; color: #33445c; }
+.az-msg.err { background: #fee2e2; color: #991b1b; }
+.az-msg.ok { background: #e6f6f2; color: #0b5c53; }
+.az-msg[hidden] { display: none; }
+.az-form { display: flex; flex-direction: column; gap: 10px; }
+.az-form small { font-size: 12.5px; color: #52637c; }
+.az-in input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font: 800 24px 'Manrope', 'Inter', sans-serif; }
+.az-in:focus-within { outline: 3px solid rgba(37, 99, 235, .35); outline-offset: 1px; }
+.az-notify { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 14px 0 0; border: 0; border-top: 1px solid #e8eef6; min-width: 0; }
+.az-notify legend { float: left; padding: 0; font-size: 14px; font-weight: 700; }
+.az-notify .az-nt { justify-content: space-between; gap: 12px; }
+.az-notify input[type="checkbox"], .az-cb input { width: 20px; height: 20px; flex: none; accent-color: #2563eb; }
+.az-notify .fld { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.az-notify .fld input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; }
+.az-notify .pill { align-self: flex-start; }
+.btn-cta[disabled], .btn-blue[disabled] { opacity: .5; cursor: not-allowed; }
+#aucBiddingBox .btn-cta, .az-wide { width: 100%; justify-content: center; text-decoration: none; }
+.az-contact { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 16px; background: #f1f6fd; font-size: 14px; overflow-wrap: anywhere; }
+.az-contact a { color: #1d4ed8; font-weight: 700; }
+.az-empty { margin: 0; padding: 16px; color: #52637c; font-size: 14px; }
+.az-about { padding: 24px 28px; }
+.az-about p { margin: 12px 0 0; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.6; }
+.az-mini { display: flex; align-items: center; gap: 12px; padding: 12px; color: inherit; text-decoration: none; }
+.az-mini img { width: 88px; height: 64px; object-fit: cover; border-radius: 12px; flex: none; }
+.az-mini b, .az-mini small { display: block; }
+.az-mini small { margin-top: 4px; color: #52637c; }
+.az-dialog { width: min(520px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 28px; background: transparent; overflow: auto; margin: auto; }
+.az-dialog::backdrop { background: rgba(12, 27, 48, .65); }
+.az-dialog .az-md { max-width: none; margin: 0; display: flex; flex-direction: column; gap: 14px; }
+.az-dialog h3, .az-dialog p { margin: 0; }
+.az-dialog .ibtn { width: 38px; height: 38px; }
+.az-dialog .ac-contract { margin: 0; }
+.az-amount { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-radius: 16px; background: #f1f6fd; }
+.az-amount b { font-size: 22px; color: #1d4ed8; }
+#clAucContract { margin: 14px 0; }
+.az-contract summary { cursor: pointer; font-weight: 700; color: #1d4ed8; }
+.az-contract div { max-height: 220px; overflow: auto; margin-top: 8px; padding: 12px 14px; border: 1px solid #dbe5f1; border-radius: 14px; font-size: 13px; line-height: 1.5; }
+.az-contract div p { margin-top: 8px; }
+.az-cb { display: flex; align-items: flex-start; gap: 12px; font-size: 13.5px; line-height: 1.45; cursor: pointer; }
+.az-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.az-list { display: flex; flex-direction: column; gap: 10px; }
+.az-hist .az-bh .nm { flex: 1; min-width: 0; }
+.az-hist .az-bh .nm .tm { flex-basis: 100%; }
+.az-hist .az-bh .av { background: #2563eb; }
+.az-hist .az-bh .am { margin-left: 0; min-width: 0; white-space: nowrap; }
+.az-mine-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid #dbe5f1; border-radius: 18px; background: #fff; color: #0c1b30; text-decoration: none; }
+.az-mine-row > span:first-child { flex: 1; min-width: 0; }
+.az-mine-row b, .az-mine-row small { display: block; overflow-wrap: anywhere; }
+.az-mine-row small { margin-top: 3px; color: #52637c; }
+.az-mine-row > .az-bd { flex: none; }
+.az-alert { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13.5px; }
+.az-alert select { height: 40px; padding: 0 12px; border-radius: 9999px; border: 1px solid #cbd9ea; background: #fff; color: inherit; font: inherit; }
+body.dark-mode :is(.az-lbl, .az-small, .az-form small, .az-empty, .az-mini small, .az-mine-row small) { color: #a9b8cc; }
+body.dark-mode :is(.az-contact, .az-amount, .az-msg) { background: rgba(148, 163, 184, .14); color: #e2e8f0; }
+body.dark-mode .az-msg.err { background: rgba(220, 38, 38, .22); color: #fecaca; }
+body.dark-mode .az-msg.ok { background: rgba(15, 118, 110, .25); color: #99f6e4; }
+body.dark-mode :is(.az-contact a, .az-contract summary, .az-amount b) { color: #93c5fd; }
+body.dark-mode .az-mine-row { background: #1e293b; border-color: rgba(255, 255, 255, .1); color: #f1f5f9; }
+body.dark-mode .az-contract div { border-color: rgba(255, 255, 255, .14); }
+/* On a phone the bid box follows the photos instead of the whole description. */
+@media (max-width: 1130px) {
+    .az-live-columns { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: 20px !important; }
+    .az-live-columns > *, .az-live-columns > aside { display: contents !important; }
+    .az-live-columns > * > * { order: 3; }
+    .az-live-columns .auc-gallery-section { order: 1; }
+    .az-live-columns .az-first { order: 2; }
+}
+@media (max-width: 520px) { .az-mine-row { flex-wrap: wrap; } .az-mine-row > span:first-child { flex-basis: 100%; } .az-actions > * { flex: 1 1 auto; justify-content: center; } }

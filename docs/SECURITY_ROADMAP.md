@@ -30,7 +30,7 @@ dashboard / infra (no code) · ⬜ todo (needs build-out, often tied to a future
 | ---- | ------ | ----- |
 | Honeypot fields → auto IP ban | ✅ | `server/src/lib/honeypot.ts`; global ban check in `rateLimit.ts` |
 | Contact info NOT in payload; reveal-on-click + Turnstile + IP limit | ✅ | `routes/leads.ts` `POST /listings/:id/contact`; **frontend must stop embedding phone/email** |
-| SPF / DKIM / DMARC `p=reject` | ⚙️ | Add Resend's SPF+DKIM to DNS; set DMARC reject — see `infra/cloudflare-notes.md` (DNS) |
+| SPF / DKIM / DMARC `p=reject` | ⚙️ | Add Brevo's SPF+DKIM to DNS; set DMARC reject — see `infra/cloudflare-notes.md` (DNS) |
 | Block datacenter ASNs (cloud hosts) + Tor | ⚙️ | Cloudflare WAF ASN/Tor rules — `infra/cloudflare-notes.md` |
 | Dynamic DDoS shield (auto "Under Attack" via CF API) | ⬜ | Needs an anomaly-watch worker that calls the Cloudflare API; not built |
 

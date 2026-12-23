@@ -27,3 +27,26 @@ test('production accepts configured security and explicit development stays usab
   assert.equal(start({ TURNSTILE_SECRET_KEY: 'configured', TURNSTILE_HOSTNAMES: 'carcommerce.net', BREVO_API_KEY: 'configured' }).status, 0);
   assert.equal(start({ APP_ENV: 'development' }).status, 0);
 });
+test('variables of the former mail provider are ignored', () => {
+  assert.equal(start({ TURNSTILE_SECRET_KEY: 'configured', TURNSTILE_HOSTNAMES: 'carcommerce.net', BREVO_API_KEY: 'configured',
+    RESEND_API_KEY: 'old', RESEND_FROM_NAVTIKA: 'old', RESEND_WEBHOOK_SECRET: 'old', NAVTIKA_EMAIL_PROVIDER: 'anything' }).status, 0);
+});
+test('auctions are off by default and a live payment key is refused outside production', () => {
+  const secure = { TURNSTILE_SECRET_KEY: 'configured', TURNSTILE_HOSTNAMES: 'carcommerce.net', BREVO_API_KEY: 'configured' };
+  const value = (extra: NodeJS.ProcessEnv, expression: string) => spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e',
+    `import('./src/config/env.ts').then(m => { const { env, isProduction } = m; console.log(${expression}); })`],
+    { env: { ...base, ...secure, ...extra }, encoding: 'utf8' }).stdout.trim();
+  for (const [setting, expected] of [[undefined, 'false'], ['', 'false'], ['1', 'false'], ['yes', 'false'], ['true', 'true']] as const) {
+    assert.equal(value({ AUCTIONS_ENABLED: setting }, 'env.AUCTIONS_ENABLED'), expected);
+  }
+  assert.equal(value({ APP_ENV: undefined }, 'isProduction'), 'true');
+  assert.equal(value({ APP_ENV: 'development' }, 'isProduction'), 'false');
+  assert.equal(value({ PORTAL_URL_AVTO: '' }, 'env.PORTAL_URL_AVTO'), 'https://carcommerce.net');
+  for (const key of ['sk_live_x', 'rk_live_x']) {
+    const refused = start({ ...secure, APP_ENV: 'development', STRIPE_SECRET_KEY: key });
+    assert.notEqual(refused.status, 0);
+    assert.ok(!(refused.stderr + refused.stdout).includes(key));
+    assert.equal(start({ ...secure, STRIPE_SECRET_KEY: key }).status, 0);
+  }
+  assert.equal(start({ ...secure, APP_ENV: 'development', STRIPE_SECRET_KEY: 'sk_test_x' }).status, 0);
+});

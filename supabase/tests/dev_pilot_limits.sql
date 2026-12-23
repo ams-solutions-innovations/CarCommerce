@@ -6,7 +6,7 @@ do $$
 declare seller uuid := current_setting('test.seller')::uuid; ad uuid := gen_random_uuid();
 begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub',seller,'role','authenticated')::text,true);
-  if has_function_privilege('authenticated','public.place_bid(uuid,numeric)','EXECUTE')
+  if to_regprocedure('public.place_bid(uuid,numeric)') is not null
     or has_table_privilege('authenticated','public.auctions','INSERT')
     or has_table_privilege('authenticated','public.bids','INSERT') then raise exception 'auction privilege'; end if;
   insert into public.listings(id,owner_id,platform,title,description,brand,model)

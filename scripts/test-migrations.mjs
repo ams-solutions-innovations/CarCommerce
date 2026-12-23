@@ -4,9 +4,11 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
+import auctionConcurrency from './auction-concurrency.mjs';
 
 const image = 'public.ecr.aws/supabase/postgres:17.6.1.159';
-const newest = '20261224100000_catalog_ingest.sql';
+// The latest migrations; their rollback is tested as well.
+const newest = ['20261224090000_auction_settlement.sql', '20261224100000_catalog_ingest.sql'];
 const name = 'carcommerce-migrations-' + process.pid;
 const psql = (user, file, single = true) => {
   const result = spawnSync('docker', ['exec', '-i', '-e', 'PGPASSWORD=local', '-e', 'PGOPTIONS=-c client_min_messages=warning', name,
@@ -28,15 +30,17 @@ try {
   psql('supabase_admin', 'supabase/tests/local_setup.sql');
   for (const file of readdirSync('supabase/migrations').sort()) psql('postgres', 'supabase/migrations/' + file);
   const test = () => {
-    for (const [file, expected] of [['pilot_integrity', 'pilot integrity ok'], ['admin_b2b', 'admin b2b ok'], ['catalog_ingest', 'catalog ingest ok']]) {
+    for (const [file, expected] of [['pilot_integrity', 'pilot integrity ok'], ['admin_b2b', 'admin b2b ok'],
+      ['auction_settlement', 'auction settlement ok'], ['catalog_ingest', 'catalog ingest ok']]) {
       const last = psql('postgres', `supabase/tests/${file}.sql`, false).split('\n').at(-1).trim();
       if (last !== expected) throw new Error('Unexpected result: ' + last);
     }
   };
   test();
-  psql('postgres', 'supabase/rollbacks/' + newest);
-  psql('postgres', 'supabase/migrations/' + newest);
+  for (const file of newest.toReversed()) psql('postgres', 'supabase/rollbacks/' + file);
+  for (const file of newest) psql('postgres', 'supabase/migrations/' + file);
   test();
+  await auctionConcurrency(name);
   console.log('Migrations, behaviour and rollback passed');
 } finally {
   execFileSync('docker', ['stop', '-t', '1', name]);

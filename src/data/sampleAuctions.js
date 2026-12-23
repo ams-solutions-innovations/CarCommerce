@@ -100,7 +100,7 @@ function buildAuction(listing, {
         cashAllowed: cash,
         signatureRequired: bindingContract || cash,
         buyerPremiumPercent: 3,
-        listingFee: (durationDays >= 10 ? 4.99 : 0) + (bindingContract ? 49.99 : 0),
+        listingFee: durationDays >= 10 ? 54.98 : 49.99,
         startsAt: new Date(startsAt),
         endsAt: new Date(endsAt),
         prebidEndsAt: auctionType === 'prebid' ? new Date(endsAt - 2 * HOUR) : null,

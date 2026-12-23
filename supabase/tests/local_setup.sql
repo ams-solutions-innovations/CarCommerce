@@ -2,7 +2,9 @@
 -- Disposable local database only.
 alter table auth.users add column if not exists email_confirmed_at timestamptz,
   add column if not exists is_anonymous boolean not null default false,
-  add column if not exists phone text;
+  add column if not exists phone text,
+  add column if not exists banned_until timestamptz,
+  add column if not exists deleted_at timestamptz;
 create table if not exists auth.sessions(
   id uuid primary key, user_id uuid references auth.users(id) on delete cascade,
   created_at timestamptz, updated_at timestamptz, aal text, not_after timestamptz);

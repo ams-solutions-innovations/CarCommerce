@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import { redis } from '../lib/redis.js';
-import { sendEmail } from '../lib/resend.js';
+import { sendEmail } from '../lib/email.js';
 import { verifySvixSignature } from '../lib/webhooks.js';
 
 const eventSchema = z.object({
@@ -74,7 +74,7 @@ export const authEmailHook: FastifyPluginAsync = async app => {
   app.post('/auth-email', { config: { rawBody: true } }, async (req, reply) => {
     const failure = (status: number) => reply.code(status).send({ error: { http_code: status, message: 'Email unavailable' } });
     const secret = env.AUTH_EMAIL_HOOK_SECRET;
-    if (!secret || !env.BREVO_API_KEY || env.NAVTIKA_EMAIL_PROVIDER !== 'brevo') return failure(503);
+    if (!secret || !env.BREVO_API_KEY) return failure(503);
     const id = req.headers['webhook-id'], timestamp = req.headers['webhook-timestamp'], signature = req.headers['webhook-signature'];
     if (typeof id !== 'string' || typeof timestamp !== 'string' || typeof signature !== 'string' ||
         !/^v1,/.test(signature) || !req.rawBody ||

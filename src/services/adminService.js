@@ -486,10 +486,18 @@ export async function getApprovedProposalsForBrand(brand) {
 
 // ── Auctions ──────────────────────────────────────────────────────────────────
 
+// Reading and both actions are database functions for administrators with MFA;
+// the database checks that and writes the audit log.
 export async function getAdminAuctions() {
-    const rows = must(await supabase.from('auctions').select('*,bids(count)').order('created_at', { ascending: false }).limit(200));
-    return rows.map(r => ({ id: r.id, listingId: r.listing_id, startPrice: r.starting_bid, currentBid: r.current_bid,
-        bidCount: r.bids?.[0]?.count || 0, endsAt: r.ends_at, status: r.status }));
+    return must(await supabase.rpc('admin_auctions')) || [];
+}
+
+export async function cancelAdminAuction(auctionId, reason) {
+    return must(await supabase.rpc('admin_cancel_auction', { p_auction: auctionId, p_reason: reason }));
+}
+
+export async function closeAdminAuction(auctionId) {
+    return must(await supabase.rpc('admin_close_auction', { p_auction: auctionId }));
 }
 
 export async function getAdminAuctionBids(auctionId) {

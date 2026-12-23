@@ -20,7 +20,7 @@ const imageUrl = z.string().max(2048).url().refine(
 const imageUrls = z.array(imageUrl).max(40);
 
 // `.strip()` drops unknown keys (#10 — blocks prototype-pollution / mass-assign).
-const listingInput = z
+export const listingInput = z
   .object({
     platform: z.enum(['avto', 'navtika']),
     requestId: z.string().uuid().optional(),
@@ -40,7 +40,7 @@ const listingInput = z
   .strip();
 
 // Metrics, payment grants and ownership are maintained by their server flows.
-function listingData(input: Record<string, unknown>) {
+export function listingData(input: Record<string, unknown>) {
   const data = { ...input };
   for (const key of ['promotion', 'isPremium', 'viewDaily', 'viewCount', 'favoriteCount', 'contactCount', 'authorId', 'endsAt', 'currentBid', 'owner_id', 'status']) delete data[key];
   return data;

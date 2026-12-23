@@ -1,106 +1,83 @@
-// Stripe Connect helpers for AutoHub auction settlement.
-//
-// MODEL — "separate charges and transfers" so we can hold funds in escrow:
-//   1. The winning buyer pays (price + 3 % premium) with a PaymentIntent on the
-//      PLATFORM account. The money lands on the platform balance (= escrow).
-//   2. The Stripe webhook (payment_intent.succeeded) marks the payment paid and
-//      starts the 48 h hold (escrow_release_at = now + AUCTION_ESCROW_HOURS).
-//   3. After 48 h, releasePriceToSeller() creates a Transfer of the VEHICLE PRICE
-//      to the seller's connected account. The 3 % premium stays with the platform.
-//   4. A dispute (charge.dispute.created) freezes the auto-release. The platform
-//      does NOT arbitrate — see docs/AUCTIONS_HANDOFF.md §"izvzetje iz sporov".
-//
-// CASH SALES (cashAllowed): the vehicle price is settled off-platform in cash, so
-// we only charge the 3 % premium ('premium_only' flow) and never transfer to the
-// seller.
-//
-// Amounts are computed in integer cents to avoid float drift.
+// Stripe Checkout for the two things the platform charges for an auction: the
+// seller's listing fee and the buyer's 3 % premium. Card data is entered on
+// Stripe's page only. The vehicle price is settled between buyer and seller; the
+// platform never receives, holds or forwards it.
 import Stripe from 'stripe';
-import { env } from '../config/env.js';
+import { env, isProduction } from '../config/env.js';
 
-let _client: Stripe | null = null;
-
-/** Lazily-constructed Stripe client. Throws (→ 503 upstream) when unconfigured. */
-export function getStripe(): Stripe {
-  if (!env.STRIPE_SECRET_KEY) {
-    const err = new Error('Stripe ni konfiguriran') as Error & { statusCode?: number };
-    err.statusCode = 503;
-    throw err;
-  }
-  if (!_client) {
-    // Use the SDK's pinned API version (don't hard-code a literal that drifts
-    // with SDK upgrades). The account's default version applies otherwise.
-    _client = new Stripe(env.STRIPE_SECRET_KEY);
-  }
-  return _client;
-}
-
-export const isStripeConfigured = (): boolean => !!env.STRIPE_SECRET_KEY;
-
-/** EUR (or any major unit) → integer cents, rounded half-up. */
-export function toCents(amount: number): number {
-  return Math.round((Number(amount) || 0) * 100);
-}
-
-/** 3 % buyer's premium (cents) on a final price (major units). */
-export function premiumCents(finalPrice: number): number {
-  return Math.round(toCents(finalPrice) * env.AUCTION_BUYER_PREMIUM);
-}
-
-export interface AuctionChargeInput {
-  auctionId: string;
-  buyerId: string;
-  finalPrice: number;      // winning price in EUR
-  /** Buyer's idempotency key (Stripe will collapse duplicate submits). */
-  idempotencyKey?: string;
-}
+export type AuctionFlow = 'listing_fee' | 'premium_only';
 
 /**
- * Create the PaymentIntent the winning buyer pays.
- * For auctions, this is now always the premium only, since the vehicle price is handled off-platform.
+ * stripe       — real Checkout pages (test keys outside production)
+ * test         — no provider outside production: nothing is charged
+ * unavailable  — nothing can be started or paid
  */
-export async function createAuctionPaymentIntent(
-  input: AuctionChargeInput,
-): Promise<Stripe.PaymentIntent> {
-  const stripe = getStripe();
-  const premium = premiumCents(input.finalPrice);
-  const price = 0; // The platform no longer escrows the vehicle price
-  const amount = premium;
-
-  return stripe.paymentIntents.create(
-    {
-      amount,
-      currency: 'eur',
-      capture_method: 'automatic',
-      metadata: {
-        kind: 'auction',
-        auctionId: input.auctionId,
-        buyerId: input.buyerId,
-        flow: 'premium_only',
-        priceCents: String(price),
-        premiumCents: String(premium),
-      },
-      description: `AutoHub kupčeva premija — dražba ${input.auctionId}`,
-    },
-    input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : undefined,
-  );
+export function paymentMode(): 'stripe' | 'test' | 'unavailable' {
+  const key = env.STRIPE_SECRET_KEY;
+  if (!key) return isProduction ? 'unavailable' : 'test';
+  const allowed = isProduction ? /^[rs]k_live_/ : /^[rs]k_test_/;
+  return allowed.test(key) && env.STRIPE_WEBHOOK_SECRET ? 'stripe' : 'unavailable';
 }
 
-/** Charge the up-front seller listing fee. */
-export async function createListingFeePaymentIntent(opts: {
+let client: Stripe | null = null;
+function getStripe(): Stripe {
+  if (paymentMode() !== 'stripe') throw Object.assign(new Error('Plačila trenutno niso na voljo.'), { statusCode: 503 });
+  return client ??= new Stripe(env.STRIPE_SECRET_KEY!, { httpClient: Stripe.createFetchHttpClient(), timeout: 15_000, maxNetworkRetries: 1 });
+}
+
+/** Listing fee in EUR. The binding contract is always included. */
+export const listingFee = (durationDays: number) => (durationDays >= 10 ? 54.98 : 49.99);
+
+export const toCents = (amount: number) => Math.round(amount * 100);
+
+export async function createCheckout(opts: {
+  paymentId: string;
+  attempt: number;
+  startedAt: string;
   auctionId: string;
-  sellerId: string;
-  feeEur: number;
-  idempotencyKey?: string;
-}): Promise<Stripe.PaymentIntent> {
-  const stripe = getStripe();
-  return stripe.paymentIntents.create(
+  flow: AuctionFlow;
+  amount: number;
+  currency: string;
+  title: string;
+  email: string | null;
+  returnUrl: string;
+}): Promise<{ id: string; url: string }> {
+  const metadata = { kind: 'auction_payment', paymentId: opts.paymentId, auctionId: opts.auctionId, flow: opts.flow };
+  const back = (result: string) => {
+    const url = new URL(opts.returnUrl);
+    url.searchParams.set('placilo', result);
+    return url.href;
+  };
+  const session = await getStripe().checkout.sessions.create(
     {
-      amount: toCents(opts.feeEur),
-      currency: 'eur',
-      metadata: { kind: 'auction_listing_fee', auctionId: opts.auctionId, sellerId: opts.sellerId },
-      description: `AutoHub objava dražbe — ${opts.auctionId}`,
+      mode: 'payment',
+      payment_method_types: ['card'],
+      locale: 'sl',
+      client_reference_id: opts.paymentId,
+      ...(opts.email ? { customer_email: opts.email } : {}),
+      line_items: [{
+        quantity: 1,
+        price_data: {
+          currency: opts.currency,
+          unit_amount: toCents(opts.amount),
+          product_data: { name: `${opts.flow === 'listing_fee' ? 'Objava dražbe' : 'Kupčeva provizija 3 %'}: ${opts.title}`.slice(0, 250) },
+        },
+      }],
+      metadata,
+      payment_intent_data: { metadata },
+      success_url: back('uspeh'),
+      cancel_url: back('preklic'),
+      // Fixed for the attempt, so a repeated request has identical content.
+      expires_at: Math.floor(new Date(opts.startedAt).getTime() / 1000) + 3600,
     },
-    opts.idempotencyKey ? { idempotencyKey: opts.idempotencyKey } : undefined,
+    // Two clicks give one page.
+    { idempotencyKey: `auction:${opts.paymentId}:${opts.attempt}` },
   );
+  if (!session.url) throw new Error('Checkout page has no address');
+  return { id: session.id, url: session.url };
+}
+
+/** After a cancellation the open page must not take a payment any more. */
+export async function expireCheckout(sessionId: string) {
+  if (paymentMode() === 'stripe') await getStripe().checkout.sessions.expire(sessionId);
 }

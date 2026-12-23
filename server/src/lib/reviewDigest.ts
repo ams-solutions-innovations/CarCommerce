@@ -1,5 +1,5 @@
 import { supabaseAdmin } from './supabase.js';
-import { sendEmail } from './resend.js';
+import { sendEmail } from './email.js';
 
 export async function reviewDigest() {
   const { data, error } = await supabaseAdmin.rpc('claim_digest');

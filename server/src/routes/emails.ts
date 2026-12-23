@@ -7,7 +7,7 @@ import { reserve } from '../lib/abuse.js';
 // multi-account abuse can't bypass it) + bounded, emoji-free message body.
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { emailAvailable, sendEmail } from '../lib/resend.js';
+import { emailAvailable, sendEmail } from '../lib/email.js';
 import { boundedText, LIMITS } from '../lib/validation.js';
 import { requireTurnstile } from '../lib/turnstile.js';
 import { contactListingLimiter, contactOwnerLimiter, contactUserLimiter, enforceContactLimit, enforceIpLimit, ipEmailLimiter } from '../plugins/rateLimit.js';

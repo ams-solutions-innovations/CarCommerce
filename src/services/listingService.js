@@ -4,7 +4,8 @@ import { supabase } from '../lib/supabase.js';
 import { api } from '../lib/apiClient.js';
 import { uploadImages as uploadToR2 } from '../lib/uploads.js';
 import { ALL_EQUIPMENT_VALUES } from '../data/equipment.js';
-import { normalizeAuctionType } from './auctionService.js';
+import { createAuction, normalizeAuctionType } from './auctionService.js';
+import { contractSignature } from '../utils/auctionContract.js';
 import { PLATFORM } from '../config/platform.js';
 import { publicListingData } from '../lib/listingContacts.js';
 import { imageUrls } from '../lib/imageUrls.js';
@@ -52,7 +53,9 @@ export async function uploadImages(files, userId, requestId) {
 
 // ── Create listing ────────────────────────────────────────────────────────────
 export async function createListing(draft, exteriorFiles, interiorFiles, user) {
-    if (draft.entryType === 'auction' || draft.itemType === 'auction') throw new Error('Dražbe trenutno niso na voljo.');
+    const isAuction = draft.entryType === 'auction';
+    if (isAuction && (draft.itemType || 'vehicle') !== 'vehicle') throw new Error('Na dražbo lahko daste samo vozilo.');
+    if (isAuction && !draft.sellerContract) throw new Error('Pred objavo dražbe podpišite zavezo k prodaji.');
     if (!user) throw new Error('Sign in is required to publish a listing.');
 
     const itemType = draft.itemType || 'vehicle';
@@ -112,7 +115,7 @@ export async function createListing(draft, exteriorFiles, interiorFiles, user) {
         auctionDurationWeeks: draft.entryType === 'auction' ? (Number(draft.auctionDurationWeeks) || 1) : null,
         auctionType: draft.entryType === 'auction' ? normalizeAuctionType(draft.auctionType) : null,
         auctionBinding: draft.entryType === 'auction' ? !!draft.bindingContract : null,
-        auctionCash: draft.entryType === 'auction' ? (!!draft.bindingContract && !!draft.cashAllowed) : null,
+        auctionCash: draft.entryType === 'auction' ? !!draft.cashAllowed : null,
         startPriceEur: draft.entryType === 'auction' ? (Number(draft.startPriceEur) || Number(draft.priceEur) || 0) : null,
         endsAt: null,
         make: draft.make || '',
@@ -217,7 +220,8 @@ export async function createListing(draft, exteriorFiles, interiorFiles, user) {
         },
         contact: {
             name: draft.contact?.name || user.user_metadata?.display_name || '',
-            ...(draft.contact?.showPhone === true ? { phone: draft.contact.phone } : {}),
+            // An auction's phone is stored privately and given to the winner after the sale.
+            ...(draft.contact?.showPhone === true || (isAuction && draft.contact?.phone) ? { phone: draft.contact.phone } : {}),
             showPhone: draft.contact?.showPhone === true,
             showEmail: false,
         },
@@ -232,8 +236,7 @@ export async function createListing(draft, exteriorFiles, interiorFiles, user) {
         power: Number(draft.powerKw) || 0,
     };
 
-    const newListing = await api.post('/api/listings', {
-        requestId,
+    const listing = {
         platform: PLATFORM.id,
         itemType: ['part','tire'].includes(itemType)?'parts':itemType,
         title,
@@ -244,7 +247,20 @@ export async function createListing(draft, exteriorFiles, interiorFiles, user) {
         price: data.priceEur,
         images: allImageUrls,
         data,
-    });
+    };
+    const newListing = isAuction ? await createAuction({
+        requestId,
+        listing,
+        auction: {
+            type: normalizeAuctionType(draft.auctionType),
+            startPrice: Number(draft.startPriceEur),
+            ...(draft.auctionType === 'silent' && draft.reservePriceEur ? { reservePrice: Number(draft.reservePriceEur) } : {}),
+            durationDays: Number(draft.durationDays) === 10 ? 10 : 7,
+            cashAllowed: draft.cashAllowed === true,
+            accepted: true,
+            signature: contractSignature(draft.sellerContract),
+        },
+    }) : await api.post('/api/listings', { requestId, ...listing });
 
     const newId = newListing.id;
     if(!newId)throw new Error('Objava ni vrnila identifikatorja oglasa.');
