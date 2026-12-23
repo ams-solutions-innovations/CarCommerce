@@ -23,6 +23,16 @@ test('both portals send through Brevo, each under its own name', async () => {
   assert.deepEqual(sent[0].body.replyTo, { email: 'seller@example.test' });
 });
 
+test('reserved test addresses never reach Brevo', async () => {
+  sent.length = 0;
+  const skipped = { data: { id: 'not-sent-reserved-address' }, error: null };
+  assert.deepEqual(await sendEmail({ ...mail, to: 'e2e-buyer@example.invalid', platform: 'avto' }), skipped);
+  assert.deepEqual(await sendEmail({ ...mail, to: ['A@EXAMPLE.INVALID', 'b@x.invalid'], platform: 'navtika' }), skipped);
+  assert.equal(sent.length, 0);
+  await sendEmail({ ...mail, to: ['e2e@example.invalid', 'buyer@example.test', 'invalid@invalid.example.test'], platform: 'avto' });
+  assert.deepEqual(sent.map((s) => s.body.to), [[{ email: 'buyer@example.test' }, { email: 'invalid@invalid.example.test' }]]);
+});
+
 test('a refusal and an answer without an ID are told apart', async () => {
   answer = () => Response.json({ message: 'secret detail' }, { status: 400 });
   assert.deepEqual(await sendEmail({ ...mail, platform: 'navtika' }), { data: null, error: { name: 'BrevoError' } });

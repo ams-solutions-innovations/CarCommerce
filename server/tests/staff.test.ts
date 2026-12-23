@@ -29,7 +29,7 @@ test('one generic review email, no case details, acknowledge only after acceptan
   const calls:string[] = [];
   t.mock.method(supabaseAdmin,'rpc',async (name:string)=>{
     calls.push(name);
-    return {data:[{ticket:'private-ticket',recipient:'fixture@example.invalid'}]};
+    return {data:[{ticket:'private-ticket',recipient:'fixture@example.test'}]};
   });
   let accept=false;
   t.mock.method(globalThis,'fetch',async (_url:string,init:RequestInit)=>{

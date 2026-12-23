@@ -43,7 +43,7 @@ app.setErrorHandler((error, _req, reply) => {
   return reply.code(status).send({ error: status < 500 ? (error as Error).message : 'fault' });
 });
 app.decorateRequest('user', null);
-app.addHook('onRequest', async (req) => { if (req.headers.authorization) req.user = { id: userId, email: 'buyer@example.invalid', isAnonymous: false }; });
+app.addHook('onRequest', async (req) => { if (req.headers.authorization) req.user = { id: userId, email: 'buyer@example.test', isAnonymous: false }; });
 app.decorate('requireAuth', async (req, reply) => { if (!req.user) reply.code(401).send({ error: 'Authentication required' }); });
 await app.register(rawBody, { field: 'rawBody', global: false, encoding: false });
 await app.register(auctionRoutes, { prefix: '/api' });
@@ -242,7 +242,7 @@ test('unpaid, foreign and live events change nothing; a database fault asks for 
   assert.deepEqual(calls.at(-1)!.body, { p_event: 'evt_1', p_intent: 'pi_1' });
 });
 
-const queued = (over: object = {}) => ({ id: 1, ticket: payment, kind: 'winner', platform: 'avto', auction_id: id, title: 'Avto <img src=x onerror=1>', recipient: 'owner@example.invalid', unsubscribe: null, payload: { amount: 1350, premium: 40.5 }, ...over });
+const queued = (over: object = {}) => ({ id: 1, ticket: payment, kind: 'winner', platform: 'avto', auction_id: id, title: 'Avto <img src=x onerror=1>', recipient: 'owner@example.test', unsubscribe: null, payload: { amount: 1350, premium: 40.5 }, ...over });
 const log = { info() {}, warn() {} };
 const delivery = async (items: object[]) => {
   calls.length = 0;
@@ -254,19 +254,19 @@ const delivery = async (items: object[]) => {
 test('outside production mail goes only to the allowlist', async () => {
   clean();
   assert.deepEqual(await delivery([queued()]), { mails: [], results: ['skipped'] });
-  set({ AUCTION_EMAIL_ALLOWLIST: 'someone@example.invalid, Owner@example.invalid' });
-  const { mails, results } = await delivery([queued(), queued({ id: 2, recipient: 'other@example.invalid' }), queued({ id: 3, recipient: null })]);
+  set({ AUCTION_EMAIL_ALLOWLIST: 'someone@example.test, Owner@example.test' });
+  const { mails, results } = await delivery([queued(), queued({ id: 2, recipient: 'other@example.test' }), queued({ id: 3, recipient: null })]);
   assert.deepEqual(results, ['sent', 'skipped', 'skipped']);
-  assert.deepEqual(mails.map(m => m.to[0].email), ['owner@example.invalid']);
+  assert.deepEqual(mails.map(m => m.to[0].email), ['owner@example.test']);
   assert.match(mails[0].subject, /^\[TEST\]/);
   assert.ok(!mails[0].htmlContent.includes('<img'));
   assert.match(mails[0].htmlContent, /1350,00\s€/);
-  assert.equal(mayReceive('x@example.invalid', ''), false);
+  assert.equal(mayReceive('x@example.test', ''), false);
 });
 
 test('a refusal is retried, silence is not, and nothing is claimed without a provider', async () => {
   clean();
-  set({ AUCTION_EMAIL_ALLOWLIST: 'owner@example.invalid' });
+  set({ AUCTION_EMAIL_ALLOWLIST: 'owner@example.test' });
   mail = () => Response.json({}, { status: 400 });
   assert.deepEqual((await delivery([queued()])).results, ['retry']);
   mail = () => { throw new Error('timeout'); };
