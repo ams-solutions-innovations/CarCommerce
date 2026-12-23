@@ -260,7 +260,7 @@ test('outside production mail goes only to the allowlist', async () => {
   assert.deepEqual(mails.map(m => m.to[0].email), ['owner@example.invalid']);
   assert.match(mails[0].subject, /^\[TEST\]/);
   assert.ok(!mails[0].htmlContent.includes('<img'));
-  assert.match(mails[0].htmlContent, /1350,00 €/);
+  assert.match(mails[0].htmlContent, /1350,00\s€/);
   assert.equal(mayReceive('x@example.invalid', ''), false);
 });
 

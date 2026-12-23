@@ -469,7 +469,7 @@
   "cl_media_title": "Fotografije",
   "cl_mileage": "Prevoženi kilometri",
   "cl_mode_auction": "Dražba",
-  "cl_mode_auction_hint": "Dražba: 3 tedne 4,99 € ali 6 tednov 9,99 €. Na voljo le za vozila.",
+  "cl_mode_auction_hint": "Objava dražbe stane 49,99 € (10 dni: 54,98 €) in vključuje pravno zavezujočo pogodbo. Kupec ob uspešni prodaji plača 3 % premije platformi. Na voljo le za vozila.",
   "cl_mode_label": "Vrsta objave",
   "cl_mode_listing": "Navaden oglas",
   "cl_mode_listing_hint": "Standardni oglas s fiksno ali pogajalno ceno.",

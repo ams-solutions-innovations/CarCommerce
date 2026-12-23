@@ -17,11 +17,9 @@ let _signaturePad = null;
 // These clauses are embedded in EVERY auction contract (informative, binding and
 // cash). They implement the "izvzetje iz sporov" architecture: AutoHub is only a
 // technical intermediary, is not a party to the sale, does not arbitrate disputes,
-// and the 3 % is a platform-usage fee — not a brokerage commission. The 48-hour
-// escrow auto-release makes "money goes to the seller" the default so the platform
-// never has to decide who is right.
+// and the 3 % is a platform-usage fee — not a brokerage commission. The platform
+// never holds the price of the vehicle.
 export const BUYER_PREMIUM_PCT_DISPLAY = 3;
-export const ESCROW_AUTO_RELEASE_HOURS = 48;
 
 export const AUTOHUB_DISCLAIMER_LINES = [
     '— Določila o vlogi platforme AutoHub —',
@@ -34,8 +32,15 @@ export const AUTOHUB_DISCLAIMER_LINES = [
 ];
 
 /** Pick the contract scenario from the auction's commercial flags. */
-export function contractScenario({ bindingContract = true, cashAllowed = true } = {}) {
-    return 'cash';
+export function contractScenario({ cashAllowed = false } = {}) {
+    return cashAllowed ? 'cash' : 'binding';
+}
+
+/** The widget's answer in the form the API accepts. */
+export function contractSignature(contract) {
+    return contract?.type === 'sign'
+        ? { type: 'drawn', image: contract.signatureData }
+        : { type: 'confirmed' };
 }
 
 /**
@@ -213,7 +218,7 @@ export function isContractComplete(contract) {
     return false;
 }
 
-async function generateContractPdf(pdf = {}) {
+export async function generateContractPdf(pdf = {}) {
     const { jsPDF } = await import('jspdf');
     const doc = new jsPDF({ unit: 'pt', format: 'a4' });
     const margin = 56;

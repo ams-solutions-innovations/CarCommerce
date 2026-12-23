@@ -17,7 +17,7 @@ import { endsAtMillis } from '../utils/countdown.js';
 import { attachTabGlider } from '../utils/tabGlider.js';
 import { getListingById } from '../services/listingService.js';
 import {
-    subscribeAuction, subscribeBids, getAuction, getBids,
+    getAuctionConfig, subscribeAuction, getAuction, getBids,
     MIN_BID_INCREMENT, calcBuyerPremium, BUYER_PREMIUM_PCT, ANTI_SNIP_WINDOW_MS,
 } from '../services/auctionService.js';
 import { sampleAuctionCars, sampleAuctionState } from '../data/sampleAuctions.js';
@@ -26,7 +26,6 @@ import { t } from '../core/i18n.js';
 import { navigateTo } from '../router.js';
 
 let _unsubAuction = null;
-let _unsubBids = null;
 let _timerInterval = null;
 let _currentListing = null;
 let _currentAuction = null;
@@ -37,7 +36,6 @@ let _sigPadState = { isDrawing: false, hasSignature: false };
 
 function cleanup() {
     if (_unsubAuction) { _unsubAuction(); _unsubAuction = null; }
-    if (_unsubBids) { _unsubBids(); _unsubBids = null; }
     if (_timerInterval) { clearInterval(_timerInterval); _timerInterval = null; }
 }
 document.addEventListener('beforeRouteChange', cleanup);
@@ -50,6 +48,12 @@ export async function initAuctionListingPage() {
     const params = new URLSearchParams(window.location.search);
     const requestedId = params.get('id');
     const stateOverride = import.meta.env.DEV ? params.get('state') : null;
+
+    // Everything below is the read-only page shown while auctions are off.
+    if (requestedId && !sampleAuctionState[requestedId] && (await getAuctionConfig()).enabled) {
+        const { initLiveAuction } = await import('./auction-live.js');
+        return initLiveAuction(requestedId);
+    }
 
     // 1. Resolve listing data from the API or development samples
     let listing = null;
@@ -113,20 +117,13 @@ export async function initAuctionListingPage() {
                 updateLiveBiddingInfo(_currentAuction);
             }
         });
-        _unsubBids = subscribeBids(listing.id, (updatedBids) => {
-            if (updatedBids) {
-                _currentBids = updatedBids;
-                hydrateBidHistory(_currentBids, _currentAuction);
-                hydratePriceChart(_currentAuction, _currentBids);
-            }
-        });
     } catch {
         // Subscriptions are optional for static/mock environments
     }
 }
 
 // ── Header & Breadcrumbs ──────────────────────────────────────────────────────
-function hydrateHeaderAndBreadcrumbs(listing, auction) {
+export function hydrateHeaderAndBreadcrumbs(listing, auction) {
     const makeEl = document.getElementById('aucBreadcrumbMake');
     const modelEl = document.getElementById('aucBreadcrumbModel');
     if (makeEl) makeEl.textContent = listing.make || 'Vozilo';
@@ -156,7 +153,7 @@ function hydrateHeaderAndBreadcrumbs(listing, auction) {
 }
 
 // ── Photo Gallery ─────────────────────────────────────────────────────────────
-function hydrateGallery(listing) {
+export function hydrateGallery(listing) {
     const mainImg = document.getElementById('aucMainImg');
     const curIdxEl = document.getElementById('aucCurrentPhotoIdx');
     const totalEl = document.getElementById('aucTotalPhotos');
@@ -226,7 +223,7 @@ function hydrateGallery(listing) {
 }
 
 // ── 9 Facts Grid ──────────────────────────────────────────────────────────────
-function hydrateFacts(listing) {
+export function hydrateFacts(listing) {
     const container = document.getElementById('aucFactsContainer');
     if (!container) return;
 
@@ -254,7 +251,7 @@ function hydrateFacts(listing) {
 }
 
 // ── Interactive SVG Price History Chart ───────────────────────────────────────
-function hydratePriceChart(auction, bids) {
+export function hydratePriceChart(auction, bids, startLabel = 'Minimalna cena') {
     const wrap = document.getElementById('aucPriceChartSvgWrap');
     if (!wrap) return;
 
@@ -320,7 +317,7 @@ function hydratePriceChart(auction, bids) {
 
             <!-- Reserve Price Line -->
             <line x1="${padX}" y1="${reserveY.toFixed(1)}" x2="${width - padX}" y2="${reserveY.toFixed(1)}" stroke="#059669" stroke-width="1.5" stroke-dasharray="4 4"></line>
-            <text x="${width - padX - 8}" y="${(reserveY - 6).toFixed(1)}" text-anchor="end" fill="#059669" font-size="11" font-weight="700">Minimalna cena: ${startPrice.toLocaleString('sl-SI', { useGrouping: 'always' })} €</text>
+            <text x="${width - padX - 8}" y="${(reserveY - 6).toFixed(1)}" text-anchor="end" fill="#059669" font-size="11" font-weight="700">${startLabel}: ${startPrice.toLocaleString('sl-SI', { useGrouping: 'always' })} €</text>
 
             <!-- Area & Line -->
             <path d="${dArea}" fill="url(#azPriceGrad)"></path>

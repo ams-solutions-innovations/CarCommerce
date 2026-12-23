@@ -2,7 +2,7 @@
 // Fully matching scratch/autohub-references/32/DrazbeDeska.dc.html
 
 import { getListings } from '../services/listingService.js';
-import { getAuction } from '../services/auctionService.js';
+import { getAuction, getAuctionConfig } from '../services/auctionService.js';
 import { sampleAuctionCars, sampleAuctionState } from '../data/sampleAuctions.js';
 import { PLATFORM } from '../config/platform.js';
 import { showToast } from '../utils/toast.js';
@@ -15,6 +15,9 @@ let _auctionRows = [];
 let _timerInterval = null;
 
 const STORAGE_KEY = 'autohub_drazbe_filters';
+
+// True once the API says auctions are on; the rows are then real auctions only.
+let _live = false;
 
 // Default filter state
 const _filters = {
@@ -99,13 +102,14 @@ function formatCountdownText(endsAtMillis, isPrebid) {
 export function renderAutoHubAuctionCard(listing, auction) {
     const aType = auction?.auctionType || listing.auctionType || 'live';
     const isLive = aType === 'live' || auction?.currentPhase === 'live';
-    const isPrebid = aType === 'prebid';
+    const isPrebid = aType === 'prebid' && !(_live && auction?.currentPhase === 'live');
     const isSilent = aType === 'silent';
 
     const isBinding = Boolean(auction?.bindingContract ?? listing.auctionBinding ?? false);
     const isCash = Boolean(auction?.cashAllowed ?? listing.auctionCash ?? false);
 
-    const endsAt = endsAtMillis(auction?.endsAt ?? listing.endsAt) ?? 0;
+    // During pre-bidding the badge counts down to the live phase.
+    const endsAt = endsAtMillis((_live && isPrebid && auction?.prebidEndsAt ? new Date(auction.prebidEndsAt) : auction?.endsAt) ?? listing.endsAt) ?? 0;
     const msLeft = endsAt - Date.now();
     const isHot = msLeft > 0 && msLeft < 3600 * 1000;
     const isWarn = msLeft >= 3600 * 1000 && msLeft < 48 * 3600 * 1000;
@@ -194,14 +198,14 @@ export function renderAutoHubAuctionCard(listing, auction) {
         priceLabel = 'Izklicna cena';
         displayPrice = fmtEur(startPriceEur);
         subPriceHtml = '';
-    } else if (!isPrebid && bidCount === 0) {
+    } else if ((!isPrebid || _live) && bidCount === 0) {
         priceLabel = 'Izklicna cena';
         displayPrice = fmtEur(startPriceEur);
         subPriceHtml = 'Še brez ponudb.';
     }
 
     return `
-    <article class="card lc az-c ${isHot ? 'hot' : ''}" data-id="${listing.id}" data-type="${aType}">
+    <article class="card lc az-c ${isHot ? 'hot' : ''}" data-id="${listing.id}" data-type="${_live && !isPrebid && aType === 'prebid' ? 'live' : aType}">
         <!-- PHOTO & COUNTDOWN BADGE -->
         <div class="lc-ph">
             ${imgUrl
@@ -219,7 +223,7 @@ export function renderAutoHubAuctionCard(listing, auction) {
         <!-- MAIN BODY -->
         <div class="lc-b">
             <div class="lc-t">
-                ${brandLogo ? `<img src="${brandLogo}" alt="" class="lg">` : ''}
+                ${brandLogo ? `<img src="${escapeHtml(brandLogo)}" alt="" class="lg">` : ''}
                 <div style="min-width:0">
                     <a href="/drazba?id=${listing.id}" class="d ttl" style="display:block;text-decoration:none;color:inherit">${escapeHtml(title)}</a>
                     <div class="sb2">${escapeHtml(subtitle)}</div>
@@ -228,14 +232,14 @@ export function renderAutoHubAuctionCard(listing, auction) {
 
             <!-- VEHICLE SPEC PILLS (ROUNDED BADGES WITH SVG ICONS) -->
             <div class="lc-s az-pills">
-                <span class="az-spec-pill"><svg class="i"><use href="#i-cal"></use></svg>${year}</span>
-                <span class="az-spec-pill num"><svg class="i"><use href="#i-gauge"></use></svg>${mileage}</span>
-                ${power ? `<span class="az-spec-pill num"><svg class="i"><use href="#i-zap"></use></svg>${power}</span>` : ''}
-                <span class="az-spec-pill ${fuelPillClass}"><svg class="i"><use href="${fuelIcon}"></use></svg>${fuel}</span>
-                ${transmission ? `<span class="az-spec-pill"><svg class="i"><use href="#i-gear"></use></svg>${transmission}</span>` : ''}
-                ${evRange ? `<span class="az-spec-pill ev num"><svg class="i"><use href="#i-battery"></use></svg><i>Domet</i> ${evRange} km</span>` : ''}
-                ${phevRange ? `<span class="az-spec-pill num"><svg class="i"><use href="#i-battery"></use></svg>${phevRange} km el.</span>` : ''}
-                ${consumption ? `<span class="az-spec-pill num"><svg class="i"><use href="#i-droplet"></use></svg>${consumption}</span>` : ''}
+                <span class="az-spec-pill"><svg class="i"><use href="#i-cal"></use></svg>${escapeHtml(String(year))}</span>
+                <span class="az-spec-pill num"><svg class="i"><use href="#i-gauge"></use></svg>${escapeHtml(String(mileage))}</span>
+                ${power ? `<span class="az-spec-pill num"><svg class="i"><use href="#i-zap"></use></svg>${escapeHtml(String(power))}</span>` : ''}
+                <span class="az-spec-pill ${fuelPillClass}"><svg class="i"><use href="${fuelIcon}"></use></svg>${escapeHtml(String(fuel))}</span>
+                ${transmission ? `<span class="az-spec-pill"><svg class="i"><use href="#i-gear"></use></svg>${escapeHtml(String(transmission))}</span>` : ''}
+                ${evRange ? `<span class="az-spec-pill ev num"><svg class="i"><use href="#i-battery"></use></svg><i>Domet</i> ${escapeHtml(String(evRange))} km</span>` : ''}
+                ${phevRange ? `<span class="az-spec-pill num"><svg class="i"><use href="#i-battery"></use></svg>${escapeHtml(String(phevRange))} km el.</span>` : ''}
+                ${consumption ? `<span class="az-spec-pill num"><svg class="i"><use href="#i-droplet"></use></svg>${escapeHtml(String(consumption))}</span>` : ''}
             </div>
 
             <!-- AUCTION BADGES -->
@@ -248,9 +252,9 @@ export function renderAutoHubAuctionCard(listing, auction) {
             <!-- STATS ROW -->
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px">
                 <div class="az-s">
-                    <span><svg class="i"><use href="#i-gavel"></use></svg><b>${bidCount}</b> ponudb</span>
-                    <span><svg class="i"><use href="#i-users"></use></svg><b>${bidderCount}</b> ponudnikov</span>
-                    <span><svg class="i"><use href="#i-eye"></use></svg><b>${watchersCount}</b> spremlja</span>
+                    ${_live && isSilent ? '' : `<span><svg class="i"><use href="#i-gavel"></use></svg><b>${bidCount}</b> ponudb</span>`}
+                    ${_live ? '' : `<span><svg class="i"><use href="#i-users"></use></svg><b>${bidderCount}</b> ponudnikov</span>
+                    <span><svg class="i"><use href="#i-eye"></use></svg><b>${watchersCount}</b> spremlja</span>`}
                 </div>
                 ${reserveHtml}
             </div>
@@ -355,13 +359,14 @@ function applyFiltersAndSort() {
     // 8. Price range
     result = result.filter(r => {
         const p = r.auction ? (r.auction.currentBidEur ?? r.auction.startPriceEur) : (r.listing.priceRaw ?? r.listing.startPriceEur ?? 0);
-        return p >= _filters.priceMin && p <= _filters.priceMax;
+        return p >= _filters.priceMin && (p <= _filters.priceMax || (_live && _filters.priceMax >= 250000));
     });
 
     // 9. Year range
     result = result.filter(r => {
         const y = Number(r.listing.year) || 2020;
-        return y >= _filters.yearMin && y <= _filters.yearMax;
+        // The ends of the scale mean "and beyond" for real auctions.
+        return (y >= _filters.yearMin || (_live && _filters.yearMin <= 2000)) && (y <= _filters.yearMax || (_live && _filters.yearMax >= 2026));
     });
 
     // 10. Sorting
@@ -582,10 +587,10 @@ function renderActiveFilterChips() {
     }
 }
 
-function resetAllFilters() {
+function setDefaultFilters() {
     _filters.auctionType = '';
     _filters.status = 'active';
-    _filters.timeRemaining = '7d';
+    _filters.timeRemaining = _live ? '' : '7d';
     _filters.binding = false;
     _filters.cash = false;
     _filters.reserveMet = false;
@@ -594,9 +599,13 @@ function resetAllFilters() {
     _filters.selectedModel = '';
     _filters.priceMin = 0;
     _filters.priceMax = 250000;
-    _filters.yearMin = 2015;
+    _filters.yearMin = _live ? 2000 : 2015;
     _filters.yearMax = 2026;
     _filters.visibleLimit = 6;
+}
+
+function resetAllFilters() {
+    setDefaultFilters();
 
     // Reset UI controls
     document.querySelectorAll('#auctionTypeCardsGroup .az-ty').forEach(b => {
@@ -623,7 +632,7 @@ function resetAllFilters() {
     if (pt) pt.value = 250000;
 
     const yf = document.getElementById('sidebarYearFrom');
-    if (yf) yf.value = 2015;
+    if (yf) yf.value = _filters.yearMin;
     const yt = document.getElementById('sidebarYearTo');
     if (yt) yt.value = 2026;
 
@@ -730,10 +739,8 @@ function startLiveCountdowns() {
 // ──────────────────────────────────────────────────────────────────────────────
 // Initialization of Page, Controls, and Event Listeners
 // ──────────────────────────────────────────────────────────────────────────────
-export async function initDrazbePage() {
-    if (document.getElementById('pilotAuctionsNotice')) return;
-
-    // 1. Fetch Listings & Auction States
+/** Rows while auctions are off: active listings, plus fixtures in development. */
+async function loadReadOnlyRows() {
     let listings = [];
     try {
         listings = await getListings();
@@ -764,6 +771,31 @@ export async function initDrazbePage() {
         listing: l,
         auction: states[i] || sampleAuctionState[l.id]?.auction || null,
     })).filter(row => row.auction && endsAtMillis(row.auction.endsAt));
+}
+
+export async function initDrazbePage() {
+    const page = document.querySelector('.drazbe-board-page, #pilotAuctionsNotice');
+    _live = (await getAuctionConfig()).enabled;
+    if (!page?.isConnected) return;
+    if (_live || new URLSearchParams(window.location.search).has('odjava')) {
+        const live = await import('./drazbe-live.js');
+        const board = _live && page.id === 'pilotAuctionsNotice' ? await live.sharedBoard(page) : page;
+        live.showUnsubscribe(board);
+        if (_live) {
+            setDefaultFilters();
+            try {
+                _auctionRows = await live.loadLiveRows();
+            } catch (err) {
+                console.error('[Drazbe] failed to load auctions', err);
+                document.getElementById('carListingsContainer').innerHTML = '<p class="az-msg err" role="alert">Dražb trenutno ni mogoče naložiti. Osvežite stran ali poskusite pozneje.</p>';
+                return;
+            }
+            if (!board.isConnected) return;
+            void live.prepareLiveBoard(board, _auctionRows);
+        }
+    }
+    if (document.getElementById('pilotAuctionsNotice')) return;
+    if (!_live) await loadReadOnlyRows();
 
     // Hydrate filter state from URL query params (e.g. submitted from /iskanje-drazbe)
     const urlParams = new URLSearchParams(window.location.search);
@@ -1078,11 +1110,11 @@ export async function initDrazbePage() {
         statusChips.forEach(c => c.classList.toggle('on', c.dataset.status === 'active'));
     });
     wireReset('resetTimeBtn', () => {
-        _filters.timeRemaining = '7d';
-        timeChips.forEach(c => c.classList.toggle('on', c.dataset.time === '7d'));
+        _filters.timeRemaining = _live ? '' : '7d';
+        timeChips.forEach(c => c.classList.toggle('on', !_live && c.dataset.time === '7d'));
     });
     wireReset('resetConditionsBtn', () => {
-        _filters.binding = true;
+        _filters.binding = !_live;
         _filters.cash = false;
         _filters.reserveMet = false;
         _filters.hasBids = false;
@@ -1092,7 +1124,7 @@ export async function initDrazbePage() {
         const sw4 = document.getElementById('swHasBids'); if (sw4) { sw4.classList.remove('on'); sw4.setAttribute('aria-checked', 'false'); }
     });
     wireReset('resetBrandBtn', () => {
-        _filters.selectedBrands = new Set(['Porsche', 'Tesla', 'Toyota']);
+        _filters.selectedBrands = new Set(_live ? [] : ['Porsche', 'Tesla', 'Toyota']);
         _filters.selectedModel = '';
         document.querySelectorAll('.bchip').forEach(b => {
             b.classList.toggle('off', !_filters.selectedBrands.has(b.dataset.brand));
@@ -1100,16 +1132,16 @@ export async function initDrazbePage() {
         if (modelSelect) modelSelect.value = '';
     });
     wireReset('resetPriceBtn', () => {
-        _filters.priceMin = 1000;
-        _filters.priceMax = 200000;
-        if (priceFromInput) priceFromInput.value = 1000;
-        if (priceToInput) priceToInput.value = 200000;
+        _filters.priceMin = _live ? 0 : 1000;
+        _filters.priceMax = _live ? 250000 : 200000;
+        if (priceFromInput) priceFromInput.value = _filters.priceMin;
+        if (priceToInput) priceToInput.value = _filters.priceMax;
     });
     wireReset('resetYearBtn', () => {
-        _filters.yearMin = 2015;
-        _filters.yearMax = 2025;
-        if (yearFromInput) yearFromInput.value = 2015;
-        if (yearToInput) yearToInput.value = 2025;
+        _filters.yearMin = _live ? 2000 : 2015;
+        _filters.yearMax = _live ? 2026 : 2025;
+        if (yearFromInput) yearFromInput.value = _filters.yearMin;
+        if (yearToInput) yearToInput.value = _filters.yearMax;
     });
 
     // 12. "Prikaži več dražb" Load more button

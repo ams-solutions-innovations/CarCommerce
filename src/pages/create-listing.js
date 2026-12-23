@@ -29,7 +29,7 @@ import { scrollToTopOnMobile } from '../utils/viewport.js';
 import { COUNTRIES, getRegions } from '../data/locationData.js';
 import {
     AUCTION_DURATIONS, EXTENDED_DURATION_FEE,
-    BUYER_PREMIUM_PCT, calcListingFee,
+    BUYER_PREMIUM_PCT, calcListingFee, getAuctionConfig,
 } from '../services/auctionService.js';
 import {
     contractWidgetHtml, mountContractWidget, isContractComplete,
@@ -190,6 +190,7 @@ const initialState=structuredClone(state);
 let wizardController=null;let wizardDirty=false;let wizardOwner=null;
 let draftSaveVersion=0;
 let brandModelData = null;
+let auctionsOn = false; // the API's switch, read once per visit
 let editListingId = null; // set when wizard is opened via ?edit=<id>
 const isNavtika = () => PLATFORM.id === 'navtika';
 
@@ -502,13 +503,23 @@ function hydrateStateFromListing(l) {
     });
 }
 
+// ── Auction switch ───────────────────────────────────────────────────────────
+async function readAuctionSwitch() {
+    auctionsOn = !carPilot && (await getAuctionConfig()).enabled;
+}
+
+/** /novi-oglas?vrsta=drazba opens the form with the auction chosen. */
+function startAuctionFromLink() {
+    if (auctionsOn && new URLSearchParams(location.search).get('vrsta') === 'drazba') state.entryType = 'auction';
+}
+
 // ── Init ──────────────────────────────────────────────────────────────────────
 export async function initCreateListingPage() {
     if(PLATFORM.id==='avto'){
         wizardController?.abort();wizardController=new AbortController();const {signal}=wizardController;const host=document.getElementById('app-container');if(host?.dataset.view!=='create-listing')return;
         document.addEventListener('beforeRouteChange',()=>{wizardController.abort();for(const url of [...state._exteriorUrls,...state._interiorUrls])if(url.startsWith('blob:'))URL.revokeObjectURL(url);},{once:true,signal});
         await window.__authReady;if(signal.aborted)return;state=structuredClone(initialState);wizardDirty=false;wizardOwner=currentUser()?.id;editListingId=null;_reviewEditSection=null;_mediaTab='exterior';
-        try{brandModelData=await loadCatalog('avto');}catch{brandModelData=null;}
+        try{[brandModelData]=await Promise.all([loadCatalog('avto').catch(()=>null),readAuctionSwitch()]);}catch{brandModelData=null;}
         if(signal.aborted)return;
         let ownerProfile=null;if(currentUser()){try{ownerProfile=await getCurrentUserDoc();state.sellerType=ownerProfile?.sellerType||'private';}catch{}}if(signal.aborted)return;
         const editId=new URLSearchParams(location.search).get('edit');
@@ -524,9 +535,10 @@ export async function initCreateListingPage() {
         const removeGuard=registerNavigationGuard(()=>{if(!editListingId||!wizardDirty||currentUser()?.id!==wizardOwner)return true;return new Promise(resolve=>{let decided=false;const modal=openAutoHubDialog({title:t('vp_unsaved','Imate neshranjene spremembe'),body:`<p>${t('vp_unsaved_copy','Če nadaljujete, se vnos izgubi.')}</p><button class="ah-orange-button" type="button" data-discard>${t('vp_discard','Zavrži spremembe')}</button>`,signal});modal.dialog.addEventListener('close',()=>{if(!decided)resolve(false);},{once:true});modal.dialog.querySelector('[data-discard]').onclick=()=>{decided=true;wizardDirty=false;modal.close();resolve(true);};});});signal.addEventListener('abort',removeGuard,{once:true});window.addEventListener('beforeunload',event=>{if(editListingId&&wizardDirty){event.preventDefault();event.returnValue='';}},{signal});
         const capture=()=>{const ids={fMake:'make',fModel:'model',fVariant:'variant',fYear:'year',fBodyType:'bodyType',fMileage:'mileageKm',fEngineHours:'engineHours',fColor:'color',fColorType:'colorType',fCondition:'condition',fFuelBasic:'fuel',fFuel:'fuel',fTransmission:'transmission',fPower:'powerKw',fPrice:'priceEur',fDesc:'description',fVin:'vin',fEngineCC:'engineCc',fEngineCCBasic:'engineCc',fConsCombined:'fuelL100kmCombined',fConsCity:'fuelL100kmCity',fConsHighway:'fuelL100kmHighway',fDrive:'driveType',fEuro:'emissionClass',fTow:'towingKg'};for(const [id,key] of Object.entries(ids)){const input=document.getElementById(id);if(input){if(key==='mileageKm'&&odometerUnitForState(state)==='hours')state.engineHours=parseFormattedNumber(input.value);else state[key]=['mileageKm','engineHours','priceEur'].includes(key)?parseFormattedNumber(input.value):input.value;}}for(const [id,key] of [['fCountry','country'],['fRegion','region']]){const input=document.getElementById(id);if(input)state.location={...state.location,[key]:input.value};}for(const [id,key] of [['fContactName','name'],['fPhone','phone']]){const input=document.getElementById(id);if(input)state.contact={...state.contact,[key]:input.value};}saveDraft(state);};
         host.addEventListener('input',()=>{wizardDirty=true;capture();},{signal});host.addEventListener('change',()=>{wizardDirty=true;capture();},{signal});host.addEventListener('click',event=>{if(event.target.closest('[data-seller-category],[data-photo-remove],[data-photo-move],[data-photo-cover]'))wizardDirty=true;if(event.target.closest('.cl-btn')){capture();}},{capture:true,signal});
+        if(!editId&&!hadSavedDraft)startAuctionFromLink();
         renderCurrentStep();return;
     }
-    await window.__authReady;
+    await Promise.all([window.__authReady, readAuctionSwitch()]);
     state = structuredClone(initialState);
     editListingId = null;
     _mediaTab = 'exterior';
@@ -584,8 +596,9 @@ export async function initCreateListingPage() {
         }
         const step = state._photoLostNotice ? 'media' : saved._stepId;
         if (step) state.currentStep = Math.max(0, getActiveSteps().findIndex(s => s.id === step));
-    } else if (saved) {
-        await clearDraft();
+    } else {
+        if (saved) await clearDraft();
+        startAuctionFromLink();
     }
 
     // Check if user is logged in to pre-set seller type
@@ -657,8 +670,12 @@ function updateProgress() {
 
 // ── Main render dispatcher ────────────────────────────────────────────────────
 function renderCurrentStep() {
+    if (state.entryType === 'auction' && editListingId && auctionsOn) {
+        setHtml(`<div class="cl-card"><h2>Dražbe po objavi ni mogoče urejati</h2><p>Ponudniki se odločajo po podatkih, ki ste jih objavili. Dražbo brez ponudb lahko prekličete.</p><a class="cl-btn cl-btn--primary" href="/drazba?id=${encodeURIComponent(editListingId)}">Odpri dražbo</a></div>`);
+        return;
+    }
     // Keep an old auction draft intact until the seller explicitly converts it.
-    if (state.entryType === 'auction') {
+    if (state.entryType === 'auction' && !auctionsOn) {
         setHtml('<div class="cl-card"><h2>Dražbe trenutno niso na voljo</h2><p>Osnutek je ohranjen. Za običajen oglas preverite ceno in podatke pred objavo.</p><button class="cl-btn cl-btn--primary" id="pilotStandard">Nadaljuj kot običajen oglas</button></div>');
         document.getElementById('pilotStandard').onclick = () => {
             state.entryType = 'classic';
@@ -757,6 +774,9 @@ function listingModePillsHtml() {
                 <button type="button" class="cl-mode-pill ${state.entryType !== 'auction' ? 'active' : ''}" data-mode="classic">
                     📄 ${vLabel}
                 </button>
+                ${auctionsOn ? `<button type="button" class="cl-mode-pill ${state.entryType === 'auction' ? 'active' : ''}" data-mode="auction">
+                    🔨 ${t('cl_mode_auction', 'Dražba')}
+                </button>` : ''}
             </div>
             <p class="cl-mode-hint">${state.entryType === 'auction'
                 ? t('cl_mode_auction_hint', 'Objava dražbe stane 49,99 € in vključuje pravno zavezujočo pogodbo. Kupec ob uspešni prodaji plača 3 % premije platformi.')
@@ -775,7 +795,7 @@ function bindModePills() {
 }
 
 function renderTypeSelectStep() {
-    if(PLATFORM.id==='avto')return sellerCategory(state,CATEGORIES,{render:renderCurrentStep,next:()=>{if(isVehicleItem(state))goNext();else goNext();},importAi:()=>openAiImportOverlay({onApply:applyAiImport})});
+    if(PLATFORM.id==='avto')return sellerCategory(state,CATEGORIES,{render:renderCurrentStep,next:()=>{if(isVehicleItem(state))goNext();else goNext();},auctions:auctionsOn,importAi:()=>openAiImportOverlay({onApply:applyAiImport})});
     if (isNavtika()) {
         setHtml(`
             <div class="cl-card">
@@ -3841,6 +3861,11 @@ function renderAuctionSetupStep() {
                 </div>
             </div>
 
+            <label class="cl-checkbox-label">
+                <input type="checkbox" id="fCashAllowed" ${state.cashAllowed ? 'checked' : ''} />
+                ${t('cl_auction_cash', 'Kupec lahko kupnino plača z gotovino ob prevzemu')}
+            </label>
+
             <hr style="border:none;border-top:1px solid rgba(0,0,0,0.07);margin:1.25rem 0;" />
             <div class="cl-auction-fee-note" id="clAucFeeSummary"></div>
 
@@ -3852,6 +3877,7 @@ function renderAuctionSetupStep() {
                     title: t('cl_auction_seller_contract_title', 'Zaveza k prodaji'),
                     body: t('cl_auction_seller_contract_body', 'S podpisom potrdite zavezo k prodaji vozila najvišjemu ponudniku po končni ceni.'),
                 })}
+                <details class="az-contract" id="clAucContract"><summary>${t('cl_auction_read_contract', 'Preberi pogodbo')}</summary><div tabindex="0"></div></details>
             </div>
 
             <details class="cl-auction-soon">
@@ -3870,7 +3896,22 @@ function renderAuctionSetupStep() {
     `);
 
     state.bindingContract = true;
-    state.cashAllowed = true;
+
+    // One contract text for reading, for the PDF and for what is being signed.
+    const sellerContract = () => buildAuctionContract({
+        scenario: contractScenario(state),
+        party: 'seller',
+        vehicle: { title: state.title || [state.make, state.model].filter(Boolean).join(' '), year: state.year, vin: state.vin },
+    });
+    const showContract = () => {
+        const { title, lines } = sellerContract();
+        document.querySelector('#clAucContract div').innerHTML = `<b>${escHtml(title)}</b>${lines.filter(Boolean).map(line => `<p>${escHtml(line)}</p>`).join('')}`;
+    };
+    showContract();
+    document.getElementById('fCashAllowed').addEventListener('change', event => {
+        state.cashAllowed = event.target.checked;
+        showContract();
+    });
 
     const startInput = document.getElementById('fStartPrice');
     setupNumericFormatter(startInput,{appendUnit:PLATFORM.id!=='avto'});
@@ -3924,14 +3965,7 @@ function renderAuctionSetupStep() {
     // Seller contract widget. PDF text is built lazily from current state so the
     // right scenario (informative / binding / cash) and disclaimer are stamped.
     const contractRoot = document.querySelector('.ac-contract');
-    mountContractWidget(contractRoot, () => {
-        const scenario = contractScenario({ bindingContract: state.bindingContract, cashAllowed: state.cashAllowed });
-        return buildAuctionContract({
-            scenario,
-            party: 'seller',
-            vehicle: { title: state.title || [state.make, state.model].filter(Boolean).join(' '), year: state.year, vin: state.vin },
-        });
-    }).then(getter => { _sellerContractGetter = getter; });
+    mountContractWidget(contractRoot, sellerContract).then(getter => { _sellerContractGetter = getter; });
 
     document.getElementById('btnAucBack').addEventListener('click', goPrev);
     document.getElementById('btnAucNext').addEventListener('click', () => {
@@ -3939,9 +3973,9 @@ function renderAuctionSetupStep() {
         state.reservePriceEur = (state.auctionType === 'silent' && document.getElementById('fHasReserve').checked)
             ? (parseFormattedNumber(reserveInput.value) || '') : '';
 
-        if (!state.startPriceEur || Number(state.startPriceEur) <= 0) {
+        if (!state.startPriceEur || Number(state.startPriceEur) < 50) {
             markInvalid('fStartPrice');
-            wizardAlert(t('cl_auction_err_start_price', 'Vnesite veljavno začetno ceno.'));
+            wizardAlert('Začetna cena mora biti vsaj 50 €.');
             return;
         }
         if (state.auctionType === 'silent' && document.getElementById('fHasReserve').checked) {
@@ -3951,10 +3985,8 @@ function renderAuctionSetupStep() {
                 return;
             }
         }
-        // A signature is mandatory only when the sale is binding (binding/cash).
-        const signatureRequired = state.bindingContract || state.cashAllowed;
         const contract = _sellerContractGetter && _sellerContractGetter();
-        if (signatureRequired && !isContractComplete(contract)) {
+        if (!isContractComplete(contract)) {
             wizardAlert(t('cl_auction_err_contract', 'Pri obvezni prodaji podpišite pogodbo ali prenesite in potrdite PDF.'));
             return;
         }
@@ -4994,6 +5026,7 @@ function renderReviewStep() {
         [t('cl_auction_start_price', 'Začetna cena'), state.startPriceEur ? fmt(state.startPriceEur) + ' €' : ''],
         [t('cl_auction_duration', 'Trajanje'), (() => { const days = Number(state.durationDays) === 10 ? 10 : 7; const fee = calcListingFee({ durationDays: days, bindingContract: state.bindingContract }); return `${days} dni — ${fee.toLocaleString('sl-SI', { useGrouping: 'always', minimumFractionDigits: 2 })} €`; })()],
         [t('cl_auction_type_label', 'Vrsta dražbe'), state.auctionType === 'silent' ? '🔒 Tiha' : (state.auctionType === 'prebid' ? '⏱ Pred-dražba' : '👁 Živa')],
+        [t('cl_auction_cash_short', 'Gotovina ob prevzemu'), state.cashAllowed ? t('cl_val_yes', 'Da') : t('cl_val_no', 'Ne')],
         ...(state.auctionType === 'silent' ? [[t('cl_auction_reserve_toggle', 'Minimalna cena'), state.reservePriceEur ? fmt(state.reservePriceEur) + ' €' : '—']] : []),
         [t('cl_auction_seller_contract_title', 'Zaveza k prodaji'), state.sellerContract ? (state.sellerContract.type === 'sign' ? '✓ Podpisano' : '✓ PDF potrjen') : '—'],
     ]) : section(t('cl_section_price'), 'price', [
@@ -5250,7 +5283,7 @@ function renderAuthStep() {
 
 // ── Submit ────────────────────────────────────────────────────────────────────
 async function submitListing(user) {
-    if (state.entryType === 'auction') return renderCurrentStep();
+    if (state.entryType === 'auction' && (!auctionsOn || editListingId)) return renderCurrentStep();
     if (carPilot && (state.category !== 'avto' || state.itemType !== 'vehicle' ||
         state.listingType !== 'sale' || state.sellerType !== 'private')) {
         await saveDraft(state);
@@ -5370,24 +5403,27 @@ async function submitListing(user) {
         state._exteriorUrls.forEach(url => { try { URL.revokeObjectURL(url); } catch {} });
         state._interiorUrls.forEach(url => { try { URL.revokeObjectURL(url); } catch {} });
 
+        // The auction page shows the fee and takes the payment; it is public only then.
+        if (state.entryType === 'auction') return navigateTo(`/drazba?id=${encodeURIComponent(listingId)}`);
+
         container.innerHTML = `
             <div class="cl-card" style="text-align:center;padding:3rem 2rem;">
                 <div style="font-size:3rem;margin-bottom:1rem;">✅</div>
                 <h2 class="cl-step-title">${wasEditing ? 'Oglas posodobljen!' : t('cl_success_title')}</h2>
                 <p class="cl-step-sub">${t('cl_success_sub')}</p>
                 <div style="display:flex;gap:0.75rem;justify-content:center;margin-top:1.5rem;">
-                    <a href="${import.meta.env.BASE_URL}${state.entryType === 'auction' ? 'drazba' : 'oglas'}?id=${listingId}" class="cl-btn cl-btn--primary">${t('cl_btn_view_listing')}</a>
+                    <a href="${import.meta.env.BASE_URL}oglas?id=${listingId}" class="cl-btn cl-btn--primary">${t('cl_btn_view_listing')}</a>
                     <a href="${import.meta.env.BASE_URL}dashboard" class="cl-btn cl-btn--secondary">${t('cl_btn_my_listings')}</a>
                 </div>
             </div>`;
 
         document.getElementById('clProgress').style.display = 'none';
-        if(PLATFORM.id==='avto'){const link=`/${state.entryType==='auction'?'drazba':'oglas'}?id=${encodeURIComponent(listingId)}`;const dashHref=state.sellerType==='business'?'/dashboard?tab=listings':'/dashboard';container.innerHTML=`<div class="cl-card ah-seller-success"><span class="ah-seller-success-icon">${ahIcon('check')}</span><h1>${t(wasEditing?'sw_updated':'cl_success_title',wasEditing?'Oglas je posodobljen':'Oglas je objavljen')}</h1><p>${escHtml(`${state.make} ${state.model}`.trim())}</p><div class="ah-actions"><a class="cl-btn cl-btn--primary" href="${link}">${t('cl_btn_view_listing')}</a><a class="cl-btn cl-btn--ghost" href="${dashHref}">${t('sw_dashboard','Moji oglasi')}</a>${state.sellerType==='business'?`<a class="cl-btn cl-btn--ghost" href="/b2b">B2B portal</a>`:''}</div></div>`;}
+        if(PLATFORM.id==='avto'){const link=`/oglas?id=${encodeURIComponent(listingId)}`;const dashHref=state.sellerType==='business'?'/dashboard?tab=listings':'/dashboard';container.innerHTML=`<div class="cl-card ah-seller-success"><span class="ah-seller-success-icon">${ahIcon('check')}</span><h1>${t(wasEditing?'sw_updated':'cl_success_title',wasEditing?'Oglas je posodobljen':'Oglas je objavljen')}</h1><p>${escHtml(`${state.make} ${state.model}`.trim())}</p><div class="ah-actions"><a class="cl-btn cl-btn--primary" href="${link}">${t('cl_btn_view_listing')}</a><a class="cl-btn cl-btn--ghost" href="${dashHref}">${t('sw_dashboard','Moji oglasi')}</a>${state.sellerType==='business'?`<a class="cl-btn cl-btn--ghost" href="/b2b">B2B portal</a>`:''}</div></div>`;}
     } catch (err) {
         const message = err.code === 'PT403' || err.message === 'Publication temporarily restricted'
             ? t('publish_paused','Po skrbniškem pregledu so nove objave začasno omejene za 24 ur. Za pojasnila se obrnite na podporo.') : err.message;
         console.error('[CreateListing] submit error:', err);
-        if(PLATFORM.id==='avto'){if(submitSignal?.aborted)return;container.innerHTML=`<div class="cl-card"><h1>${t('cl_error_title')}</h1><p role="alert">${escHtml(message)}</p>${err.listingId?`<p>${t('sw_auction_partial','Oglas je shranjen, dražba pa še ni ustvarjena. Ponovni poskus uporabi isti oglas.')}</p>`:''}<button class="cl-btn cl-btn--primary" id="ahSellerRetry">${t('sw_back_review','Nazaj na pregled')}</button></div>`;document.getElementById('ahSellerRetry').onclick=renderCurrentStep;return;}
+        if(PLATFORM.id==='avto'){if(submitSignal?.aborted)return;container.innerHTML=`<div class="cl-card"><h1>${t('cl_error_title')}</h1><p role="alert">${escHtml(message)}</p><button class="cl-btn cl-btn--primary" id="ahSellerRetry">${t('sw_back_review','Nazaj na pregled')}</button></div>`;document.getElementById('ahSellerRetry').onclick=renderCurrentStep;return;}
         container.innerHTML = `
             <div class="cl-card" style="text-align:center;padding:3rem 2rem;">
                 <div style="font-size:3rem;margin-bottom:1rem;">❌</div>
