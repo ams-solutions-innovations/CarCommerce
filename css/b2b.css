@@ -342,7 +342,8 @@ body.is-b2b-route #app-container {
   margin-bottom: 1.25rem;
 }
 /* Wide tables scroll inside their card, never the page. */
-.b2b-card-flush { padding: 0; overflow-x: auto; }
+/* relative: hidden helper texts inside must be clipped by this box, not widen the page */
+.b2b-card-flush { position: relative; padding: 0; overflow-x: auto; }
 .b2b-card-title {
   margin: 0 0 1rem;
   font-size: 0.95rem;
@@ -673,6 +674,8 @@ body.dark-mode .b2b-text-warn { color: #fbbf24; }
   opacity: 0.4;
 }
 .b2b-loading { font-size: 0.9rem; }
+body.dark-mode :is(.b2b-empty, .b2b-empty-small, .b2b-loading),
+body.dark-mode .b2b-empty p { color: #a3b3c9; }
 .b2b-loading i,
 .b2b-loading svg { animation: b2bSpin 1s linear infinite; }
 @keyframes b2bSpin { to { transform: rotate(360deg); } }

@@ -219,7 +219,7 @@ async function loadHistory(mechanicId) {
             return;
         }
         root.innerHTML = `
-            <div style="overflow-x:auto;">
+            <div style="position:relative;overflow-x:auto;">
             <table class="b2b-table" style="width:100%;">
                 <thead><tr><th>VIN</th><th>${t('service_date_label', 'Datum servisa')}</th><th>${t('service_type_label', 'Vrsta servisa')}</th><th>km</th><th><span class="visually-hidden">${t('delete', 'Izbriši')}</span></th></tr></thead>
                 <tbody>

@@ -972,8 +972,18 @@ async function renderBrandListTab(cat, label) {
 /** Rows of the first sheet as arrays. */
 async function readSheet(file) {
     if (typeof XLSX === 'undefined') throw new Error('Knjižnica za Excel ni naložena.');
-    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const bytes = await file.arrayBuffer();
+    const wb = file.name.toLowerCase().endsWith('.csv')
+        ? XLSX.read(decodeCsv(bytes), { type: 'string' })
+        : XLSX.read(bytes, { type: 'array' });
     return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+}
+
+// A CSV carries no encoding: it is UTF-8 or the code page Excel uses for Slovenian.
+// Read as Latin text, "Različica" would be stored with broken letters.
+function decodeCsv(bytes) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+    catch { return new TextDecoder('windows-1250').decode(bytes); }
 }
 
 // ── Vehicle Lines management ──────────────────────────────────────────────────

@@ -7958,6 +7958,7 @@ body.dark-mode .timeline-desc {
 .se-field input,
 .se-field select,
 .se-field textarea {
+  min-height: 44px;
   padding: 0.65rem 0.85rem;
   border: 1.5px solid rgba(0, 0, 0, 0.12);
   border-radius: 0.65rem;
@@ -12111,6 +12112,17 @@ body.dark-mode .ah-legend-card .legend-item-checkable:hover,
   border-radius: 16px;
   box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.25);
   padding: 18px 22px;
+}
+
+/* Workspaces have no footer: keep their last controls reachable above the banner. */
+body:has(.cookie-banner) :is(.adm-content, .b2b-main) {
+  padding-bottom: 14rem;
+}
+
+@media (max-width: 768px) {
+  body:has(.cookie-banner) :is(.adm-content, .b2b-main) {
+    padding-bottom: 26rem;
+  }
 }
 
 .cookie-banner-inner {
