@@ -247,9 +247,10 @@ function applyPlatformFooter(footerEl) {
     set('footerSibling', el => {
         el.href = PLATFORM.siblingUrl;
         const [name, tld] = PLATFORM.siblingName.split('.');
+        const tldHtml = tld ? `<span class="footer-sibling-tld">.${tld}</span>` : '';
         el.innerHTML = `
             <span class="footer-sibling-logo" aria-label="${PLATFORM.siblingName}">
-                <span class="footer-sibling-wordmark">${name}</span><span class="footer-sibling-tld">.${tld}</span>
+                <span class="footer-sibling-wordmark">${name}</span>${tldHtml}
             </span>`;
         el.style.display = '';
         el.setAttribute('title', PLATFORM.siblingName);

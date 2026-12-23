@@ -117,11 +117,11 @@
             }
         </style>
 
-        <!-- Mobile-only: toggle to reveal/collapse the filter panel -->
-        <button type="button" id="mobileFilterToggle" class="mobile-filter-toggle">
-            <span class="mft-label"><i data-lucide="sliders-horizontal"></i> <span data-i18n-key="sidebar_filters_title">Filtri</span></span>
-            <span class="mft-active-pills" id="mftActivePills"></span>
-        </button>
+        <!-- Phones and tablets: the sidebar becomes a bottom sheet -->
+        <div class="mobile-sheet-header">
+            <span class="mobile-sheet-title" data-i18n-key="sidebar_filters_title">Filtri</span>
+            <button type="button" class="mobile-sheet-close" id="filterSheetClose" aria-label="Zapri filtre"><i data-lucide="x"></i></button>
+        </div>
 
         <div class="oglasi-sidebar-card glass-card" id="filtersCard">
             <div class="filters-card-inner" style="min-height: 0; overflow: hidden;">
@@ -493,19 +493,27 @@
             </form>
             </div>
         </div>
+        <div class="mobile-filter-footer">
+            <button type="button" class="mobile-filter-footer-apply" id="filterSheetApply">Prikaži rezultate</button>
+        </div>
     </aside>
+    <div class="mobile-sheet-backdrop" id="filterSheetBackdrop"></div>
 
     <!-- â•â•â• MAIN: Rezultati â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
     <main class="oglasi-main">
         <div class="results-header">
             <h1>Rezultati iskanja <span aria-live="polite"></span></h1>
+            <button type="button" id="mobileFilterToggle" class="mobile-filter-toggle" aria-haspopup="dialog">
+                <i data-lucide="sliders-horizontal"></i> <span data-i18n-key="sidebar_filters_title">Filtri</span>
+                <span class="mft-active-pills" id="mftActivePills"></span>
+            </button>
             <div class="sort-wrap">
-                <button class="legend-btn" id="legendBtn" title="Legenda ikon">
+                <button class="legend-btn" id="legendBtn" title="Legenda ikon" aria-label="Legenda ikon">
                     <i data-lucide="help-circle"></i>
                 </button>
                 <span class="sort-label">Razvrsti:</span>
                 <div class="pill-select-wrapper">
-                    <select class="pill-input" id="sortSelect" data-no-search="true">
+                    <select class="pill-input" id="sortSelect" aria-label="Razvrsti" data-no-search="true">
                         <option value="">Privzeto</option>
                         <option value="price-asc">Cena: najnižja</option>
                         <option value="price-desc">Cena: najvišja</option>
@@ -514,10 +522,10 @@
                     </select>
                 </div>
                 <div class="view-toggle-group">
-                    <button class="view-toggle-btn" data-view="list" title="List view" aria-label="List view">
+                    <button class="view-toggle-btn" data-view="list" title="Prikaz v seznamu" aria-label="Prikaz v seznamu">
                         <i data-lucide="list"></i>
                     </button>
-                    <button class="view-toggle-btn" data-view="grid" title="Grid view" aria-label="Grid view">
+                    <button class="view-toggle-btn" data-view="grid" title="Prikaz v mreži" aria-label="Prikaz v mreži">
                         <i data-lucide="layout-grid"></i>
                     </button>
                 </div>
@@ -526,19 +534,6 @@
 
         <div id="carListingsContainer">
             <!-- Listings are dynamically generated via JS -->
-        </div>
-
-        <!-- Pagination -->
-        <div class="pagination-wrap">
-            <div class="pagination">
-                <button class="page-btn page-btn-glass"><i data-lucide="chevron-left"></i></button>
-                <button class="page-btn active">1</button>
-                <button class="page-btn">2</button>
-                <button class="page-btn">3</button>
-                <span class="page-dots">...</span>
-                <button class="page-btn">48</button>
-                <button class="page-btn page-btn-glass"><i data-lucide="chevron-right"></i></button>
-            </div>
         </div>
     </main>
 </div>

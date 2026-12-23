@@ -96,6 +96,33 @@
     transition: all 0.2s ease;
 }
 
+@media (max-width: 600px) {
+    .dashboard-item-card { flex-wrap: wrap; }
+    .dashboard-item-card > div:last-child { flex: 1 1 100%; }
+}
+
+/* Row actions: the shared .btn styles are not part of this page */
+.dashboard-item-card .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0.35rem 0.9rem;
+    border: 1.5px solid #64748b;
+    border-radius: 999px;
+    background: transparent;
+    color: #334155;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+.dashboard-item-card .btn-danger-outline { border-color: #b91c1c; color: #b91c1c; }
+body.dark-mode .dashboard-item-card .btn { border-color: #94a3b8; color: #e2e8f0; }
+body.dark-mode .dashboard-item-card .btn-danger-outline { border-color: #fca5a5; color: #fca5a5; }
+.dashboard-item-card .item-specs span { white-space: nowrap; }
+
 .dashboard-item-card:hover {
     transform: scale(1.01);
 }

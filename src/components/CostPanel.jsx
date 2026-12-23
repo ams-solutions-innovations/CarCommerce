@@ -19,7 +19,7 @@ const CATEGORIES = [
 
 // Display currency conversion (engine works in USD-derived base figures)
 const usdToEur = 0.91;
-const eur = (v) => `€${Math.round(v * usdToEur).toLocaleString('sl-SI', { useGrouping: 'always' })}`;
+const eur = (v) => `${Math.round(v * usdToEur).toLocaleString('sl-SI', { useGrouping: 'always' })} €`;
 
 export default function CostPanel({ price, powerKw, fuelType, mpg, kWhPer100km, isNew = true, make = '', category = '', vin = '' }) {
     if (!price || !powerKw) return null;
@@ -131,7 +131,7 @@ export default function CostPanel({ price, powerKw, fuelType, mpg, kWhPer100km, 
                     {isExcluded ? (
                         <>
                             <span className="cost-panel__value-strike">{eur(value)}</span>
-                            <span className="cost-panel__value-zero">€0</span>
+                            <span className="cost-panel__value-zero">0 €</span>
                         </>
                     ) : (
                         eur(value)
@@ -158,7 +158,7 @@ export default function CostPanel({ price, powerKw, fuelType, mpg, kWhPer100km, 
                     <div className="cost-panel__slider-header">
                         <span>Polog</span>
                         <span className="cost-panel__slider-value">
-                            €{downPayment.toLocaleString('sl-SI', { useGrouping: 'always' })} ({downPct}%)
+                            {downPayment.toLocaleString('sl-SI', { useGrouping: 'always' })} € ({downPct}%)
                         </span>
                     </div>
                     <input
@@ -171,8 +171,8 @@ export default function CostPanel({ price, powerKw, fuelType, mpg, kWhPer100km, 
                         onChange={e => setDownPayment(Number(e.target.value))}
                     />
                     <div className="cost-panel__slider-limits">
-                        <span>€0</span>
-                        <span>€{maxDownPayment.toLocaleString('sl-SI', { useGrouping: 'always' })}</span>
+                        <span>0 €</span>
+                        <span>{maxDownPayment.toLocaleString('sl-SI', { useGrouping: 'always' })} €</span>
                     </div>
                 </div>
 

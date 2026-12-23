@@ -3,7 +3,6 @@
 // Rotating hero words (boat terms via lang overlay) + a simple search:
 // vrsta plovila (category) · dolžina (length) · moč motorja (power).
 // ═══════════════════════════════════════════════════════════════════════════════
-import { getListings } from '../services/listingService.js';
 import { MAIN_CATEGORIES } from '../data/categories.js';
 import { t, getCurrentLang } from '../core/i18n.js';
 import { initWordSlider } from './home.js';
@@ -11,6 +10,8 @@ import { navigateTo } from '../router.js';
 import { initCustomSelects, createCustomSelect } from '../utils/customSelect.js';
 import { brandsFileFor, loadCatalog } from '../data/brandFiles.js';
 import { popularBrandsFor } from '../data/popularBrands.js';
+import { getListings, formatPrice } from '../services/listingService.js';
+import { formatMetres } from '../utils/boatUi.js';
 
 const SEA_JOKES = {
     sl: [
@@ -61,8 +62,6 @@ function initSeaJoke() {
 }
 
 export async function initNavtikaHomePage() {
-    console.log('[NavtikaHome] init');
-
     fillCategorySelect();
     initCustomSelects();
     bindSearch();
@@ -291,7 +290,7 @@ function bindSearch() {
 
             const pctMin = ((vMin - 3) / (50 - 3)) * 100;
             const pctMax = ((vMax - 3) / (50 - 3)) * 100;
-            track.style.background = `linear-gradient(to right, rgba(255,255,255,0.08) ${pctMin}%, var(--color-primary-start) ${pctMin}%, var(--color-primary-start) ${pctMax}%, rgba(255,255,255,0.08) ${pctMax}%)`;
+            track.style.background = `linear-gradient(to right, rgba(100,116,139,0.28) ${pctMin}%, var(--color-primary-start) ${pctMin}%, var(--color-primary-start) ${pctMax}%, rgba(100,116,139,0.28) ${pctMax}%)`;
         };
 
         sliderFrom.addEventListener('input', updateSlider);
@@ -433,22 +432,22 @@ function initAutoScroll(trackId, prevId, nextId, speed = 0.5) {
 function card(l) {
     const img = l.images?.exterior?.[0] || 'images/porsche.png';
     const price = l.isRental
-        ? (l.rentalPricing?.perWeek ? `${fmt(l.rentalPricing.perWeek)} € / teden` : (l.price || '—'))
-        : (l.price || (l.priceRaw ? `${fmt(l.priceRaw)} €` : '—'));
+        ? (l.rentalPricing?.perWeek ? `${fmt(l.rentalPricing.perWeek)} € / ${t('navtika_week', 'teden')}` : formatPrice(l.priceRaw || l.price, l.callForPrice))
+        : formatPrice(l.salePriceEur || l.priceEur || l.priceRaw || l.price, l.callForPrice);
     const pills = [];
-    if (l.lengthM) pills.push(`${l.lengthM} m`);
-    const hp = powerHp(l); if (hp) pills.push(`${hp} KM`);
+    if (l.lengthM) pills.push(formatMetres(l.lengthM));
+    const hp = powerHp(l); if (hp) pills.push(t('hp_val', { val: fmt(hp) }));
     if (l.year) pills.push(l.year);
     return `
     <a href="/oglas?id=${encodeURIComponent(l.id)}" class="glass-card carousel-card" style="min-width:260px;max-width:280px;overflow:hidden;border-radius:1.25rem;text-decoration:none;color:inherit;display:flex;flex-direction:column;">
         <div style="position:relative;aspect-ratio:4/3;background:#e2e8f0;overflow:hidden;">
             <img src="${esc(img)}" alt="${esc(l.title || '')}" style="width:100%;height:100%;object-fit:cover;" loading="lazy">
-            ${l.isRental ? `<span class="rental-badge" style="position:absolute;top:.6rem;left:.6rem;">Najem</span>` : ''}
+            ${l.isRental ? `<span class="rental-badge" style="position:absolute;top:.6rem;left:.6rem;">${t('navtika_najem', 'Najem')}</span>` : ''}
         </div>
         <div style="padding:.85rem 1rem;display:flex;flex-direction:column;gap:.3rem;">
             <strong style="font-size:.95rem;">${esc(l.title || `${l.make} ${l.model}`)}</strong>
             <div style="display:flex;flex-wrap:wrap;gap:.3rem;">${pills.map(p => `<span class="adv-chip adv-chip-sm" style="font-size:.7rem;padding:.18rem .5rem;">${esc(String(p))}</span>`).join('')}</div>
-            <strong style="color:var(--color-primary-start);">${esc(price)}</strong>
+            <strong class="nv-price">${esc(price)}</strong>
         </div>
     </a>`;
 }

@@ -44,7 +44,7 @@ const routes = {
     '/pravno-obvestilo': { view: 'pravno-obvestilo', protected: false, title: 'Pravno obvestilo' },
     '/zasebnost': { view: 'zasebnost', protected: false, title: 'Zasebnost' },
     '/piskotki': { view: 'piskotki', protected: false, title: 'Politika piškotkov' },
-    '/admin': { view: 'admin', protected: true, adminOnly: true, title: 'Admin' },
+    '/admin': { view: 'admin', protected: true, adminOnly: true, title: 'Administracija' },
     '/zemljevid': { view: 'map', protected: false, title: 'Zemljevid' },
     '/poslovni-profil': { view: 'business-profile', protected: false, title: 'Poslovni profil' },
     '/booking': { view: 'booking', protected: false, title: 'Rezervacija' },
@@ -52,21 +52,35 @@ const routes = {
     '/nastavitve-tco': { view: 'tco-settings', protected: true, title: 'Nastavitve stroškov' },
 
     // ── B2B Operating System ──
-    '/b2b': { view: 'b2b-dashboard', protected: true, b2bOnly: true, title: 'B2B' },
-    '/b2b/rezervacije': { view: 'b2b-reservations', protected: true, b2bOnly: true, title: 'B2B rezervacije' },
-    '/b2b/storitve': { view: 'b2b-services', protected: true, b2bOnly: true, title: 'B2B storitve' },
-    '/b2b/profil': { view: 'b2b-profile-editor', protected: true, b2bOnly: true, title: 'B2B profil' },
+    '/b2b': { view: 'b2b-dashboard', protected: true, b2bOnly: true, title: 'Poslovni pregled' },
+    '/b2b/rezervacije': { view: 'b2b-reservations', protected: true, b2bOnly: true, title: 'Rezervacije' },
+    '/b2b/storitve': { view: 'b2b-services', protected: true, b2bOnly: true, title: 'Storitve in cenik' },
+    '/b2b/profil': { view: 'b2b-profile-editor', protected: true, b2bOnly: true, title: 'Javni profil' },
     '/b2b/zacetek': { view: 'b2b-profile-editor', protected: true, b2bOnly: true, title: 'Nastavitev profila' },
-    '/b2b/zaloga': { view: 'b2b-inventory', protected: true, b2bOnly: true, title: 'B2B zaloga' },
-    '/b2b/leads': { view: 'b2b-leads', protected: true, b2bOnly: true, title: 'B2B leadi' },
-    '/b2b/delavnica': { view: 'b2b-workshop', protected: true, b2bOnly: true, title: 'B2B delavnica' },
-    '/b2b/tuning': { view: 'b2b-workshop', protected: true, b2bOnly: true, title: 'B2B tuning' },
-    '/b2b/detajling': { view: 'b2b-workshop', protected: true, b2bOnly: true, title: 'B2B detajling' },
-    '/b2b/pralnica': { view: 'b2b-workshop', protected: true, b2bOnly: true, title: 'B2B avtopralnica' },
+    '/b2b/zaloga': { view: 'b2b-inventory', protected: true, b2bOnly: true, title: 'Zaloga' },
+    '/b2b/leads': { view: 'b2b-leads', protected: true, b2bOnly: true, title: 'Povpraševanja' },
+    '/b2b/delavnica': { view: 'b2b-workshop', protected: true, b2bOnly: true, title: 'Delavnica' },
+    '/b2b/tuning': { view: 'b2b-workshop', protected: true, b2bOnly: true, title: 'Tuning' },
+    '/b2b/detajling': { view: 'b2b-workshop', protected: true, b2bOnly: true, title: 'Detajling' },
+    '/b2b/pralnica': { view: 'b2b-workshop', protected: true, b2bOnly: true, title: 'Avtopralnica' },
     '/b2b/servis-vnos': { view: 'service-entry', protected: true, b2bOnly: true, title: 'Vnos servisa' },
-    '/b2b/hotel-gum': { view: 'b2b-tire-hotel', protected: true, b2bOnly: true, title: 'Hotel gum' },
+    '/b2b/hotel-gum': { view: 'b2b-tire-hotel', protected: true, b2bOnly: true, title: 'Hotel za gume' },
     '/b2b/bulk-import': { view: 'bulk-import', protected: true, b2bOnly: true, title: 'Uvoz oglasov' },
 };
+
+const NAVTIKA_REDIRECTS = PLATFORM.id === 'navtika' && {
+    '/zacetek': '/dashboard',
+    '/poslovni-uvod': '/b2b/zacetek',
+    '/mape': '/profil',
+    '/oglasne-deske': '/profil',
+    '/avtohise': '/zemljevid',
+    '/najem': '/oglasi?najem=1',
+    '/iskanje-najem': '/oglasi?najem=1',
+};
+if (PLATFORM.id === 'navtika') {
+    routes['/garaža'].title = 'Moja plovila';
+    routes['/primerjava'].title = 'Primerjava plovil';
+}
 
 if (carPilot) installPilotNavigation();
 
@@ -175,6 +189,7 @@ export function setPageMeta(title, description) {
 async function loadView(viewName) {
     const sequence=++viewLoadSequence;
     try {
+        if (viewName === '404') throw new Error('Unknown route');
         if (JS_ONLY_VIEWS.has(viewName)) {
             // JS-only pages: clear container and let the page init render into it.
             APP.innerHTML = '';
@@ -216,6 +231,9 @@ async function loadView(viewName) {
         // Dispatch so page-specific scripts can init
         document.dispatchEvent(new CustomEvent('routeChanged', { detail: { view: viewName } }));
     } catch {
+        if (sequence !== viewLoadSequence) return;
+        delete APP.dataset.view;
+        _lastLoadedPath = null;
         APP.innerHTML = `<div class="error-page"><h1>404</h1><p>${t('error_404_msg', 'Page not found.')}</p><a href="/">← ${t('nav_home')}</a></div>`;
     }
 }
@@ -248,6 +266,15 @@ async function router(guardApproved=false) {
     if (carPilot && outsidePilot(path)) {
         path = '/oglasi';
         history.replaceState(null, '', path);
+    }
+
+    // The boat portal has no car folders, boards, car rental or car onboarding pages.
+    if (NAVTIKA_REDIRECTS && Object.hasOwn(NAVTIKA_REDIRECTS, path)) {
+        const [target, query] = NAVTIKA_REDIRECTS[path].split('?');
+        const params = new URLSearchParams(window.location.search);
+        new URLSearchParams(query).forEach((value, name) => params.set(name, value));
+        path = target;
+        history.replaceState(null, '', path + (params.size ? `?${params}` : '') + window.location.hash);
     }
 
     // If only query params changed (same path already loaded), let the page

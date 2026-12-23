@@ -14,6 +14,13 @@ import { key as lsKey } from '../config/storageKeys.js';
 import { scrollIntoViewOnMobile } from '../utils/viewport.js';
 import { downloadMyGdprExport, incompleteExportMessage } from '../services/privacyExportService.js';
 import { mountContactPrivacy } from '../components/contactPrivacy.js';
+import { showToast } from '../utils/toast.js';
+
+// Only the boat portal renders this page: the car portal has profile.autohub.js.
+const CATALOG = PLATFORM.id === 'navtika' ? 'plovila' : 'avto';
+const ICON = PLATFORM.thumbFallback;
+// Tyres and mileage do not apply to boats; the inputs stay in the form, hidden.
+const carOnly = PLATFORM.id === 'navtika' ? 'display:none' : 'display:contents';
 
 export async function initProfilePage() {
     await renderProfile();
@@ -55,29 +62,29 @@ async function renderProfile() {
             <h3 id="vehicle-form-title">${t('profile_new_vehicle')}</h3>
             <form id="vehicle-form" style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
               <div style="grid-column:1/-1;">
-                <label>${t('profile_nickname_label')}</label>
+                <label for="vf-nickname">${t('profile_nickname_label')}</label>
                 <input id="vf-nickname" type="text" placeholder="${t('profile_nickname_placeholder')}">
               </div>
 
               <div>
-                <label>${t('profile_make_label')}</label>
+                <label for="vf-make">${t('profile_make_label')}</label>
                 <select id="vf-make" required>
                   <option value="">${t('profile_select_make')}</option>
                 </select>
               </div>
               <div>
-                <label>${t('profile_model_label')}</label>
+                <label for="vf-model">${t('profile_model_label')}</label>
                 <select id="vf-model" required>
                   <option value="">${t('profile_select_make_first')}</option>
                 </select>
               </div>
 
               <div>
-                <label>${t('profile_year_label')}</label>
-                <input id="vf-year" type="number" min="1950" max="2026" required placeholder="${t('profile_year_placeholder')}">
+                <label for="vf-year">${t('profile_year_label')}</label>
+                <input id="vf-year" type="number" min="1950" max="${new Date().getFullYear() + 1}" required placeholder="${t('profile_year_placeholder')}">
               </div>
               <div>
-                <label>${t('profile_fuel_label')}</label>
+                <label for="vf-fuel">${t('profile_fuel_label')}</label>
                 <select id="vf-fuel">
                   <option value="">${t('profile_select_generic')}</option>
                   <option value="Petrol">${t('profile_fuel_petrol')}</option>
@@ -91,11 +98,11 @@ async function renderProfile() {
               </div>
 
               <div>
-                <label>${t('profile_plate_label')}</label>
+                <label for="vf-plate">${t('profile_plate_label')}</label>
                 <input id="vf-plate" type="text" placeholder="${t('profile_plate_placeholder')}" style="text-transform:uppercase;">
               </div>
-              <div>
-                <label>${t('profile_mileage_label')}</label>
+              <div style="${carOnly}"><div>
+                <label for="vf-km">${t('profile_mileage_label')}</label>
                 <input id="vf-km" type="number" min="0" placeholder="${t('profile_mileage_placeholder')}">
               </div>
 
@@ -107,7 +114,7 @@ async function renderProfile() {
               </div>
 
               <div style="grid-column:1/-1;">
-                <label>${t('profile_current_tire_type')}</label>
+                <label for="vf-tire-season">${t('profile_current_tire_type')}</label>
                 <select id="vf-tire-season">
                   <option value="">${t('profile_select_generic')}</option>
                   <option value="letne">${t('profile_tire_summer')}</option>
@@ -121,19 +128,19 @@ async function renderProfile() {
                 <p style="font-size:0.78rem;font-weight:700;color:#f59e0b;margin:0.5rem 0 0.4rem;">${t('profile_summer_tires_label')}</p>
               </div>
               <div>
-                <label style="font-size:0.75rem;display:block;margin-bottom:3px;">${t('profile_tire_width')}</label>
+                <label for="vf-summer-width" style="font-size:0.75rem;display:block;margin-bottom:3px;">${t('profile_tire_width')}</label>
                 <input id="vf-summer-width" type="number" placeholder="205">
               </div>
               <div>
-                <label style="font-size:0.75rem;display:block;margin-bottom:3px;">${t('profile_tire_profile')}</label>
+                <label for="vf-summer-profile" style="font-size:0.75rem;display:block;margin-bottom:3px;">${t('profile_tire_profile')}</label>
                 <input id="vf-summer-profile" type="number" placeholder="55">
               </div>
               <div>
-                <label style="font-size:0.75rem;display:block;margin-bottom:3px;">${t('profile_tire_rim')}</label>
+                <label for="vf-summer-rim" style="font-size:0.75rem;display:block;margin-bottom:3px;">${t('profile_tire_rim')}</label>
                 <input id="vf-summer-rim" type="number" placeholder="16">
               </div>
               <div>
-                <label style="font-size:0.75rem;display:block;margin-bottom:3px;">${t('profile_tire_brand')}</label>
+                <label for="vf-summer-brand" style="font-size:0.75rem;display:block;margin-bottom:3px;">${t('profile_tire_brand')}</label>
                 <input id="vf-summer-brand" type="text" placeholder="Michelin">
               </div>
 
@@ -142,20 +149,22 @@ async function renderProfile() {
                 <p style="font-size:0.78rem;font-weight:700;color:#3b82f6;margin:0.5rem 0 0.4rem;">${t('profile_winter_tires_label')}</p>
               </div>
               <div>
-                <label style="font-size:0.75rem;display:block;margin-bottom:3px;">${t('profile_tire_width')}</label>
+                <label for="vf-winter-width" style="font-size:0.75rem;display:block;margin-bottom:3px;">${t('profile_tire_width')}</label>
                 <input id="vf-winter-width" type="number" placeholder="195">
               </div>
               <div>
-                <label style="font-size:0.75rem;display:block;margin-bottom:3px;">${t('profile_tire_profile')}</label>
+                <label for="vf-winter-profile" style="font-size:0.75rem;display:block;margin-bottom:3px;">${t('profile_tire_profile')}</label>
                 <input id="vf-winter-profile" type="number" placeholder="65">
               </div>
               <div>
-                <label style="font-size:0.75rem;display:block;margin-bottom:3px;">${t('profile_tire_rim')}</label>
+                <label for="vf-winter-rim" style="font-size:0.75rem;display:block;margin-bottom:3px;">${t('profile_tire_rim')}</label>
                 <input id="vf-winter-rim" type="number" placeholder="15">
               </div>
               <div>
-                <label style="font-size:0.75rem;display:block;margin-bottom:3px;">${t('profile_tire_brand')}</label>
+                <label for="vf-winter-brand" style="font-size:0.75rem;display:block;margin-bottom:3px;">${t('profile_tire_brand')}</label>
                 <input id="vf-winter-brand" type="text" placeholder="Continental">
+              </div>
+
               </div>
 
               <!-- Buttons -->
@@ -244,8 +253,8 @@ async function renderProfile() {
     // The shared vehicle garage uses the same bundled catalog as the listing form.
     let garageCatalog = {};
     try {
-        garageCatalog = await loadCatalog('avto');
-        appendBrandOptions(makeSelect, Object.keys(garageCatalog), 'avto', {
+        garageCatalog = await loadCatalog(CATALOG);
+        appendBrandOptions(makeSelect, Object.keys(garageCatalog), CATALOG, {
             popularLabel: t('ah_popular_brands', 'Priljubljene znamke'),
         });
     } catch {
@@ -350,7 +359,7 @@ async function renderProfile() {
             await renderVehicles();
         } catch (err) {
             console.error('[Profile] Save vehicle error:', err);
-            alert(t('profile_error_saving'));
+            showToast(t('profile_error_saving'), 'alert-circle');
         } finally {
             submitBtn.disabled = false;
             submitBtn.textContent = editingId ? t('profile_update_vehicle') : t('profile_save_vehicle');
@@ -366,7 +375,7 @@ async function renderProfile() {
             if (vehicles.length === 0) {
                 vc.innerHTML = `
                     <div style="text-align:center;padding:2.5rem 1rem;color:#94a3b8;">
-                        <div style="font-size:2.5rem;margin-bottom:0.5rem;">🚗</div>
+                        <div style="font-size:2.5rem;margin-bottom:0.5rem;">${ICON}</div>
                         <p style="margin:0;font-size:0.9rem;font-weight:500;">${t('profile_garage_empty')}</p>
                         <p style="margin:0.25rem 0 0;font-size:0.8rem;">${t('profile_garage_empty_hint')}</p>
                     </div>`;
@@ -384,7 +393,7 @@ async function renderProfile() {
                     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
                         <div style="flex:1;min-width:0;">
                             <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
-                                <span style="font-size:1.3rem;">🚗</span>
+                                <span style="font-size:1.3rem;">${ICON}</span>
                                 <h3>
                                     ${escHtml(v.nickname || (v.make + ' ' + v.model))}
                                 </h3>
@@ -450,7 +459,7 @@ async function renderProfile() {
                         await renderVehicles();
                     } catch (err) {
                         console.error('[Profile] Delete error:', err);
-                        alert(t('profile_error_deleting'));
+                        showToast(t('profile_error_deleting'), 'alert-circle');
                         btn.disabled = false;
                         btn.textContent = t('profile_delete');
                     }
@@ -491,7 +500,7 @@ async function renderProfile() {
                 const title = escHtml(fav.title || fav.listingId);
                 return `
                 <div class="profile-vehicle-card" style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
-                    ${img ? `<img src="${img}" alt="${title}" style="width:90px;height:64px;object-fit:cover;border-radius:0.75rem;flex-shrink:0;">` : `<div style="width:90px;height:64px;border-radius:0.75rem;background:#f1f5f9;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🚗</div>`}
+                    ${img ? `<img src="${img}" alt="${title}" style="width:90px;height:64px;object-fit:cover;border-radius:0.75rem;flex-shrink:0;">` : `<div style="width:90px;height:64px;border-radius:0.75rem;background:#f1f5f9;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">${ICON}</div>`}
                     <div style="flex:1;min-width:0;">
                         <a href="/oglas?id=${encodeURIComponent(fav.listingId)}" style="font-size:0.95rem;font-weight:700;color:#0f172a;text-decoration:none;display:block;margin-bottom:0.2rem;">${title}</a>
                         ${priceStr ? `<span style="font-size:0.9rem;font-weight:700;color:#2563eb;">${priceStr}</span>` : ''}

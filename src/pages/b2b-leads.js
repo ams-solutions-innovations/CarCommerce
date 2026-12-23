@@ -1,13 +1,15 @@
 // b2b-leads.js — Inbox of inquiries sent from public business profiles
 import { mountB2BShell } from '../layouts/b2b-layout.js';
 import { listLeads, updateLead } from '../services/b2bService.js';
+import { PLATFORM } from '../config/platform.js';
+import { notify, notifyError, renderLoadError } from '../utils/b2bUi.js';
 
 const LEAD_STATUS = [
     { key: 'new',       label: 'Novo',     color: '#2563eb', bg: '#eff6ff' },
-    { key: 'contacted', label: 'Kontaktirano', color: '#d97706', bg: '#fffbeb' },
-    { key: 'meeting',   label: 'Ogled dogovorjen', color: '#7c3aed', bg: '#f5f3ff' },
-    { key: 'closed',    label: 'Zaključeno', color: '#16a34a', bg: '#f0fdf4' },
-    { key: 'lost',      label: 'Izgubljeno', color: '#dc2626', bg: '#fef2f2' },
+    { key: 'contacted', label: 'Kontaktirano', color: '#b45309', bg: '#fffbeb' },
+    { key: 'meeting',   label: 'Ogled dogovorjen', color: '#6d28d9', bg: '#f5f3ff' },
+    { key: 'closed',    label: 'Zaključeno', color: '#15803d', bg: '#f0fdf4' },
+    { key: 'lost',      label: 'Izgubljeno', color: '#b91c1c', bg: '#fef2f2' },
 ];
 
 export async function initB2bLeadsPage() {
@@ -18,8 +20,8 @@ export async function initB2bLeadsPage() {
         <div class="b2b-inbox" id="leadInboxGrid">
             <aside class="b2b-inbox-list">
                 <div class="b2b-inbox-filters" style="display:grid;gap:0.5rem;">
-                    <input id="leadSearch" type="search" class="b2b-search" placeholder="Išči po stranki ali vozilu…" style="width:100%;" />
-                    <select id="leadStatusFilter" class="b2b-select" style="width:100%;">
+                    <input id="leadSearch" type="search" class="b2b-search" aria-label="Išči po povpraševanjih" placeholder="Išči po stranki ali ${PLATFORM.id === 'navtika' ? 'plovilu' : 'vozilu'}…" style="width:100%;" />
+                    <select id="leadStatusFilter" aria-label="Filtriraj po statusu" class="b2b-select" style="width:100%;">
                         <option value="">Vsi statusi</option>
                         ${LEAD_STATUS.map(s => `<option value="${s.key}">${s.label}</option>`).join('')}
                     </select>
@@ -29,7 +31,7 @@ export async function initB2bLeadsPage() {
                 </div>
             </aside>
             <section class="b2b-inbox-detail" id="leadDetail">
-                <div class="b2b-empty"><i data-lucide="inbox"></i><p>Izberite povpraševanje s seznama na levi.</p></div>
+                <div class="b2b-empty"><i data-lucide="inbox"></i><p>Izberite povpraševanje s seznama.</p></div>
             </section>
         </div>
     `;
@@ -39,11 +41,11 @@ export async function initB2bLeadsPage() {
     let _selected = null;
 
     function formatLeadDate(l) {
-        if (l.createdAt?.seconds) return new Date(l.createdAt.seconds * 1000).toLocaleString('sl-SI', { useGrouping: 'always' });
+        if (l.createdAt?.seconds) return new Date(l.createdAt.seconds * 1000).toLocaleString('sl-SI', { dateStyle: 'medium', timeStyle: 'short' });
         const raw = l.created_at || l.createdAt;
         if (!raw) return '—';
         const parsed = new Date(raw);
-        return Number.isNaN(parsed.getTime()) ? '—' : parsed.toLocaleString('sl-SI', { useGrouping: 'always' });
+        return Number.isNaN(parsed.getTime()) ? '—' : parsed.toLocaleString('sl-SI', { dateStyle: 'medium', timeStyle: 'short' });
     }
 
     function filteredLeads() {
@@ -65,7 +67,7 @@ export async function initB2bLeadsPage() {
             else if (!visible.length) { _selected = null; renderDetail(); }
             else renderDetail();
         } catch (err) {
-            document.getElementById('leadList').innerHTML = `<div class="b2b-empty"><p>Napaka: ${esc(err.message)}</p></div>`;
+            renderLoadError(document.getElementById('leadList'), err, load);
         }
     }
 
@@ -99,7 +101,7 @@ export async function initB2bLeadsPage() {
         root.innerHTML = visible.map(l => {
             const meta = LEAD_STATUS.find(s => s.key === l.status) || LEAD_STATUS[0];
             return `
-                <button class="b2b-inbox-item ${_selected === l.id ? 'active' : ''}" data-id="${l.id}">
+                <button type="button" class="b2b-inbox-item ${_selected === l.id ? 'active' : ''}" ${_selected === l.id ? 'aria-current="true"' : ''} data-id="${esc(l.id)}">
                     <div class="b2b-inbox-item-head">
                         <span class="b2b-inbox-name">${esc(l.customerName || 'Anonimno')}</span>
                         <span class="b2b-pill" style="background:${meta.bg};color:${meta.color};">${meta.label}</span>
@@ -108,7 +110,7 @@ export async function initB2bLeadsPage() {
                     <div class="b2b-inbox-preview">${esc((l.message || '').slice(0, 80))}</div>
                 </button>`;
         }).join('');
-        root.querySelectorAll('[data-id]').forEach(btn => btn.addEventListener('click', () => select(btn.dataset.id)));
+        root.querySelectorAll('[data-id]').forEach(btn => btn.addEventListener('click', () => { select(btn.dataset.id); showDetail(); }));
     }
 
     function select(id) {
@@ -117,11 +119,23 @@ export async function initB2bLeadsPage() {
         renderDetail();
     }
 
+    // Under 1024px the detail sits below the list: bring it into view after a choice.
+    function showDetail() {
+        const detail = document.getElementById('leadDetail');
+        if (!window.matchMedia('(max-width: 1024px)').matches) {
+            document.querySelector(`#leadList [data-id="${CSS.escape(_selected)}"]`)?.focus();
+            return;
+        }
+        detail.tabIndex = -1;
+        detail.focus({ preventScroll: true });
+        detail.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+
     function renderDetail() {
         const root = document.getElementById('leadDetail');
         const l = filteredLeads().find(x => x.id === _selected);
         if (!l) {
-            root.innerHTML = `<div class="b2b-empty"><i data-lucide="inbox"></i><p>Izberite povpraševanje s seznama na levi.</p></div>`;
+            root.innerHTML = `<div class="b2b-empty"><i data-lucide="inbox"></i><p>Izberite povpraševanje s seznama.</p></div>`;
             if (window.lucide) window.lucide.createIcons();
             return;
         }
@@ -131,13 +145,13 @@ export async function initB2bLeadsPage() {
                     <h3>${esc(l.customerName || 'Anonimno')}</h3>
                     <p class="b2b-cell-sub">${esc(l.customerContact || '—')}</p>
                 </div>
-                <select id="leadStatus" class="b2b-status-select">
+                <select id="leadStatus" class="b2b-status-select" aria-label="Status povpraševanja">
                     ${LEAD_STATUS.map(s => `<option value="${s.key}" ${s.key === l.status ? 'selected' : ''}>${s.label}</option>`).join('')}
                 </select>
             </header>
 
             <dl class="b2b-kv">
-                ${l.vehicleLabel || l.vehicleId ? `<dt>Vozilo</dt><dd>${esc(l.vehicleLabel || l.vehicleId)}</dd>` : ''}
+                ${l.vehicleLabel || l.vehicleId ? `<dt>${PLATFORM.id === 'navtika' ? 'Plovilo' : 'Vozilo'}</dt><dd>${esc(l.vehicleLabel || l.vehicleId)}</dd>` : ''}
                 <dt>Prejeto</dt><dd>${esc(formatLeadDate(l))}</dd>
             </dl>
 
@@ -147,10 +161,10 @@ export async function initB2bLeadsPage() {
             </div>
 
             <div class="b2b-reply">
-                <h4>Hitri odgovor</h4>
-                <textarea id="replyBox" rows="4" placeholder="Odgovor stranki…">${esc(l.replyDraft || '')}</textarea>
+                <h4 id="replyTitle">Hitri odgovor</h4>
+                <textarea id="replyBox" aria-labelledby="replyTitle" rows="4" placeholder="Odgovor stranki…">${esc(l.replyDraft || '')}</textarea>
                 <div class="b2b-dialog-actions">
-                    <button class="btn b2b-btn-secondary" id="saveDraft">Shrani osnutek</button>
+                    <button type="button" class="btn b2b-btn-secondary" id="saveDraft">Shrani osnutek</button>
                     ${l.contactEmail ? '<a class="btn b2b-btn-primary" id="sendMail" href="#"><i data-lucide="mail"></i> Pošlji po e-pošti</a>' : ''}
                 </div>
             </div>
@@ -159,11 +173,18 @@ export async function initB2bLeadsPage() {
 
         document.getElementById('leadStatus').addEventListener('change', async (e) => {
             try { await updateLead(l.id, { status: e.target.value }); await load(); }
-            catch (err) { alert(err.message); }
+            catch (err) { notifyError(err); e.target.value = l.status; }
         });
         document.getElementById('saveDraft').addEventListener('click', async () => {
-            try { await updateLead(l.id, { replyDraft: document.getElementById('replyBox').value }); }
-            catch (err) { alert(err.message); }
+            const btn = document.getElementById('saveDraft');
+            const replyDraft = document.getElementById('replyBox').value;
+            btn.disabled = true;
+            try {
+                await updateLead(l.id, { replyDraft });
+                l.replyDraft = replyDraft;
+                notify('Osnutek je shranjen.');
+            } catch (err) { notifyError(err); }
+            finally { btn.disabled = false; }
         });
         const mail = document.getElementById('sendMail');
         const updateMail = () => {

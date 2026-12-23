@@ -15,6 +15,7 @@ import { getBrandLogo, getBrandInitial, isBrandMonochrome } from '../data/brandL
 import { getBrandRgb } from '../data/brandColors.js';
 import { t } from '../core/i18n.js';
 import { PLATFORM } from '../config/platform.js';
+import { plural } from '../utils/b2bUi.js';
 import '../../css/map.css';
 import { navigateTo } from '../router.js';
 
@@ -49,7 +50,7 @@ function renderBusinessList(businesses) {
     const countEl = document.getElementById('mapListCount');
     if (!container) return;
 
-    if (countEl) countEl.textContent = `${businesses.length} podjetij`;
+    if (countEl) countEl.textContent = `${businesses.length} ` + plural(businesses.length, 'podjetje', 'podjetji', 'podjetja', 'podjetij');
 
     if (businesses.length === 0) {
         container.innerHTML = `
@@ -64,10 +65,10 @@ function renderBusinessList(businesses) {
 
     container.innerHTML = businesses.map(biz => {
 
-        const dist = biz._distance != null ? `<div class="biz-card-distance"><i data-lucide="navigation"></i>${biz._distance} km</div>` : '';
+        const dist = biz._distance != null ? `<div class="biz-card-distance"><i data-lucide="navigation"></i>${biz._distance.toLocaleString('sl-SI')} km</div>` : '';
         const verifiedBadge = biz.verified ? `<div class="biz-badge-icon verified" title="Verificirano"><i data-lucide="badge-check"></i></div>` : '';
         const leasingBadge = biz.offersLeasing ? `<div class="biz-badge-icon leasing" title="Leasing"><i data-lucide="landmark"></i></div>` : '';
-        const tyreBadge = biz.offersTyreStorage ? `<div class="biz-badge-icon tyre" title="Hramba gum"><i data-lucide="circle"></i></div>` : '';
+        const tyreBadge = biz.offersTyreStorage ? `<div class="biz-badge-icon tyre" title="Privez v marini"><i data-lucide="anchor"></i></div>` : '';
 
         return `
         <div class="biz-card" data-biz-id="${escHtml(biz.id)}" role="link" tabindex="0">
@@ -77,7 +78,7 @@ function renderBusinessList(businesses) {
                 <div class="biz-card-meta">
                     ${getTypeBadgesHtml(biz)}
                     <div class="biz-card-rating">
-                        ${biz.reviewCount ? `★ ${biz.rating.toFixed(1)} <span class="count">(${biz.reviewCount})</span>` : 'Ni še ocen'}
+                        ${biz.reviewCount ? `★ ${biz.rating.toLocaleString('sl-SI', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} <span class="count">(${biz.reviewCount})</span>` : 'Ni še ocen'}
                     </div>
                 </div>
                 <div class="biz-card-desc">${escHtml(biz.description)}</div>
@@ -118,8 +119,8 @@ function highlightMarker(bizId, on) {
 // ── Build marker icon ─────────────────────────────────────────
 function createMarkerIcon(business) {
     const typeInfo = getBusinessTypeInfo(business);
-    const iconMap = { marker_dealer: '🏢', marker_service: '🔧', marker_vulcanizer: '🛞', marker_tuner: '⚡', marker_detailing: '✨', marker_carwash: '💧', marker_multi: '⭐' };
-    const typeIconMap = { dealer: '🏢', service: '🔧', vulcanizer: '🛞', tuner: '⚡', detailing: '✨', carwash: '💧' };
+    const iconMap = { marker_dealer: '🏢', marker_service: '🔧', marker_vulcanizer: '⚓', marker_tuner: '⚡', marker_detailing: '✨', marker_carwash: '💧', marker_multi: '⭐' };
+    const typeIconMap = { dealer: '🏢', service: '🔧', vulcanizer: '⚓', tuner: '⚡', detailing: '✨', carwash: '💧' };
     const icon = business.businessTypes.length > 1 ? '⭐' : (typeIconMap[business.businessTypes[0]] || '🏢');
 
     return window.L.divIcon({
@@ -154,7 +155,7 @@ function buildPopupHtml(biz) {
         </div>
         <div class="map-popup-types">${typeBadges}</div>
         <div class="map-popup-rating">
-            ${biz.reviewCount ? `<span class="stars">${stars}</span><span class="num">${biz.rating.toFixed(1)}</span><span class="cnt">(${biz.reviewCount} ocen)</span>` : 'Ni še ocen'}
+            ${biz.reviewCount ? `<span class="stars">${stars}</span><span class="num">${biz.rating.toLocaleString('sl-SI', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span><span class="cnt">(${biz.reviewCount} ${plural(biz.reviewCount, 'ocena', 'oceni', 'ocene', 'ocen')})</span>` : 'Ni še ocen'}
         </div>
         <a class="map-popup-btn" href="/poslovni-profil?id=${encodeURIComponent(biz.id)}">Poglej profil →</a>
     </div>`;
@@ -225,7 +226,8 @@ function scheduleFilterUpdate() {
 function updateActiveFiltersCount() {
     const f = store.filters;
     let count = 0;
-    if (f.types.length) count++;
+    // All types selected means the type filter is off.
+    if (f.types.length && f.types.length < document.querySelectorAll('.type-pill').length) count++;
     if (f.brands.length) count++;
     if (f.authorized) count++;
     if (f.leasing) count++;
@@ -245,12 +247,14 @@ function updateActiveFiltersCount() {
 function setupFilters() {
     // Type pills — at least one must stay active
     document.querySelectorAll('.type-pill').forEach(pill => {
+        const syncPressed = () => pill.setAttribute('aria-pressed', String(pill.classList.contains('active')));
         pill.addEventListener('click', () => {
             const isActive = pill.classList.contains('active');
             const activeCount = document.querySelectorAll('.type-pill.active').length;
             // Don't allow deselecting the last active pill
             if (isActive && activeCount === 1) return;
             pill.classList.toggle('active');
+            syncPressed();
             const active = [...document.querySelectorAll('.type-pill.active')].map(p => p.getAttribute('data-type'));
             store.updateFilters({ types: active });
             scheduleFilterUpdate();
@@ -351,7 +355,7 @@ function setupFilters() {
     const ratingVal = document.getElementById('ratingSliderVal');
     if (ratingSlider) {
         ratingSlider.addEventListener('input', function () {
-            if (ratingVal) ratingVal.textContent = this.value;
+            if (ratingVal) ratingVal.textContent = Number(this.value).toLocaleString('sl-SI');
             store.updateFilters({ minRating: parseFloat(this.value) });
             scheduleFilterUpdate();
         });
@@ -374,22 +378,29 @@ function setupFilters() {
     // Search
     document.getElementById('searchFiltersBtn')?.addEventListener('click', () => {
         applyFilters();
-        document.getElementById('mapFilters')?.classList.add('collapsed');
         closeMobileDrawer();
     });
 
     // Collapse toggle
-    document.getElementById('mapFiltersToggle')?.addEventListener('click', function () {
+    const filtersToggle = document.getElementById('mapFiltersToggle');
+    const toggleFilters = () => {
         const el = document.getElementById('mapFilters');
         el?.classList.toggle('collapsed');
+        filtersToggle.setAttribute('aria-expanded', String(!el?.classList.contains('collapsed')));
+    };
+    filtersToggle?.addEventListener('click', toggleFilters);
+    filtersToggle?.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        toggleFilters();
     });
 }
 
 // ── Reset all filters ─────────────────────────────────────────
 function resetFilters() {
-    store.updateFilters({ types: ['dealer', 'service', 'vulcanizer', 'tuner', 'detailing', 'carwash'], brands: [], authorized: false, leasing: false, tyreStorage: false, dryStorage: false, minRating: 0, radius: 20 });
+    store.updateFilters({ types: ['dealer', 'service', 'vulcanizer'], brands: [], authorized: false, leasing: false, tyreStorage: false, dryStorage: false, minRating: 0, radius: 20 });
 
-    document.querySelectorAll('.type-pill').forEach(p => p.classList.add('active'));
+    document.querySelectorAll('.type-pill').forEach(p => { p.classList.add('active'); p.setAttribute('aria-pressed', 'true'); });
     // Reset brand dropdown pills and select trigger
     selectedBrands = [];
     const brandPillsReset = document.getElementById('brandSelectedPills');
@@ -437,6 +448,7 @@ function locateUser() {
 
     navigator.geolocation.getCurrentPosition(
         pos => {
+            if (!leafletMap) return;
             const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
             store.setUserLocation(loc);
             if (labelEl) labelEl.textContent = `Moja lokacija (${loc.lat.toFixed(3)}, ${loc.lng.toFixed(3)})`;
@@ -456,13 +468,14 @@ function locateUser() {
             applyFilters();
         },
         err => {
+            if (!leafletMap) return;
             console.warn('[MapPage] Geolocation error:', err.message);
             // MojaNavtika businesses are spread along the coast (and Croatia), so a
             // tight default radius around an inland point would hide them all —
             // leave location unset to show every marina/seller. Carcommerce defaults to
             // Ljubljana center as before.
             if (PLATFORM.id === 'navtika') {
-                if (labelEl) labelEl.textContent = 'Vsa plovila (vse lokacije)';
+                if (labelEl) labelEl.textContent = 'Vsa podjetja (vse lokacije)';
             } else {
                 if (labelEl) labelEl.textContent = 'Ljubljana (privzeto)';
                 store.setUserLocation({ lat: 46.0511, lng: 14.5051 });
@@ -482,12 +495,12 @@ function openProfile(id) {
 function setupMobileDrawer() {
     if (window.innerWidth > 768) return;
     // On mobile: filter is always in the page flow, start collapsed
-    document.getElementById('mapFilters')?.classList.add('collapsed');
+    closeMobileDrawer();
 }
 
-function openMobileDrawer() { /* no-op on mobile — filter is always visible */ }
 function closeMobileDrawer() {
     document.getElementById('mapFilters')?.classList.add('collapsed');
+    document.getElementById('mapFiltersToggle')?.setAttribute('aria-expanded', 'false');
 }
 
 // ── Navtika: patch static filter HTML labels ──────────────────
@@ -499,6 +512,10 @@ function patchMapUIForPlatform() {
     if (dealerPill) dealerPill.childNodes[dealerPill.childNodes.length - 1].textContent = 'Prodajalci plovil';
     const vulcPill = document.getElementById('typeVulcanizer');
     if (vulcPill) vulcPill.childNodes[vulcPill.childNodes.length - 1].textContent = 'Marina';
+
+    // Car-only trades do not exist on the boat portal.
+    ['typeTuner', 'typeDetailing', 'typeCarwash'].forEach(id => document.getElementById(id)?.remove());
+    document.querySelectorAll('.type-pill').forEach(pill => pill.setAttribute('aria-pressed', 'false'));
 
     // Rename tyre storage toggle → Marina (mokri privez)
     const tyreLbl = document.querySelector('label[for="filterTyre"].toggle-row-label');
@@ -533,7 +550,7 @@ export async function initMapPage() {
     if (!host?.isConnected) return;
     const notice = document.createElement('p');
     notice.setAttribute('role', failed ? 'alert' : 'note');
-    notice.className = 'ah-container';
+    notice.className = 'map-notice';
     notice.textContent = failed ? 'Podjetij trenutno ni mogoče naložiti. Osvežite stran.'
         : businesses.some(b => b.isSample) ? 'Podjetja na zemljevidu so vzorčna. Kontakt in naročanje nista na voljo.'
         : businesses.length ? 'Prikazana so potrjena podjetja. Mesto na zemljevidu je središče kraja.' : 'Na zemljevidu še ni potrjenih podjetij.';
@@ -556,6 +573,8 @@ export async function initMapPage() {
         zoomControl: false
     });
 
+    document.addEventListener('beforeRouteChange', () => { leafletMap?.remove(); leafletMap = null; }, { once: true });
+
     // OpenStreetMap tiles
     window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© OpenStreetMap contributors',
@@ -572,11 +591,11 @@ export async function initMapPage() {
     const typeParam = new URLSearchParams(window.location.search).get('type');
     if (typeParam) {
         const pill = document.querySelector(`.type-pill[data-type="${typeParam}"]`);
-        if (pill) pill.classList.add('active');
+        if (pill) { pill.classList.add('active'); pill.setAttribute('aria-pressed', 'true'); }
         store.updateFilters({ types: [typeParam] });
     } else {
         // Default: select all types
-        document.querySelectorAll('.type-pill').forEach(p => p.classList.add('active'));
+        document.querySelectorAll('.type-pill').forEach(p => { p.classList.add('active'); p.setAttribute('aria-pressed', 'true'); });
         store.updateFilters({ types: ['dealer', 'service', 'vulcanizer'] });
     }
 

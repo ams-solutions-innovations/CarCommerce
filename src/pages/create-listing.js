@@ -544,10 +544,18 @@ export async function initCreateListingPage() {
     _mediaTab = 'exterior';
 
     // Prevent browser auto-scroll when focusing inputs/selects inside the listing form
-    document.addEventListener('focus', () => {
+    // (mouse and touch only: with Tab the page has to follow the focused field).
+    const leaving = new AbortController();
+    let byPointer = false;
+    document.addEventListener('pointerdown', () => { byPointer = true; }, { capture: true, signal: leaving.signal });
+    document.addEventListener('keydown', () => { byPointer = false; }, { capture: true, signal: leaving.signal });
+    document.addEventListener('focus', event => {
+        // Buttons change the step, which scrolls to the top on its own.
+        if (!byPointer || !event.target.matches?.('input, select, textarea, .custom-select-trigger')) return;
         const x = window.scrollX, y = window.scrollY;
         requestAnimationFrame(() => window.scrollTo(x, y));
-    }, true);
+    }, { capture: true, signal: leaving.signal });
+    document.addEventListener('beforeRouteChange', () => leaving.abort(), { once: true });
 
     // Default category for the platform
     if (isNavtika() && state.category === 'avto') {
@@ -842,7 +850,7 @@ function renderTypeSelectStep() {
             ${listingModePillsHtml()}
             <div class="cl-entry-cards">
                 <div class="cl-entry-card" id="typeVehicle">
-                    <span class="cl-entry-card-icon">🚗</span>
+                    <span class="cl-entry-card-icon">${isNavtika() ? '⛵' : '🚗'}</span>
                     <p class="cl-entry-card-title">${t('cl_type_vehicle', 'Vozilo')}</p>
                     <p class="cl-entry-card-desc">${t('cl_type_vehicle_desc', 'Avto, motor, kombi, prikolica, ipd.')}</p>
                 </div>
@@ -2190,12 +2198,27 @@ function renderBasicStep() {
     });
 }
 
+// The visible widget that createCustomSelect() puts next to a native select.
+function selectShell(select) {
+    const next = select?.nextElementSibling;
+    if (next?.classList.contains('custom-select-container')) return next;
+    const prev = select?.previousElementSibling;
+    if (prev?.classList.contains('custom-select-container')) return prev;
+    return select?.closest('.custom-select-container') || null;
+}
+
 // ── Navtika validation helpers ────────────────────────────────────────────────
 function markInvalid(id) {
     const el = document.getElementById(id);
     if (!el) return;
+    // A styled select hides the native one, so the visible trigger is marked too.
+    const trigger = isNavtika() ? selectShell(el)?.querySelector('.custom-select-trigger') : null;
     el.classList.add('cl-input--error', 'cl-select--error');
-    const clear = () => { el.classList.remove('cl-input--error', 'cl-select--error'); };
+    trigger?.classList.add('cl-select--error');
+    const clear = () => {
+        el.classList.remove('cl-input--error', 'cl-select--error');
+        trigger?.classList.remove('cl-select--error');
+    };
     el.addEventListener('input', clear, { once: true });
     el.addEventListener('change', clear, { once: true });
 }
@@ -2449,6 +2472,13 @@ function renderNavtikaBasicStep() {
     // Populate brands from plovila JSON
     const NAV_CUSTOM_SENTINEL = '__custom__';
 
+    // Hide or show the model list; the native select stays hidden behind its widget.
+    function showModelList(show) {
+        const modelSel = document.getElementById('fModel');
+        if (!modelSel) return;
+        (selectShell(modelSel) || modelSel).style.display = show ? '' : 'none';
+    }
+
     function showNavCustomMake(show) {
         const wrap = document.getElementById('fMakeCustomWrap');
         if (wrap) wrap.style.display = show ? '' : 'none';
@@ -2456,22 +2486,22 @@ function renderNavtikaBasicStep() {
         const modelWrap = document.getElementById('fModelCustomWrap');
         if (show) {
             // When brand is custom, model must also be free-text
-            if (modelSel) { modelSel.style.display = 'none'; modelSel.disabled = true; }
+            showModelList(false);
+            if (modelSel) modelSel.disabled = true;
             if (modelWrap) modelWrap.style.display = '';
         } else {
-            if (modelSel) modelSel.style.display = '';
+            showModelList(true);
             if (modelWrap) modelWrap.style.display = 'none';
         }
     }
 
     function showNavCustomModel(show) {
-        const modelSel = document.getElementById('fModel');
         const wrap = document.getElementById('fModelCustomWrap');
         if (show) {
-            if (modelSel) modelSel.style.display = 'none';
+            showModelList(false);
             if (wrap) wrap.style.display = '';
         } else {
-            if (modelSel) modelSel.style.display = '';
+            showModelList(true);
             if (wrap) wrap.style.display = 'none';
         }
     }
@@ -2643,7 +2673,7 @@ function renderNavtikaBasicStep() {
             const pv = parseFloat(document.getElementById('fPower')?.value || '');
             if (isNaN(pv) || pv <= 0) { markInvalid('fPower'); valid = false; }
         }
-        if (!valid) return;
+        if (!valid) return wizardAlert(t('cl_err_required', 'Izpolnite označena obvezna polja.'));
 
         // Persist custom taxonomy entries
         state._customMake = makeCustom;
@@ -3327,7 +3357,7 @@ function renderNavtikaTechnicalStep() {
             if (isNaN(powerVal) || powerVal <= 0) { markInvalid('fPower'); valid = false; }
             if (!document.getElementById('fFuelTank')?.value) { markInvalid('fFuelTank'); valid = false; }
         }
-        if (!valid) return;
+        if (!valid) return wizardAlert(t('cl_err_required', 'Izpolnite označena obvezna polja.'));
 
         state.fuel = fuelSel.value;
         state.driveSystem = showDrive ? (document.getElementById('fDriveSystem')?.value || '') : 'Izvenkrmni';
@@ -3438,7 +3468,7 @@ function renderEquipmentStep() {
             <h2 class="cl-step-title">${t('cl_eq_title')}</h2>
             <p class="cl-step-sub">${t('cl_eq_sub')}</p>
             <div class="cl-field" style="margin-bottom:1.25rem;">
-                <input class="cl-input" id="clEqSearch" type="search"
+                <input class="cl-input" id="clEqSearch" aria-label="${t('cl_eq_search_label', 'Išči opremo')}" type="search"
                     placeholder="${t('cl_eq_search_placeholder', 'Išči opremo (npr. radar, panoramska streha, CarPlay, gretje sedežev ...)')}"
                     autocomplete="off" />
             </div>
@@ -3785,7 +3815,7 @@ function renderDescriptionStep() {
 
     document.getElementById('btnDescBack').addEventListener('click', goPrev);
     document.getElementById('btnDescNext').addEventListener('click', () => {
-        ta.setCustomValidity(ta.value.trim().length < 30 ? t('cl_step_description','Opis') + ' (30–5000)' : '');
+        ta.setCustomValidity(ta.value.trim().length < 30 ? t('cl_err_desc_len', 'Opis naj ima od 30 do 5000 znakov.') : '');
         if (!ta.reportValidity()) return;
         state.description = ta.value.trim();
         goNext();
@@ -4933,7 +4963,7 @@ function renderReviewStep() {
 
             ${isVehicleItem(state) ? section(t('cl_section_category'), 'category', [
         [t('cl_section_category'), (() => { const c = CATEGORIES.find(x => x.id === state.category); return c ? t(c.label) : state.category; })()],
-        [t('cl_label_subcategory'), state.subcategory],
+        [t('cl_label_subcategory'), (() => { const s = CATEGORIES.find(c => c.id === state.category)?.subs?.find(x => (x.value || x.name) === state.subcategory); return s ? t(s.name) : state.subcategory; })()],
     ]) : section(t('cl_section_category'), 'category', [
         [t('cl_what_are_you_listing', 'Kaj objavljate?'), state.itemType === 'tire' ? t('cl_sub_guma', 'Pnevmatika') : state.itemType === 'oprema' ? t('cl_sub_oprema', 'Moto oprema') : t('cl_sub_del', 'Nadomestni del')],
         [t('gd_choose_vehicle_cat', 'Za katero vozilo?'), (VEHICLE_CATEGORIES.find(v => v.value === state.vehicleCategory) || {}).label],
@@ -5437,8 +5467,21 @@ async function submitListing(user) {
 // ── Utilities ─────────────────────────────────────────────────────────────────
 function setHtml(html) {
     const el = document.getElementById('clStepContainer');
-    if (el) el.innerHTML = html;
+    if (!el) return;
+    el.innerHTML = html;
+    if (isNavtika()) labelFields(el);
+}
+
+// The boat steps write labels without `for`: tie each one to the field it stands above.
+function labelFields(root) {
+    root.querySelectorAll('.cl-field .cl-label:not([for])').forEach(label => {
+        const fields = label.closest('.cl-field').querySelectorAll('input[id]:not([type="hidden"]), select[id], textarea[id]');
+        if (fields[0]) label.htmlFor = fields[0].id;
+        fields.forEach((field, i) => {
+            if (i && !field.labels.length && !field.hasAttribute('aria-label')) field.setAttribute('aria-label', label.textContent.replace('*', '').trim());
+        });
+    });
 }
 
 
-function wizardAlert(message){if(PLATFORM.id!=='avto'){window.alert(message);return;}const host=document.querySelector('#clStepContainer .cl-card');if(!host)return;let area=host.querySelector('[data-wizard-error]');if(!area){area=document.createElement('p');area.dataset.wizardError='';area.setAttribute('role','alert');area.tabIndex=-1;host.querySelector('.cl-nav')?.before(area);if(!area.isConnected)host.append(area);}area.hidden=false;area.textContent=String(message);area.scrollIntoView({behavior:'smooth',block:'center'});area.focus();const clear=()=>{if(area)area.hidden=true;};host.addEventListener('input',clear,{once:true});host.addEventListener('change',clear,{once:true});}
+function wizardAlert(message){const host=document.querySelector('#clStepContainer .cl-card');if(!host){if(PLATFORM.id!=='avto')window.alert(message);return;}let area=host.querySelector('[data-wizard-error]');if(!area){area=document.createElement('p');area.dataset.wizardError='';area.setAttribute('role','alert');area.tabIndex=-1;host.querySelector('.cl-nav')?.before(area);if(!area.isConnected)host.append(area);}area.hidden=false;area.textContent=String(message);area.scrollIntoView({behavior:'smooth',block:'center'});area.focus();const clear=()=>{if(area)area.hidden=true;};host.addEventListener('input',clear,{once:true});host.addEventListener('change',clear,{once:true});}

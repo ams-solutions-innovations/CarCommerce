@@ -19,7 +19,7 @@ async function loadProfile(userId) {
     ]);
     if (error || businessError) console.warn('[b2b] profile could not be loaded', error || businessError);
     if (!row) return null;
-    return { ...row.prefs, uid: userId, id: userId, email: row.email, displayName: row.display_name, businessTier: business?.tier || 'unverified' };
+    return { ...row.prefs, uid: userId, id: userId, email: row.email, displayName: row.display_name, businessTier: business?.tier || 'unverified', isStaff: row.is_admin === true || row.prefs?.role === 'moderator' };
 }
 
 function remember(profile) {

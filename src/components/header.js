@@ -8,6 +8,7 @@ import { key as lsKey } from '../config/storageKeys.js';
 import { ApiNavService } from '../services/apiNavService.js';
 import { navigateTo } from '../router.js';
 import { initAutoHubHeader } from './autohub/header.js';
+import { getB2BProfile, onB2BChange } from '../core/b2bContext.js';
 
 const FLAG_SL = `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" style="width: 100%; height: 100%; object-fit: cover; display: block;">
@@ -98,7 +99,7 @@ export function initHeader() {
             <!-- LEFT: logo (desktop) / burger (mobile) -->
             <div class="nav-left">
               <a href="/" class="logo-text" aria-label="${PLATFORM.brandName}${PLATFORM.tld}">
-                <img src="images/logo-header.svg" class="site-logo" alt="${PLATFORM.brandName}${PLATFORM.tld}" />
+                ${PLATFORM.brandName}<span class="logo-accent">${PLATFORM.tld}</span>
               </a>
               <button class="burger-btn" id="burgerBtn" aria-label="Meni" aria-expanded="false" aria-controls="navLinks">
                 <i data-lucide="menu"></i>
@@ -120,7 +121,7 @@ export function initHeader() {
               ` : user ? `
                 <a href="/novi-oglas" class="pill-btn primary btn-sm desktop-only-action" style="border-radius: var(--md-sys-shape-corner-large);"><i data-lucide="plus"></i><span> ${t('publish_listing')}</span></a>
                 <div id="userMenu" class="relative desktop-only-action">
-                  <button id="userMenuBtn" class="pill-btn secondary user-btn" style="border-radius: var(--md-sys-shape-corner-large);">
+                  <button id="userMenuBtn" class="pill-btn secondary user-btn" aria-haspopup="true" aria-expanded="false" style="border-radius: var(--md-sys-shape-corner-large);">
                     ${user.user_metadata?.avatar_url
                       ? `<img src="${escHtml(user.user_metadata.avatar_url)}" class="avatar" style="border-radius:50%; width:24px; height:24px; object-fit:cover;" alt="Profil" />`
                       : `<i data-lucide="user"></i>`}
@@ -131,8 +132,6 @@ export function initHeader() {
                     <div class="dropdown-divider dropdown-publish-listing"></div>
                     <a href="/dashboard"><i data-lucide="layout-dashboard"></i> ${t('dashboard_link')}</a>
                     <a href="/profil"><i data-lucide="user"></i> ${t('my_profile')}</a>
-                    <a href="/mape"><i data-lucide="folder"></i> ${t('ah_my_folders', 'Moje mape')}</a>
-                    <a href="/oglasne-deske"><i data-lucide="pin"></i> ${t('ah_boards', 'Oglasne deske')}</a>
                     <a href="/garaža"><i data-lucide="warehouse"></i> ${t('my_garage')}</a>
                     <a href="/primerjava" style="display: flex; align-items: center; justify-content: space-between;">
                         <span><i data-lucide="scale"></i> ${t('compare_btn')}</span>
@@ -140,7 +139,7 @@ export function initHeader() {
                     </a>
                     <div class="dropdown-divider"></div>
                     <button id="logoutBtn" class="dropdown-logout"><i data-lucide="log-out"></i> ${t('logout')}</button>
-                    <a href="/admin" style="color: #f59e0b;"><i data-lucide="shield"></i> Admin</a>
+                    <a href="/admin" data-staff-link hidden><i data-lucide="shield"></i> ${t('admin_panel_link', 'Administracija')}</a>
                   </div>
                 </div>
               ` : `
@@ -154,7 +153,7 @@ export function initHeader() {
 
               <!-- Language switcher — always visible, next to sibling link -->
               <div class="relative desktop-only-action" id="langMenuWrapper">
-                <button type="button" class="pill-btn secondary btn-sm" id="langMenuBtn" style="border-radius: var(--md-sys-shape-corner-large); gap:6px;">
+                <button type="button" class="pill-btn secondary btn-sm" id="langMenuBtn" aria-label="${t('language', 'Jezik')}" aria-haspopup="true" aria-expanded="false" style="border-radius: var(--md-sys-shape-corner-large); gap:6px;">
                   <span class="lang-flag-circle">${getCurrentLang() === 'sl' ? FLAG_SL : FLAG_GB}</span>
                   ${getCurrentLang() === 'sl' ? 'SL' : 'EN'}
                   <i data-lucide="chevron-down" style="width:14px;height:14px;"></i>
@@ -186,8 +185,6 @@ export function initHeader() {
                     <div class="dropdown-divider dropdown-publish-listing"></div>
                     <a href="/dashboard"><i data-lucide="layout-dashboard"></i> ${t('dashboard_link')}</a>
                     <a href="/profil"><i data-lucide="user"></i> ${t('my_profile')}</a>
-                    <a href="/mape"><i data-lucide="folder"></i> ${t('ah_my_folders', 'Moje mape')}</a>
-                    <a href="/oglasne-deske"><i data-lucide="pin"></i> ${t('ah_boards', 'Oglasne deske')}</a>
                     <a href="/garaža"><i data-lucide="warehouse"></i> ${t('my_garage')}</a>
                     <a href="/primerjava" style="display:flex;align-items:center;justify-content:space-between;">
                       <span><i data-lucide="scale"></i> ${t('compare_btn')}</span>
@@ -208,6 +205,7 @@ export function initHeader() {
                       </button>
                     </div>
                     <div class="dropdown-divider"></div>
+                    <a href="/admin" data-staff-link hidden><i data-lucide="shield"></i> ${t('admin_panel_link', 'Administracija')}</a>
                     <button class="dropdown-logout" id="mobileProfileLogoutBtn"><i data-lucide="log-out"></i> ${t('logout')}</button>
                   ` : `
                     <a href="/novi-oglas" class="dropdown-publish-listing"><i data-lucide="plus"></i> ${t('publish_listing')}</a>
@@ -245,9 +243,13 @@ export function initHeader() {
     if (langMenuBtn && langDropdown) {
       langMenuBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        langDropdown.classList.toggle('open');
+        langMenuBtn.setAttribute('aria-expanded', String(langDropdown.classList.toggle('open')));
       });
-      document.addEventListener('click', () => langDropdown.classList.remove('open'), { capture: true });
+      document.addEventListener('click', (e) => {
+        if (langMenuBtn.contains(e.target)) return;
+        langDropdown.classList.remove('open');
+        langMenuBtn.setAttribute('aria-expanded', 'false');
+      }, { capture: true });
     }
 
     // ── Theme Toggle ──
@@ -350,9 +352,13 @@ export function initHeader() {
     if (menuBtn && dropdown) {
       menuBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        dropdown.classList.toggle('open');
+        menuBtn.setAttribute('aria-expanded', String(dropdown.classList.toggle('open')));
       });
-      document.addEventListener('click', () => dropdown.classList.remove('open'), { capture: true });
+      document.addEventListener('click', (e) => {
+        if (menuBtn.contains(e.target)) return;
+        dropdown.classList.remove('open');
+        menuBtn.setAttribute('aria-expanded', 'false');
+      }, { capture: true });
     }
 
     // ── Logout ──
@@ -412,12 +418,34 @@ export function initHeader() {
     updatePageTitle();
 
     window._currentUser = user;
+    syncStaffLinks();
     
     // Call the badge update after render
     if (window.updateHeaderCompare) {
         window.updateHeaderCompare();
     }
   }
+
+  // The admin link is only useful to administrators and moderators.
+  function syncStaffLinks() {
+    const isStaff = getB2BProfile()?.isStaff === true;
+    headerEl.querySelectorAll('[data-staff-link]').forEach(link => { link.hidden = !isStaff; });
+  }
+
+  // Escape closes any open menu and returns focus to its button.
+  headerEl.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const open = headerEl.querySelector('.glass-dropdown.open, .mega-menu.open, nav#navLinks.open');
+    if (!open) return;
+    open.classList.remove('open');
+    const button = open.id === 'navLinks' ? document.getElementById('burgerBtn') : open.parentElement.querySelector('button');
+    button?.setAttribute('aria-expanded', 'false');
+    if (button?.id === 'burgerBtn') {
+      button.innerHTML = '<i data-lucide="menu"></i>';
+      window.lucide?.createIcons();
+    }
+    button?.focus();
+  });
 
   window.updateHeaderCompare = () => {
     const compareList = JSON.parse(localStorage.getItem(lsKey('compare')) || '[]');
@@ -438,6 +466,8 @@ export function initHeader() {
     render(user);
     window.updateHeaderCompare();
   });
+
+  onB2BChange(syncStaffLinks);
 
   window.addEventListener('popstate', () => {
     render(window._currentUser || null);

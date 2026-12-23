@@ -11,7 +11,7 @@ import { getListingById, recordListingView, formatPrice, getListings } from '../
 import { kmToMiles, kwToHp, l100kmToMpg, formatDisplacement, showCompareLimitToast } from '../utils/listingUtils.js';
 import { getVehicleRating } from '../utils/valuationScore.js';
 import { renderRatingBlockDetail } from '../utils/priceRatingUi.js';
-import { getEquipmentLabel, EQUIPMENT_GROUPS } from '../data/equipment.js';
+import { EQUIPMENT_GROUPS } from '../data/equipment.js';
 import { currentUser } from '../lib/currentUser.js';
 import { showAuthGate } from '../utils/authGate.js';
 import { showReportModal } from '../utils/reportModal.js';
@@ -25,10 +25,10 @@ import { t, getCurrentLang } from '../core/i18n.js';
 import { getBrandLogo } from '../data/brandLogos.js';
 import { getBrandRgb } from '../data/brandColors.js';
 import { openSellerContact } from '../components/autohub/contact.js';
+import { formatMetres, engineHoursOf, cabinsAndBerths, formatCount } from '../utils/boatUi.js';
+import { toggleDialog } from '../utils/dialogFocus.js';
 
 export async function initNavtikaListingPage() {
-    console.log('[ListingPage] init');
-
     const params = new URLSearchParams(window.location.search);
     const id = params.get('id');
     const page = document.getElementById('listingPage');
@@ -53,7 +53,10 @@ export async function initNavtikaListingPage() {
         injectServiceHistory(listing);
     } catch (err) {
         console.error('[ListingPage]', err);
-        if (page) page.innerHTML = errorHtml(t('error_listing_not_found'), err.message);
+        const missing = err.status === 404 || err.status === 400;
+        if (page) page.innerHTML = missing
+            ? errorHtml(t('error_listing_not_found'), t('navtika_listing_gone', 'Oglas ne obstaja ali ni več objavljen.'))
+            : errorHtml(t('navtika_listing_failed', 'Oglasa ni mogoče naložiti'), t('navtika_listing_failed_hint', 'Preverite povezavo in poskusite znova.'));
     }
 }
 
@@ -500,25 +503,25 @@ function renderListing(l, preloadedAll = []) {
     if (l.leasingConditions) {
         const modal = document.createElement('div');
         modal.id = 'leasingModal';
-        modal.className = 'lp-modal-overlay';
+        modal.className = 'lp-modal-overlay active';
+        modal.hidden = true;
         modal.innerHTML = `
             <div class="lp-modal">
                 <div class="lp-modal-header">
                     <h3 class="lp-modal-title">${t('financing_modal_title')}</h3>
-                    <button class="lp-modal-close" id="btnCloseLeasingModal" aria-label="Close">✕</button>
+                    <button class="lp-modal-close" id="btnCloseLeasingModal" aria-label="${t('close', 'Zapri')}">✕</button>
                 </div>
                 <div class="lp-modal-body">${escHtml(l.leasingConditions).replace(/\n/g, '<br>')}</div>
             </div>`;
         document.body.appendChild(modal);
 
-        document.getElementById('btnShowLeasing')?.addEventListener('click', () => {
-            modal.classList.add('active');
-        });
-        document.getElementById('btnCloseLeasingModal')?.addEventListener('click', () => {
-            modal.classList.remove('active');
-        });
+        // The dialog lives on <body>, so remove it when the visitor leaves the page.
+        document.addEventListener('beforeRouteChange', () => modal.remove(), { once: true });
+        const dialog = toggleDialog(modal);
+        document.getElementById('btnShowLeasing')?.addEventListener('click', dialog.open);
+        document.getElementById('btnCloseLeasingModal')?.addEventListener('click', dialog.close);
         modal.addEventListener('click', e => {
-            if (e.target === modal) modal.classList.remove('active');
+            if (e.target === modal) dialog.close();
         });
     }
 
@@ -646,10 +649,10 @@ function renderGalleryHtml(exteriorImages, interiorImages, condition) {
     const isExtActive = exteriorImages.length > 0;
 
     const thumbs = images.slice(0, 6).map((url, i) => `
-        <div class="lp-thumb ${i === 0 ? 'active' : ''}" data-idx="${i}">
-            <img src="${escHtml(url)}" alt="Photo ${i + 1}" loading="lazy" />
-            ${i === 5 && images.length > 6 ? `<div class="lp-thumb-more">+${images.length - 6}</div>` : ''}
-        </div>`).join('');
+        <button type="button" class="lp-thumb ${i === 0 ? 'active' : ''}" data-idx="${i}">
+            <img src="${escHtml(url)}" alt="${t('navtika_photo', 'Fotografija')} ${i + 1}" loading="lazy" />
+            ${i === 5 && images.length > 6 ? `<span class="lp-thumb-more">+${images.length - 6}</span>` : ''}
+        </button>`).join('');
 
     return `
         <section class="lp-gallery">
@@ -657,8 +660,8 @@ function renderGalleryHtml(exteriorImages, interiorImages, condition) {
                 <img id="galleryMainImg" src="${escHtml(images[0])}" alt="${t('main_photo')}" />
                 ${condition ? `<span class="lp-condition-badge">${escHtml(condition)}</span>` : ''}
                 ${images.length > 1 ? `
-                <button class="lp-gallery-nav lp-gallery-prev" id="gallPrev">&#10094;</button>
-                <button class="lp-gallery-nav lp-gallery-next" id="gallNext">&#10095;</button>
+                <button class="lp-gallery-nav lp-gallery-prev" id="gallPrev" aria-label="${t('navtika_prev_photo', 'Prejšnja fotografija')}">&#10094;</button>
+                <button class="lp-gallery-nav lp-gallery-next" id="gallNext" aria-label="${t('navtika_next_photo', 'Naslednja fotografija')}">&#10095;</button>
                 <span class="lp-gallery-counter" id="gallCounter">1 / ${images.length}</span>` : ''}
             </div>
             ${images.length > 1 ? `<div class="lp-thumbs" id="gallThumbs">${thumbs}</div>` : '<div id="gallThumbs"></div>'}
@@ -698,10 +701,10 @@ function initGallery(exteriorImages, interiorImages) {
         const thumbsContainer = document.getElementById('gallThumbs');
         if (thumbsContainer) {
             thumbsContainer.innerHTML = currentImages.slice(0, 6).map((url, i) => `
-                <div class="lp-thumb ${i === 0 ? 'active' : ''}" data-idx="${i}">
-                    <img src="${escHtml(url)}" alt="Photo ${i + 1}" loading="lazy" />
-                    ${i === 5 && currentImages.length > 6 ? `<div class="lp-thumb-more">+${currentImages.length - 6}</div>` : ''}
-                </div>`).join('');
+                <button type="button" class="lp-thumb ${i === 0 ? 'active' : ''}" data-idx="${i}">
+                    <img src="${escHtml(url)}" alt="${t('navtika_photo', 'Fotografija')} ${i + 1}" loading="lazy" />
+                    ${i === 5 && currentImages.length > 6 ? `<span class="lp-thumb-more">+${currentImages.length - 6}</span>` : ''}
+                </button>`).join('');
             thumbsContainer.querySelectorAll('.lp-thumb').forEach(thumb => {
                 thumb.addEventListener('click', () => setImg(Number(thumb.dataset.idx)));
             });
@@ -782,12 +785,15 @@ function renderKeyStripHtml(l) {
 // ── Technical specs ───────────────────────────────────────────────────────────
 function renderSpecsHtml(l) {
     const isSl = getCurrentLang() === 'sl';
-    const hp = l.enginePowerHp || l.powerHp;
+    const hp = l.enginePowerHp || l.powerHp || kwToHp(l.enginePowerKw || l.powerKw || null);
+    const noData = t('navtika_no_data', 'Ni podatka');
+    const hours = engineHoursOf(l);
+    const mount = l.engineMountType || l.driveSystem || '';
 
     const navSpecs = [
         {
-            label: t('spec_first_registration', 'Letnik'),
-            value: l.year || 'Novo plovilo',
+            label: t('navtika_year', 'Leto izdelave'),
+            value: l.year || noData,
             svg: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
                 <line x1="16" y1="2" x2="16" y2="6"></line>
@@ -797,14 +803,14 @@ function renderSpecsHtml(l) {
         },
         {
             label: t('navtika_length', 'Dolžina'),
-            value: l.lengthM ? `${l.lengthM} m` : 'Ni podatka',
+            value: formatMetres(l.lengthM) || noData,
             svg: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M2 12h20M2 12l5-5M2 12l5 5M22 12l-5-5M22 12l-5 5"></path>
             </svg>`
         },
         {
             label: t('fuel', 'Gorivo'),
-            value: l.fuel || 'Bencin',
+            value: l.fuel || noData,
             svg: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3 21h11"></path>
                 <path d="M4 21V4a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v17"></path>
@@ -814,7 +820,7 @@ function renderSpecsHtml(l) {
         },
         {
             label: t('navtika_power', 'Moč motorja'),
-            value: hp ? `${hp} ${isSl ? 'KM' : 'HP'}` : 'Ni podatka',
+            value: hp ? `${formatCount(hp)} ${isSl ? 'KM' : 'HP'}` : noData,
             svg: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 14l3.5-3.5"></path>
                 <path d="M20.2 17.5a9 9 0 1 0-16.4 0"></path>
@@ -823,7 +829,7 @@ function renderSpecsHtml(l) {
         },
         {
             label: t('navtika_hours', 'Ure delovanja'),
-            value: l.engineHours ? `${l.engineHours} ${isSl ? 'ur' : 'h'}` : '0 h',
+            value: hours === null ? noData : `${formatCount(hours)} h`,
             svg: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"></circle>
                 <polyline points="12 6 12 12 16 14"></polyline>
@@ -831,7 +837,7 @@ function renderSpecsHtml(l) {
         },
         {
             label: t('navtika_engine_count', 'Število motorjev'),
-            value: l.engineCount ? `${l.engineCount}x ${l.engineMountType || ''}`.trim() : (l.engineMountType || '1x Izvenkrmni'),
+            value: l.engineCount ? `${l.engineCount}× ${mount}`.trim() : (mount || noData),
             svg: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M4 10V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3"></path>
                 <path d="M4 14v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path>
@@ -841,15 +847,14 @@ function renderSpecsHtml(l) {
         },
         {
             label: t('navtika_beam', 'Širina'),
-            value: l.beamM ? `${l.beamM} m` : 'Ni podatka',
+            value: formatMetres(l.beamM) || noData,
             svg: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="12" y1="2" x2="12" y2="22"></line>
-                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                <path d="M3 4v16M21 4v16M7 12h10M7 12l3-3M7 12l3 3M17 12l-3-3M17 12l-3 3"></path>
             </svg>`
         },
         {
             label: t('navtika_hull_material', 'Material trupa'),
-            value: l.hullMaterial || 'Poliester / GRP',
+            value: l.hullMaterial || noData,
             svg: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M2 20a2.4 2.4 0 0 0 2 1 2.4 2.4 0 0 0 2-1 2.4 2.4 0 0 1 2-1 2.4 2.4 0 0 1 2 1 2.4 2.4 0 0 0 2 1 2.4 2.4 0 0 0 2-1 2.4 2.4 0 0 1 2-1 2.4 2.4 0 0 1 2 1 2.4 2.4 0 0 0 2 1 2.4 2.4 0 0 0 2-1"></path>
                 <path d="M4 18L3 9h18l-1 9"></path>
@@ -857,7 +862,7 @@ function renderSpecsHtml(l) {
         },
         {
             label: t('navtika_cabins', 'Kabine in ležišča'),
-            value: `${l.cabins || 1} kabina / ${l.berths || 2} ležišča`,
+            value: cabinsAndBerths(l.cabins, l.berths),
             svg: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"></path>
             </svg>`
@@ -865,7 +870,10 @@ function renderSpecsHtml(l) {
     ];
 
     const secondarySpecs = [];
-    if (l.draftM) secondarySpecs.push([t('navtika_draft', 'Ugrez'), `${l.draftM} m`]);
+    const draught = formatMetres(l.draughtM || l.draftM);
+    if (draught) secondarySpecs.push([t('navtika_draft', 'Ugrez'), draught]);
+    if (l.maxSpeedKn) secondarySpecs.push([t('navtika_max_speed', 'Največja hitrost'), `${l.maxSpeedKn} ${isSl ? 'vozlov' : 'kn'}`]);
+    if (l.engineBrand) secondarySpecs.push([t('navtika_engine_brand', 'Znamka motorja'), l.engineBrand]);
     if (l.ceCategory) secondarySpecs.push([t('navtika_ce_category', 'CE kategorija'), l.ceCategory]);
     if (l.fuelTankL) secondarySpecs.push([t('navtika_fuel_tank', 'Rezervoar za gorivo'), `${l.fuelTankL} l`]);
     if (l.waterTankL) secondarySpecs.push([t('navtika_water_tank', 'Rezervoar za vodo'), `${l.waterTankL} l`]);
@@ -929,8 +937,9 @@ function renderEquipmentAccordions(l) {
     if (!eq || eq.length === 0) return '';
 
     // Map group IDs into two top-level dropdowns
-    const INTERIOR_IDS = new Set(['udobje', 'parkiranje']);
-    const EQUIPMENT_IDS = new Set(['varnost', 'razsvetljava', 'multimedija', 'asistenti', 'prtljaga', 'garancija', 'moto', 'gospodarska']);
+    const INTERIOR_IDS = new Set(['udobje', 'parkiranje', 'navtika_udobje', 'navtika_sanitarije']);
+    const EQUIPMENT_IDS = new Set(['varnost', 'razsvetljava', 'multimedija', 'asistenti', 'prtljaga', 'garancija', 'moto', 'gospodarska',
+        'navtika_plovba', 'navtika_paluba', 'navtika_energija', 'navtika_varnost', 'navtika_jadra', 'navtika_gumenjak', 'navtika_jetski']);
 
     const interiorItems = [];
     const equipmentItems = [];
@@ -960,7 +969,7 @@ function renderEquipmentAccordions(l) {
                     </button>
                 </div>
                 <div class="adv-acc-body" style="display:none; padding:1rem 1.5rem 1.25rem; flex-direction:row; flex-wrap:wrap; gap:0.6rem;">
-                    ${items.map(i => `<span class="adv-chip" style="cursor:default;">${escHtml(i.label)}</span>`).join('')}
+                    ${items.map(i => `<span class="adv-chip" style="cursor:default;">${escHtml(t(i.label, i.value))}</span>`).join('')}
                 </div>
             </div>`;
     };
@@ -1082,8 +1091,8 @@ function renderSellerCardHtml(l) {
 
     const address = dd.address || (city ? `${city}, Slovenija` : '');
     const cleanWebsite = dd.website ? dd.website.replace(/^https?:\/\//, '').replace(/\/$/, '') : '';
-    const authBrands = dd.authorizedBrands || (l.make ? [l.make] : []);
-    const services = dd.services || ['Uradni uvoznik in distributer', 'Servis in zimovanje plovil', 'Financiranje in leasing'];
+    const authBrands = dd.authorizedBrands || [];
+    const services = dd.services || [];
     const description = dd.description || '';
 
     return `
@@ -1132,13 +1141,6 @@ function renderSellerCardHtml(l) {
                             <span class="lp-dealer-btn-main">${escHtml(cleanWebsite)}</span>
                         </div>
                     </a>` : ''}
-                    <a href="/navtika/oglasi?seller=${encodeURIComponent(name)}" class="lp-dealer-btn lp-dealer-btn--stock">
-                        <i data-lucide="anchor"></i>
-                        <div>
-                            <span class="lp-dealer-btn-sub">Zaloga plovil</span>
-                            <span class="lp-dealer-btn-main">Vsa plovila ponudnika</span>
-                        </div>
-                    </a>
                 </div>
 
                 <!-- Registration info grid -->
@@ -1158,9 +1160,9 @@ function renderSellerCardHtml(l) {
                     <div class="lp-dealer-col">
                         <div class="lp-dealer-col-header">
                             <i data-lucide="map-pin"></i>
-                            <span>Marina & Poslovalnica</span>
+                            <span>Lokacija</span>
                         </div>
-                        ${address ? `<p class="lp-dealer-address-text">${escHtml(address)}</p>` : ''}
+                        ${address ? `<p class="lp-dealer-address-text">${escHtml(address)}</p>` : `<p class="lp-dealer-address-text">${t('navtika_no_data', 'Ni podatka')}</p>`}
                         ${address ? `
                         <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}" target="_blank" rel="noopener noreferrer" class="lp-dealer-map-link">
                             <i data-lucide="navigation"></i> <span>Odpri v Google Zemljevidih</span>
@@ -1304,9 +1306,9 @@ function fmtKm(n) {
 }
 
 function formatDate(ts) {
-    const d = ts?.toDate ? ts.toDate() : new Date(ts?.seconds * 1000 || ts);
-    const lang = getCurrentLang();
-    return d.toLocaleDateString('sl-SI', { useGrouping: 'always', day: 'numeric', month: 'long', year: 'numeric' });
+    const d = ts?.toMillis ? new Date(ts.toMillis()) : ts?.toDate ? ts.toDate() : new Date(ts?.seconds * 1000 || ts);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleDateString(getCurrentLang() === 'sl' ? 'sl-SI' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 
@@ -1314,7 +1316,7 @@ function errorHtml(title, msg) {
     return `
         <div style="text-align:center;padding:4rem 1rem;max-width:500px;margin:0 auto;">
             <div style="font-size:3rem;margin-bottom:1rem;">🔍</div>
-            <h2 style="font-size:1.4rem;font-weight:700;margin:0 0 0.5rem;">${title}</h2>
+            <h1 style="font-size:1.4rem;font-weight:700;margin:0 0 0.5rem;">${title}</h1>
             <p style="color:#64748b;margin-bottom:1.5rem;">${escHtml(msg)}</p>
             <a href="/" style="display:inline-block;padding:0.7rem 1.5rem;background:var(--color-primary-start);color:#fff;border-radius:0.75rem;text-decoration:none;font-weight:600;">← ${t('back_to_home')}</a>
         </div>`;

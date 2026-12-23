@@ -38,6 +38,10 @@ import { getVehicleRating } from '../utils/valuationScore.js';
 import { renderRatingBadgeCard, ratingFallbackStars } from '../utils/priceRatingUi.js';
 import { getModelVariants } from '../utils/bodyType.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
+import { formatMetres, engineHoursOf, cabinsAndBerths, formatCount } from '../utils/boatUi.js';
+import { showToast } from '../utils/toast.js';
+import { openDialogFocus } from '../utils/dialogFocus.js';
+import { renderEmpty } from '../utils/uiState.js';
 
 // ── Power unit toggle ────────────────────────────────────────
 let currentPowerUnit = 'km'; // 'km' = KM/HP (default), 'kw' = kW
@@ -49,14 +53,14 @@ function applyPowerUnit(unit) {
         if (!val) return;
         val.textContent = unit === 'kw'
             ? pill.dataset.kw + ' kW'
-            : pill.dataset.hp + ' HP';
+            : pill.dataset.hp + (getCurrentLang() === 'sl' ? ' KM' : ' HP');
     });
     // Sync toggle buttons in legend popup
     document.querySelectorAll('.power-unit-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.unit === unit);
     });
     const label = document.getElementById('powerToggleLabel');
-    if (label) label.textContent = unit === 'kw' ? 'show in HP' : 'show in kW';
+    if (label) label.textContent = unit === 'kw' ? t('navtika_show_hp', 'prikaži v KM') : t('navtika_show_kw', 'prikaži v kW');
 }
 
 // ── Price Rating Logic ───────────────────────────────────────
@@ -146,8 +150,8 @@ async function toggleFavourite(btn, carId, car) {
         try {
             user = await showAuthGate({
                 icon: '❤️',
-                title: 'Save to favorites',
-                message: 'Sign in to save this listing to your favorites garage.',
+                title: t('navtika_gate_fav_title', 'Shrani med priljubljene'),
+                message: t('navtika_gate_fav_msg', 'Prijavite se, da shranite oglas med priljubljene.'),
             });
         } catch {
             return; // user cancelled
@@ -182,7 +186,7 @@ async function toggleFavourite(btn, carId, car) {
             userFavouritesCache.delete(carId);
         }
         console.error('[toggleFavourite] Error:', err);
-        alert('An error occurred while updating favorites.');
+        showToast(t('navtika_fav_failed', 'Priljubljenih ni bilo mogoče posodobiti. Poskusite znova.'), 'alert-circle');
     } finally {
         btn.disabled = false;
     }
@@ -420,9 +424,7 @@ function renderCarCard(car) {
             // 6. Cabins / Berths
             let cabinsBerthsPill = '';
             if (car.cabins || car.berths) {
-                const cabinsPart = car.cabins ? (lang === 'sl' ? `${car.cabins} kab.` : `${car.cabins} cab.`) : '';
-                const berthsPart = car.berths ? (lang === 'sl' ? `${car.berths} lež.` : `${car.berths} berths`) : '';
-                const text = [cabinsPart, berthsPart].filter(Boolean).join(' / ');
+                const text = cabinsAndBerths(car.cabins, car.berths);
                 cabinsBerthsPill = `<div class="spec-pill berths-pill" title="${lang === 'sl' ? 'Kabine / ležišča' : 'Cabins / Berths'}">
                     <i data-lucide="bed"></i>
                     <span>${escHtml(String(text))}</span>
@@ -448,10 +450,10 @@ function renderCarCard(car) {
                 <div class="listing-carousel-dots">
                     ${images.map((_, i) => `<span class="mini-dot ${i === 0 ? 'active' : ''}"></span>`).join('')}
                 </div>
-                <button class="carousel-btn prev" aria-label="Previous image">
+                <button class="carousel-btn prev" aria-label="${t('navtika_prev_photo', 'Prejšnja fotografija')}">
                     <i data-lucide="chevron-left"></i>
                 </button>
-                <button class="carousel-btn next" aria-label="Next image">
+                <button class="carousel-btn next" aria-label="${t('navtika_next_photo', 'Naslednja fotografija')}">
                     <i data-lucide="chevron-right"></i>
                 </button>
             ` : ''}
@@ -462,7 +464,7 @@ function renderCarCard(car) {
             <div class="listing-card-header">
                 <div class="car-info">
                     <h2 class="listing-card-title vehicle-title">
-                        <span class="vehicle-title-make-model">${escHtml(car.make || car.title)} ${car.make ? escHtml(car.model || '') : ''}</span>
+                        <a class="vehicle-title-make-model nv-card-link" href="/oglas?id=${encodeURIComponent(car.id)}">${escHtml(car.make || car.title)} ${car.make ? escHtml(car.model || '') : ''}</a>
                         ${(car.make && car.variant) ? `<span class="vehicle-title-variant">${escHtml(car.variant)}</span>` : ''}
                     </h2>
                 </div>
@@ -485,8 +487,8 @@ function renderCarCard(car) {
             <div class="listing-card-action-bar">
                 <div class="primary-specs">
                     ${getYearPill(car.year)}
-                    ${car.lengthM ? `<div class="spec-pill length-pill" title="${lang === 'sl' ? 'Dolžina' : 'Length'}"><i data-lucide="arrow-right-left"></i><span>${escHtml(String(car.lengthM))} m</span></div>` : ''}
-                    ${car.engineHours != null ? `<div class="spec-pill hours-pill" title="${lang === 'sl' ? 'Ure motorja' : 'Engine Hours'}"><i data-lucide="clock"></i><span>${escHtml(String(car.engineHours))} ur</span></div>` : ''}
+                    ${car.lengthM ? `<div class="spec-pill length-pill" title="${lang === 'sl' ? 'Dolžina' : 'Length'}"><i data-lucide="arrow-right-left"></i><span>${escHtml(formatMetres(car.lengthM))}</span></div>` : ''}
+                    ${engineHoursOf(car) !== null ? `<div class="spec-pill hours-pill" title="${lang === 'sl' ? 'Ure motorja' : 'Engine Hours'}"><i data-lucide="clock"></i><span>${formatCount(engineHoursOf(car))} h</span></div>` : ''}
                     ${getPowerPill(kw)}
                 </div>
             </div>
@@ -506,19 +508,19 @@ function renderCarCard(car) {
 
             <div class="note-contact-row">
                 <div class="navtika-card-location">
-                    ${car.location?.city ? `
+                    ${car.location?.city || car.location?.region ? `
                     <i data-lucide="map-pin"></i>
                     <span>${escHtml(car.location.region || car.location.city || '')}</span>
                     ` : ''}
                 </div>
                 <div class="navtika-card-actions">
-                    <button class="action-pill-btn listing-fav-btn ${userFavouritesCache.has(car.id) ? 'active' : ''}" data-car-id="${car.id}" title="${t('save_favorite', 'Shrani med priljubljene')}">
+                    <button class="action-pill-btn listing-fav-btn ${userFavouritesCache.has(car.id) ? 'active' : ''}" data-car-id="${car.id}" title="${t('save_favorite', 'Shrani med priljubljene')}" aria-label="${t('save_favorite', 'Shrani med priljubljene')}">
                         <i data-lucide="heart"></i>
                     </button>
-                    <button class="action-pill-btn listing-compare-btn ${inCompare ? 'active' : ''}" data-car-id="${car.id}" title="${t('compare_btn', 'Primerjaj')}">
+                    <button class="action-pill-btn listing-compare-btn ${inCompare ? 'active' : ''}" data-car-id="${car.id}" title="${t('compare_btn', 'Primerjaj')}" aria-label="${t('compare_btn', 'Primerjaj')}">
                         <i data-lucide="scale"></i>
                     </button>
-                    <button class="action-pill-btn contact-btn list-contact-btn" data-car-id="${car.id}" title="${t('contact_seller', 'Kontaktiraj prodajalca')}">
+                    <button class="action-pill-btn contact-btn list-contact-btn" data-car-id="${car.id}" title="${t('contact_seller', 'Kontaktiraj prodajalca')}" aria-label="${t('contact_seller', 'Kontaktiraj prodajalca')}">
                         <i data-lucide="phone"></i>
                     </button>
                 </div>
@@ -527,7 +529,7 @@ function renderCarCard(car) {
     </div>`;
     } catch (err) {
         console.error('[renderCarCard] Error rendering car:', car?.id, err);
-        return `<div class="listing-card error">Error loading listing ${car?.id || ''}</div>`;
+        return `<div class="listing-card error">${t('navtika_card_failed', 'Oglasa ni mogoče prikazati.')}</div>`;
     }
 }
 
@@ -535,6 +537,16 @@ function renderCarCard(car) {
 function renderListings(cars) {
     const container = document.getElementById('carListingsContainer');
     if (!container) return;
+    if (!cars.length) {
+        const filtered = [...parseHashParams().keys()].some(key => !['sort', 'prodaja'].includes(key));
+        renderEmpty(container, {
+            icon: '⛵',
+            titleKey: filtered ? 'navtika_no_match_title' : 'navtika_no_listings_title',
+            msgKey: filtered ? 'navtika_no_match_msg' : undefined,
+            cta: filtered ? { labelKey: 'navtika_clear_filters', onClick: () => document.getElementById('sidebarResetBtn')?.click() } : undefined,
+        });
+        return;
+    }
     container.innerHTML = cars.map(renderCarCard).join('');
 
     if (window.lucide) window.lucide.createIcons();
@@ -543,7 +555,7 @@ function renderListings(cars) {
     // Card click → navigate to listing
     container.querySelectorAll('.listing-card').forEach(card => {
         card.addEventListener('click', e => {
-            if (e.target.closest('.pill-btn') || e.target.closest('.action-pill-btn') ||
+            if (e.target.closest('a') || e.target.closest('.pill-btn') || e.target.closest('.action-pill-btn') ||
                 e.target.closest('.action-circle-btn') ||
                 e.target.closest('.carousel-btn') || e.target.closest('.carousel-dots')) return;
             navigateTo(`/oglas?id=${card.getAttribute('data-car-id')}`);
@@ -582,8 +594,8 @@ function renderListings(cars) {
                 try {
                     await showAuthGate({
                         icon: '⚖️',
-                        title: 'Compare Vehicles',
-                        message: 'Sign in to add a vehicle to comparison.',
+                        title: t('navtika_gate_compare_title', 'Primerjava plovil'),
+                        message: t('navtika_gate_compare_msg', 'Prijavite se, da dodate plovilo v primerjavo.'),
                     });
                 } catch {
                     return;
@@ -658,14 +670,18 @@ function initLegendPopup() {
     const closeBtn = document.getElementById('legendCloseBtn');
     if (!btn || !overlay) return;
 
+    let releaseFocus = null;
     const openLegend = () => {
         overlay.style.display = 'flex';
         requestAnimationFrame(() => overlay.classList.add('active'));
+        releaseFocus = openDialogFocus(overlay.querySelector('.legend-card'), { onClose: closeLegend, label: t('navtika_legend', 'Legenda ikon oglasa'), initial: closeBtn });
         if (window.lucide) window.lucide.createIcons({ context: overlay });
     };
 
     const closeLegend = () => {
         overlay.classList.remove('active');
+        releaseFocus?.();
+        releaseFocus = null;
         setTimeout(() => { overlay.style.display = 'none'; }, 250);
     };
 
@@ -789,8 +805,6 @@ function initViewToggle() {
 
 // ── Page Init ────────────────────────────────────────────────
 export function initNavtikaOglasiPage() {
-    console.log('[OglasiPage] init, SAMPLE_LISTINGS count:', SAMPLE_LISTINGS?.length);
-
     const container = document.getElementById('carListingsContainer');
     if (!container) {
         console.error('[OglasiPage] carListingsContainer NOT FOUND!');
@@ -859,15 +873,30 @@ export function initNavtikaOglasiPage() {
     document.addEventListener('routeParamsChanged', _onRouteParamsChanged);
     window._oglasiParamsListener = _onRouteParamsChanged;
 
-    // Mobile filter panel toggle (collapsed by default on phones)
-    const mobileFilterToggle = document.getElementById('mobileFilterToggle');
-    const oglasiSidebar = document.querySelector('.oglasi-sidebar');
-    if (mobileFilterToggle && oglasiSidebar) {
-        mobileFilterToggle.addEventListener('click', () => {
-            const open = oglasiSidebar.classList.toggle('filters-open');
-            mobileFilterToggle.classList.toggle('open', open);
-            mobileFilterToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    // Phones and tablets: the filter sidebar opens as a bottom sheet
+    const sheet = document.querySelector('.oglasi-sidebar');
+    const sheetToggle = document.getElementById('mobileFilterToggle');
+    const sheetBackdrop = document.getElementById('filterSheetBackdrop');
+    if (sheet && sheetToggle && sheetBackdrop) {
+        let release = null;
+        const closeSheet = () => {
+            sheet.classList.remove('sheet-open');
+            sheetBackdrop.classList.remove('active');
+            document.body.classList.remove('mobile-sheet-lock');
+            ['role', 'aria-modal', 'aria-label'].forEach(name => sheet.removeAttribute(name));
+            release?.();
+            release = null;
+        };
+        sheetToggle.addEventListener('click', () => {
+            sheet.classList.add('sheet-open');
+            sheetBackdrop.classList.add('active');
+            document.body.classList.add('mobile-sheet-lock');
+            release = openDialogFocus(sheet, { onClose: closeSheet, label: t('sidebar_filters_title', 'Filtri'), initial: document.getElementById('filterSheetClose') });
         });
+        sheetBackdrop.addEventListener('click', closeSheet);
+        document.getElementById('filterSheetClose')?.addEventListener('click', closeSheet);
+        document.getElementById('filterSheetApply')?.addEventListener('click', closeSheet);
+        document.addEventListener('beforeRouteChange', closeSheet, { once: true });
     }
 
     if (window.lucide) window.lucide.createIcons();
@@ -1246,7 +1275,7 @@ function bindSidebarAccordions() {
 function makePill(label, onRemove) {
     const span = document.createElement('span');
     span.className = 'sidebar-active-pill';
-    span.innerHTML = `${label} <button type="button" class="sidebar-pill-remove" aria-label="Odstrani">×</button>`;
+    span.innerHTML = `${escHtml(label)} <button type="button" class="sidebar-pill-remove" aria-label="Odstrani">×</button>`;
     span.querySelector('.sidebar-pill-remove').addEventListener('click', onRemove);
     return span;
 }
@@ -1265,7 +1294,7 @@ function renderActivePills(containerId, values, onRemove) {
     values.forEach(val => {
         const pill = document.createElement('span');
         pill.className = 'sidebar-active-pill';
-        pill.innerHTML = `${val} <button type="button" class="sidebar-pill-remove" aria-label="Odstrani">&times;</button>`;
+        pill.innerHTML = `${escHtml(val)} <button type="button" class="sidebar-pill-remove" aria-label="Odstrani">&times;</button>`;
         pill.querySelector('.sidebar-pill-remove').addEventListener('click', (e) => {
             e.preventDefault();
             onRemove(val);

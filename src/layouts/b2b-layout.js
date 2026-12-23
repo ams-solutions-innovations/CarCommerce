@@ -8,6 +8,7 @@ import { logout } from '../auth/auth.js';
 import { navigateTo } from '../router.js';
 import { PLATFORM } from '../config/platform.js';
 import { t } from '../core/i18n.js';
+import { openDialogFocus } from '../utils/dialogFocus.js';
 
 /**
  * Mounts the B2B shell. Returns the #b2b-main element where the page should render.
@@ -59,7 +60,7 @@ export function mountB2BShell({ activeRoute = '/b2b', title = '' } = {}) {
 
                 <nav class="b2b-nav">
                     ${extensions.map(e => `
-                        <a href="${e.route}" class="b2b-nav-item ${activeRoute === e.route ? 'active' : ''}" data-route="${e.route}">
+                        <a href="${e.route}" class="b2b-nav-item ${activeRoute === e.route ? 'active' : ''}" ${activeRoute === e.route ? 'aria-current="page"' : ''} data-route="${e.route}">
                             <i data-lucide="${e.icon}"></i>
                             <span>${escapeHtml(e.name)}</span>
                         </a>
@@ -83,7 +84,7 @@ export function mountB2BShell({ activeRoute = '/b2b', title = '' } = {}) {
             <div class="b2b-main-wrap">
                 <header class="b2b-topbar">
                     <div class="b2b-topbar-title">
-                        <button class="b2b-sidebar-toggle" id="b2bSidebarToggle" aria-label="${t('menu', 'Meni')}"><i data-lucide="menu"></i></button>
+                        <button class="b2b-sidebar-toggle" id="b2bSidebarToggle" aria-expanded="false" aria-label="${t('menu', 'Meni')}"><i data-lucide="menu"></i></button>
                         <h1>${escapeHtml(title)}</h1>
                     </div>
                     <div class="b2b-topbar-actions">
@@ -112,9 +113,14 @@ export function mountB2BShell({ activeRoute = '/b2b', title = '' } = {}) {
 
     const sidebar = container.querySelector('.b2b-sidebar');
     const backdrop = document.getElementById('b2bSidebarBackdrop');
+    let releaseFocus = null;
     const setDrawer = (open) => {
         sidebar?.classList.toggle('open', open);
         if (backdrop) backdrop.hidden = !open;
+        document.getElementById('b2bSidebarToggle')?.setAttribute('aria-expanded', String(open));
+        releaseFocus?.();
+        releaseFocus = open && sidebar ? openDialogFocus(sidebar, { onClose: () => setDrawer(false), label: t('menu', 'Meni'), initial: document.getElementById('b2bSidebarClose') }) : null;
+        if (!open) { sidebar?.removeAttribute('role'); sidebar?.removeAttribute('aria-modal'); }
     };
 
     // Sidebar toggle (mobile)
@@ -132,7 +138,9 @@ export function mountB2BShell({ activeRoute = '/b2b', title = '' } = {}) {
         const btn = document.getElementById('b2bThemeToggle');
         if (btn) {
             btn.innerHTML = `<i data-lucide="${dark ? 'sun' : 'moon'}"></i>`;
-            btn.setAttribute('aria-label', dark ? t('theme_light', 'Svetla tema') : t('theme_dark', 'Temna tema'));
+            const label = dark ? t('theme_light', 'Svetla tema') : t('theme_dark', 'Temna tema');
+            btn.setAttribute('aria-label', label);
+            btn.title = label;
             if (window.lucide) window.lucide.createIcons();
         }
         document.dispatchEvent(new CustomEvent('themeChanged', { detail: { dark } }));
@@ -147,7 +155,7 @@ export function mountB2BShell({ activeRoute = '/b2b', title = '' } = {}) {
     return document.getElementById('b2b-main');
 }
 
-function roleLabel(r) {
+export function roleLabel(r) {
     // Platform-specific role names (avto: Avtohiša/Servis/Vulkanizer, navtika: vessel roles)
     const roleKeys = {
         dealer: t('role_dealer', 'Avtohiša'),
