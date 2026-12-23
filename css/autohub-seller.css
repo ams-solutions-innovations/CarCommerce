@@ -157,7 +157,7 @@
 .platform-avto .ah-seller-photo img{width:100%;height:100%;object-fit:cover}
 .platform-avto .ah-seller-photo .ah-photo-placeholder{display:grid;place-items:center;width:100%;height:100%;background:#e8f0fb;color:#8ca5c8}
 .platform-avto .ah-seller-photo .ah-photo-placeholder svg{width:54px;height:54px}
-.platform-avto .ah-seller-photo>span{position:absolute;inset:0;display:grid;place-items:center;background:#10213a65;color:white;font-size:16px;font-weight:800}
+.platform-avto .ah-seller-photo>span{position:absolute;inset:0;display:grid;place-items:center;background:#10213ab3;color:white;font-size:16px;font-weight:800}
 .platform-avto .is-sold .ah-seller-photo img{filter:grayscale(.5)}
 .platform-avto .ah-seller-listing-info{flex:1;min-width:0}
 .platform-avto .ah-seller-listing-info h3 a{color:#172d4b;text-decoration:none}
@@ -166,7 +166,7 @@
 .platform-avto .ah-seller-listing-metrics{display:flex;gap:10px}
 .platform-avto .ah-seller-listing-metrics>span{display:grid;grid-template-columns:18px 1fr;gap:6px;align-items:center;flex:1;padding:12px;border:1px solid #e2ecfa;background:#f5f9ff;border-radius:16px;min-width:0}
 .platform-avto .ah-seller-listing-metrics svg{width:15px;height:15px;color:var(--ah-muted)}
-.platform-avto .ah-seller-listing-metrics small{font-size:10px;color:#8398b6}
+.platform-avto .ah-seller-listing-metrics small{font-size:10px;color:var(--ah-muted)}
 .platform-avto .ah-seller-listing-metrics strong{grid-column:1/-1;font-size:20px}
 .platform-avto .ah-seller-price{font-size:28px;white-space:nowrap;align-self:flex-start;padding-top:4px}
 .platform-avto .is-sold .ah-seller-price{color:#228256}
@@ -201,7 +201,7 @@
 .platform-avto .ah-seller-stats-table{overflow:auto;background:#fff;border:1px solid #dce8f8;border-radius:24px}
 .platform-avto .ah-seller-stats-table table{width:100%;border-collapse:collapse;min-width:580px;font-size:13px}
 .platform-avto .ah-seller-stats-table :is(th,td){text-align:left;padding:20px;border-bottom:1px solid #e8eff8}
-.platform-avto .ah-seller-stats-table th{background:#f7faff;color:#6b85a8;font-size:11px}
+.platform-avto .ah-seller-stats-table th{background:#f7faff;color:var(--ah-muted);font-size:11px}
 .platform-avto .ah-seller-inbox{display:grid;grid-template-columns:1fr 1.7fr 1fr;background:#fff;border:1px solid #e2ecf7;border-radius:30px;min-height:580px;overflow:hidden;box-shadow:0 12px 24px #20385115}
 .platform-avto .ah-seller-inbox>aside{padding:24px;border-right:1px solid #e2eaf5}
 .platform-avto .ah-seller-inbox input{width:100%;border:1px solid #dde7f5;border-radius:24px;padding:14px;background:#f7faff;font-size:12px}
@@ -775,3 +775,17 @@
 
 /* Phone-only overflow button for seller listing actions (see autohub-mobile.css) */
 .platform-avto .ah-seller-more { display: none; }
+
+/* "Dodaj oglas" in a section heading is a button, not one of the blue heading links. */
+.platform-avto .ah-seller-dashboard .ah-section-heading > .ah-orange-button { color: #0c1b30; }
+.platform-avto .ah-seller-dashboard .ah-section-heading > .ah-blue-button { color: #fff; }
+.platform-avto .ah-seller-listing-actions .ah-danger { margin-top: 0; }
+.platform-avto .ah-seller-list-toolbar .ah-pill[aria-pressed="true"] {
+  background: var(--ah-soft);
+  border-color: var(--ah-link);
+  box-shadow: inset 0 0 0 1px var(--ah-link);
+  color: var(--ah-link);
+}
+.platform-avto.dark-mode .ah-seller-inbox-empty { border-right-color: #23354d; }
+.platform-avto.dark-mode .ah-seller-photo,
+.platform-avto.dark-mode .ah-seller-photo .ah-photo-placeholder { background: #182840; }

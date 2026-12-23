@@ -3858,7 +3858,7 @@ function renderAuctionSetupStep() {
                 <summary>${t('cl_auction_soon_title', 'Kmalu na voljo')}</summary>
                 <ul class="cl-soon-list">
                     <li><span class="cl-soon-badge">Kmalu</span> ${t('cl_soon_verify', 'Verifikacija identitete uporabnikov (osebni dokument, telefon, e-pošta).')}</li>
-                    <li><span class="cl-soon-badge">Kmalu</span> ${t('cl_soon_curated', 'Ročna kurirana objava — ekipa Carcommerce.si pregleda in napiše oglas.')}</li>
+                    <li><span class="cl-soon-badge">Kmalu</span> ${t('cl_soon_curated', 'Ročna kurirana objava — ekipa {brand} pregleda in napiše oglas.')}</li>
                 </ul>
             </details>
 

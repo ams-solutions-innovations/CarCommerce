@@ -1393,9 +1393,11 @@ body.dark-mode .add-vehicle-toggle {
     .add-slot-btn,
     .time-pill { min-height: 44px; }
     .time-pill { min-width: 68px; }
-    .cal-nav-btn,
-    .psi-remove-btn { width: 44px; height: 44px; }
-    .cal-widget { padding: 1.1rem 0.6rem; }
+    .cal-header .cal-nav-btn,
+    .proposed-slot-item .psi-remove-btn { width: 44px; min-width: 44px; height: 44px; }
+    .add-vehicle-form .btn-save-vehicle,
+    .success-actions .booking-btn-primary { min-height: 44px; }
+    .cal-section .cal-widget { padding: 1.1rem 0.6rem; }
     .custom-dropdown-option { display: flex; align-items: center; }
     .custom-dropdown-option > .custom-select-brand-item { flex: 1; }
 

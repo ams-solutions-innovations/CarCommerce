@@ -6,7 +6,7 @@ const listing = { id: 'ui-1', owner_id: 'seller', brand: 'Toyota', model: 'RAV4'
     data: { category: 'avto', mileageKm: 110000, powerKw: 131, fuel: 'Petrol', transmission: 'Avtomatski', images: { exterior: [], interior: [] } } };
 const service = businesses[0];
 
-async function open(page, { width = 1440, dark = false, signed = false, extra } = {}) {
+async function open(page, { width = 1440, dark = false, signed = false, lang = 'sl', extra } = {}) {
     await page.setViewportSize({ width, height: 844 });
     await page.route(/cdn\.jsdelivr\.net|openstreetmap/, route => route.abort());
     await page.route(/supabase\.co/, route => {
@@ -15,8 +15,8 @@ async function open(page, { width = 1440, dark = false, signed = false, extra } 
     });
     await page.route(/\/api\/listings\//, route => route.fulfill({ json: listing }));
     await mockBusinesses(page, { extra });
-    await page.addInitScript(({ user, signed, dark }) => {
-        localStorage.setItem('avto_lang', 'sl');
+    await page.addInitScript(({ user, signed, dark, lang }) => {
+        localStorage.setItem('avto_lang', lang);
         localStorage.setItem('avto_cookie_consent', JSON.stringify({ version: '2026-11', necessary: true, functional: true }));
         localStorage.setItem('theme', dark ? 'dark' : 'light');
         if (!signed) return;
@@ -24,7 +24,7 @@ async function open(page, { width = 1440, dark = false, signed = false, extra } 
         const exp = Math.floor(Date.now() / 1000) + 3600;
         localStorage.setItem('sb-placeholder-auth-token', JSON.stringify({ user, expires_at: exp, expires_in: 3600, token_type: 'bearer', refresh_token: 'fixture', access_token: `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ sub: user.id, aud: 'authenticated', role: 'authenticated', exp })}.fixture` }));
         localStorage.setItem(`avto_vehicles_${user.id}`, JSON.stringify([{ id: 'v1', brand: 'Toyota', model: 'RAV4', year: 2020 }]));
-    }, { user, signed, dark });
+    }, { user, signed, dark, lang });
 }
 
 // WCAG contrast of the text against the nearest painted background, translucent layers included.
@@ -129,4 +129,22 @@ test('legal pages are readable in the dark theme and the phone footer in the lig
     for (const text of ['.legal-doc section p', '.legal-doc a', '.legal-effective']) expect(await contrast(page.locator(text).first()), text).toBeGreaterThanOrEqual(4.5);
     await page.evaluate(() => document.body.classList.remove('dark-mode'));
     await expect(page.locator('.ah-footer-toggle').first()).toHaveCSS('color', 'rgb(255, 255, 255)');
+});
+
+test('dashboard listings toolbar is labelled, readable and aligned', async ({ page }) => {
+    await open(page, { signed: true, dark: true });
+    await page.route(/supabase\.co\/rest\/v1\/listings/, route => route.fulfill({ json: [{ ...listing, owner_id: user.id }] }));
+    await page.goto('/dashboard?tab=listings');
+    expect(await contrast(page.locator('.ah-section-heading .ah-orange-button'))).toBeGreaterThanOrEqual(4.5);
+    await expect(page.locator('[data-seller-filter="active"]')).toContainText('Aktivni');
+    await expect(page.getByRole('searchbox', { name: 'Išči med oglasi' })).toBeVisible();
+    // Every action of a listing sits on one line.
+    const tops = await page.locator('.ah-seller-listing-actions').first().locator('.ah-pill:visible').evaluateAll(all => all.map(a => Math.round(a.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
+});
+
+test('English pages do not fall back to Slovenian in the phone navigation', async ({ page }) => {
+    await open(page, { width: 390, lang: 'en' });
+    await page.goto('/');
+    await expect(page.locator('.ah-bottom-nav a > span')).toHaveText(['Home', 'Search', 'Sell', 'Saved', 'Account']);
 });

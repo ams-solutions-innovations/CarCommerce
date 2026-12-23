@@ -429,17 +429,17 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
                                 <div>
                                     <h2 class="h3">Ocena cene</h2>
-                                    <p style="font-size:13px;color:var(--ah-muted);margin-top:4px">Primerjava s ${rating.comparablesCount} podobnimi oglasi (${escHtml(brandTitle)})</p>
+                                    <p style="font-size:13px;color:var(--ah-muted);margin-top:4px">${countLabel(rating.comparablesCount, 'comparableListings')} (${escHtml(brandTitle)})</p>
                                 </div>
                                 <span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:9999px;background:${valBadgeBg};color:${valBadgeColor};font-size:12px;font-weight:700;white-space:nowrap">${valBadge}</span>
                             </div>
-                            <div style="display:flex;align-items:center;gap:4px;color:#2563eb" aria-label="Ocena ${rating.stars} od 5">
+                            <div style="display:flex;align-items:center;gap:4px;color:var(--ah-link)" aria-label="Ocena ${String(rating.stars).replace('.', ',')} od 5">
                                 ${Array.from({ length: 5 }, (_, i) => `<svg class="i" style="width:22px;height:22px;${i < Math.round(rating.stars) ? 'fill:currentColor' : 'opacity:.3'}"><use href="#i-star"></use></svg>`).join('')}
                                 <span class="d" style="color:inherit;font-weight:800;margin-left:8px;font-size:15px">${String(rating.stars).replace('.', ',')} / 5</span>
                             </div>
                             <div style="display:flex;flex-direction:column;gap:8px">
                                 <div class="ah-gauge-track"><span class="ah-gauge-knob" style="left:${gaugePos}%"></span></div>
-                                <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:var(--ah-muted)"><span>Ugodno</span><span>Tržna cena</span><span>Drago</span></div>
+                                <div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:600;color:var(--ah-muted)"><span>${t('lp_cheap', 'Ugodno')}</span><span>${t('lp_market_price', 'Tržna cena')}</span><span>${t('lp_expensive', 'Drago')}</span></div>
                             </div>
                             <div class="num" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--ah-muted);padding-top:6px;border-top:1px solid rgba(12,27,48,.08)">
                                 <span>Ta oglas: <strong style="color:inherit">${priceFormatted}</strong></span>
@@ -553,7 +553,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                     <section class="lp-similar" aria-label="Podobni oglasi">
                         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
                             <h2 class="h3">Podobni oglasi</h2>
-                            <a href="/oglasi?cat=${encodeURIComponent(l.category || 'avto')}" style="font-size:13px;font-weight:700;color:var(--ah-link);display:inline-flex;align-items:center;gap:6px">
+                            <a class="lp-all-similar" href="/oglasi?cat=${encodeURIComponent(l.category || 'avto')}" style="font-size:13px;font-weight:700;color:var(--ah-link);display:inline-flex;align-items:center;gap:6px">
                                 Vsi podobni<svg class="i" style="width:15px;height:15px"><use href="#i-right"></use></svg>
                             </a>
                         </div>
@@ -598,10 +598,10 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                                 <div class="ah-gauge-track">
                                     <span class="ah-gauge-knob" style="left:${gaugePos}%"></span>
                                 </div>
-                                <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:var(--ah-muted)">
-                                    <span>Ugodno</span>
-                                    <span>Tržna cena</span>
-                                    <span>Drago</span>
+                                <div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:600;color:var(--ah-muted)">
+                                    <span>${t('lp_cheap', 'Ugodno')}</span>
+                                    <span>${t('lp_market_price', 'Tržna cena')}</span>
+                                    <span>${t('lp_expensive', 'Drago')}</span>
                                 </div>
                             </div>` : ''}
 
