@@ -1,5 +1,5 @@
 import { fuelLabel } from '../utils/listingUtils.js';
-import { getListingById } from '../services/listingService.js';
+import { getListingsByIds } from '../services/listingService.js';
 import { publicListingData } from '../lib/listingContacts.js';
 import { getFavourites } from '../services/garageService.js';
 import { readVehicleComparison,writeVehicleComparison,recentVehicles } from '../services/vehicleWorkspaceService.js';
@@ -33,13 +33,13 @@ export async function initAutoHubComparePage(){
  if(shared&&query.has('fields'))fields=query.get('fields').split(',').filter(key=>defaults.includes(key));if(shared&&query.get('contacts')==='0')fields=fields.filter(key=>key!=='contact');
  let differences=!shared&&localStorage.getItem(lsKey('compare_differences'))==='1';let pickerCars=[];let pickerFailure=false;
  host.innerHTML=`<div class="ah-container ah-workspace" role="status">${text('ah_loading','Nalaganje …')}</div>`;
- cars=await Promise.all(cars.map(refreshComparison));if(signal.aborted)return;
+ cars=await refreshComparison(cars);if(signal.aborted)return;
  await window.__authReady;let saved=[];if(window.__currentUser){try{saved=await getFavourites(window.__currentUser.id);}catch{pickerFailure=true;}}
  const pickSnapshots=[...new Map([...saved.map(car=>({...car,id:car.listingId})),...recentVehicles()].map(car=>[String(car.id),car])).values()];
- pickerCars=await Promise.all(pickSnapshots.map(refreshComparison));if(signal.aborted)return;
- async function refreshComparison(snapshot){
-  try{return await getListingById(snapshot.id);}
-  catch{return {...publicListingData(snapshot,false),unrefreshed:true};}
+ pickerCars=await refreshComparison(pickSnapshots);if(signal.aborted)return;
+ async function refreshComparison(snapshots){
+  const fresh=await getListingsByIds(snapshots.map(car=>car.id)).catch(()=>new Map());
+  return snapshots.map(car=>fresh.get(String(car.id))||{...publicListingData(car,false),unrefreshed:true});
  }
  function save(){if(!shared)writeVehicleComparison(cars);}
  function fieldEditor(){let order=[...fields,...defaults.filter(key=>!fields.includes(key))];const modal=openAutoHubDialog({title:text('compare_modal_fields_title','Prikazana polja'),body:`<p>${text('vc_field_order','Vrstice premaknite s puščicama ali vlečenjem.')}</p><div class="ah-compare-fields"></div><button type="button" class="ah-pill" data-default-fields>${text('vc_defaults','Privzeto')}</button>`,submitLabel:text('save_btn','Shrani'),signal,onSubmit:values=>{fields=order.filter(key=>values.getAll('field').includes(key));localStorage.setItem(lsKey('compare_fields'),JSON.stringify(fields));draw();}});

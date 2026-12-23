@@ -431,13 +431,41 @@ const SAMPLE_LISTINGS = _useMockListings
     : [];
 
 // ── Get single listing ────────────────────────────────────────────────────────
-export async function getListingById(listingId) {
-    if (SAMPLE_LISTINGS.length > 0) {
-        const sample = SAMPLE_LISTINGS.find(c => c.id === listingId);
-        if (sample) return sample;
+/**
+ * Map of id → listing for every requested listing the reader may see. Read
+ * straight from the database: RLS shows active listings to everyone and the
+ * rest only to their owner, exactly as the API route did with a detour.
+ */
+export async function getListingsByIds(listingIds) {
+    const found = new Map();
+    const wanted = new Set([...listingIds].filter(Boolean).map(String));
+    for (const sample of SAMPLE_LISTINGS) {
+        if (wanted.delete(String(sample.id))) found.set(String(sample.id), sample);
     }
-    const row = await api.get(`/api/listings/${listingId}`);
-    return normalizeListingRow(row);
+    const read = ids => supabase.from('listings').select('*').in('id', ids);
+    const ids = [...wanted];
+    const chunks = [];
+    for (let i = 0; i < ids.length; i += 50) chunks.push(ids.slice(i, i + 50));
+    await Promise.all(chunks.map(async chunk => {
+        let { data, error, status } = await read(chunk);
+        // One saved id in an old format makes the database refuse the whole list.
+        if (error?.code === '22P02') {
+            const valid = chunk.filter(id => UUID.test(id));
+            ({ data, error, status } = valid.length ? await read(valid) : { data: [], error: null });
+        }
+        // Status 0 means the request never got through; mapError() reports that as a connection problem.
+        if (error) throw status === 0 ? new TypeError('Failed to fetch') : Object.assign(new Error(error.message), { code: error.code, status });
+        for (const row of data || []) {
+            if (wanted.has(String(row.id))) found.set(String(row.id), normalizeListingRow(row));
+        }
+    }));
+    return found;
+}
+
+export async function getListingById(listingId) {
+    const listing = (await getListingsByIds([listingId])).get(String(listingId));
+    if (!listing) throw Object.assign(new Error('Oglas ne obstaja.'), { status: 404 });
+    return listing;
 }
 
 // ── Promotion-aware sort ──────────────────────────────────────────────────────

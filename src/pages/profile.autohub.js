@@ -2,7 +2,7 @@ import { fuelLabel } from '../utils/listingUtils.js';
 import { countLabel } from '../utils/countLabels.js';
 import { readProfilePrefs } from '../services/profilePrefsService.js';
 import { mountContactPrivacy } from '../components/contactPrivacy.js';
-import { getUserListings,getListingById } from '../services/listingService.js';
+import { getUserListings,getListingsByIds } from '../services/listingService.js';
 import { addVehicle,updateVehicle,deleteVehicle,removeFromFavourites } from '../services/garageService.js';
 import { getCollections,addListingToFolder } from '../services/collectionsService.js';
 import { recentVehicles,historyEnabled,setHistoryEnabled,clearRecentVehicles,writeVehicleComparison,readVehicleComparison } from '../services/vehicleWorkspaceService.js';
@@ -41,7 +41,8 @@ export async function initAutoHubProfilePage(){
  if(loaded[0].status==='fulfilled')prefs=loaded[0].value;else error=text('vp_profile_failed','Profila ni mogoče naložiti. Poskusite znova.');
  if(loaded[1].status==='fulfilled')own=loaded[1].value;else error=text('vp_listings_failed','Vaših oglasov ni mogoče naložiti.');
  if(loaded[2].status==='fulfilled')folders=loaded[2].value.folders;
- saved=await Promise.all((prefs.favourites||[]).map(async item=>{try{return {...await getListingById(item.listingId),savedAt:item.savedAt,savedPrice:item.priceEur};}catch{return {...item,id:item.listingId,unrefreshed:true};}}));if(signal.aborted)return;
+ const favourites=prefs.favourites||[];const fresh=await getListingsByIds(favourites.map(item=>item.listingId)).catch(()=>new Map());
+ saved=favourites.map(item=>{const car=fresh.get(String(item.listingId));return car?{...car,savedAt:item.savedAt,savedPrice:item.priceEur}:{...item,id:item.listingId,unrefreshed:true};});if(signal.aborted)return;
  function resolveInitialTireTab(car){const cur=car?.tires?.currentSeason;if(cur==='zimske')return 'winter';if(cur==='celoletne')return 'allSeason';if(cur==='letne')return 'summer';if(car?.tires?.winter?.width&&!car?.tires?.summer?.width)return 'winter';if(car?.tires?.allSeason?.width&&!car?.tires?.summer?.width)return 'allSeason';return 'summer';}
  if(tab==='garage'&&Array.isArray(prefs.vehicles)&&prefs.vehicles.length){editorId=prefs.vehicles[0].id;editorOpen=true;tireTab=resolveInitialTireTab(prefs.vehicles[0]);}
  function vehicles(){return Array.isArray(prefs.vehicles)?prefs.vehicles:[];}

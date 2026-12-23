@@ -160,7 +160,7 @@ test('listing gallery, contact and tablet summary remain usable',async ({page}) 
             images: {...row.data.images, interior: [interiorPhoto, otherPhoto]},
         },
     };
-    await page.route(/\/api\/listings\/mobile-car$/, route => route.fulfill({json: listing}));
+    await page.route(/\/rest\/v1\/listings/, route => route.fulfill({json: [listing]}));
     await page.setViewportSize({width:390,height:844});
     await page.goto('/oglas?id=mobile-car');
     const image = page.locator('#galleryMainImg');
@@ -207,7 +207,7 @@ test('listing gallery, contact and tablet summary remain usable',async ({page}) 
 
 test('listing contact keeps an unpublished number hidden', async ({page}) => {
     const listing = {...row, data: {...row.data, contact: {...row.data.contact, showPhone: false}}};
-    await page.route(/\/api\/listings\/mobile-car$/, route => route.fulfill({json: listing}));
+    await page.route(/\/rest\/v1\/listings/, route => route.fulfill({json: [listing]}));
     await page.setViewportSize({width: 320, height: 740});
     await page.goto('/oglas?id=mobile-car');
     const contact = page.locator('.ah-summary-contact').getByRole('button', {name: 'Kontakt'});

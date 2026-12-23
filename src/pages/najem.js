@@ -8,6 +8,7 @@ import { navigateTo } from '../router.js';
 import { t } from '../core/i18n.js';
 import { icon } from '../components/autohub/icons.js';
 import { bindCardEvents } from './oglasi.js';
+import { cardPhotos } from '../utils/cardPhotos.js';
 
 let _allRentalListings = [];
 let _activeDays = 3;
@@ -77,7 +78,7 @@ function renderRentalCard(car, days) {
     return `<article class="listing-card ah-listing-card rental-card" data-car-id="${id}" style="position:relative;">
         <div class="card-gallery-wrapper ah-card-photo">
             <div class="card-gallery-scroll">
-                ${images.map((src, index) => `<img src="${escHtml(src)}" alt="${escHtml(title)}${index ? ` — ${index + 1}` : ''}" loading="lazy" decoding="async">`).join('')}
+                ${cardPhotos(images, title, { numbered: true })}
             </div>
             
             <span class="ah-photo-badge" style="background:#2563eb; color:#fff; font-weight:800;">NAJEM</span>

@@ -20,6 +20,7 @@ import { getListings, getListingsPaged } from '../services/listingService.js';
 import { buildCountFilter } from '../lib/searchFilter.js';
 import { getEquivalentModels, makesMatch, matchesAdvancedSearch, matchesSearchBodyType, matchesVehicleOffer, modelsMatch, normalizeSearchFuel, normalizeSearchParams, variantsMatch } from '../services/advancedSearchFilters.js';
 import { createResultFeed } from '../services/marketplacePage.js';
+import { cardPhotos } from '../utils/cardPhotos.js';
 import { getAvtoVariants } from '../data/searchRelevance.js';
 import { formatSpecChipLabel } from '../data/categoryFilters.js';
 import { renderLoading } from '../utils/uiState.js';
@@ -318,7 +319,7 @@ export function renderCarCard(car, auction = null) {
         <!-- Image Container -->
         <div class="listing-card-img card-gallery-wrapper">
             <div class="card-gallery-scroll">
-                ${images.map(img => `<img src="${escHtml(img)}" alt="${escHtml(car.title)}" loading="lazy">`).join('')}
+                ${cardPhotos(images, car.title)}
             </div>
             
             ${car.isNew ? `<span class="badge-new-pill overlay">${t('badge_new', 'NOVO')}</span>` : ''}

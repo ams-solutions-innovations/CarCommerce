@@ -17,7 +17,7 @@ async function fixtures(page,{signed=false,sold=false,error=false,extra=[]}={}){
   const url=new URL(route.request().url());let body=[];
   if(url.pathname==='/auth/v1/user')body=user;
   if(url.pathname==='/rest/v1/profiles')body={id:user.id,prefs:{vehicles},updated_at:'2026-10-13T08:00:00Z'};
-  if(url.pathname==='/rest/v1/listings')body=[part,peerTire];
+  if(url.pathname==='/rest/v1/listings')body=[url.searchParams.has('id')&&sold?{...part,status:'sold'}:part,peerTire];
   if(url.pathname==='/rest/v1/parts_catalog'){
    if(error)return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'unavailable'})});
    const products=[...catalog,...extra];const id=url.searchParams.get('id')?.replace('eq.','');body=id?products.find(value=>value.id===id):products;

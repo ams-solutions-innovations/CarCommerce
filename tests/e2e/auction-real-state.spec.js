@@ -4,9 +4,9 @@ const id = '33333333-2222-4333-a444-555555555555';
 
 test('auction uses the server state and does not offer unverified bidding', async ({ page }) => {
     let bidsPosted = 0;
-    await page.route(/supabase\.co/, route => route.fulfill({ json: [] }));
-    await page.route('**/api/listings/**', route => route.fulfill({
-        json: { id, title: 'Testno vozilo', brand: 'Toyota', model: 'Corolla', price: 10000, data: {} },
+    await page.route(/supabase\.co/, route => route.fulfill({
+        json: new URL(route.request().url()).pathname === '/rest/v1/listings'
+            ? [{ id, title: 'Testno vozilo', brand: 'Toyota', model: 'Corolla', price: 10000, data: {} }] : [],
     }));
     await page.route('**/api/auctions/**', route => {
         if (route.request().method() === 'POST') bidsPosted++;
@@ -29,8 +29,9 @@ test('auction uses the server state and does not offer unverified bidding', asyn
 });
 
 test('unavailable auction state is not replaced with sample values', async ({ page }) => {
-    await page.route('**/api/listings/**', route => route.fulfill({
-        json: { id, title: 'Testno vozilo', price: 10000, data: {} },
+    await page.route(/supabase\.co/, route => route.fulfill({
+        json: new URL(route.request().url()).pathname === '/rest/v1/listings'
+            ? [{ id, title: 'Testno vozilo', price: 10000, data: {} }] : [],
     }));
     await page.route('**/api/auctions/**', route => route.fulfill({ status: 503, json: { error: 'Unavailable' } }));
     await page.goto(`/drazba?id=${id}`);

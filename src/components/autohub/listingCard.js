@@ -18,6 +18,7 @@ import {
     deriveCarBatteryHealth
 } from '../../utils/listingUtils.js';
 import { icon } from './icons.js';
+import { cardPhotos } from '../../utils/cardPhotos.js';
 
 const fmt = value => new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(value);
 const price = value => `${fmt(value)} €`;
@@ -80,7 +81,7 @@ export function renderAutoHubListingCard(car, { images: allImages, inCompare, fa
 
     return `<article class="listing-card ah-listing-card" data-car-id="${id}">
         <div class="card-gallery-wrapper ah-card-photo">
-            <div class="card-gallery-scroll">${images.map((src,index) => `<img src="${escHtml(src)}" alt="${escHtml(car.title || title)}${index ? ` — ${index + 1}` : ''}" loading="lazy" decoding="async">`).join('')}</div>
+            <div class="card-gallery-scroll">${cardPhotos(images, car.title || title, { numbered: true })}</div>
             ${isRental ? `<span class="ah-photo-badge ah-badge-blue">${t('badge_rental','Najem')}</span>` : discounted ? `<span class="ah-photo-badge">−${Math.round((1-salePrice/originalPrice)*100)} %</span>` : car.isNew ? `<span class="ah-photo-badge ah-badge-blue">${t('badge_new','NOVO')}</span>` : ''}
             ${images.length > 1 ? `<button type="button" class="card-gallery-arrow card-gallery-prev ah-gallery-prev" aria-label="${t('gallery_prev','Prejšnja slika')}">${icon('right')}</button><button type="button" class="card-gallery-arrow card-gallery-next" aria-label="${t('gallery_next','Naslednja slika')}">${icon('right')}</button><div class="card-gallery-dots">${images.map((_,i)=>`<span class="card-gallery-dot ${i ? '' : 'active'}" data-dot-idx="${i}"></span>`).join('')}</div>` : ''}
             ${totalPhotos > 1 ? `<span class="ah-photo-count">${icon('camera')}${images.length > 1 ? `<span class="ah-photo-index">1</span> / ${images.length}` : totalPhotos}</span>` : ''}

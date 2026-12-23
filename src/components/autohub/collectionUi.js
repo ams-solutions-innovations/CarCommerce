@@ -1,6 +1,6 @@
 import { countLabel } from '../../utils/countLabels.js';
 import { getCollections } from '../../services/collectionsService.js';
-import { getListings, getListingById } from '../../services/listingService.js';
+import { getListings, getListingsByIds } from '../../services/listingService.js';
 import { navigateTo } from '../../router.js';
 import { PLATFORM } from '../../config/platform.js';
 import { escHtml } from '../../utils/escHtml.js';
@@ -33,10 +33,11 @@ export async function collectionContext() {
         const ids=new Set([...snapshots.keys(),...data.folders.flatMap(folder=>folder.listingIds||[]),...data.boards.flatMap(board=>(board.cards||[]).map(card=>card.listingId))]);
         let refreshFailed=!!feedResult.failed;
         const missing=[...ids].filter(id=>!cars.has(id));
-        for(let i=0;i<missing.length;i+=4)await Promise.all(missing.slice(i,i+4).map(async id=>{
-            try{const car=await getListingById(id);if(car?.id)cars.set(id,car);else refreshFailed=true;}
-            catch{refreshFailed=true;}
-        }));
+        if(missing.length){
+            const fresh=await getListingsByIds(missing).catch(()=>new Map());
+            for(const [id,car] of fresh)cars.set(id,car);
+            if(fresh.size<missing.length)refreshFailed=true;
+        }
         for(const id of ids)if(!cars.has(id)){
             const saved=snapshots.get(id)||{};
             cars.set(id,{...saved,id,title:saved.title||text('ah_missing_listing','Shranjeni oglas'),priceEur:saved.priceEur,unrefreshed:true});
