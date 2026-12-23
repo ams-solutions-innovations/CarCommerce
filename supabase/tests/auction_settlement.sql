@@ -1,7 +1,7 @@
 -- Behaviour of 20261224090000_auction_settlement.sql. Rolls everything back.
 begin;
 select set_config('qa.' || x, gen_random_uuid()::text, true)
-  from unnest(array['seller','anna','boris','fresh','held','admin','live','silent','prebid','unsold','unpaid','removed']) x;
+  from unnest(array['seller','anna','boris','fresh','held','admin','live','silent','prebid','unsold','unpaid','removed','late','tested']) x;
 insert into auth.users(id, email, email_confirmed_at)
   select current_setting('qa.' || x)::uuid, x || '-' || gen_random_uuid()::text || '@example.invalid', case when x <> 'fresh' then now() end
   from unnest(array['seller','anna','boris','fresh','held','admin']) x;
@@ -47,13 +47,15 @@ create function pg_temp.state(name text) returns text language sql as $$ select 
 create function pg_temp.mails(wanted text, who text default null) returns bigint language sql as $$
   select count(*) from private.auction_outbox where kind = wanted and (who is null or user_id = pg_temp.id(who)) $$;
 
+select pg_temp.ok(to_regprocedure('public.place_bid(uuid,numeric)') is null, 'the old bidding function is gone');
+
 -- ── Only the API may call these ──────────────────────────────────────────────
 select pg_temp.act('anna');
 set local role authenticated;
 select pg_temp.fails(format('select public.%s', call), '42501') from unnest(array[
   'auction_view(gen_random_uuid(), null)', 'run_auction_jobs()', 'claim_auction_mail()', 'my_auctions(gen_random_uuid())',
   'create_auction(gen_random_uuid(), gen_random_uuid(), ''{}'', ''{}'')', 'place_auction_bid(gen_random_uuid(), gen_random_uuid(), 1, true)',
-  'test_auction_payment(gen_random_uuid(), gen_random_uuid(), ''listing_fee'')', 'place_bid(gen_random_uuid(), 1)',
+  'test_auction_payment(gen_random_uuid(), gen_random_uuid(), ''listing_fee'')',
   'confirm_auction_payment(''e'', ''t'', gen_random_uuid(), ''s'', ''i'', 1, ''eur'')', 'admin_auctions()',
   'admin_close_auction(gen_random_uuid())', 'admin_cancel_auction(gen_random_uuid(), ''reason'')']) call;
 reset role;
@@ -103,6 +105,9 @@ select pg_temp.ok(pg_temp.state('live') = 'awaiting_payment', 'nothing started w
 select pg_temp.ok(pg_temp.pay('live') = 'paid', 'paid');
 select pg_temp.ok(pg_temp.pay('live') = 'duplicate', 'same event twice');
 select pg_temp.ok(pg_temp.pay('live', 4999, 'evt_second', 'eur', 'listing_fee', 'pi_other') = 'second_payment', 'a second payment is reported');
+select pg_temp.ok(pg_temp.pay('live', 4999, 'evt_second_async', 'eur', 'listing_fee', 'pi_other') = 'duplicate', 'reported once per payment');
+select pg_temp.ok((select payment_intent_id = 'pi_livelisting_fee' and status = 'paid' from public.auction_payments
+  where auction_id = pg_temp.id('live') and flow = 'listing_fee'), 'the first payment stays');
 select pg_temp.ok((select status = 'active' and listing_fee_paid and not is_test and starts_at is not null
   and ends_at = starts_at + interval '7 days' from public.auctions where id = pg_temp.id('live')), 'starts at payment');
 select pg_temp.ok((select status::text = 'active' from public.listings where id = pg_temp.id('live')), 'published');
@@ -228,6 +233,23 @@ select pg_temp.ok(pg_temp.pay('live', 4050, 'evt_premium', 'eur', 'premium_only'
 select pg_temp.fails('select public.begin_auction_checkout(pg_temp.id(''anna''), pg_temp.id(''live''), ''premium_only'')', 'To plačilo je že zaključeno.');
 select public.refund_auction_payment('evt_refund', 'pi_livepremium_only');
 select pg_temp.ok((select status = 'refunded' from public.auction_payments where auction_id = pg_temp.id('live') and flow = 'premium_only'), 'refund');
+select pg_temp.ok(pg_temp.pay('live', 4050, 'evt_premium_async', 'eur', 'premium_only') = 'duplicate', 'a refunded payment is not taken again');
+select pg_temp.ok(pg_temp.pay('live', 4050, 'evt_premium_late', 'eur', 'premium_only', 'pi_premium_late') = 'late_payment', 'paid after the refund');
+
+-- Money that arrives when there is nothing left to pay for.
+select pg_temp.make('late', 'live'), pg_temp.make('tested', 'live');
+select public.begin_auction_checkout(pg_temp.id('seller'), pg_temp.id('late'), 'listing_fee');
+select public.cancel_auction(pg_temp.id('seller'), pg_temp.id('late'));
+select public.test_auction_payment(pg_temp.id('seller'), pg_temp.id('tested'), 'listing_fee');
+select pg_temp.ok(pg_temp.pay('late') = 'late_payment' and pg_temp.pay('tested') = 'late_payment', 'late payments');
+select pg_temp.ok(pg_temp.pay('late', 4999, 'evt_late_async') = 'duplicate', 'a late payment is reported once');
+select pg_temp.ok(pg_temp.state('late') = 'cancelled' and pg_temp.state('tested') = 'active'
+  and (select status::text <> 'active' from public.listings where id = pg_temp.id('late')), 'nothing starts or changes');
+select pg_temp.ok((select bool_and(payment_intent_id is null) and array_agg(status order by status) = array['cancelled','test']
+  from public.auction_payments where auction_id in (pg_temp.id('late'), pg_temp.id('tested'))), 'not recorded as paid');
+select pg_temp.ok(not exists (select from private.auction_outbox where auction_id = pg_temp.id('late') and kind = 'listing_fee'), 'no receipt');
+select pg_temp.ok((select count(*) = 1 from private.audit_log where action = 'auction.payment_problem' and target_id = pg_temp.id('late')
+  and metadata @> '{"result":"late_payment","intent":"pi_latelisting_fee","amount_cents":4999,"needs_refund":true}'), 'late payment audited');
 
 -- Reserve not reached.
 select pg_temp.make('unsold', 'silent', 9000);
@@ -284,6 +306,10 @@ select pg_temp.fails('select public.admin_auctions()', '42501');
 select pg_temp.fails('select public.admin_close_auction(pg_temp.id(''unpaid''))', '42501');
 select pg_temp.act('admin', 'aal2');
 select pg_temp.ok(jsonb_array_length(public.admin_auctions()) >= 5, 'admin list');
+select pg_temp.ok((select jsonb_object_agg(x->>'id', x->'refunds_due') @> jsonb_build_object(
+    pg_temp.id('late'), '[{"intent":"pi_latelisting_fee","amount":49.99,"reason":"late_payment"}]'::jsonb,
+    pg_temp.id('live'), '[{"intent":"pi_other","reason":"second_payment"},{"intent":"pi_premium_late","amount":40.5}]'::jsonb,
+    pg_temp.id('unsold'), '[]'::jsonb) from jsonb_array_elements(public.admin_auctions()) x), 'administrators see what to refund');
 select pg_temp.fails('select public.admin_cancel_auction(pg_temp.id(''unpaid''), ''x'')', 'Vpišite razlog%');
 select public.admin_close_auction(pg_temp.id('unpaid'));
 update public.listings set status = 'removed' where id = pg_temp.id('removed');
@@ -293,5 +319,9 @@ select pg_temp.ok((select status = 'ended' and winner_id = pg_temp.id('boris') f
 select pg_temp.ok(pg_temp.state('removed') = 'cancelled' and pg_temp.mails('cancelled', 'anna') = 1, 'removed listing stops the auction');
 select pg_temp.ok((select status::text = 'removed' from public.listings where id = pg_temp.id('removed')), 'listing stays removed');
 select pg_temp.ok(exists (select from private.audit_log where action = 'auction.admin_close' and actor_id = pg_temp.id('admin')), 'audited');
+-- Refunding it in Stripe clears the note and leaves the real payment alone.
+select public.refund_auction_payment('evt_refund_other', 'pi_other');
+select pg_temp.ok((select status = 'paid' from public.auction_payments where auction_id = pg_temp.id('live') and flow = 'listing_fee')
+  and (select refunded_at is not null from private.stripe_events where id = 'evt_second'), 'the extra payment was returned');
 rollback;
 select 'auction settlement ok';

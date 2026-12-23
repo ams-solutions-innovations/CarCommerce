@@ -33,6 +33,10 @@ create index auctions_due on public.auctions(ends_at) where status in ('active',
 update public.auctions set current_bid = starting_bid, current_bidder = null
   where auction_type = 'silent' and status in ('active', 'open');
 
+-- The first bidding function kept the best sealed bid on the auction row and
+-- skipped the contract and account checks. place_auction_bid replaces it.
+drop function public.place_bid(uuid, numeric);
+
 -- ── Who can read what ────────────────────────────────────────────────────────
 -- Realtime applies the same column and row rules.
 drop policy auctions_public_read on public.auctions;
@@ -98,7 +102,11 @@ create table private.stripe_events (
   id text primary key,
   type text not null,
   payment_id uuid,
+  intent text,
+  amount_cents bigint,
+  -- paid | duplicate | unknown | mismatch | second_payment | late_payment | refunded
   result text not null,
+  refunded_at timestamptz,
   received_at timestamptz not null default now()
 );
 
@@ -459,31 +467,42 @@ end;
 $$;
 
 -- Called for a signed event that says the checkout page was paid.
--- Returns paid | duplicate | unknown | mismatch.
+-- Returns paid | duplicate, or a problem: money was taken but it settles nothing
+-- and has to be refunded by hand in Stripe:
+--   unknown | mismatch (amount or currency) | second_payment (already paid)
+--   late_payment (cancelled, refunded or started as a test in the meantime)
 create function public.confirm_auction_payment(p_event text, p_type text, p_payment uuid, p_session text, p_intent text,
   p_amount_cents bigint, p_currency text) returns text
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_auction uuid;
+  a public.auctions;
   pay public.auction_payments;
   outcome text := 'paid';
 begin
-  insert into private.stripe_events(id, type, payment_id, result) values (p_event, p_type, p_payment, 'received')
+  insert into private.stripe_events(id, type, payment_id, intent, amount_cents, result)
+    values (p_event, p_type, p_payment, p_intent, p_amount_cents, 'received')
     on conflict (id) do nothing;
   if not found then return 'duplicate'; end if;
-  select auction_id into v_auction from public.auction_payments where id = p_payment;
-  perform from public.auctions where id = v_auction for update;
+  select * into a from public.auctions
+    where id = (select auction_id from public.auction_payments where id = p_payment) for update;
   select * into pay from public.auction_payments where id = p_payment for update;
   if pay.id is null then outcome := 'unknown';
+  elsif pay.payment_intent_id = p_intent or exists (select from private.stripe_events
+      where intent = p_intent and payment_id = p_payment and id <> p_event and result in ('second_payment', 'late_payment'))
+    then outcome := 'duplicate';
   elsif p_amount_cents is distinct from round((pay.price_amount + pay.premium_amount) * 100)::bigint
      or lower(p_currency) is distinct from lower(pay.currency) then outcome := 'mismatch';
-  elsif pay.status = 'paid' then outcome := case when pay.payment_intent_id = p_intent then 'duplicate' else 'second_payment' end;
+  elsif pay.status = 'paid' then outcome := 'second_payment';
+  elsif pay.status <> 'pending'
+     or (case pay.flow when 'listing_fee' then a.status not in ('awaiting_payment', 'expired') else a.sold is not true end)
+    then outcome := 'late_payment';
   end if;
   if outcome = 'paid' then
     perform private.settle_auction_payment(p_payment, 'paid', p_event, p_intent);
   elsif outcome <> 'duplicate' then
-    perform public.write_audit(null, 'auction.payment_problem', 'auction', v_auction,
-      jsonb_build_object('event', p_event, 'result', outcome, 'intent', p_intent));
+    perform public.write_audit(null, 'auction.payment_problem', 'auction', a.id,
+      jsonb_build_object('event', p_event, 'result', outcome, 'intent', p_intent, 'amount_cents', p_amount_cents,
+        'currency', p_currency, 'needs_refund', true));
   end if;
   update private.stripe_events set result = outcome where id = p_event;
   return outcome;
@@ -504,6 +523,12 @@ begin
   if not found then return; end if;
   update public.auction_payments set status = 'refunded' where payment_intent_id = p_intent and status = 'paid'
     returning auction_id into v_auction;
+  if v_auction is null then
+    -- A payment that never counted; it leaves the administrator's list.
+    with returned as (update private.stripe_events set refunded_at = clock_timestamp()
+      where intent = p_intent and refunded_at is null and result in ('mismatch', 'second_payment', 'late_payment') returning payment_id)
+    select p.auction_id into v_auction from returned r join public.auction_payments p on p.id = r.payment_id limit 1;
+  end if;
   if v_auction is not null then
     perform public.write_audit(null, 'auction.refund', 'auction', v_auction, jsonb_build_object('intent', p_intent));
   end if;
@@ -836,6 +861,10 @@ begin
       'auction_type', a.auction_type, 'status', a.status, 'starting_bid', a.starting_bid, 'reserve_price', a.reserve_price,
       'highest_bid', b.top, 'bid_count', b.n, 'ends_at', a.ends_at, 'sold', a.sold, 'final_price', a.final_price, 'is_test', a.is_test,
       'fee_status', f.status, 'premium_status', p.status, 'premium_amount', p.premium_amount, 'cancel_reason', a.cancel_reason,
+      'refunds_due', (select coalesce(jsonb_agg(jsonb_build_object('intent', d.intent, 'amount', d.cents / 100.0, 'reason', d.result)), '[]'::jsonb)
+        from (select distinct on (e.intent) e.intent, e.amount_cents as cents, e.result from private.stripe_events e
+          join public.auction_payments x on x.id = e.payment_id where x.auction_id = a.id and e.refunded_at is null
+            and e.result in ('mismatch', 'second_payment', 'late_payment') order by e.intent, e.received_at) d),
       'failed_mail', (select count(*) from private.auction_outbox o where o.auction_id = a.id and o.status in ('failed', 'uncertain')))
       order by a.created_at desc), '[]'::jsonb)
     from (select * from public.auctions order by created_at desc limit 200) a

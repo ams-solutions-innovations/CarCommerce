@@ -68,7 +68,7 @@ export const webhookRoutes: FastifyPluginAsync = async (app) => {
       await auctionRpc('refund_auction_payment', { p_event: event.id, p_intent: object.payment_intent });
       result = 'refunded';
     }
-    const problem = ['mismatch', 'unknown', 'second_payment'].includes(String(result));
+    const problem = ['mismatch', 'unknown', 'second_payment', 'late_payment'].includes(String(result));
     req.log[problem ? 'error' : 'info']({ type: event.type, id: event.id, result }, 'stripe webhook');
     return { received: true };
   });

@@ -2257,6 +2257,7 @@ async function loadDrazbeTable() {
         const eur = n => (Number(n) || 0).toLocaleString('sl-SI', { useGrouping: 'always' }) + ' €';
         const types = { live: 'Živa', prebid: 'Pred-dražba', silent: 'Tiha' };
         const pay = { pending: 'ni plačano', paid: 'plačano', test: 'test', cancelled: 'preklicano', refunded: 'vrnjeno' };
+        const reasons = { late_payment: 'plačano po preklicu ali zaključku', second_payment: 'dvojno plačilo', mismatch: 'napačen znesek' };
         const running = a => ['open', 'active'].includes(a.status);
         wrap.innerHTML = `
           <table class="adm-table">
@@ -2271,7 +2272,7 @@ async function loadDrazbeTable() {
                   <td class="adm-sub">${Number(a.bid_count)}</td>
                   <td class="adm-sub">${a.status === 'awaiting_payment' || a.status === 'expired' ? '—' : new Date(a.ends_at).toLocaleString('sl-SI')}</td>
                   <td>${auctionStatusBadge(a.status)}${a.status === 'ended' ? `<br><span class="adm-sub">${a.sold ? `Prodano, ${eur(a.final_price)}` : 'Brez prodaje'}</span>` : ''}${a.cancel_reason ? `<br><span class="adm-sub">${escHtml(a.cancel_reason)}</span>` : ''}</td>
-                  <td class="adm-sub">Objava: ${pay[a.fee_status] || '—'}${a.premium_status ? `<br>Premija ${eur(a.premium_amount)}: ${pay[a.premium_status]}` : ''}${a.failed_mail ? `<br><strong>Neposlana e-pošta: ${Number(a.failed_mail)}</strong>` : ''}</td>
+                  <td class="adm-sub">Objava: ${pay[a.fee_status] || '—'}${a.premium_status ? `<br>Premija ${eur(a.premium_amount)}: ${pay[a.premium_status]}` : ''}${(a.refunds_due || []).map(r => `<br><strong class="adm-badge adm-badge-red">Vrnite ${Number(r.amount).toLocaleString('sl-SI', { minimumFractionDigits: 2 })} €</strong><br>${reasons[r.reason] || escHtml(r.reason)}, Stripe ${escHtml(r.intent)}`).join('')}${a.failed_mail ? `<br><strong>Neposlana e-pošta: ${Number(a.failed_mail)}</strong>` : ''}</td>
                   <td class="adm-actions">
                     <button class="adm-btn adm-btn-xs" data-auction-bids>Ponudbe</button>
                     ${running(a) ? '<button class="adm-btn adm-btn-xs" data-auction-close>Zaključi</button>' : ''}
