@@ -3085,5 +3085,11 @@
   "navtika_gate_compare_msg": "Sign in to add a boat to the comparison.",
   "navtika_show_hp": "show in HP",
   "navtika_show_kw": "show in kW",
-  "navtika_card_failed": "This listing cannot be shown."
+  "navtika_card_failed": "This listing cannot be shown.",
+  "navtika_legend": "Listing icon key",
+  "btn_back": "Back",
+  "navtika_no_match_title": "No results",
+  "navtika_no_match_msg": "No listing matches the selected filters.",
+  "navtika_no_listings_title": "There are no published listings yet",
+  "navtika_clear_filters": "Clear filters"
 }

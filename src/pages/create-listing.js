@@ -822,7 +822,7 @@ function renderTypeSelectStep() {
             ${listingModePillsHtml()}
             <div class="cl-entry-cards">
                 <div class="cl-entry-card" id="typeVehicle">
-                    <span class="cl-entry-card-icon">🚗</span>
+                    <span class="cl-entry-card-icon">${isNavtika() ? '⛵' : '🚗'}</span>
                     <p class="cl-entry-card-title">${t('cl_type_vehicle', 'Vozilo')}</p>
                     <p class="cl-entry-card-desc">${t('cl_type_vehicle_desc', 'Avto, motor, kombi, prikolica, ipd.')}</p>
                 </div>
@@ -5405,4 +5405,4 @@ function setHtml(html) {
 }
 
 
-function wizardAlert(message){if(PLATFORM.id!=='avto'){window.alert(message);return;}const host=document.querySelector('#clStepContainer .cl-card');if(!host)return;let area=host.querySelector('[data-wizard-error]');if(!area){area=document.createElement('p');area.dataset.wizardError='';area.setAttribute('role','alert');area.tabIndex=-1;host.querySelector('.cl-nav')?.before(area);if(!area.isConnected)host.append(area);}area.hidden=false;area.textContent=String(message);area.scrollIntoView({behavior:'smooth',block:'center'});area.focus();const clear=()=>{if(area)area.hidden=true;};host.addEventListener('input',clear,{once:true});host.addEventListener('change',clear,{once:true});}
+function wizardAlert(message){const host=document.querySelector('#clStepContainer .cl-card');if(!host){if(PLATFORM.id!=='avto')window.alert(message);return;}let area=host.querySelector('[data-wizard-error]');if(!area){area=document.createElement('p');area.dataset.wizardError='';area.setAttribute('role','alert');area.tabIndex=-1;host.querySelector('.cl-nav')?.before(area);if(!area.isConnected)host.append(area);}area.hidden=false;area.textContent=String(message);area.scrollIntoView({behavior:'smooth',block:'center'});area.focus();const clear=()=>{if(area)area.hidden=true;};host.addEventListener('input',clear,{once:true});host.addEventListener('change',clear,{once:true});}

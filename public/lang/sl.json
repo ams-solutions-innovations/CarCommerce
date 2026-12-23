@@ -2957,5 +2957,11 @@
   "navtika_gate_compare_msg": "Prijavite se, da dodate plovilo v primerjavo.",
   "navtika_show_hp": "prikaži v KM",
   "navtika_show_kw": "prikaži v kW",
-  "navtika_card_failed": "Oglasa ni mogoče prikazati."
+  "navtika_card_failed": "Oglasa ni mogoče prikazati.",
+  "navtika_legend": "Legenda ikon oglasa",
+  "btn_back": "Nazaj",
+  "navtika_no_match_title": "Ni zadetkov",
+  "navtika_no_match_msg": "Noben oglas ne ustreza izbranim filtrom.",
+  "navtika_no_listings_title": "Trenutno ni objavljenih oglasov",
+  "navtika_clear_filters": "Počisti filtre"
 }

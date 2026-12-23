@@ -16,6 +16,7 @@ import { t, getCurrentLang } from '../core/i18n.js';
 import { renderLoading, renderEmpty, renderError } from '../utils/uiState.js';
 import { swr, invalidate } from '../lib/cachedFetch.js';
 import { mapError } from '../utils/errorMap.js';
+import { engineHoursOf, formatCount } from '../utils/boatUi.js';
 
 
 function isVerifiedBusiness(user) {
@@ -56,7 +57,7 @@ export async function initDashboardPage() {
           <span class="card-desc">${t('dashboard_post_new_vehicle')}</span>
         </a>
         <a href="/garaža" class="dashboard-card dashboard-card-garage">
-          <span class="card-icon">🏎️</span>
+          <span class="card-icon">⛵</span>
           <span class="card-title">${t('my_garage')}</span>
           <span class="card-desc">${t('dashboard_manage_vehicles')}</span>
         </a>
@@ -172,7 +173,7 @@ function renderUserListings(listingsContainer, listings) {
                   <h3>${escHtml(listing.make)} ${escHtml(listing.model)} ${escHtml(listing.variant || listing.type || '')}</h3>
                   <div class="item-specs">
                       <span>${escHtml(listing.year)}</span>
-                      <span>${km ? new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.round(km)) + ' km' : ''}</span>
+                      <span>${PLATFORM.id === 'navtika' ? (engineHoursOf(listing) === null ? '' : `${formatCount(engineHoursOf(listing))} h`) : km ? new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.round(km)) + ' km' : ''}</span>
                       <span>${escHtml(listing.fuel)}</span>
                   </div>
               </div>
@@ -182,7 +183,7 @@ function renderUserListings(listingsContainer, listings) {
                   <div style="display:flex;gap:0.5rem;justify-content:flex-end;flex-wrap:wrap;">
                       <a href="/novi-oglas?edit=${listing.id}" class="btn btn-outline btn-sm" style="border-color:#f97316;color:#f97316;">✎ Uredi</a>
                       <button class="btn btn-outline btn-sm print-listing-btn" data-id="${listing.id}" style="border-color:#3b82f6;color:#3b82f6;" title="${t('dashboard_print_sheet')}">🖨️ ${t('dashboard_print_sheet')}</button>
-                      <button class="btn btn-outline btn-sm delete-listing-btn" data-id="${listing.id}" data-title="${escHtml(listing.make)} ${escHtml(listing.model)}">${t('remove')}</button>
+                      <button class="btn btn-outline btn-sm btn-danger-outline delete-listing-btn" data-id="${listing.id}" data-title="${escHtml(listing.make)} ${escHtml(listing.model)}">${t('remove')}</button>
                   </div>`}
               </div>
           </div>

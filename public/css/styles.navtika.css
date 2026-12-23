@@ -385,3 +385,334 @@ body.dark-mode .navtika-card-location i {
     height: 18px !important;
   }
 }
+
+/* ═══ Readability, focus and touch targets ═══════════════════════════════════
+   Many shared views carry their greys as inline colours, so the readable
+   equivalents are mapped here once for the whole boat portal.
+   ─────────────────────────────────────────────────────────────────────────── */
+body.platform-navtika {
+  --nv-link: #0369a1;
+  --nv-muted: #475569;
+}
+body.platform-navtika.dark-mode {
+  --nv-link: #7dd3fc;
+  --nv-muted: #a9bdd3;
+}
+
+body.platform-navtika :is(
+  [style*="color:#64748b"], [style*="color: #64748b"],
+  [style*="color:#94a3b8"], [style*="color: #94a3b8"],
+  [style*="color:#6b7280"], [style*="color: #6b7280"],
+  [style*="color:#9ca3af"], [style*="color: #9ca3af"],
+  [style*="color:var(--text-muted"], [style*="color: var(--text-muted"],
+  .nh-field label, .nh-slider-labels, .nh-section-label, .sponsored-badge, .sea-joke-quote,
+  .toggle-label, .home-search-mode-pill:not(.active), .price-rating-label, .page-dots,
+  .lp-bc-sep, .lp-breadcrumb, .lp-spec-item-label, .lp-seller-pill-badge--private, .lp-report-text-btn,
+  .lp-similar-meta, .lp-views-title, .lp-view-label, .cost-panel__toggle, .cost-panel__chevron,
+  .filter-section-label, #mapListCount, .biz-card-desc, .biz-card-rating .count, .biz-empty,
+  .biz-tab-btn:not(.active), .cl-step-sub, .cl-mode-hint, .cl-entry-card-desc, .card-desc,
+  .auth-divider, .auth-switch, .auth-tab:not(.active), .wizard-step-label, .wizard-step-subtitle, .wizard-success-msg,
+  .booking-error p, .legal-effective, .page-header p, .text-center.text-gray-500, .compare-empty p,
+  .tab-btn:not(.active) .hidden-md, #auctionCountBadge
+) {
+  color: var(--nv-muted) !important;
+}
+
+body.platform-navtika :is(
+  .sticky-nav .logo-accent, .nav-pill.active-pill, .tab-btn.active .hidden-md, .tab-btn.active svg, .lp-breadcrumb a, .lp-view-num, .nv-price,
+  .nh-slider-val, .nh-slider-val strong, .biz-tab-btn.active, .forgot-link, .auth-switch a, .auth-consent-check a,
+  .auth-tab.active, .text-gradient, .booking-error a, .legal-doc a, .legal-doc a span,
+  [style*="color:#2563eb"]:not([style*="background"]), [style*="color:#0ea5e9"]:not([style*="background"]), [style*="color:var(--color-primary-start)"]:not([style*="background"])
+) {
+  color: var(--nv-link) !important;
+}
+body.platform-navtika .text-gradient { background: none; -webkit-text-fill-color: currentColor; }
+body.platform-navtika .forgot-link { opacity: 1; }
+body.platform-navtika .tab-btn.active .hidden-md,
+body.platform-navtika .tab-btn.active svg { color: #0369a1 !important; }
+body.platform-navtika:not(.dark-mode) .nav-pill:not(.active-pill) { color: #475569; }
+
+body.platform-navtika .footer-logo .logo-accent { color: #7dd3fc; }
+
+body.platform-navtika .sea-joke-text { color: #0c4a6e; }
+body.platform-navtika.dark-mode .sea-joke-text { color: #ffffff; }
+body.platform-navtika .lp-similar-price { color: #15803d; }
+body.platform-navtika.dark-mode .lp-similar-price { color: #4ade80; }
+body.platform-navtika .biz-card-rating { color: #92400e; }
+body.platform-navtika.dark-mode .biz-card-rating { color: #fcd34d; }
+body.platform-navtika .lp-condition-badge { background: #ffffff !important; color: #0c4a6e !important; }
+body.platform-navtika .lp-gallery-counter { background: rgba(15, 23, 42, 0.78); }
+body.platform-navtika .cost-panel__total-value { color: #15803d !important; }
+body.platform-navtika.dark-mode .cost-panel__total-value { color: #4ade80 !important; }
+body.platform-navtika #excludeVehicleBtn { color: #b91c1c !important; }
+body.platform-navtika.dark-mode #excludeVehicleBtn { color: #fca5a5 !important; }
+body.platform-navtika .dashboard-item-card [style*="color:#f97316"] { color: #c2410c !important; border-color: #c2410c !important; }
+body.platform-navtika .dashboard-item-card [style*="color:#3b82f6"] { color: #1d4ed8 !important; border-color: #1d4ed8 !important; }
+body.platform-navtika.dark-mode .dashboard-item-card [style*="color:#f97316"] { color: #fdba74 !important; border-color: #fdba74 !important; }
+body.platform-navtika.dark-mode .dashboard-item-card [style*="color:#3b82f6"] { color: #93c5fd !important; border-color: #93c5fd !important; }
+
+/* Dark theme: surfaces and headings that stayed on their light colours */
+body.platform-navtika.dark-mode .listing-card {
+  background: #0a2947;
+  border-color: rgba(14, 165, 233, 0.25);
+}
+body.platform-navtika.dark-mode .adv-chip {
+  background: rgba(14, 165, 233, 0.1);
+  border-color: rgba(14, 165, 233, 0.3);
+  color: #dbeafe;
+}
+body.platform-navtika.dark-mode .adv-chip:hover { background: rgba(14, 165, 233, 0.2); }
+body.platform-navtika.dark-mode .adv-chip:has(input:checked) { background: #0369a1; color: #ffffff; }
+body.platform-navtika.dark-mode :is(
+  .auth-logo a, .auth-title, .wizard-step-title, .role-label, .booking-error h2, .legal-doc p, .legal-doc li,
+  .legal-doc strong, .legal-doc em, .legal-doc p span, .legal-doc li span, .legal-doc h2, .legal-doc h3, .legal-contact-box h3,
+  .auth-card .form-group label, .auth-consent-check, .tab-btn:not(.active) .hidden-md, .error-page h1,
+  h1[style*="color:#1e293b"], [style*="color:#0f172a"]:not([style*="background"]), [style*="color:#475569"]:not([style*="background"])
+) {
+  color: #e2f1fc !important;
+}
+body.platform-navtika.dark-mode .auth-card .form-group :is(input, select) { background: rgba(4, 21, 38, 0.85); border-color: rgba(14, 165, 233, 0.38); color: #e2f1fc; }
+body.platform-navtika.dark-mode .role-card { background: rgba(14, 165, 233, 0.08); border-color: rgba(14, 165, 233, 0.3); }
+body.platform-navtika.dark-mode .unlocked-features { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.4); }
+body.platform-navtika.dark-mode .unlocked-features * { color: #a7f3d0; }
+body.platform-navtika.dark-mode a.profile-back-link { color: #ffffff !important; }
+body.platform-navtika.dark-mode .dashboard-card { color: #e2f1fc; }
+body.platform-navtika.dark-mode .dist-radio:checked + .dist-label { background: rgba(14, 165, 233, 0.25); color: #e0f2fe; }
+body.platform-navtika .dist-radio:checked + .dist-label { color: #0369a1; }
+body.platform-navtika .map-popup, body.platform-navtika .map-popup-name { color: #0f172a; }
+
+body.platform-navtika.dark-mode section[style*="background:#f1f6fa"],
+body.platform-navtika.dark-mode section[style*="background: rgb(241, 246, 250)"] { background: rgba(14, 165, 233, 0.1) !important; color: #e2f1fc !important; }
+body.platform-navtika [style*="color:#2563eb"][style*="rgba(37,99,235,0.1)"] { color: var(--nv-link) !important; }
+body.platform-navtika.dark-mode .tco-prefs-panel :is(h2, h3, .tco-prefs-label, .tco-prefs-unit) { color: #e2f1fc; }
+body.platform-navtika.dark-mode .tco-prefs-panel :is(.tco-prefs-subtitle, .tco-prefs-hint, .tco-prefs-footer, .tco-prefs-footer *) { color: var(--nv-muted); }
+body.platform-navtika :is(.price-rating-label, [style*="text-transform:uppercase"][style*="--color-primary-start"]) { color: var(--nv-link) !important; }
+body.platform-navtika .results-header h1 span { color: var(--nv-muted); }
+body.platform-navtika .biz-info-item a { color: var(--nv-link) !important; }
+
+/* Text links that have no style of their own */
+body.platform-navtika :is(.booking-error a, .auth-consent-check a, .error-page a, .ah-account-bottom) {
+  color: var(--nv-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Header wordmark (the shared logo file carries the car brand) */
+body.platform-navtika .sticky-nav .logo-text {
+  width: auto;
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+  white-space: nowrap;
+}
+body.platform-navtika.dark-mode .sticky-nav .logo-text { color: #ffffff; }
+body.platform-navtika [data-staff-link][hidden] { display: none; }
+
+/* Keyboard focus: the shared sheet removes every outline */
+body.platform-navtika :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+body.platform-navtika :is(.custom-select-trigger, .nav-pill, .tab-btn, .pill-btn, .action-pill-btn, .view-toggle-btn, .pill-dropdown):focus-visible {
+  outline: 3px solid var(--nv-link) !important;
+  outline-offset: 2px !important;
+}
+body.platform-navtika .adv-chip:has(input:focus-visible),
+body.platform-navtika .role-card:has(input:focus-visible),
+body.platform-navtika .remember-check:focus-visible + .toggle-slider,
+body.platform-navtika label:has(> .remember-check:focus-visible),
+body.platform-navtika .dist-radio:focus-visible + .dist-label {
+  outline: 3px solid var(--nv-link);
+  outline-offset: 2px;
+}
+body.platform-navtika [tabindex="-1"]:focus-visible { outline: none !important; }
+
+/* Toggles must stay reachable with the keyboard (they were display:none) */
+body.platform-navtika .remember-check {
+  display: inline-block !important;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+/* Listing page: message button, thumbnails and dialog */
+body.platform-navtika button.lp-seller-pill-link {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.55rem 1.1rem;
+  background: #0369a1;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+body.platform-navtika button.lp-seller-pill-link :is(span, svg) { color: #ffffff !important; }
+body.platform-navtika .lp-thumb { display: block; padding: 0; background: none; }
+body.platform-navtika .lp-modal-overlay[hidden] { display: none; }
+
+/* Business map */
+body.platform-navtika .map-notice {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 0;
+  color: var(--nv-muted);
+  font-size: 0.9rem;
+}
+
+body.platform-navtika .map-filters.collapsed { max-height: 66px; padding-top: 0.6rem; padding-bottom: 0.6rem; }
+body.platform-navtika .map-filters.collapsed > :not(.map-filters-header) { visibility: hidden; }
+body.platform-navtika .map-filters .map-filters-header { min-height: 44px; }
+
+/* Booking page without services */
+body.platform-navtika .booking-biz-context:not(:has(*)) { display: none; }
+
+/* Results: load more */
+body.platform-navtika #vehicleResultsMore {
+  display: block;
+  margin: 1.5rem auto;
+  min-height: 46px;
+  padding: 0 1.75rem;
+  border: 1.5px solid rgba(2, 132, 199, 0.4);
+  border-radius: 999px;
+  background: var(--bg-glass);
+  color: var(--nv-link);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+body.platform-navtika #vehicleResultsMore[hidden] { display: none; }
+body.platform-navtika .nv-card-link { text-decoration: none; }
+body.platform-navtika.dark-mode .nv-card-link { color: #ffffff; }
+body.platform-navtika .nv-card-link:hover { text-decoration: underline; }
+
+/* New listing: error message inside the step */
+body.platform-navtika [data-wizard-error] {
+  margin: 1rem 0 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid #fca5a5;
+  border-radius: 1rem;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+/* ── Account pages shared with the car portal (reset password, e-mail check) ── */
+body.platform-navtika .ah-account-top,
+body.platform-navtika .ah-account-story,
+body.platform-navtika .ah-account-page [hidden] { display: none; }
+body.platform-navtika .ah-account-page { display: flex; justify-content: center; padding: 2.5rem 1rem; }
+body.platform-navtika .ah-account-layout { width: 100%; max-width: 460px; }
+body.platform-navtika .ah-account-panel {
+  padding: 2.25rem 1.75rem;
+  border: var(--border-glass);
+  border-radius: 2rem;
+  background: var(--bg-glass);
+  box-shadow: var(--shadow-glass);
+  text-align: center;
+}
+body.platform-navtika .ah-account-panel h1 { margin: 0 0 0.75rem; font-size: 1.5rem; font-weight: 700; }
+body.platform-navtika .ah-account-panel p { margin: 0 0 1rem; color: var(--nv-muted); line-height: 1.55; }
+body.platform-navtika .ah-account-panel form { display: grid; gap: 1rem; }
+body.platform-navtika .ah-account-panel svg { width: 20px; height: 20px; flex-shrink: 0; }
+body.platform-navtika .ah-account-state-icon svg { width: 44px; height: 44px; color: var(--nv-link); }
+body.platform-navtika .ah-account-email { display: block; margin-bottom: 1rem; overflow-wrap: anywhere; }
+body.platform-navtika .ah-account-field { display: grid; gap: 0.4rem; font-size: 0.9rem; font-weight: 600; text-align: left; }
+body.platform-navtika .ah-account-field > span {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0 0.4rem 0 1rem;
+  border: 1.5px solid rgba(2, 132, 199, 0.3);
+  border-radius: 999px;
+  background: #ffffff;
+}
+body.platform-navtika.dark-mode .ah-account-field > span { background: rgba(4, 21, 38, 0.85); }
+body.platform-navtika .ah-account-field > span:focus-within { outline: 3px solid var(--nv-link); outline-offset: 2px; }
+body.platform-navtika .ah-account-field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+}
+body.platform-navtika .ah-account-field button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: inherit; cursor: pointer; }
+body.platform-navtika :is(.ah-orange-button, .ah-blue-button, .ah-account-panel .ah-pill) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 0.6rem;
+  padding: 0 1.25rem;
+  border: 1.5px solid rgba(2, 132, 199, 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--nv-link);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+body.platform-navtika .ah-account-panel :is(.ah-orange-button, .ah-blue-button) { border-color: transparent; background: #0369a1; color: #ffffff; }
+body.platform-navtika .ah-account-panel button:disabled { opacity: 0.6; cursor: default; }
+body.platform-navtika .ah-account-panel .ah-account-error { padding: 0.75rem 1rem; border-radius: 1rem; background: #fef2f2; color: #991b1b; }
+body.platform-navtika .ah-account-bottom { display: inline-block; margin-top: 1.25rem; }
+
+/* Results on phones and tablets: filters and sorting stay available */
+@media (max-width: 1024px) {
+  body.platform-navtika .results-header .mobile-filter-toggle {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0 1.1rem;
+    border: 1.5px solid rgba(2, 132, 199, 0.4);
+    border-radius: 999px;
+    background: var(--bg-glass);
+    color: var(--nv-link);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  body.platform-navtika .mobile-filter-toggle svg { width: 18px; height: 18px; }
+  body.platform-navtika .mft-active-pills { display: none; }
+  body.platform-navtika .results-header { display: flex !important; flex-direction: row !important; flex-wrap: wrap; align-items: center !important; justify-content: space-between !important; gap: 0.75rem; }
+  body.platform-navtika .results-header h1 { flex: 1 1 100%; }
+  body.platform-navtika .results-header .sort-wrap { display: flex !important; width: auto !important; align-items: center; gap: 0.5rem; margin: 0; }
+  body.platform-navtika .results-header :is(.view-toggle-group, .legend-btn) { display: none; }
+  body.platform-navtika .results-header .custom-select-trigger { min-height: 44px; }
+  body.platform-navtika .oglasi-main { padding-bottom: 1.5rem !important; }
+  body.platform-navtika .oglasi-sidebar:not(.sheet-open) { visibility: hidden; }
+  body.platform-navtika .mobile-sheet-close { transition: none; width: 44px; height: 44px; right: 0.75rem; }
+  body.platform-navtika .mobile-filter-footer-apply { background: #0369a1; box-shadow: none; }
+}
+
+@media (max-width: 768px) {
+  body.platform-navtika .sticky-nav .nav-left .logo-text { height: 44px !important; font-size: 1.2rem; }
+  body.platform-navtika .sticky-nav .nav-left .burger-btn,
+  body.platform-navtika .sticky-nav .nav-avatar-mobile { width: 44px !important; height: 44px !important; min-width: 44px !important; }
+  body.platform-navtika :is(
+    .type-pill, .filter-reset-btn, .filter-search-btn, .map-locate-btn, .map-filters-header, .lp-view-btn, .lp-seller-pill-link,
+    .lp-report-text-btn, .cl-mode-pill, .biz-tab-btn, .booking-back, .auth-tab, .btn-google, .home-search-mode-pill,
+    .nh-actions .pill-btn, .search-actions .pill-btn, .profile-back-link, .profile-card button, .profile-card a[style*="padding"],
+    .dashboard-item-card .btn, .tco-prefs-btn-save, .tco-prefs-number-input, .footer-sibling, #addVehicleBtn, #excludeVehicleBtn,
+    #boatCategoryTabs .tab-btn
+  ) { min-height: 44px !important; }
+  body.platform-navtika :is(.map-locate-btn, .lp-report-text-btn, .lp-gallery-nav) { min-width: 44px; min-height: 44px; }
+  body.platform-navtika :is(.profile-card a[style*="padding"], .profile-back-link, .footer-sibling, .dashboard-item-card a.btn) { display: inline-flex !important; align-items: center; justify-content: center; }
+  body.platform-navtika section[style*="rgb(241, 246, 250)"] :is(select, button) { min-height: 44px; }
+  body.platform-navtika #brandSelect { min-height: 44px; }
+  body.platform-navtika .auth-page .form-group :is(input, select) { min-height: 44px; }
+  body.platform-navtika .toggle-pw { width: 44px; height: 44px; right: 2px; }
+  body.platform-navtika .password-wrapper input { padding-right: 48px; }
+  body.platform-navtika .forgot-link { display: inline-flex; align-items: center; min-height: 44px; }
+  body.platform-navtika .biz-info-item a { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
+  body.platform-navtika .dist-label { display: inline-flex; align-items: center; min-height: 44px; }
+}

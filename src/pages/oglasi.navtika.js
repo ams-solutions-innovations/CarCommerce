@@ -40,6 +40,8 @@ import { getModelVariants } from '../utils/bodyType.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
 import { formatMetres, engineHoursOf, cabinsAndBerths, formatCount } from '../utils/boatUi.js';
 import { showToast } from '../utils/toast.js';
+import { openDialogFocus } from '../utils/dialogFocus.js';
+import { renderEmpty } from '../utils/uiState.js';
 
 // ── Power unit toggle ────────────────────────────────────────
 let currentPowerUnit = 'km'; // 'km' = KM/HP (default), 'kw' = kW
@@ -535,6 +537,16 @@ function renderCarCard(car) {
 function renderListings(cars) {
     const container = document.getElementById('carListingsContainer');
     if (!container) return;
+    if (!cars.length) {
+        const filtered = [...parseHashParams().keys()].some(key => !['sort', 'prodaja'].includes(key));
+        renderEmpty(container, {
+            icon: '⛵',
+            titleKey: filtered ? 'navtika_no_match_title' : 'navtika_no_listings_title',
+            msgKey: filtered ? 'navtika_no_match_msg' : undefined,
+            cta: filtered ? { labelKey: 'navtika_clear_filters', onClick: () => document.getElementById('sidebarResetBtn')?.click() } : undefined,
+        });
+        return;
+    }
     container.innerHTML = cars.map(renderCarCard).join('');
 
     if (window.lucide) window.lucide.createIcons();
@@ -658,14 +670,18 @@ function initLegendPopup() {
     const closeBtn = document.getElementById('legendCloseBtn');
     if (!btn || !overlay) return;
 
+    let releaseFocus = null;
     const openLegend = () => {
         overlay.style.display = 'flex';
         requestAnimationFrame(() => overlay.classList.add('active'));
+        releaseFocus = openDialogFocus(overlay.querySelector('.legend-card'), { onClose: closeLegend, label: t('navtika_legend', 'Legenda ikon oglasa'), initial: closeBtn });
         if (window.lucide) window.lucide.createIcons({ context: overlay });
     };
 
     const closeLegend = () => {
         overlay.classList.remove('active');
+        releaseFocus?.();
+        releaseFocus = null;
         setTimeout(() => { overlay.style.display = 'none'; }, 250);
     };
 
@@ -857,15 +873,30 @@ export function initNavtikaOglasiPage() {
     document.addEventListener('routeParamsChanged', _onRouteParamsChanged);
     window._oglasiParamsListener = _onRouteParamsChanged;
 
-    // Mobile filter panel toggle (collapsed by default on phones)
-    const mobileFilterToggle = document.getElementById('mobileFilterToggle');
-    const oglasiSidebar = document.querySelector('.oglasi-sidebar');
-    if (mobileFilterToggle && oglasiSidebar) {
-        mobileFilterToggle.addEventListener('click', () => {
-            const open = oglasiSidebar.classList.toggle('filters-open');
-            mobileFilterToggle.classList.toggle('open', open);
-            mobileFilterToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    // Phones and tablets: the filter sidebar opens as a bottom sheet
+    const sheet = document.querySelector('.oglasi-sidebar');
+    const sheetToggle = document.getElementById('mobileFilterToggle');
+    const sheetBackdrop = document.getElementById('filterSheetBackdrop');
+    if (sheet && sheetToggle && sheetBackdrop) {
+        let release = null;
+        const closeSheet = () => {
+            sheet.classList.remove('sheet-open');
+            sheetBackdrop.classList.remove('active');
+            document.body.classList.remove('mobile-sheet-lock');
+            ['role', 'aria-modal', 'aria-label'].forEach(name => sheet.removeAttribute(name));
+            release?.();
+            release = null;
+        };
+        sheetToggle.addEventListener('click', () => {
+            sheet.classList.add('sheet-open');
+            sheetBackdrop.classList.add('active');
+            document.body.classList.add('mobile-sheet-lock');
+            release = openDialogFocus(sheet, { onClose: closeSheet, label: t('sidebar_filters_title', 'Filtri'), initial: document.getElementById('filterSheetClose') });
         });
+        sheetBackdrop.addEventListener('click', closeSheet);
+        document.getElementById('filterSheetClose')?.addEventListener('click', closeSheet);
+        document.getElementById('filterSheetApply')?.addEventListener('click', closeSheet);
+        document.addEventListener('beforeRouteChange', closeSheet, { once: true });
     }
 
     if (window.lucide) window.lucide.createIcons();

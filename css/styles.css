@@ -9057,6 +9057,17 @@ body.dark-mode #homeSearchForm .form-group label {
   color: #ffffff !important;
 }
 
+/* Unknown address or a page that could not be loaded */
+.error-page {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 5rem 1.25rem;
+  text-align: center;
+}
+.error-page h1 { margin: 0 0 0.5rem; font-size: 3rem; }
+.error-page p { margin: 0 0 1.5rem; }
+.error-page a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+
 /* ── Fix Faint Square Hover/Focus Outlines and Backgrounds around Pill Elements Globally ── */
 button,
 select,

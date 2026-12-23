@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { getTCOPreferences, saveTCOPreferences } from '../services/tcoPreferencesService.js';
+import { PLATFORM } from '../config/platform.js';
 import './TCOPreferencesPanel.css';
+
+const BOATS = PLATFORM.id === 'navtika';
 
 const SI_REGIONS = [
     'Osrednjeslovenska', 'Podravska', 'Savinjska', 'Gorenjska', 'Goriška',
@@ -99,7 +102,7 @@ export default function TCOPreferencesPanel({ onSave }) {
         <div className="tco-prefs-panel">
             <div className="tco-prefs-header">
                 <h2>💰 Nastavitve izračuna stroškov (TCO)</h2>
-                <p className="tco-prefs-subtitle">Prilagodite ocene stroškov vozila</p>
+                <p className="tco-prefs-subtitle">Prilagodite ocene stroškov {BOATS ? 'plovila' : 'vozila'}</p>
             </div>
 
             <div className="tco-prefs-form">
@@ -115,6 +118,7 @@ export default function TCOPreferencesPanel({ onSave }) {
                             min="16"
                             max="120"
                             value={age}
+                            aria-label="Starost voznika (let)"
                             onChange={(e) => setAge(Number(e.target.value))}
                             className="tco-prefs-number-input"
                         />
@@ -139,6 +143,7 @@ export default function TCOPreferencesPanel({ onSave }) {
                             min="100"
                             max="200000"
                             value={annualMiles}
+                            aria-label="Letno prevoženi kilometri"
                             onChange={(e) => setAnnualMiles(Number(e.target.value))}
                             className="tco-prefs-number-input"
                         />
@@ -176,7 +181,7 @@ export default function TCOPreferencesPanel({ onSave }) {
                     {isSaving ? '⏳ Shranjujem...' : '💾 Shrani nastavitve'}
                 </button>
                 <p className="tco-prefs-footer">
-                    Te nastavitve se uporabljajo za izračun realnih mesečnih stroškov lastništva pri vseh oglasih vozil.
+                    Te nastavitve se uporabljajo za izračun realnih mesečnih stroškov lastništva pri vseh oglasih {BOATS ? 'plovil' : 'vozil'}.
                 </p>
             </div>
         </div>
