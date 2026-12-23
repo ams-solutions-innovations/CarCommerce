@@ -3778,12 +3778,17 @@ body.dark-mode .lc.az-c .lc-f { border-top-color: rgba(255,255,255,.1); }
 .az-dialog .ac-contract { margin: 0; }
 .az-amount { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-radius: 16px; background: #f1f6fd; }
 .az-amount b { font-size: 22px; color: #1d4ed8; }
+#clAucContract { margin: 14px 0; }
 .az-contract summary { cursor: pointer; font-weight: 700; color: #1d4ed8; }
 .az-contract div { max-height: 220px; overflow: auto; margin-top: 8px; padding: 12px 14px; border: 1px solid #dbe5f1; border-radius: 14px; font-size: 13px; line-height: 1.5; }
 .az-contract div p { margin-top: 8px; }
 .az-cb { display: flex; align-items: flex-start; gap: 12px; font-size: 13.5px; line-height: 1.45; cursor: pointer; }
 .az-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
-.az-mine { display: flex; flex-direction: column; gap: 10px; }
+.az-list { display: flex; flex-direction: column; gap: 10px; }
+.az-hist .az-bh .nm { flex: 1; min-width: 0; }
+.az-hist .az-bh .nm .tm { flex-basis: 100%; }
+.az-hist .az-bh .av { background: #2563eb; }
+.az-hist .az-bh .am { margin-left: 0; min-width: 0; white-space: nowrap; }
 .az-mine-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid #dbe5f1; border-radius: 18px; background: #fff; color: #0c1b30; text-decoration: none; }
 .az-mine-row > span:first-child { flex: 1; min-width: 0; }
 .az-mine-row b, .az-mine-row small { display: block; overflow-wrap: anywhere; }
@@ -3798,4 +3803,12 @@ body.dark-mode .az-msg.ok { background: rgba(15, 118, 110, .25); color: #99f6e4;
 body.dark-mode :is(.az-contact a, .az-contract summary, .az-amount b) { color: #93c5fd; }
 body.dark-mode .az-mine-row { background: #1e293b; border-color: rgba(255, 255, 255, .1); color: #f1f5f9; }
 body.dark-mode .az-contract div { border-color: rgba(255, 255, 255, .14); }
-@media (max-width: 520px) { .az-mine-row { flex-wrap: wrap; } .az-actions > * { flex: 1 1 auto; justify-content: center; } }
+/* On a phone the bid box follows the photos instead of the whole description. */
+@media (max-width: 1130px) {
+    .az-live-columns { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: 20px !important; }
+    .az-live-columns > *, .az-live-columns > aside { display: contents !important; }
+    .az-live-columns > * > * { order: 3; }
+    .az-live-columns .auc-gallery-section { order: 1; }
+    .az-live-columns .az-first { order: 2; }
+}
+@media (max-width: 520px) { .az-mine-row { flex-wrap: wrap; } .az-mine-row > span:first-child { flex-basis: 100%; } .az-actions > * { flex: 1 1 auto; justify-content: center; } }

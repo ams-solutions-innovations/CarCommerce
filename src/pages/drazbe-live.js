@@ -70,7 +70,9 @@ export async function prepareLiveBoard(board, rows) {
     for (const [id, value] of [['sidebarPriceFrom', 0], ['sidebarPriceTo', 250000], ['sidebarYearFrom', 2000], ['sidebarYearTo', 2026]]) board.querySelector(`#${id}`).value = value;
 
     const { payments } = await getAuctionConfig();
-    board.querySelector('p[role="note"]').innerHTML = `${payments === 'test' ? '<span class="az-bd az-test">TEST</span> Testno okolje, plačila se ne zaračunajo. ' : ''}<a class="pill" href="/novi-oglas?vrsta=drazba" style="text-decoration:none">Objavi dražbo</a>`;
+    const note = board.querySelector('p[role="note"]');
+    note.style.flexBasis = '100%';
+    note.innerHTML = `${payments === 'test' ? '<span class="az-bd az-test">TEST</span> Testno okolje, plačila se ne zaračunajo. ' : ''}<a class="pill" href="/novi-oglas?vrsta=drazba" style="text-decoration:none">Objavi dražbo</a>`;
     await window.__authReady;
     if (!window.__currentUser || !board.isConnected) return;
     let alert;

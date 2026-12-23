@@ -37,8 +37,8 @@ export async function mountMyAuctions(host, { signal } = {}) {
         const { selling, bidding } = await fetchMyAuctions();
         if (signal?.aborted || !host.isConnected) return;
         host.innerHTML = `
-            <h2>Moje dražbe</h2><div class="az-mine">${selling.map(row).join('') || '<p class="az-empty">Nimate še dražb. <a href="/novi-oglas?vrsta=drazba">Objavite dražbo</a></p>'}</div>
-            <h2 style="margin-top:28px">Moje ponudbe</h2><div class="az-mine">${bidding.map(row).join('') || '<p class="az-empty">Niste še oddali ponudbe. <a href="/drazbe">Poglejte dražbe</a></p>'}</div>`;
+            <h2>Moje dražbe</h2><div class="az-list">${selling.map(row).join('') || '<p class="az-empty">Nimate še dražb. <a href="/novi-oglas?vrsta=drazba">Objavite dražbo</a></p>'}</div>
+            <h2 style="margin-top:28px">Moje ponudbe</h2><div class="az-list">${bidding.map(row).join('') || '<p class="az-empty">Niste še oddali ponudbe. <a href="/drazbe">Poglejte dražbe</a></p>'}</div>`;
     } catch {
         if (signal?.aborted || !host.isConnected) return;
         host.innerHTML = '<p class="az-msg err" role="alert">Dražb trenutno ni mogoče naložiti. <button type="button" class="pill">Poskusi znova</button></p>';

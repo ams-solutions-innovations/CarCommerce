@@ -6,6 +6,7 @@ import { getAuction, getAuctionConfig } from '../services/auctionService.js';
 import { sampleAuctionCars, sampleAuctionState } from '../data/sampleAuctions.js';
 import { PLATFORM } from '../config/platform.js';
 import { showToast } from '../utils/toast.js';
+import { bidsLabel } from '../utils/auctionView.js';
 import { endsAtMillis } from '../utils/countdown.js';
 import { attachTabGlider } from '../utils/tabGlider.js';
 import { openAutoHubDialog } from '../components/autohub/dialog.js';
@@ -128,7 +129,7 @@ export function renderAutoHubAuctionCard(listing, auction) {
     // Title & subtitle
     const brandLogo = listing.brandLogo || '';
     const title = listing.title || `${listing.make || ''} ${listing.model || ''}`;
-    const subtitle = listing.subtitle || `${listing.variant || ''} · ${listing.transmission || ''}`;
+    const subtitle = listing.subtitle || (_live ? [listing.variant, listing.transmission].filter(Boolean).join(' · ') : `${listing.variant || ''} · ${listing.transmission || ''}`);
 
     // Vehicle specifications (CRITICAL: MUST BE RENDERED AS PILLS)
     const year = listing.year || '—';
@@ -252,7 +253,7 @@ export function renderAutoHubAuctionCard(listing, auction) {
             <!-- STATS ROW -->
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px">
                 <div class="az-s">
-                    ${_live && isSilent ? '' : `<span><svg class="i"><use href="#i-gavel"></use></svg><b>${bidCount}</b> ponudb</span>`}
+                    ${_live && isSilent ? '' : `<span><svg class="i"><use href="#i-gavel"></use></svg>${_live ? bidsLabel(bidCount) : `<b>${bidCount}</b> ponudb`}</span>`}
                     ${_live ? '' : `<span><svg class="i"><use href="#i-users"></use></svg><b>${bidderCount}</b> ponudnikov</span>
                     <span><svg class="i"><use href="#i-eye"></use></svg><b>${watchersCount}</b> spremlja</span>`}
                 </div>

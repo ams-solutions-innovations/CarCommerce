@@ -80,6 +80,9 @@ export async function initLiveAuction(id) {
     prepareMarkup();
     hydrateHeaderAndBreadcrumbs(listing);
     hydrateGallery(listing);
+    if (document.querySelectorAll('#aucThumbnailsGrid .az-th').length < 2) {
+        for (const field of ['aucThumbnailsGrid', 'aucPrevPhotoBtn', 'aucNextPhotoBtn']) $(field).remove();
+    }
     hydrateFacts(listing);
     hydrateSeller();
     hydrateSimilar();
@@ -504,6 +507,9 @@ export async function initLiveAuction(id) {
         $('aucStatWatchers')?.closest('.card')?.remove();
         document.querySelector('#sec-podatki h2 + span')?.remove();
         document.querySelector('[aria-label="Galerija"] span')?.remove();
+        $('aucBiddingBox').closest('aside').parentElement.classList.add('az-live-columns');
+        for (const field of ['aucTitleCard', 'aucBiddingBox']) $(field).classList.add('az-first');
+        $('aucBidHistoryList').classList.add('az-hist');
         document.querySelector('#sec-ponudbe h2 + p').textContent = 'Ponudniki so označeni s številkami. Seznam se osvežuje sproti.';
         document.querySelector('#sec-potek p').textContent = 'Zadnje oddane ponudbe od izklicne cene naprej.';
         document.querySelector('.tab[href="#sec-pregled"]').href = '#aucTitleCard';

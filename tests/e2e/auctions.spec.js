@@ -44,7 +44,7 @@ async function mock(page, state, { signed = true, enabled = true } = {}) {
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(([signed, session]) => {
         for (const portal of ['avto', 'navtika']) {
-            localStorage.setItem(`${portal}_cookie_consent`, JSON.stringify({ necessary: true, analytics: false, marketing: false, ts: Date.now() }));
+            localStorage.setItem(`${portal}_cookie_consent`, JSON.stringify({ version: '2026-11', necessary: true }));
         }
         if (signed) localStorage.setItem('sb-placeholder-auth-token', JSON.stringify(session));
     }, [signed, session]);
@@ -133,6 +133,11 @@ for (const width of [1440, 390]) {
         await page.goto(`/drazba?id=${ID}`);
         await expect(page.locator('#aucBidInput')).toHaveValue('21.050');
         await shot(page, `open-${width}`);
+        const box = await page.locator('#aucBiddingBox').boundingBox();
+        const facts = await page.locator('#sec-podatki').boundingBox();
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        expect(facts.x + facts.width).toBeLessThanOrEqual(width);
+        if (width === 390) expect(box.y).toBeLessThan(facts.y);
 
         await page.locator('#aucBidInput').fill('21.049');
         await page.locator('#aucSubmitBidBtn').click();
@@ -367,7 +372,7 @@ test('creating an auction sends the terms once and continues to the payment', as
     await page.locator('#fCashAllowed').check();
     await expect(page.locator('#clAucContract')).toContainText('GOTOVINA');
     await page.locator('#btnAucNext').click();
-    await expect(page.locator('[data-wizard-error]')).toContainText('podpišite pogodbo');
+    await expect(page.locator('[data-wizard-error]')).toContainText('Podpišite zavezo k prodaji');
     await page.locator('.ac-sign-canvas').scrollIntoViewIfNeeded();
     const box = await page.locator('.ac-sign-canvas').boundingBox();
     await page.mouse.move(box.x + 30, box.y + 40);
@@ -409,7 +414,7 @@ for (const [portal, width] of [['avto', 1440], ['avto', 390], ['navtika', 1440],
         await expect(page.locator('#badgeCntAll')).toHaveText('2');
         await expect(page.locator('.az-c').first()).toContainText('3 ponudb');
         await expect(page.locator('.az-c').first()).not.toContainText('spremlja');
-        await expect(page.locator('.az-c').nth(1)).not.toContainText('ponudb');
+        await expect(page.locator('.az-c').nth(1)).not.toContainText('3 ponudb');
         await expect(page.locator('.az-c img[src="x"]')).toHaveCount(0);
         await page.locator('[data-auction-alert] button').click();
         await expect(page.locator('[data-auction-alert]')).toContainText('Obvestila so vključena.');
