@@ -3,6 +3,7 @@ import { reviewDigest } from './lib/reviewDigest.js';
 // (0.0.0.0 is required so the container is reachable from outside).
 import { buildApp } from './app.js';
 import { env } from './config/env.js';
+import { importEnabled, importer } from './catalog/run.js';
 import { initSentry, flushSentry } from './lib/sentry.js';
 import { shutdownPosthog } from './lib/posthog.js';
 
@@ -15,6 +16,16 @@ if (env.APP_ENV === 'production' && env.BREVO_API_KEY) {
   }, 60000);
   timer.unref();
   app.addHook('onClose',async () => { clearInterval(timer); });
+}
+
+// Looks for shops that were not read today. The database decides what is due and
+// allows one run per shop, so several servers can do this at once.
+if (importEnabled()) {
+  const timer = setInterval(() => {
+    void importer.runDue().catch((err) => app.log.error({ err }, 'Price collection failed'));
+  }, 10 * 60_000);
+  timer.unref();
+  app.addHook('onClose', async () => { clearInterval(timer); });
 }
 
 const shutdown = async (signal: string) => {

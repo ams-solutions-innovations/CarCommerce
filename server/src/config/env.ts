@@ -85,6 +85,10 @@ const schema = z.object({
   GATEWAY_SECRET: z.string().min(32).optional(),
   CRON_SECRET: z.string().optional(),
 
+  // ── Automatic price collection ─────────────────────────────────────────
+  // Off by default. Only "true" lets the server contact approved shops.
+  CATALOG_IMPORT_ENABLED: z.string().trim().optional().transform((value) => value?.toLowerCase() === 'true'),
+
   // ── Google Gemini AI (server-side listing text extraction) ─────────────
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),

@@ -18,6 +18,7 @@ import { tireBrandOptionsHtml } from '../data/tireBrands.js';
 import { brandOptionsHtml } from '../data/popularBrands.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
 import { PLATFORM } from '../config/platform.js';
+import { countLabel } from '../utils/countLabels.js';
 
 const isNavtika = () => PLATFORM.id === 'navtika';
 
@@ -544,9 +545,10 @@ async function loadData() {
     if (results) results.innerHTML = `<div class="gd-loading">${t('gd_loading', 'Nalaganje…')}</div>`;
 
     try {
+        // One source may be unavailable without hiding the other.
         const [listings, catalog] = await Promise.all([
             getListings(),
-            getCatalogProducts(),
+            getCatalogProducts({ vehicleCategory: state.vehicleCategory }).catch(e => { console.error('[GumeInDeli] catalog load failed', e); return []; }),
         ]);
         peerListings = (listings || []).filter(l => l.itemType === 'part' || l.itemType === 'tire' || l.itemType === 'oprema');
         catalogProducts = catalog || [];
@@ -1307,8 +1309,8 @@ function catalogCard(p) {
                 <div class="gd-card-title">${escHtml(p.title || '')}</div>
                 <div class="gd-card-sub">${escHtml(subtitle)}</div>
                 <div class="gd-card-foot">
-                    <span class="gd-card-price">${low != null ? t('gd_from_price', 'od {price}€').replace('{price}', fmtNum(low)) : ''}</span>
-                    <span class="gd-card-shops">${t('gd_shops_count', '{count} trgovin').replace('{count}', p.offerCount || (p.offers || []).length)}</span>
+                    <span class="gd-card-price">${low != null ? t('gd_from_price', 'od {price}€').replace('{price}', fmtPrice(low)) : ''}</span>
+                    <span class="gd-card-shops">${countLabel((p.offers || []).length, 'offers')}</span>
                 </div>
             </div>
         </a>`;
@@ -1319,5 +1321,6 @@ function seasonLabel(s) {
     return { letne: t('gd_season_summer', 'Letne'), zimske: t('gd_season_winter', 'Zimske'), celoletne: t('gd_season_allseason', 'Celoletne') }[s] || s || '';
 }
 function fmtNum(n) { return new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.round(n)); }
+const fmtPrice = n => new Intl.NumberFormat('sl-SI', { useGrouping: 'always', minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
 function fmtEur(n) { return fmtNum(n) + ' €'; }
 const escAttr = escHtml;

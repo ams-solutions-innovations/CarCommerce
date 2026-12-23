@@ -1317,3 +1317,27 @@ textarea.adm-input { resize: vertical; min-height: 80px; }
     .adm-review-tools select, .adm-review-tools button { width:100%; min-width:0; }
     .adm-wrap .adm-cmd-trigger { display:none; }
 }
+
+/* ── Price collection and catalog ────────────────────────────────────── */
+.adm-modal { max-height: calc(100dvh - 2rem); display: flex; flex-direction: column; }
+.adm-modal-body { overflow-y: auto; min-height: 0; overflow-wrap: anywhere; }
+.adm-modal-body [hidden] { display: none !important; }
+.adm-form-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 1rem; align-items: end; }
+.adm-form-pair :is(.adm-input, .adm-select) { width: 100%; min-width: 0; }
+.adm-card-intro { margin: 0; padding: 1rem 1.25rem; color: #4b5563; font-size: .85rem; line-height: 1.6; max-width: 80ch; }
+.adm-card-tools { display: flex; flex-wrap: wrap; gap: .75rem; padding: 0 1.25rem 1rem; }
+.adm-card-tools .adm-input { flex: 1 1 240px; min-width: 0; }
+.adm-card-header { gap: .75rem; }
+.adm-empty-note { padding: 2.5rem 1.25rem; text-align: center; color: #6b7280; font-size: .9rem; }
+.adm-row-actions { display: flex; flex-wrap: wrap; gap: .35rem; min-width: 190px; }
+.adm-run-cell { min-width: 180px; max-width: 340px; overflow-wrap: anywhere; }
+.adm-run-error { color: #b91c1c; }
+.adm-table-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 1.25rem; border-top: 1px solid #f3f4f6; }
+.adm-preview-list { list-style: none; margin: .5rem 0; padding: 0; }
+.adm-preview-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .65rem 0; border-bottom: 1px solid #f3f4f6; font-size: .875rem; }
+.adm-preview-list b { white-space: nowrap; }
+/* Wide tables scroll inside their card, so buttons stay on the screen. */
+.adm-main, .adm-content { min-width: 0; }
+.adm-content { box-sizing: border-box; }
+:is(.adm-modal, .adm-card-tools) :is(.adm-input, .adm-select) { border-radius: 8px !important; padding: .5rem .75rem !important; }
+@media (max-width: 600px) { .adm-card-header { flex-wrap: wrap; } }
