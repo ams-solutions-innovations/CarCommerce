@@ -128,6 +128,10 @@
 .platform-avto .ah-seller-dashboard h3{font-size:15px;font-weight:750;margin:14px 0 8px}
 .platform-avto .ah-seller-dashboard p{font-size:12px;color:var(--ah-muted);line-height:1.65}
 .platform-avto .ah-seller-dashboard-identity{display:flex;align-items:center;gap:22px;padding:28px 30px;border-radius:32px;background:#ffffffed;box-shadow:0 12px 24px #18304914;margin-bottom:18px}
+.platform-avto .ah-seller-business-notice{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:18px 30px;border:1px solid var(--ah-line);border-radius:26px;background:var(--ah-surface);color:var(--ah-ink);margin-bottom:18px}
+.platform-avto .ah-seller-business-notice>svg{width:26px;height:26px;flex-shrink:0;color:var(--ah-link)}
+.platform-avto .ah-seller-business-notice>div{flex:1 1 240px;min-width:0}
+.platform-avto .ah-seller-business-notice p{margin:4px 0 0;color:var(--ah-muted);font-size:14px}
 .platform-avto .ah-seller-dashboard-identity>span{width:68px;height:68px;border-radius:50%;background:linear-gradient(#3b82f6,#2354dd);display:grid;place-items:center;color:white;font-size:28px;font-weight:700;flex-shrink:0}
 .platform-avto .ah-seller-dashboard-identity>div{flex:1;min-width:0}
 .platform-avto .ah-seller-dashboard-identity p{margin:0;overflow-wrap:anywhere}

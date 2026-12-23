@@ -63,7 +63,8 @@
 .platform-avto .ah-account-state-icon,.platform-avto .ah-business-status-icon{display:grid;place-items:center;width:64px;height:64px;background:#edf4ff;color:#1761c4;border-radius:22px;margin:20px 0}
 .platform-avto .ah-account-state-icon svg,.platform-avto .ah-business-status-icon svg{width:28px;height:28px}
 .platform-avto .ah-account-email{display:block;overflow-wrap:anywhere;margin:24px 0;color:#1a2b40}
-.platform-avto .ah-account-panel form+[class=ah-pill]{display:inline-flex;margin-top:20px}
+.platform-avto .ah-account-panel form+[class=ah-pill]{display:inline-flex;margin:20px 10px 0 0}
+.platform-avto .ah-account-panel>.ah-pill+.ah-pill{margin-top:10px}
 .platform-avto .ah-onboarding-page:not(.is-welcome){max-width:1000px}
 .platform-avto .ah-onboarding-progress{margin:0 0 26px;font-size:11px;color:#718092;position:relative}
 .platform-avto .ah-onboarding-progress>[data-intro-skip]{float:right}

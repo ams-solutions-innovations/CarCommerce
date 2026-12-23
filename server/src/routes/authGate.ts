@@ -14,9 +14,13 @@ const fields = z.object({
   code_challenge:z.string().max(256).nullable().optional(),
   code_challenge_method:z.string().max(16).nullable().optional(),
 });
+// Supabase's client only reads the error code (wrong password, unconfirmed
+// address, leaked password) from a reply that names this API version.
+const API_VERSION_HEADER='X-Supabase-Api-Version', API_VERSION='2024-01-01';
 export const authGate: FastifyPluginAsync = async app => {
   app.post('/auth/:action',{bodyLimit:16384},async (req,reply)=>{
     reply.header('Cache-Control','no-store');
+    reply.header(API_VERSION_HEADER,API_VERSION);
     const {action}=z.object({action:actionSchema}).parse(req.params);
     const input=fields.parse(req.body);
     const target=new URL('/auth/v1/'+action,env.SUPABASE_URL);
@@ -44,7 +48,7 @@ export const authGate: FastifyPluginAsync = async app => {
     const body = {...input,...(action==='otp'?{create_user:false}:{}),...(action==='resend'?{type:'signup'}:{})};
     const upstream=await fetch(target,{
       method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),
-      headers:{'Content-Type':'application/json',apikey:env.SUPABASE_ANON_KEY,'X-Supabase-Api-Version':'2024-01-01'},
+      headers:{'Content-Type':'application/json',apikey:env.SUPABASE_ANON_KEY,[API_VERSION_HEADER]:API_VERSION},
       body:JSON.stringify(body)
     });
     if(action==='token' && upstream.ok) await release().catch(()=>{});

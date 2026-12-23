@@ -98,7 +98,7 @@ export async function buildApp() {
     crossOriginResourcePolicy: { policy: 'same-site' },
     referrerPolicy: { policy: 'no-referrer' },
   });
-  await app.register(cors, { origin: corsOrigins, credentials: true, exposedHeaders: ['Retry-After'] });
+  await app.register(cors, { origin: corsOrigins, credentials: true, exposedHeaders: ['Retry-After', 'X-Supabase-Api-Version'] });
   await app.register(cookie, { parseOptions: SECURE_COOKIE });
 
   // (#15) Raw body (opt-in per route) so webhook signatures verify over the exact

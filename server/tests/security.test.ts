@@ -60,6 +60,18 @@ test('nested auth routes inherit validation and retry responses', async t => {
   const { quotaStore } = await import('../src/lib/abuse.js');
   const app = await buildApp();
   t.after(() => app.close());
+  // The portal can only read the error code when this header reaches it.
+  const { env } = await import('../src/config/env.js');
+  const origin = env.CORS_ORIGINS.split(',')[0].trim();
+  const run = t.mock.method(quotaStore, 'run', async () => 0);
+  const upstream = t.mock.method(globalThis, 'fetch', async () => Response.json({ code: 'email_not_confirmed', message: 'Email not confirmed' }, { status: 400 }));
+  const refused = await app.inject({ method: 'POST', url: '/api/auth/token', headers: { origin }, payload: { email: 'user@example.test', password: 'example' } });
+  assert.equal(refused.statusCode, 400);
+  assert.equal(refused.json().code, 'email_not_confirmed');
+  assert.equal(refused.headers['x-supabase-api-version'], '2024-01-01');
+  assert.match(String(refused.headers['access-control-expose-headers']), /X-Supabase-Api-Version/i);
+  upstream.mock.restore();
+  run.mock.restore();
   const invalid = await app.inject({ method: 'POST', url: '/api/auth/signup', payload: {} });
   assert.equal(invalid.statusCode, 400);
   assert.equal(invalid.json().issues[0].path, 'email');
