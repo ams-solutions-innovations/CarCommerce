@@ -75,6 +75,8 @@ const FIRST_PAGES = PLATFORM === 'navtika' ? {
   '/oglas': ['listing', 'listing.js'],
   '/iskanje': ['advanced-search.avto', 'advanced-search.js'],
 };
+// The letters every page shows. Known this early, they arrive before the first text.
+const FIRST_FONTS = ['inter-latin', 'inter-latin-ext-a', 'manrope-latin', 'manrope-latin-ext-a'];
 // Same order as in main.js; it decides which rule wins.
 const AUTOHUB_STYLES = ['autohub', 'autohub-workspace', 'autohub-parts', 'autohub-vehicles', 'autohub-accounts',
   'autohub-seller', 'autohub-dashboard', 'autohub-search', 'autohub-detail', 'autohub-mobile'];
@@ -114,13 +116,15 @@ function earlyLoading(files, database = '') {
       l[c==='en'?1:0].concat(p[path]||[],f).forEach(function(h){var e=document.createElement('link'),m=/\\.js$/.test(h);
       e.rel=m?'modulepreload':'preload';if(!m)e.as='fetch';e.crossOrigin='anonymous';e.href=b+h;document.head.appendChild(e)})
     })(${JSON.stringify(BASE_URL)},${JSON.stringify(pages)},${JSON.stringify([lang('sl'), lang('en')])},${JSON.stringify([files['views/footer.html'].target])})`;
-        const styles = PLATFORM === 'avto' ? AUTOHUB_STYLES.map(name => {
-          const file = output.find(item => item.type === 'asset' && new RegExp(`^assets/${name}-[^/.]{8}\\.css$`).test(item.fileName));
-          if (!file) throw new Error('No stylesheet found for ' + name);
+        const asset = (name, extension) => {
+          const file = output.find(item => item.type === 'asset' && new RegExp(`^assets/${name}-[^/.]{8}\\.${extension}$`).test(item.fileName));
+          if (!file) throw new Error(`No ${extension} file found for ${name}`);
           return BASE_URL + file.fileName;
-        }) : ['css/styles.navtika.css'];
+        };
+        const styles = PLATFORM === 'avto' ? AUTOHUB_STYLES.map(name => asset(name, 'css')) : ['css/styles.navtika.css'];
+        const fonts = FIRST_FONTS.map(name => `<link rel="preload" as="font" type="font/woff2" href="${asset(name, 'woff2')}" crossorigin>\n  `).join('');
         return html
-          .replace('<!-- early-loading -->', () => `<script>${script}</script>`
+          .replace('<!-- early-loading -->', () => `${fonts}<script>${script}</script>`
             + (/^https:\/\/[\w.-]+$/.test(database) ? `\n  <link rel="preconnect" href="${database}" crossorigin />` : ''))
           .replace('</head>', () => styles.map(href => `  <link rel="stylesheet" href="${href}">\n`).join('') + '</head>');
       },

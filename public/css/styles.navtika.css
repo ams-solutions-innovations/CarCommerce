@@ -11,6 +11,12 @@
      navtika code (`.navtika-*`), belongs here.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/* The header is drawn after the menu and the sign-in state are known. Keep its
+   height free until then, so the page does not move down when it appears. */
+#header:empty { height: 110px; }
+@media (max-width: 1024px) { #header:empty { height: 76px; } }
+@media (max-width: 768px) { #header:empty { height: 66px; } }
+
 /* ── MojaNavtika Platform Marine Vibes overrides ── */
 body.platform-navtika {
   --color-bg-base: #e0f2fe; /* Light sky blue (ocean tint) */

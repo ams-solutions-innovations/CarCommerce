@@ -777,13 +777,20 @@ async function loadReadOnlyRows() {
 
 export async function initDrazbePage() {
     const page = document.querySelector('.drazbe-board-page, #pilotAuctionsNotice');
-    _live = (await getAuctionConfig()).enabled;
+    // The board has other controls when auctions are on, so it is shown once that is known.
+    const show = () => { if (page) page.style.visibility = ''; };
+    if (page) page.style.visibility = 'hidden';
+    setTimeout(show, 1200);
+    const [config, live] = await Promise.all([getAuctionConfig(), import('./drazbe-live.js')]);
+    _live = config.enabled;
     if (!page?.isConnected) return;
+    if (!_live) show();
     if (_live || new URLSearchParams(window.location.search).has('odjava')) {
-        const live = await import('./drazbe-live.js');
         const board = _live && page.id === 'pilotAuctionsNotice' ? await live.sharedBoard(page) : page;
         live.showUnsubscribe(board);
         if (_live) {
+            live.prepareLiveControls(board, config);
+            show();
             setDefaultFilters();
             try {
                 _auctionRows = await live.loadLiveRows();

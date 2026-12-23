@@ -43,8 +43,12 @@ const pageModules = {
     profile: { load: () => import('./pages/profile.js'), init: m => m.initProfilePage() },
     compare: { load: () => import('./pages/compare.js'), init: m => m.initComparePage() },
     evaluate: { load: () => import('./pages/evaluate.js'), init: m => m.initEvaluatePage() },
-    login: { init: () => initLoginPage() },
-    register: { init: () => initRegisterPage() },
+    login: marine
+        ? { init: () => initLoginPage() }
+        : { load: () => import('./pages/accounts.autohub.js'), init: m => m.initAutoHubAccountsPage('login') },
+    register: marine
+        ? { init: () => initRegisterPage() }
+        : { load: () => import('./pages/accounts.autohub.js'), init: m => m.initAutoHubAccountsPage('register') },
     map: { load: () => import('./pages/map.js'), init: m => m.initMapPage() },
     'business-profile': { load: () => import('./pages/business-profile.js'), init: m => m.initBusinessProfilePage() },
     booking: { load: () => import('./pages/booking.js'), init: m => m.initBookingPage() },

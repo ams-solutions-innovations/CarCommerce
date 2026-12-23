@@ -272,6 +272,12 @@ body {
   min-height: 100vh;
 }
 
+/* Nothing to see before the first page: what is hidden may move without counting as a jump. */
+#app-container:empty,
+#app-container:empty ~ #footer {
+  visibility: hidden;
+}
+
 /* Material 3 Cards (Replacing Glassmorphism) */
 .glass-card {
   background: var(--bg-glass);

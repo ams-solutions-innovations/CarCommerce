@@ -4,7 +4,7 @@ import { PLATFORM } from '../config/platform.js';
 import { fetchStatic } from '../core/staticFiles.js';
 import { escHtml } from '../utils/escHtml.js';
 import {
-    fetchAuctions, getAuctionAlert, getAuctionConfig, normalizeAuctionRow, setAuctionAlert, stopAuctionAlert,
+    fetchAuctions, getAuctionAlert, normalizeAuctionRow, setAuctionAlert, stopAuctionAlert,
 } from '../services/auctionService.js';
 import { normalizeListingRow } from '../services/listingService.js';
 
@@ -53,8 +53,11 @@ export async function sharedBoard(notice) {
     return board;
 }
 
-/** Removes controls without data behind them and offers the brands that exist. */
-export async function prepareLiveBoard(board, rows) {
+/** Removes controls without data behind them. Runs before the board is shown. */
+export function prepareLiveControls(board, { payments }) {
+    const note = board.querySelector('p[role="note"]');
+    note.style.flexBasis = '100%';
+    note.innerHTML = `${payments === 'test' ? '<span class="az-bd az-test">TEST</span> Testno okolje, plačila se ne zaračunajo. ' : ''}<a class="pill" href="/novi-oglas?vrsta=drazba" style="text-decoration:none">Objavi dražbo</a>`;
     for (const id of ['statusChipsGroup', 'priceHistogram', 'swReserveMet', 'swBinding']) {
         const control = board.querySelector(`#${id}`);
         (control?.closest('.az-tg') ?? (id === 'statusChipsGroup' ? control?.closest('.sec') : control))?.remove();
@@ -65,15 +68,15 @@ export async function prepareLiveBoard(board, rows) {
         board.querySelector('#vehicleTypeSegment').closest('.sec').remove();
         board.querySelector('a[href="/iskanje-drazbe"]').closest('.sec').remove();
     }
+    for (const [id, value] of [['sidebarPriceFrom', 0], ['sidebarPriceTo', 250000], ['sidebarYearFrom', 2000], ['sidebarYearTo', 2026]]) board.querySelector(`#${id}`).value = value;
+    board.querySelector('#brandChipsWrapper').textContent = '';
+}
+
+/** Offers the brands that exist and, to a signed-in visitor, e-mail alerts. */
+export async function prepareLiveBoard(board, rows) {
     const brands = [...new Set(rows.map(row => row.listing.make).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sl'));
     board.querySelector('#brandChipsWrapper').innerHTML = brands.map(brand =>
         `<button type="button" class="bchip off" data-brand="${escHtml(brand)}" style="--rgb:37,99,235;cursor:pointer">${escHtml(brand)}</button>`).join('');
-    for (const [id, value] of [['sidebarPriceFrom', 0], ['sidebarPriceTo', 250000], ['sidebarYearFrom', 2000], ['sidebarYearTo', 2026]]) board.querySelector(`#${id}`).value = value;
-
-    const { payments } = await getAuctionConfig();
-    const note = board.querySelector('p[role="note"]');
-    note.style.flexBasis = '100%';
-    note.innerHTML = `${payments === 'test' ? '<span class="az-bd az-test">TEST</span> Testno okolje, plačila se ne zaračunajo. ' : ''}<a class="pill" href="/novi-oglas?vrsta=drazba" style="text-decoration:none">Objavi dražbo</a>`;
     await window.__authReady;
     if (!window.__currentUser || !board.isConnected) return;
     let alert;
