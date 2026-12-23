@@ -6,8 +6,10 @@
 
 import { escHtml } from '../utils/escHtml.js';
 import { t } from '../core/i18n.js';
-import { getCatalogProductById, getLowestPrice } from '../services/catalogService.js';
+import { getCatalogProductById, getLowestPrice, isHttpsUrl } from '../services/catalogService.js';
 import { PLATFORM } from '../config/platform.js';
+import { countLabel } from '../utils/countLabels.js';
+import { checkedLabel } from '../components/autohub/partsUi.js';
 
 function getParam(name) {
     const qs = window.location.search.slice(1);
@@ -64,20 +66,24 @@ function render(root, p) {
     const specRows = specs.filter(([, v]) => v).map(([l, v]) => `
         <div class="catalog-spec"><span>${l}</span><strong>${escHtml(String(v))}</strong></div>`).join('');
 
-    const offerRows = offers.map(o => `
-        <a class="catalog-offer" href="${escAttr(o.url)}" target="_blank" rel="noopener nofollow sponsored">
+    const offerRows = offers.map(o => {
+        const linked = isHttpsUrl(o.url) && o.inStock !== false;
+        const checked = checkedLabel(o.lastSeenAt);
+        return `
+        <${linked ? `a href="${escAttr(o.url)}" target="_blank" rel="noopener nofollow sponsored"` : 'div'} class="catalog-offer">
             <span class="catalog-offer-shop">
-                <img class="catalog-offer-favicon" src="https://www.google.com/s2/favicons?domain=${escAttr(o.domain)}&sz=32" alt="" loading="lazy" />
+                <i data-lucide="store" class="catalog-offer-favicon"></i>
                 <span>
-                    <strong>${escHtml(o.shop || o.domain)}</strong>
-                    <small>${escHtml(o.domain)}${o.inStock === false ? ' · ' + t('gd_out_of_stock', 'Ni na zalogi') : ''}</small>
+                    <strong>${escHtml(o.shop || o.domain || '')}</strong>
+                    <small>${[o.domain, o.inStock === false ? t('gd_out_of_stock', 'Ni na zalogi') : o.inStock === true ? t('ap_in_stock', 'Na zalogi') : t('ap_stock_unknown', 'Preverite zalogo'), checked].filter(Boolean).map(escHtml).join(' · ')}</small>
                 </span>
             </span>
             <span class="catalog-offer-right">
                 <span class="catalog-offer-price">${o.price != null ? fmtEur(o.price) : ''}</span>
-                <span class="catalog-offer-cta">${t('gd_visit_shop', 'Obišči trgovino')} <i data-lucide="external-link"></i></span>
+                ${linked ? `<span class="catalog-offer-cta">${t('gd_visit_shop', 'Obišči trgovino')} <i data-lucide="external-link"></i></span>` : ''}
             </span>
-        </a>`).join('');
+        </${linked ? 'a' : 'div'}>`;
+    }).join('');
 
     root.innerHTML = `
         <div class="catalog-detail">
@@ -92,7 +98,7 @@ function render(root, p) {
                 <div class="catalog-detail-info">
                     <h1 class="catalog-detail-title">${escHtml(p.title || '')}</h1>
                     ${low != null ? `<div class="catalog-detail-price">${t('gd_from_price', 'od {price}€').replace('{price}', fmtNum(low))}</div>` : ''}
-                    <div class="catalog-detail-shops">${t('gd_shops_count', '{count} trgovin').replace('{count}', offers.length)}</div>
+                    <div class="catalog-detail-shops">${countLabel(offers.length, 'offers')}</div>
                     <div class="catalog-specs">${specRows}</div>
                 </div>
             </div>
@@ -116,6 +122,6 @@ function errorBlock(msg) {
 function seasonLabel(s) {
     return { letne: t('gd_season_summer', 'Letne'), zimske: t('gd_season_winter', 'Zimske'), celoletne: t('gd_season_allseason', 'Celoletne') }[s] || s || '';
 }
-function fmtNum(n) { return new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.round(n)); }
+function fmtNum(n) { return new Intl.NumberFormat('sl-SI', { useGrouping: 'always', minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n); }
 function fmtEur(n) { return fmtNum(n) + ' €'; }
 const escAttr = escHtml;

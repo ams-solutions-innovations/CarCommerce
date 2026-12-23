@@ -4,6 +4,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { supabase } from '../lib/supabase.js';
+import { api } from '../lib/apiClient.js';
 import { bundledCatalog, catalogChanges, forgetCatalogChanges } from '../data/brandFiles.js';
 import { LIST_CATEGORIES, mergeCatalog, trimOf, variantsOf } from '../data/catalogMerge.js';
 import { normalizeCatalogProduct } from './catalogService.js';
@@ -358,49 +359,81 @@ export async function getPayments(limitN = 200) {
     ].sort((a, b) => new Date(b.at) - new Date(a.at));
 }
 
-// ── Webscraping: approved sources ─────────────────────────────────────────────
+// ── Automatic price collection: approved shops ────────────────────────────────
 
-function canonicalDomain(input) {
-    let s = String(input || '').trim().toLowerCase();
-    s = s.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0].split('?')[0].split('#')[0];
-    return s;
+export function canonicalDomain(input) {
+    return String(input || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/?#]/)[0];
 }
 
-const scrapingRow = data => Object.fromEntries(Object.entries({
-    domain: data.domain === undefined ? undefined : canonicalDomain(data.domain), name: data.name?.trim(), base_url: data.baseUrl?.trim(),
-    category: data.category, permission_note: data.permissionNote?.trim(), approved: data.approved, status: data.status,
-}).filter(([, value]) => value !== undefined));
+/** What is wrong with the entered source, or an empty string. The database checks the same. */
+export function scrapingSourceProblem(data) {
+    if (!/^(?=.{4,200}$)([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(data.domain)) return 'Vnesite domeno, na primer trgovina.si.';
+    if (data.sourceUrl) {
+        let url;
+        try { url = new URL(data.sourceUrl); } catch { return 'Naslov vira ni veljaven.'; }
+        if (url.protocol !== 'https:' || url.port || url.username || url.hash) return 'Naslov vira mora biti navaden naslov https://';
+        if (url.hostname !== data.domain && !url.hostname.endsWith('.' + data.domain)) return `Naslov vira mora biti na domeni ${data.domain}.`;
+    }
+    const between = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
+    if (!between(data.maxItems, 1, 20000)) return 'Največ izdelkov: vnesite število od 1 do 20000.';
+    if (!between(data.maxPages, 1, 5000)) return 'Največ strani: vnesite število od 1 do 5000.';
+    if (!between(data.delayMs, 1000, 60000)) return 'Premor: vnesite cele sekunde od 1 do 60.';
+    return '';
+}
+
+const scrapingRow = data => ({
+    domain: canonicalDomain(data.domain), name: data.name || '', kind: data.kind, source_url: data.sourceUrl ? new URL(data.sourceUrl).href : '',
+    url_contains: data.urlContains || '', category: data.category, vehicle_category: data.vehicleCategory, permission_note: data.permissionNote || '',
+    max_items: data.maxItems, max_pages: data.maxPages, delay_ms: data.delayMs, use_images: data.useImages, status: data.status,
+});
+const sourceError = result => (result.error?.code === '23505' ? { ...result, error: new Error('Ta domena je že na seznamu.') } : result);
 
 export async function getScrapingSources() {
     return must(await supabase.from('scraping_sources').select('*').order('domain'))
-        .map(r => ({ ...r, baseUrl: r.base_url, permissionNote: r.permission_note, lastScrapedAt: r.last_scraped_at }));
+        .map(r => ({ ...r, permissionNote: r.permission_note, lastScrapedAt: r.last_scraped_at }));
+}
+
+export async function getScrapingRuns(limitN = 30) {
+    return must(await supabase.from('scraping_runs').select('id,source_id,domain,trigger,status,error,counters,started_at,finished_at')
+        .order('started_at', { ascending: false }).limit(limitN));
 }
 
 export async function createScrapingSource(data) {
-    return must(await supabase.from('scraping_sources').insert(scrapingRow(data)).select('id').single()).id;
+    return must(sourceError(await supabase.from('scraping_sources').insert(scrapingRow(data)).select('id').single())).id;
 }
 
-export async function updateScrapingSource(id, data) {
-    mustChange(await supabase.from('scraping_sources').update(scrapingRow(data)).eq('id', id).select('id'));
+export async function updateScrapingSource(source, data) {
+    const row = scrapingRow(data);
+    // Another address needs a new approval. Taking a large shop's offers off the
+    // page can take longer than an ordinary request may, so it goes first.
+    if (source.approved && ['domain', 'kind', 'source_url'].some(key => row[key] !== source[key])) await manageScrapingSource(source.id, 'revoke');
+    mustChange(sourceError(await supabase.from('scraping_sources').update(row).eq('id', source.id).select('id')));
 }
 
-export async function deleteScrapingSource(id) {
-    mustChange(await supabase.from('scraping_sources').delete().eq('id', id).select('id'));
+/** action: approve, revoke or delete */
+export async function manageScrapingSource(id, action) {
+    must(await supabase.rpc('manage_scraping_source', { p_source: id, p_action: action }));
 }
+
+export const getScrapingStatus = () => api.get('/api/admin/scrape');
+export const runScrapingSource = id => api.post(`/api/admin/scrape/${encodeURIComponent(id)}`);
+export const previewScrapingSource = id => api.post(`/api/admin/scrape/${encodeURIComponent(id)}/preview`);
 
 // ── Price-comparison catalog ───────────────────────────────────────────────────
 
+// Collected offers, the lowest price and the offer count are added by the database.
 function catalogRow(data) {
-    const offers = Array.isArray(data.offers) ? data.offers : [];
-    const prices = offers.map(o => Number(o.price)).filter(n => n > 0);
     return { item_type: data.itemType || 'part', vehicle_category: data.vehicleCategory || 'avto', title: (data.title || '').trim(),
-        brand: (data.brand || '').trim(), image_url: data.imageUrl || '', attributes: data.attributes || {}, offers,
-        lowest_price: prices.length ? Math.min(...prices) : null, offer_count: offers.length, status: data.status || 'active' };
+        brand: (data.brand || '').trim(), image_url: data.imageUrl || '', attributes: data.attributes || {}, offers: data.offers || [], status: data.status || 'active' };
 }
 
-export async function getCatalogProductsAdmin() {
-    return must(await supabase.from('parts_catalog').select('*').order('updated_at', { ascending: false }).limit(500))
-        .map(row => ({ ...normalizeCatalogProduct(row), lowestPrice: row.lowest_price, offerCount: row.offer_count }));
+export async function getCatalogProductsAdmin({ q = '', origin = '', limit = 50 } = {}) {
+    let query = supabase.from('parts_catalog').select('*', { count: 'exact' });
+    for (const term of q.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8)) query = query.like('search_text', `%${term.replace(/[\\%_]/g, '\\$&')}%`);
+    if (origin) query = query.eq('ingest_source', origin);
+    const result = await query.order('updated_at', { ascending: false }).order('id').limit(limit);
+    const products = must(result).map(row => { const product = normalizeCatalogProduct(row); return { ...product, lowestPrice: product.lowest_price }; });
+    return { products, total: result.count ?? products.length };
 }
 
 export async function createCatalogProduct(data) {

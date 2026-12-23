@@ -197,7 +197,8 @@ begin
   new.tire_aspect := size[2]::numeric;
   new.tire_rim := replace(size[3], ',', '.')::numeric;
   new.search_text := private.catalog_norm(concat_ws(' ', new.title, new.brand, new.attributes->>'size',
-    new.attributes->>'oemNumber', new.attributes->>'partType', new.attributes->>'gtin'));
+    new.attributes->>'oemNumber', regexp_replace(new.attributes->>'oemNumber', '[^[:alnum:]]', '', 'g'),
+    new.attributes->>'partType', new.attributes->>'gtin'));
   new.offers := private.catalog_all_offers(new.id, new.offers);
   new.offer_count := jsonb_array_length(new.offers);
   select min((o->>'price')::numeric) into new.lowest_price from jsonb_array_elements(new.offers) o

@@ -15,12 +15,15 @@ import {
     getSiteSettings, updateSiteSettings, uploadSiteHeroImage,
     getSeoPages, upsertSeoPage, deleteSeoPage,
     getTopBrands, getListingsByDay, getAuditLogs, addAuditLog, getPayments,
-    getScrapingSources, createScrapingSource, updateScrapingSource, deleteScrapingSource,
+    getScrapingSources, getScrapingRuns, getScrapingStatus, createScrapingSource, updateScrapingSource, manageScrapingSource,
+    runScrapingSource, previewScrapingSource, scrapingSourceProblem, canonicalDomain,
     getCatalogProductsAdmin, createCatalogProduct, updateCatalogProduct, deleteCatalogProduct,
     getTaxonomyProposals, approveTaxonomyProposal, rejectTaxonomyProposal,
     getAdminAuctions, getAdminAuctionBids,
 } from '../services/adminService.js';
 import { PLATFORM } from '../config/platform.js';
+import { getPartGroups, getPartTypes } from '../data/partTypes.js';
+import { isHttpsUrl } from '../services/catalogService.js';
 import { navigateTo } from '../router.js';
 
 
@@ -142,7 +145,7 @@ function renderShell() {
           ${navItem('vozila-uvoz',  'vozila',    PLATFORM.id === 'navtika' ? 'Vnos plovil (Excel)' : 'Vnos vozil (Excel)')}
 
           <div class="adm-nav-group-label">${PLATFORM.id === 'navtika' ? 'Cenik (oprema)' : 'Cenik (Gume in deli)'}</div>
-          ${navItem('webscraping',  'webscraping', 'Webscraping')}
+          ${navItem('webscraping',  'webscraping', 'Zajem cen')}
           ${navItem('catalog',      'catalog',     'Katalog izdelkov')}
 
           <div class="adm-nav-group-label">Sistem</div>
@@ -2528,285 +2531,404 @@ async function renderSettings() {
     }
 }
 
-// ── WEBSCRAPING: approved sources ─────────────────────────────────────────────
-function scrapingCatLabel(cat) {
-    return { deli: 'Deli', gume: 'Gume', oboje: 'Deli in gume' }[cat] || cat || '—';
+// ── PRICE COLLECTION: approved shops, trial, runs and history ─────────────────
+const SOURCE_KINDS = { feed: 'Seznam izdelkov (XML ali CSV)', sitemap: 'Zemljevid strani (sitemap)' };
+const SOURCE_CATEGORIES = { oboje: 'Deli in gume', deli: 'Deli', gume: 'Gume' };
+const VEHICLE_LABELS = { avto: 'Avtomobili', moto: 'Motorna kolesa', gospodarska: 'Gospodarska', 'prosti-cas': 'Prosti čas', colni: 'Plovila' };
+const RUN_STATUS = {
+    running: ['Poteka', 'blue'], ok: ['Uspešno', 'green'], partial: ['Delno', 'yellow'],
+    failed: ['Neuspešno', 'red'], stopped: ['Ustavljeno', 'orange'], interrupted: ['Prekinjeno', 'gray'],
+};
+const SKIP_REASONS = {
+    no_title: 'brez naziva', bad_url: 'neveljavna povezava', not_new: 'rabljeno ali obnovljeno', not_eur: 'cena ni v evrih',
+    bad_price: 'nejasna ali neverjetna cena', not_tire: 'ni guma', not_part: 'ni rezervni del', unclear_type: 'nejasna vrsta izdelka',
+    gone: 'stran ne obstaja več', page_failed: 'strani ni bilo mogoče prebrati', robots: 'branje prepoveduje robots.txt', no_product: 'stran brez podatkov o izdelku',
+};
+const runBadge = status => RUN_STATUS[status] ? `<span class="adm-badge adm-badge-${RUN_STATUS[status][1]}">${RUN_STATUS[status][0]}</span>` : '';
+const skippedText = (skipped = {}) => Object.entries(skipped || {}).map(([reason, count]) => `${SKIP_REASONS[reason] || reason}: ${Number(count)}`).join(', ');
+const options = (labels, selected) => Object.entries(labels).map(([value, label]) => `<option value="${value}" ${selected === value ? 'selected' : ''}>${label}</option>`).join('');
+function fmtDateTime(value) {
+    const date = new Date(value);
+    return !value || isNaN(date) ? '—' : date.toLocaleString('sl-SI', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+const fmtCents = value => new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR' }).format(value);
+/** Runs a modal's save once at a time and keeps the modal open on an error. */
+async function saveModal(el, save) {
+    const button = el.querySelector('#adm-modal-confirm');
+    button.disabled = true;
+    try { await save(); el.remove(); }
+    catch (err) { showToast('Napaka: ' + err.message, 'error'); button.disabled = false; }
 }
 
+let scrapingEnabled = false;
 async function renderWebscraping() {
     const c = document.getElementById('adm-content');
     c.innerHTML = `
+      <div id="ws-server"></div>
       <div class="adm-card">
         <div class="adm-card-header">
-          <h3>Webscraping — odobreni viri</h3>
-          <button class="adm-btn adm-btn-primary" id="ws-add">+ Dodaj vir</button>
+          <h3>Trgovine za zajem cen</h3>
+          <button class="adm-btn adm-btn-primary" id="ws-add">+ Dodaj trgovino</button>
         </div>
-        <p style="padding:0 1.5rem 1rem;color:#6b7280;font-size:.85rem;">
-          Seznam domen, za katere imate <strong>pisno dovoljenje</strong> za zajem cen. Samo viri označeni z
-          <em>Odobreno = DA</em> bodo zajeti, ko bo postavljen webscraping backend (gl. <code>docs/WEBSCRAPING_HANDOFF.md</code>).
-        </p>
+        <p class="adm-card-intro">Cene se enkrat na dan preberejo samo iz trgovin, ki so to <strong>pisno dovolile</strong> in ste jih tu odobrili.
+          Pred odobritvijo vnesite naslov seznama izdelkov in opombo o dovoljenju. Ponudbe, starejše od 7 dni, se na strani ne prikažejo.</p>
         <div class="adm-table-wrap" id="ws-table-wrap"><div class="adm-loading"><div class="adm-spinner"></div></div></div>
+      </div>
+      <div class="adm-card">
+        <div class="adm-card-header"><h3>Zgodovina zajemov</h3></div>
+        <div class="adm-table-wrap" id="ws-runs-wrap"><div class="adm-loading"><div class="adm-spinner"></div></div></div>
       </div>`;
     document.getElementById('ws-add').addEventListener('click', () => openScrapingSourceModal(null));
+    let notice = '';
+    try {
+        scrapingEnabled = (await getScrapingStatus()).enabled === true;
+        if (!scrapingEnabled) notice = 'Zajem cen je na strežniku izklopljen. Trgovine lahko pripravite že zdaj, preizkus in zajem pa bosta na voljo, ko skrbnik strežnika vklopi nastavitev CATALOG_IMPORT_ENABLED.';
+    } catch {
+        scrapingEnabled = false;
+        notice = 'Strežnik za zajem cen trenutno ni dosegljiv. Preizkus in zajem nista na voljo.';
+    }
+    const box = document.getElementById('ws-server');
+    if (!box) return;
+    if (notice) box.innerHTML = `<div class="adm-alert adm-alert-warn" role="status">${escHtml(notice)}</div>`;
     loadScrapingSourcesTable();
 }
 
+let scrapingTimer = null;
 async function loadScrapingSourcesTable() {
+    clearTimeout(scrapingTimer);
     const wrap = document.getElementById('ws-table-wrap');
-    if (!wrap) return;
+    const runsWrap = document.getElementById('ws-runs-wrap');
+    if (!wrap || !runsWrap) return;
+    let sources, runs;
     try {
-        const sources = await getScrapingSources();
-        if (!sources.length) {
-            wrap.innerHTML = `<div style="padding:2.5rem;text-align:center;color:#9ca3af;">Ni dodanih virov. Kliknite "+ Dodaj vir".</div>`;
-            return;
-        }
-        wrap.innerHTML = `<table class="adm-table">
-          <thead><tr><th>Domena</th><th>Naziv</th><th>Kategorija</th><th>Odobreno</th><th>Status</th><th>Zadnji zajem</th><th>Akcije</th></tr></thead>
-          <tbody>
-            ${sources.map(s => `<tr>
-              <td><strong>${escHtml(s.domain || '')}</strong></td>
-              <td style="font-size:.85rem">${escHtml(s.name || '—')}</td>
-              <td>${escHtml(scrapingCatLabel(s.category))}</td>
-              <td>${s.approved ? '<span class="adm-badge adm-badge-green">DA</span>' : '<span class="adm-badge adm-badge-gray">NE</span>'}</td>
-              <td>${s.status === 'paused' ? '<span class="adm-badge adm-badge-gray">Pavza</span>' : '<span class="adm-badge adm-badge-blue">Aktiven</span>'}</td>
-              <td style="font-size:.8rem">${s.lastScrapedAt ? fmtDate(s.lastScrapedAt) : '—'}</td>
-              <td style="white-space:nowrap">
-                <button class="adm-btn adm-btn-xs" data-edit="${s.id}">Uredi</button>
-                <button class="adm-btn adm-btn-xs ${s.approved ? '' : 'adm-btn-green'}" data-toggle="${s.id}">${s.approved ? 'Prekliči' : 'Odobri'}</button>
-                <button class="adm-btn adm-btn-xs adm-btn-red" data-del="${s.id}">Izbriši</button>
-              </td>
-            </tr>`).join('')}
-          </tbody></table>`;
-
-        wrap.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () =>
-            openScrapingSourceModal(sources.find(x => x.id === b.dataset.edit))));
-
-        wrap.querySelectorAll('[data-toggle]').forEach(b => b.addEventListener('click', async () => {
-            const s = sources.find(x => x.id === b.dataset.toggle);
-            try {
-                await updateScrapingSource(s.id, { approved: !s.approved });
-                await addAuditLog(null, null, 'SCRAPING_SOURCE_APPROVE', s.domain, { approved: !s.approved });
-                showToast('Posodobljeno.', 'success');
-                loadScrapingSourcesTable();
-            } catch (err) { showToast('Napaka: ' + err.message, 'error'); }
-        }));
-
-        wrap.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
-            const s = sources.find(x => x.id === b.dataset.del);
-            if (!confirm(`Izbrišem vir "${s.domain}"?`)) return;
-            try {
-                await deleteScrapingSource(s.id);
-                await addAuditLog(null, null, 'SCRAPING_SOURCE_DELETE', s.domain);
-                showToast('Izbrisano.', 'success');
-                loadScrapingSourcesTable();
-            } catch (err) { showToast('Napaka: ' + err.message, 'error'); }
-        }));
+        [sources, runs] = await Promise.all([getScrapingSources(), getScrapingRuns()]);
     } catch (e) {
         wrap.innerHTML = errBox(e);
+        runsWrap.innerHTML = '';
+        return;
     }
+    if (!wrap.isConnected) return;
+    const running = new Set(runs.filter(run => run.status === 'running').map(run => run.source_id));
+    renderScrapingRuns(runsWrap, runs, sources);
+    if (running.size) scrapingTimer = setTimeout(loadScrapingSourcesTable, 4000);
+    if (!sources.length) {
+        wrap.innerHTML = '<div class="adm-empty-note">Dodana ni še nobena trgovina. Začnite z gumbom »Dodaj trgovino«.</div>';
+        return;
+    }
+    const lastRun = s => {
+        if (running.has(s.id)) return runBadge('running');
+        if (!s.last_run_status) return '<span class="adm-sub">Še ni bilo zajema</span>';
+        const saved = Number(s.last_counts?.saved);
+        return `${runBadge(s.last_run_status)}<div class="adm-sub">${fmtDateTime(s.lastScrapedAt)}${Number.isFinite(saved) ? ` · shranjenih: ${saved}` : ''}</div>
+          ${s.last_error ? `<div class="adm-sub adm-run-error">${escHtml(s.last_error)}</div>` : ''}`;
+    };
+    wrap.innerHTML = `<table class="adm-table">
+      <thead><tr><th>Trgovina</th><th>Vir</th><th>Dovoljenje</th><th>Zadnji zajem</th><th>Dejanja</th></tr></thead>
+      <tbody>${sources.map(s => {
+        const ready = s.approved && s.status !== 'paused' && !running.has(s.id) && scrapingEnabled;
+        const blocked = ready ? '' : `disabled title="${!scrapingEnabled ? 'Zajem je na strežniku izklopljen.' : running.has(s.id) ? 'Zajem že poteka.' : s.status === 'paused' ? 'Trgovina je na pavzi.' : 'Najprej odobrite trgovino.'}"`;
+        return `<tr>
+          <td><strong>${escHtml(s.name || s.domain)}</strong><div class="adm-sub">${escHtml(s.domain)}</div></td>
+          <td>${s.kind === 'sitemap' ? 'Zemljevid strani' : 'Seznam izdelkov'}<div class="adm-sub">${escHtml(SOURCE_CATEGORIES[s.category] || s.category || '')} · ${escHtml(VEHICLE_LABELS[s.vehicle_category] || '')}</div>${s.source_url ? '' : '<div class="adm-sub adm-run-error">Manjka naslov</div>'}</td>
+          <td>${s.approved ? '<span class="adm-badge adm-badge-green">Odobreno</span>' : '<span class="adm-badge adm-badge-gray">Ni odobreno</span>'}${s.status === 'paused' ? ' <span class="adm-badge adm-badge-yellow">Na pavzi</span>' : ''}</td>
+          <td class="adm-run-cell">${lastRun(s)}</td>
+          <td><div class="adm-row-actions">
+            <button class="adm-btn adm-btn-xs" data-preview="${escHtml(s.id)}" ${blocked}>Preizkusi</button>
+            <button class="adm-btn adm-btn-xs adm-btn-blue" data-run="${escHtml(s.id)}" ${blocked}>Zaženi zdaj</button>
+            <button class="adm-btn adm-btn-xs" data-edit="${escHtml(s.id)}">Uredi</button>
+            <button class="adm-btn adm-btn-xs ${s.approved ? '' : 'adm-btn-green'}" data-approve="${escHtml(s.id)}">${s.approved ? 'Prekliči odobritev' : 'Odobri'}</button>
+            <button class="adm-btn adm-btn-xs adm-btn-red" data-del="${escHtml(s.id)}">Izbriši</button>
+          </div></td>
+        </tr>`; }).join('')}
+      </tbody></table>`;
+
+    const bind = (name, action) => wrap.querySelectorAll(`[data-${name}]`).forEach(b => b.addEventListener('click', () => action(sources.find(x => x.id === b.dataset[name]), b)));
+    const change = async (s, action, audit, done) => {
+        try {
+            await manageScrapingSource(s.id, action);
+            await addAuditLog(null, null, audit, s.domain, { action });
+            showToast(done, 'success');
+        } catch (err) { showToast('Napaka: ' + err.message, 'error'); }
+        loadScrapingSourcesTable();
+    };
+    bind('edit', s => openScrapingSourceModal(s));
+    bind('preview', s => openScrapingPreview(s));
+    bind('run', async (s, b) => {
+        b.disabled = true;
+        try { await runScrapingSource(s.id); showToast('Zajem se je začel. Stanje se osvežuje samodejno.', 'success'); }
+        catch (err) { showToast('Napaka: ' + err.message, 'error'); }
+        loadScrapingSourcesTable();
+    });
+    bind('approve', s => {
+        if (s.approved) return confirmAction(`Prekličem odobritev za ${s.domain}? Ponudbe te trgovine takoj izginejo s strani.`, () => change(s, 'revoke', 'SCRAPING_SOURCE_APPROVE', 'Odobritev je preklicana.'));
+        if (!s.source_url || !s.permissionNote?.trim()) { showToast('Pred odobritvijo vnesite naslov vira in opombo o pisnem dovoljenju.', 'error'); return openScrapingSourceModal(s); }
+        confirmAction(`Potrjujem, da je trgovina ${s.name || s.domain} pisno dovolila redno branje cen z naslova ${s.source_url}. Opomba o dovoljenju: ${s.permissionNote}`,
+            () => change(s, 'approve', 'SCRAPING_SOURCE_APPROVE', 'Trgovina je odobrena.'));
+    });
+    bind('del', s => confirmAction(`Izbrišem trgovino ${s.domain}? Izbrišejo se tudi vse njene zbrane ponudbe.`, () => change(s, 'delete', 'SCRAPING_SOURCE_DELETE', 'Trgovina je izbrisana.')));
+}
+
+function renderScrapingRuns(wrap, runs, sources) {
+    if (!runs.length) { wrap.innerHTML = '<div class="adm-empty-note">Zajemov še ni bilo.</div>'; return; }
+    const duration = run => {
+        const seconds = Math.max(0, Math.round((Date.parse(run.finished_at || new Date()) - Date.parse(run.started_at)) / 1000));
+        return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+    };
+    wrap.innerHTML = `<table class="adm-table">
+      <thead><tr><th>Začetek</th><th>Trgovina</th><th>Stanje</th><th>Izdelki</th><th>Trajanje</th><th>Opomba</th></tr></thead>
+      <tbody>${runs.map(run => {
+        const n = run.counters || {}; const skipped = skippedText(n.skipped);
+        return `<tr>
+          <td>${fmtDateTime(run.started_at)}<div class="adm-sub">${run.trigger === 'manual' ? 'Ročno' : 'Samodejno'}</div></td>
+          <td>${escHtml(sources.find(s => s.id === run.source_id)?.name || run.domain)}</td>
+          <td>${runBadge(run.status)}</td>
+          <td>Shranjenih: ${Number(n.saved) || 0}<div class="adm-sub">novih: ${Number(n.created) || 0} · odstranjenih: ${Number(n.removed) || 0}</div></td>
+          <td>${duration(run)}</td>
+          <td class="adm-run-cell">${run.error ? `<div>${escHtml(run.error)}</div>` : ''}${skipped ? `<div class="adm-sub">Preskočeno – ${escHtml(skipped)}</div>` : ''}${run.error || skipped ? '' : '—'}</td>
+        </tr>`; }).join('')}
+      </tbody></table>`;
+}
+
+async function openScrapingPreview(source) {
+    const el = openModal(`Preizkus: ${source.name || source.domain}`, '<div class="adm-loading"><div class="adm-spinner"></div></div><p class="adm-sub" style="text-align:center">Berem nekaj izdelkov. Nič se ne shrani.</p>');
+    const body = el.querySelector('.adm-modal-body');
+    try {
+        const result = await previewScrapingSource(source.id);
+        const skipped = skippedText(result.skipped);
+        body.innerHTML = `
+          ${result.error ? `<div class="adm-alert adm-alert-error">${escHtml(result.error)}</div>` : ''}
+          ${result.items.length ? `<p class="adm-sub">Tako bi bili izdelki shranjeni. Preizkus ni shranil ničesar.</p>
+          <ul class="adm-preview-list">${result.items.map(item => {
+            const a = item.attributes || {};
+            const facts = [item.itemType === 'tire' ? 'Guma' : 'Del', item.brand, a.size, a.season, a.oemNumber && `OEM ${a.oemNumber}`, a.gtin && `EAN ${a.gtin}`,
+                item.inStock === true ? 'na zalogi' : item.inStock === false ? 'ni na zalogi' : 'zaloga ni navedena'].filter(Boolean).join(' · ');
+            return `<li><div><strong>${escHtml(item.title)}</strong><div class="adm-sub">${escHtml(facts)}</div></div><b>${fmtCents(item.price)}</b></li>`;
+          }).join('')}</ul>` : result.error ? '' : '<p>Med prebranimi izdelki ni bilo nobenega primernega. Preverite naslov, kategorijo in razloge spodaj.</p>'}
+          ${skipped ? `<p class="adm-sub">Preskočeno – ${escHtml(skipped)}</p>` : ''}`;
+    } catch (err) { body.innerHTML = errBox(err); }
 }
 
 function openScrapingSourceModal(src) {
-    openModal(src ? 'Uredi vir' : 'Dodaj vir', `
-      <div class="adm-form-row"><label>Domena *</label>
-        <input id="ws-domain" class="adm-input" value="${escHtml(src?.domain || '')}" placeholder="npr. rezervni-deli.si"></div>
-      <div class="adm-form-row"><label>Naziv trgovine</label>
-        <input id="ws-name" class="adm-input" value="${escHtml(src?.name || '')}" placeholder="npr. Rezervni Deli d.o.o."></div>
-      <div class="adm-form-row"><label>Osnovni URL</label>
-        <input id="ws-url" class="adm-input" value="${escHtml(src?.baseUrl || '')}" placeholder="https://www.rezervni-deli.si"></div>
-      <div class="adm-form-row"><label>Kategorija</label>
-        <select id="ws-cat" class="adm-select">
-          <option value="oboje" ${src?.category === 'oboje' ? 'selected' : ''}>Deli in gume</option>
-          <option value="deli"  ${src?.category === 'deli' ? 'selected' : ''}>Deli</option>
-          <option value="gume"  ${src?.category === 'gume' ? 'selected' : ''}>Gume</option>
-        </select></div>
-      <div class="adm-form-row"><label>Opomba o dovoljenju</label>
-        <textarea id="ws-note" class="adm-input" rows="2" placeholder="npr. pisno dovoljenje 2026-05">${escHtml(src?.permissionNote || '')}</textarea></div>
-      <div class="adm-form-row adm-form-row--check"><label>Odobreno za zajem</label>
-        <input type="checkbox" id="ws-approved" ${src?.approved ? 'checked' : ''}></div>
-      <div class="adm-form-row adm-form-row--check"><label>Na pavzi</label>
-        <input type="checkbox" id="ws-paused" ${src?.status === 'paused' ? 'checked' : ''}></div>
-    `, async (el) => {
-        const domain = document.getElementById('ws-domain').value.trim();
-        if (!domain) { showToast('Domena je obvezna.', 'error'); return; }
+    const s = src || { kind: 'feed', category: 'oboje', vehicle_category: 'avto', max_items: 5000, max_pages: 500, delay_ms: 2000 };
+    const el = openModal(src ? 'Uredi trgovino' : 'Dodaj trgovino', `
+      <div class="adm-form-row"><label for="ws-domain">Domena *</label>
+        <input id="ws-domain" class="adm-input" value="${escHtml(s.domain || '')}" placeholder="npr. trgovina.si"></div>
+      <div class="adm-form-row"><label for="ws-name">Ime trgovine, kot ga vidijo kupci</label>
+        <input id="ws-name" class="adm-input" value="${escHtml(s.name || '')}" placeholder="npr. Trgovina z deli"></div>
+      <div class="adm-form-row"><label for="ws-kind">Vrsta vira</label>
+        <select id="ws-kind" class="adm-select">${options(SOURCE_KINDS, s.kind)}</select>
+        <small class="adm-sub">Seznam izdelkov je hitrejši in zanesljivejši. Trgovina ga pogosto že ima za Google Nakupovanje.</small></div>
+      <div class="adm-form-row"><label for="ws-url">Naslov vira</label>
+        <input id="ws-url" class="adm-input" type="url" value="${escHtml(s.source_url || '')}" placeholder="https://www.trgovina.si/izdelki.xml">
+        <small class="adm-sub">Mora biti https in na domeni trgovine. Sprememba naslova prekliče odobritev.</small></div>
+      <div class="adm-form-row" data-kind="sitemap"><label for="ws-contains">Samo strani, ki v naslovu vsebujejo</label>
+        <input id="ws-contains" class="adm-input" value="${escHtml(s.url_contains || '')}" maxlength="100" placeholder="npr. /izdelek/"></div>
+      <div class="adm-form-pair">
+        <div class="adm-form-row"><label for="ws-cat">Kaj prodaja</label>
+          <select id="ws-cat" class="adm-select">${options(SOURCE_CATEGORIES, s.category)}</select></div>
+        <div class="adm-form-row"><label for="ws-vehcat">Za vozila</label>
+          <select id="ws-vehcat" class="adm-select">${options(VEHICLE_LABELS, s.vehicle_category)}</select></div>
+      </div>
+      <div class="adm-form-row"><label for="ws-note">Opomba o pisnem dovoljenju</label>
+        <textarea id="ws-note" class="adm-input" rows="2" placeholder="Kdo je dovolil, kdaj in kje je shranjeno">${escHtml(s.permissionNote || '')}</textarea></div>
+      <div class="adm-form-pair">
+        <div class="adm-form-row"><label for="ws-items">Največ izdelkov</label>
+          <input id="ws-items" class="adm-input" type="number" min="1" max="20000" value="${Number(s.max_items)}"></div>
+        <div class="adm-form-row" data-kind="sitemap"><label for="ws-pages">Največ strani</label>
+          <input id="ws-pages" class="adm-input" type="number" min="1" max="5000" value="${Number(s.max_pages)}"></div>
+        <div class="adm-form-row"><label for="ws-delay">Premor med zahtevami (s)</label>
+          <input id="ws-delay" class="adm-input" type="number" min="1" max="60" value="${Math.round(Number(s.delay_ms) / 1000)}"></div>
+      </div>
+      <div class="adm-form-row adm-form-row--check"><label for="ws-images">Dovoljena je tudi uporaba slik</label>
+        <input type="checkbox" id="ws-images" ${s.use_images ? 'checked' : ''}></div>
+      <div class="adm-form-row adm-form-row--check"><label for="ws-paused">Na pavzi</label>
+        <input type="checkbox" id="ws-paused" ${s.status === 'paused' ? 'checked' : ''}></div>
+    `, modal => {
+        const value = id => modal.querySelector('#' + id).value.trim();
         const data = {
-            domain,
-            name: document.getElementById('ws-name').value,
-            baseUrl: document.getElementById('ws-url').value,
-            category: document.getElementById('ws-cat').value,
-            permissionNote: document.getElementById('ws-note').value,
-            approved: document.getElementById('ws-approved').checked,
-            status: document.getElementById('ws-paused').checked ? 'paused' : 'active',
+            domain: canonicalDomain(value('ws-domain')), name: value('ws-name'), kind: value('ws-kind'), sourceUrl: value('ws-url'), urlContains: value('ws-contains'),
+            category: value('ws-cat'), vehicleCategory: value('ws-vehcat'), permissionNote: value('ws-note'),
+            maxItems: Number(value('ws-items')), maxPages: Number(value('ws-pages')), delayMs: Number(value('ws-delay')) * 1000,
+            useImages: modal.querySelector('#ws-images').checked, status: modal.querySelector('#ws-paused').checked ? 'paused' : 'active',
         };
-        try {
-            if (src) {
-                await updateScrapingSource(src.id, data);
-                await addAuditLog(null, null, 'SCRAPING_SOURCE_UPDATE', domain, data);
-            } else {
-                await createScrapingSource(data);
-                await addAuditLog(null, null, 'SCRAPING_SOURCE_CREATE', domain, data);
-            }
-            showToast(src ? 'Vir posodobljen.' : 'Vir dodan.', 'success');
-            el.remove();
+        const problem = scrapingSourceProblem(data);
+        if (problem) { showToast(problem, 'error'); return; }
+        return saveModal(modal, async () => {
+            if (src) await updateScrapingSource(src, data); else await createScrapingSource(data);
+            await addAuditLog(null, null, src ? 'SCRAPING_SOURCE_UPDATE' : 'SCRAPING_SOURCE_CREATE', data.domain, data);
+            showToast(src ? 'Trgovina je posodobljena.' : 'Trgovina je dodana. Pred zajemom jo morate še odobriti.', 'success');
             loadScrapingSourcesTable();
-        } catch (err) { showToast('Napaka: ' + err.message, 'error'); }
+        });
     });
+    const kind = el.querySelector('#ws-kind');
+    const toggle = () => el.querySelectorAll('[data-kind]').forEach(row => { row.hidden = row.dataset.kind !== kind.value; });
+    kind.addEventListener('change', toggle);
+    toggle();
 }
 
-// ── CATALOG: price-comparison products (manual ingestion) ─────────────────────
-function parseOffersText(text) {
-    return String(text || '').split('\n').map(line => {
-        const parts = line.split('|').map(p => p.trim());
-        if (parts.length < 3 || !parts[0]) return null;
-        const [shop, domain, price, url] = parts;
-        return { shop, domain, price: Number(String(price).replace(',', '.').replace(/[^0-9.]/g, '')) || 0, url: url || '', inStock: true };
-    }).filter(Boolean);
+// ── CATALOG: price-comparison products, entered by hand or collected ──────────
+function parseOffersText(text, previous = []) {
+    return String(text || '').split('\n').filter(line => line.trim()).map(line => {
+        const [shop, domain, rawPrice, url = ''] = line.split('|').map(p => p.trim());
+        const price = /^\d{1,6}([.,]\d{1,2})?$/.test(String(rawPrice || '').replace(/[\s€]/g, '')) ? Number(rawPrice.replace(/[\s€]/g, '').replace(',', '.')) : 0;
+        if (!shop || !price || (url && !isHttpsUrl(url))) return null;
+        // Details the text form does not show, such as stock, stay as they were.
+        const known = previous.find(o => o.shop === shop && (o.url || '') === url);
+        return { inStock: true, ...known, shop, domain, price, url };
+    });
 }
+const isCollected = offer => Boolean(offer.sourceId);
 function offersToText(offers = []) {
     return offers.map(o => `${o.shop || ''} | ${o.domain || ''} | ${o.price ?? ''} | ${o.url || ''}`).join('\n');
 }
 
+const catalogFilter = { q: '', origin: '', limit: 50 };
 async function renderCatalog() {
     const c = document.getElementById('adm-content');
+    Object.assign(catalogFilter, { q: '', origin: '', limit: 50 });
     c.innerHTML = `
       <div class="adm-card">
         <div class="adm-card-header">
-          <h3>Katalog izdelkov (cenik)</h3>
+          <h3>Izdelki in ponudbe trgovin</h3>
           <button class="adm-btn adm-btn-primary" id="cat-add">+ Dodaj izdelek</button>
         </div>
-        <p style="padding:0 1.5rem 1rem;color:#6b7280;font-size:.85rem;">
-          Ročni vnos izdelkov in ponudb trgovin za primerjavo cen. Izdelki so takoj vidni na strani <em>Gume in deli</em>, razen skritih.
-        </p>
+        <p class="adm-card-intro">Izdelki so takoj vidni na strani <em>Gume in deli</em>, razen skritih. Kar vnesete ali popravite ročno, samodejni zajem ne spremeni.</p>
+        <div class="adm-card-tools">
+          <input id="cat-search" class="adm-input" type="search" placeholder="Išči naziv, znamko, dimenzijo ali OEM" aria-label="Iskanje izdelkov">
+          <select id="cat-origin" class="adm-select" aria-label="Izvor izdelka">${options({ '': 'Vsi izdelki', manual: 'Ročno vneseni', import: 'Samodejno zbrani' }, '')}</select>
+        </div>
         <div class="adm-table-wrap" id="cat-table-wrap"><div class="adm-loading"><div class="adm-spinner"></div></div></div>
       </div>`;
     document.getElementById('cat-add').addEventListener('click', () => openCatalogModal(null));
+    let timer = null;
+    document.getElementById('cat-search').addEventListener('input', e => {
+        clearTimeout(timer);
+        timer = setTimeout(() => { catalogFilter.q = e.target.value; catalogFilter.limit = 50; loadCatalogTable(); }, 250);
+    });
+    document.getElementById('cat-origin').addEventListener('change', e => { catalogFilter.origin = e.target.value; catalogFilter.limit = 50; loadCatalogTable(); });
     loadCatalogTable();
 }
 
+let catalogRequest = 0;
 async function loadCatalogTable() {
     const wrap = document.getElementById('cat-table-wrap');
     if (!wrap) return;
+    const request = ++catalogRequest;
     try {
-        const products = await getCatalogProductsAdmin();
+        const { products, total } = await getCatalogProductsAdmin(catalogFilter);
+        if (request !== catalogRequest || !wrap.isConnected) return;
         if (!products.length) {
-            wrap.innerHTML = `<div style="padding:2.5rem;text-align:center;color:#9ca3af;">Ni ročno vnesenih izdelkov.</div>`;
+            wrap.innerHTML = `<div class="adm-empty-note">${catalogFilter.q || catalogFilter.origin ? 'Noben izdelek ne ustreza iskanju.' : 'Izdelkov še ni.'}</div>`;
             return;
         }
         wrap.innerHTML = `<table class="adm-table">
-          <thead><tr><th>Naziv</th><th>Tip</th><th>Vozilo</th><th>Najnižja cena</th><th>Ponudbe</th><th>Status</th><th>Akcije</th></tr></thead>
+          <thead><tr><th>Naziv</th><th>Vrsta</th><th>Izvor</th><th>Najnižja cena</th><th>Ponudbe</th><th>Stanje</th><th>Dejanja</th></tr></thead>
           <tbody>
             ${products.map(p => `<tr>
-              <td><strong>${escHtml(p.title || '')}</strong><br><small style="color:#6b7280">${escHtml(p.brand || '')}</small></td>
-              <td>${p.itemType === 'tire' ? 'Guma' : 'Del'}</td>
-              <td style="font-size:.8rem">${escHtml(p.vehicleCategory || '')}</td>
-              <td>${p.lowestPrice != null ? fmtPrice(p.lowestPrice) : '—'}</td>
-              <td>${Number(p.offerCount) || (p.offers || []).length}</td>
-              <td>${p.status === 'hidden' ? '<span class="adm-badge adm-badge-gray">Skrit</span>' : '<span class="adm-badge adm-badge-green">Aktiven</span>'}</td>
-              <td style="white-space:nowrap">
-                <button class="adm-btn adm-btn-xs" data-edit="${p.id}">Uredi</button>
-                <button class="adm-btn adm-btn-xs adm-btn-red" data-del="${p.id}">Izbriši</button>
-              </td>
+              <td class="adm-run-cell"><strong>${escHtml(p.title || '')}</strong><div class="adm-sub">${escHtml([p.brand, p.attributes?.size, p.attributes?.oemNumber].filter(Boolean).join(' · '))}</div></td>
+              <td>${p.itemType === 'tire' ? 'Guma' : 'Del'}<div class="adm-sub">${escHtml(VEHICLE_LABELS[p.vehicleCategory] || p.vehicleCategory || '')}</div></td>
+              <td>${p.ingestSource === 'import' ? `<span class="adm-badge adm-badge-blue">Samodejno</span>${p.locked ? '<div class="adm-sub">ročno popravljen</div>' : ''}` : '<span class="adm-badge adm-badge-gray">Ročno</span>'}</td>
+              <td style="white-space:nowrap">${p.lowestPrice != null ? fmtCents(p.lowestPrice) : '—'}</td>
+              <td>${p.offers.length}</td>
+              <td>${p.status === 'hidden' ? '<span class="adm-badge adm-badge-gray">Skrit</span>' : p.ingestSource === 'import' && !p.offers.length ? '<span class="adm-badge adm-badge-yellow">Brez ponudb</span>' : '<span class="adm-badge adm-badge-green">Viden</span>'}</td>
+              <td><div class="adm-row-actions">
+                <button class="adm-btn adm-btn-xs" data-edit="${escHtml(p.id)}">Uredi</button>
+                <button class="adm-btn adm-btn-xs adm-btn-red" data-del="${escHtml(p.id)}">Izbriši</button>
+              </div></td>
             </tr>`).join('')}
-          </tbody></table>`;
-
+          </tbody></table>
+          <div class="adm-table-foot"><span class="adm-sub">Prikazanih ${products.length} od ${total}</span>${products.length < total && catalogFilter.limit < 1000 ? '<button class="adm-btn adm-btn-sm" id="cat-more">Prikaži več</button>' : ''}</div>`;
+        document.getElementById('cat-more')?.addEventListener('click', () => { catalogFilter.limit = Math.min(1000, catalogFilter.limit + 100); loadCatalogTable(); });
         wrap.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () =>
             openCatalogModal(products.find(x => x.id === b.dataset.edit))));
-        wrap.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+        wrap.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
             const p = products.find(x => x.id === b.dataset.del);
-            if (!confirm(`Izbrišem izdelek "${p.title}"?`)) return;
-            try {
-                await deleteCatalogProduct(p.id);
-                await addAuditLog(null, null, 'CATALOG_DELETE', p.title);
-                showToast('Izbrisano.', 'success');
+            const again = p.ingestSource === 'import' ? ' Ob naslednjem zajemu se lahko spet pojavi; če ga ne želite prikazovati, ga raje skrijte.' : '';
+            confirmAction(`Izbrišem izdelek »${p.title}«?${again}`, async () => {
+                try {
+                    await deleteCatalogProduct(p.id);
+                    await addAuditLog(null, null, 'CATALOG_DELETE', p.title);
+                    showToast('Izdelek je izbrisan.', 'success');
+                } catch (err) { showToast('Napaka: ' + err.message, 'error'); }
                 loadCatalogTable();
-            } catch (err) { showToast('Napaka: ' + err.message, 'error'); }
+            });
         }));
     } catch (e) {
-        wrap.innerHTML = errBox(e);
+        if (request === catalogRequest) wrap.innerHTML = errBox(e);
     }
 }
 
 function openCatalogModal(prod) {
     const a = prod?.attributes || {};
-    openModal(prod ? 'Uredi izdelek' : 'Dodaj izdelek', `
-      <div class="adm-form-row"><label>Naziv *</label>
-        <input id="cat-title" class="adm-input" value="${escHtml(prod?.title || '')}" placeholder="npr. Michelin Primacy 4 205/55 R16"></div>
-      <div class="adm-form-row"><label>Znamka</label>
-        <input id="cat-brand" class="adm-input" value="${escHtml(prod?.brand || '')}" placeholder="npr. Michelin"></div>
-      <div class="adm-form-row"><label>Tip</label>
-        <select id="cat-type" class="adm-select">
-          <option value="part" ${prod?.itemType === 'part' ? 'selected' : ''}>Del</option>
-          <option value="tire" ${prod?.itemType === 'tire' ? 'selected' : ''}>Guma</option>
-        </select></div>
-      <div class="adm-form-row"><label>Vozilo</label>
-        <select id="cat-vehcat" class="adm-select">
-          <option value="avto"        ${prod?.vehicleCategory === 'avto' ? 'selected' : ''}>Avtomobili</option>
-          <option value="moto"        ${prod?.vehicleCategory === 'moto' ? 'selected' : ''}>Motorna kolesa</option>
-          <option value="gospodarska" ${prod?.vehicleCategory === 'gospodarska' ? 'selected' : ''}>Gospodarska</option>
-          <option value="prosti-cas"  ${prod?.vehicleCategory === 'prosti-cas' ? 'selected' : ''}>Prosti čas</option>
-        </select></div>
-      <div class="adm-form-row"><label>Slika (URL)</label>
-        <input id="cat-img" class="adm-input" value="${escHtml(prod?.imageUrl || '')}" placeholder="https://…"></div>
-
-      <div class="adm-form-row"><label>Atributi gume: dimenzija</label>
-        <input id="cat-size" class="adm-input" value="${escHtml(a.size || '')}" placeholder="205/55 R16"></div>
-      <div class="adm-form-row"><label>Atributi gume: sezona</label>
-        <select id="cat-season" class="adm-select">
-          <option value="">—</option>
-          <option value="letne"     ${a.season === 'letne' ? 'selected' : ''}>Letne</option>
-          <option value="zimske"    ${a.season === 'zimske' ? 'selected' : ''}>Zimske</option>
-          <option value="celoletne" ${a.season === 'celoletne' ? 'selected' : ''}>Celoletne</option>
-        </select></div>
-      <div class="adm-form-row"><label>Atributi dela: sklop / vrsta / OEM</label>
-        <input id="cat-pgroup" class="adm-input" style="margin-bottom:.4rem" value="${escHtml(a.partGroup || '')}" placeholder="sklop (npr. zavore)">
-        <input id="cat-ptype"  class="adm-input" style="margin-bottom:.4rem" value="${escHtml(a.partType || '')}" placeholder="vrsta (npr. ploscice)">
-        <input id="cat-oem"    class="adm-input" value="${escHtml(a.oemNumber || '')}" placeholder="OEM številka"></div>
-
-      <div class="adm-form-row"><label>Ponudbe trgovin (1 vrstica = Naziv | domena | cena | url)</label>
-        <textarea id="cat-offers" class="adm-input" rows="5" placeholder="Pnevmatike24 | pnevmatike24.si | 89 | https://...">${escHtml(offersToText(prod?.offers))}</textarea></div>
-      <div class="adm-form-row adm-form-row--check"><label>Skrij izdelek</label>
+    const manual = (prod?.offers || []).filter(o => !isCollected(o));
+    const collected = (prod?.offers || []).filter(isCollected);
+    const field = (id, label, value, placeholder = '') => `<div class="adm-form-row"><label for="${id}">${label}</label>
+        <input id="${id}" class="adm-input" value="${escHtml(value ?? '')}" placeholder="${escHtml(placeholder)}"></div>`;
+    const el = openModal(prod ? 'Uredi izdelek' : 'Dodaj izdelek', `
+      ${field('cat-title', 'Naziv *', prod?.title, 'npr. Michelin Primacy 4 205/55 R16')}
+      <div class="adm-form-pair">
+        ${field('cat-brand', 'Znamka', prod?.brand, 'npr. Michelin')}
+        ${field('cat-gtin', 'Koda EAN', a.gtin, '13 številk')}
+      </div>
+      <div class="adm-form-pair">
+        <div class="adm-form-row"><label for="cat-type">Vrsta</label>
+          <select id="cat-type" class="adm-select">${options({ part: 'Del', tire: 'Guma' }, prod?.itemType)}</select></div>
+        <div class="adm-form-row"><label for="cat-vehcat">Za vozila</label>
+          <select id="cat-vehcat" class="adm-select">${options(VEHICLE_LABELS, prod?.vehicleCategory)}</select></div>
+      </div>
+      ${field('cat-img', 'Slika (naslov https)', prod?.imageUrl, 'https://…')}
+      <div class="adm-form-pair" data-type="tire">
+        ${field('cat-size', 'Dimenzija', a.size, '205/55 R16')}
+        <div class="adm-form-row"><label for="cat-season">Sezona</label>
+          <select id="cat-season" class="adm-select">${options({ '': '—', letne: 'Letne', zimske: 'Zimske', celoletne: 'Celoletne' }, a.season || '')}</select></div>
+      </div>
+      <div class="adm-form-pair" data-type="part">
+        <div class="adm-form-row"><label for="cat-pgroup">Sklop</label><select id="cat-pgroup" class="adm-select"></select></div>
+        <div class="adm-form-row"><label for="cat-ptype">Vrsta dela</label><select id="cat-ptype" class="adm-select"></select></div>
+      </div>
+      <div data-type="part">${field('cat-oem', 'Številka OEM', a.oemNumber)}</div>
+      ${collected.length ? `<div class="adm-form-row"><label>Samodejno zbrane ponudbe</label>
+        <ul class="adm-preview-list">${collected.map(o => `<li><div><strong>${escHtml(o.shop || o.domain || '')}</strong><div class="adm-sub">Preverjeno ${fmtDateTime(o.lastSeenAt)}</div></div><b>${o.price != null ? fmtCents(o.price) : '—'}</b></li>`).join('')}</ul></div>` : ''}
+      <div class="adm-form-row"><label for="cat-offers">Ročno vnesene ponudbe</label>
+        <textarea id="cat-offers" class="adm-input" rows="4" placeholder="Trgovina | trgovina.si | 89,90 | https://…">${escHtml(offersToText(manual))}</textarea>
+        <small class="adm-sub">Ena ponudba na vrstico: ime | domena | cena | povezava https</small></div>
+      <div class="adm-form-row adm-form-row--check"><label for="cat-hidden">Skrij izdelek</label>
         <input type="checkbox" id="cat-hidden" ${prod?.status === 'hidden' ? 'checked' : ''}></div>
-    `, async (el) => {
-        const title = document.getElementById('cat-title').value.trim();
+    `, modal => {
+        const value = id => modal.querySelector('#' + id).value.trim();
+        const title = value('cat-title');
         if (!title) { showToast('Naziv je obvezen.', 'error'); return; }
-        const itemType = document.getElementById('cat-type').value;
-        const attributes = itemType === 'tire'
-            ? { size: document.getElementById('cat-size').value.trim(), season: document.getElementById('cat-season').value }
-            : {
-                partGroup: document.getElementById('cat-pgroup').value.trim(),
-                partType: document.getElementById('cat-ptype').value.trim(),
-                oemNumber: document.getElementById('cat-oem').value.trim(),
-            };
-        const imageUrl = document.getElementById('cat-img').value.trim();
-        if (imageUrl && !imageUrl.startsWith('https://')) { showToast('Naslov slike se mora začeti s https://', 'error'); return; }
-        const offerLines = document.getElementById('cat-offers').value.split('\n').filter(line => line.trim());
-        const offers = parseOffersText(offerLines.join('\n'));
-        if (offers.length !== offerLines.length || offers.some(o => !o.price || (o.url && !/^https?:\/\//.test(o.url)))) {
-            showToast('Vsaka ponudba potrebuje: naziv | domena | cena | https://povezava', 'error'); return;
-        }
-        const data = {
-            title,
-            brand: document.getElementById('cat-brand').value.trim(),
-            itemType,
-            vehicleCategory: document.getElementById('cat-vehcat').value,
-            imageUrl,
-            attributes,
-            offers,
-            status: document.getElementById('cat-hidden').checked ? 'hidden' : 'active',
-        };
-        try {
-            if (prod) {
-                await updateCatalogProduct(prod.id, data);
-                await addAuditLog(null, null, 'CATALOG_UPDATE', title, { offers: data.offers.length });
-            } else {
-                await createCatalogProduct(data);
-                await addAuditLog(null, null, 'CATALOG_CREATE', title, { offers: data.offers.length });
-            }
-            showToast(prod ? 'Izdelek posodobljen.' : 'Izdelek dodan.', 'success');
-            el.remove();
+        const imageUrl = value('cat-img');
+        if (imageUrl && !isHttpsUrl(imageUrl)) { showToast('Naslov slike se mora začeti s https://', 'error'); return; }
+        const offers = parseOffersText(value('cat-offers'), manual);
+        if (offers.includes(null)) { showToast(`Preverite ${offers.indexOf(null) + 1}. ponudbo: ime | domena | cena | https://povezava`, 'error'); return; }
+        const itemType = value('cat-type');
+        const edited = itemType === 'tire'
+            ? { size: value('cat-size'), season: value('cat-season') }
+            : { partGroup: value('cat-pgroup'), partType: value('cat-ptype'), oemNumber: value('cat-oem') };
+        // Attributes without a field here (load index, EU label, vehicles) are kept.
+        const attributes = { ...(prod?.itemType === itemType ? a : {}), ...edited, gtin: value('cat-gtin').replace(/\s/g, '') };
+        if (itemType === 'tire' && edited.size !== (a.size || '')) for (const key of ['width', 'aspect', 'rim']) delete attributes[key];
+        for (const key of Object.keys(attributes)) if (attributes[key] === '') delete attributes[key];
+        const data = { title, brand: value('cat-brand'), itemType, vehicleCategory: value('cat-vehcat'), imageUrl, attributes, offers,
+            status: modal.querySelector('#cat-hidden').checked ? 'hidden' : 'active' };
+        return saveModal(modal, async () => {
+            if (prod) await updateCatalogProduct(prod.id, data); else await createCatalogProduct(data);
+            await addAuditLog(null, null, prod ? 'CATALOG_UPDATE' : 'CATALOG_CREATE', title, { offers: offers.length });
+            showToast(prod ? 'Izdelek je posodobljen.' : 'Izdelek je dodan.', 'success');
             loadCatalogTable();
-        } catch (err) { showToast('Napaka: ' + err.message, 'error'); }
+        });
     });
+    const get = id => el.querySelector('#' + id);
+    const choices = (items, selected) => `<option value="">—</option>${items.map(i => `<option value="${escHtml(i.value)}" ${i.value === selected ? 'selected' : ''}>${escHtml(i.label)}</option>`).join('')}${selected && !items.some(i => i.value === selected) ? `<option value="${escHtml(selected)}" selected>${escHtml(selected)}</option>` : ''}`;
+    const types = selected => { get('cat-ptype').innerHTML = choices(getPartTypes(get('cat-vehcat').value, get('cat-pgroup').value), selected); };
+    const groups = (group, type) => { get('cat-pgroup').innerHTML = choices(getPartGroups(get('cat-vehcat').value), group); types(type); };
+    const toggle = () => el.querySelectorAll('[data-type]').forEach(row => { row.hidden = row.dataset.type !== get('cat-type').value; });
+    get('cat-type').addEventListener('change', toggle);
+    get('cat-vehcat').addEventListener('change', () => groups('', ''));
+    get('cat-pgroup').addEventListener('change', () => types(''));
+    groups(a.partGroup || '', a.partType || '');
+    toggle();
 }
 
 // ══════════════════════════════════════════════════════════════════════════════

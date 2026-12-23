@@ -212,3 +212,40 @@ body.dark-mode .platform-avto .ah-parts-errors,
 .platform-avto .ah-parts-hero [data-find-products] { background:linear-gradient(180deg,#fb923c,#f97316); color:#0b1f3f; font-weight:800; box-shadow:none; }
 .platform-avto .ah-parts-layout { grid-template-columns:270px minmax(0,1fr); }
 @media(max-width:700px) { .platform-avto .ah-parts-layout { grid-template-columns:minmax(0,1fr); } }
+
+/* Results, offers and readable small print */
+.platform-avto .ah-products-more[hidden] { display:none; }
+.platform-avto .ah-product-grid[aria-busy="true"] .ah-product-card { opacity:.65; }
+.platform-avto .ah-offer-stock.is-unknown { color:var(--ah-muted); }
+.platform-avto .ah-parts-page :is(.ah-parts-categories small,.ah-product-season,.ah-eu-pill,.ah-product-set,.ah-sidebar-dimensions .ah-form-field,.ah-fit-tag),
+.platform-avto .ah-catalog-page :is(.ah-offer-row small,.ah-offer-table-heading,.ah-offer-disabled,.ah-eu-cards small,.ah-product-set,.ah-product-season,.ah-eu-pill,.ah-fit-tag,.ah-catalog-price-heading small) { font-size:11px; }
+.platform-avto :is(.ah-parts-page,.ah-catalog-page) :is(.ah-product-info p,.ah-product-price small,.ah-product-source,.ah-product-brand,.ah-illustration-label) { font-size:11px; }
+.platform-avto .ah-catalog-page .ah-offer-row :is(.ah-blue-button,.ah-pill) { font-size:12px; }
+body.dark-mode .platform-avto .ah-offer-stock:not(.is-out,.is-unknown),
+.platform-avto.dark-mode .ah-offer-stock:not(.is-out,.is-unknown) { color:#4ade80; }
+body.dark-mode .platform-avto .ah-offer-stock.is-out,
+.platform-avto.dark-mode .ah-offer-stock.is-out { color:#fbbf24; }
+.platform-avto .ah-offer-row .ah-offer-set-label { display:none; }
+@media(max-width:700px) { .platform-avto .ah-offer-row .ah-offer-set-label { display:block; font-weight:500; margin:0 0 3px; } }
+.platform-avto .ah-parts-results .ah-section-heading h2 small { letter-spacing:normal; }
+.platform-avto .ah-product-filter-form>.custom-select-container { margin-bottom:16px; }
+.platform-avto .ah-product-filter-form .ah-dual-range { margin-bottom:14px; }
+.platform-avto .ah-parts-categories small:empty { display:none; }
+body.dark-mode .platform-avto .ah-product-fit.is-unknown,
+.platform-avto.dark-mode .ah-product-fit.is-unknown { color:#fcd34d; }
+body.dark-mode .platform-avto .ah-product-fit.is-yes,
+.platform-avto.dark-mode .ah-product-fit.is-yes { color:#5eead4; }
+body.dark-mode .platform-avto .ah-product-fit.is-no,
+.platform-avto.dark-mode .ah-product-fit.is-no { color:#fda4af; }
+body.dark-mode .platform-avto .ah-product-sold,
+.platform-avto.dark-mode .ah-product-sold { color:#fdba74; background:rgba(249,115,22,.12); }
+body.dark-mode .platform-avto .ah-catalog-page :is(.ah-text-button,.ah-shop-avatar,.ah-offers-panel h2 span,.ah-eu-cards .ah-icon,.ah-product-specs h2 .ah-icon),
+.platform-avto.dark-mode .ah-catalog-page :is(.ah-text-button,.ah-shop-avatar,.ah-offers-panel h2 span,.ah-eu-cards .ah-icon,.ah-product-specs h2 .ah-icon) { color:#93c5fd; }
+.platform-avto .ah-catalog-main-panel { display:grid; gap:24px; min-width:0; }
+.platform-avto .ah-related-products .ah-product-grid>p { grid-column:1/-1; color:var(--ah-muted); font-size:13px; }
+body.dark-mode .platform-avto .ah-parts-page .ah-text-button,
+.platform-avto.dark-mode .ah-parts-page .ah-text-button { color:#93c5fd; }
+body.dark-mode .platform-avto .ah-parts-page :is(.ah-form-field,.ah-parts-results-tools) :is(input,select),
+.platform-avto.dark-mode .ah-parts-page :is(.ah-form-field,.ah-parts-results-tools) :is(input,select),
+body.dark-mode .platform-avto .ah-offers-panel>.ah-section-heading>select,
+.platform-avto.dark-mode .ah-offers-panel>.ah-section-heading>select { border-color:rgba(148,163,184,.4)!important; }

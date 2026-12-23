@@ -1,127 +1,46 @@
-# Webscraping Backend — Handoff
+# Samodejni zajem cen (Gume in deli)
 
-> **Namen tega dokumenta:** ob naslednjem pogovoru (ko se lotimo backenda) je tukaj zapisano
-> točno KAJ je že zgrajeno na frontendu in KAJ je še potrebno za delujoč avtomatski zajem cen
-> (ceneje.si-slog) za stran **Gume in deli**.
+Stanje: 2026-12-23. Uvoznik je zgrajen in preizkušen na lokalnih testnih straneh. Nobena resnična
+trgovina še ni bila prebrana, ker nobeno dovoljenje še ni potrjeno.
 
-Datum: 2026-06-02 · Avtor konteksta: Claude (Carcommerce)
+## Za vklop je potrebno
 
----
+1. Uporabiti migracijo `supabase/migrations/20261224100000_catalog_ingest.sql`, **preden** se objavita
+   strežnik in portal. Migracija prekliče vse dosedanje odobritve virov.
+2. Na strežniku nastaviti `CATALOG_IMPORT_ENABLED=true`. Brez tega se ne prebere nič.
+3. Od trgovine dobiti pisno dovoljenje in naslov seznama izdelkov (Google Merchant XML ali CSV) ali
+   zemljevida strani (sitemap), kjer imajo strani izdelkov podatke schema.org.
+4. V adminu, *Zajem cen*: dodati trgovino, vpisati naslov in opombo o dovoljenju, odobriti, uporabiti
+   *Preizkusi* (nič ne shrani) in nato *Zaženi zdaj*.
 
-## 1. Cilj
+## Kako deluje
 
-Avtomatsko polniti tabelo **`parts_catalog`** (Supabase) s ponudbami trgovin, tako da stran
-`#/gume-in-deli` prikazuje **najnižjo ceno ("od X€")** in povezave do trgovin, kjer se izdelek kupi.
-Zajemamo **samo** domene, ki so v zbirki **`scraping_sources`** označene z `approved == true`
-(lastnik ima zanje pisno dovoljenje).
+- Strežnik vsakih 10 minut pogleda, kateri vir danes še ni bil prebran. Isto naredi
+  `POST /internal/cron/scrape-catalog` (`CRON_SECRET`), če se uporablja zunanji razporejevalnik.
+- Odobritev se preveri pred vsako zahtevo in pred vsakim shranjevanjem. Sprememba domene, vrste ali
+  naslova jo prekliče; ponudbe neodobrene trgovine takoj izginejo.
+- Spoštuje se robots.txt, premor med zahtevami, 403/429/503 in Retry-After. Preusmeritve na drugo domeno ali
+  zasebni naslov so zavrnjene. Prijava in piškotki se ne uporabljajo.
+- Sprejete so samo nedvoumne cene v EUR. Izdelek se združi z obstoječim po GTIN, nato dimenziji, znamki in
+  modelu gume ali po številki OEM in znamki; ob dvomu nastane nov izdelek.
+- Samo popoln uspešen zajem odstrani ponudbe, ki jih v viru ni več. Če bi jih izginila več kot polovica, se
+  ne odstrani nobena. Ponudbe, starejše od 7 dni, se ne prikažejo.
+- Ročno vneseni ali popravljeni izdelki se ne prepišejo, skriti ostanejo skriti.
 
-Trenutno (do backenda) se katalog polni z **mock podatki** (`src/data/sampleCatalog.js`) in
-**ročno** preko admin sekcije *Katalog izdelkov*.
+## Kje je koda
 
----
-
-## 2. Kaj je ŽE zgrajeno na frontendu (ne spreminjati shem)
-
-### Podatkovni model
-
-**`partsCatalog/{id}`** — en dokument = en izdelek (del ali guma):
-```js
-{
-  itemType: 'part' | 'tire',
-  vehicleCategory: 'avto' | 'moto' | 'gospodarska' | 'prosti-cas',
-  title: string,
-  brand: string,
-  imageUrl: string,
-  attributes: {
-    // tire:  size:'205/55 R16', width:205, aspect:55, rim:16, season:'letne'|'zimske'|'celoletne', loadIndex, speedRating
-    // part:  partGroup:'zavore', partType:'ploscice', oemNumber, compatibility:[{make,model,yearFrom,yearTo}]
-  },
-  offers: [
-    { shop:'Pnevmatike24', domain:'pnevmatike24.si', price:89, currency:'EUR',
-      url:'https://...', inStock:true, lastSeenAt:<ts>, sourceId:'<scrapingSources id>' }
-  ],
-  lowestPrice: number,   // = min(offers[].price)  — PREDRAČUNANO ob zapisu
-  offerCount: number,    // = offers.length        — PREDRAČUNANO ob zapisu
-  status: 'active' | 'hidden',
-  ingestSource: 'mock' | 'manual' | 'scraper',   // diskriminator izvora
-  createdAt, updatedAt, lastAggregatedAt
-}
-```
-
-**`scrapingSources/{id}`** — allowlist odobrenih domen:
-```js
-{
-  domain: 'rezervni-deli.si',   // kanonični host (lowercase, brez http/www/poti)
-  name: 'Rezervni Deli d.o.o.',
-  baseUrl: 'https://www.rezervni-deli.si',
-  category: 'deli' | 'gume' | 'oboje',
-  approved: boolean,            // ← KLJUČNO: backend zajema samo approved == true
-  permissionNote: string,       // dokazilo/opomba o dovoljenju
-  robotsAllowed: boolean,
-  status: 'active' | 'paused',
-  lastScrapedAt: <ts|null>,
-  lastScrapeStatus: 'ok' | 'error' | null,
-  createdAt, updatedAt
-}
-```
-
-### Datoteke (frontend + servis) — že obstajajo
-
-| Datoteka | Vloga |
+| Del | Mesto |
 |---|---|
-| `src/services/catalogService.js` | Javni read: `getCatalogProducts({itemType, vehicleCategory})`, `getCatalogProductById(id)`, `getLowestPrice(p)`. **Zliva** Supabase `parts_catalog` + mock `SAMPLE_CATALOG`. |
-| `src/data/sampleCatalog.js` | MOCK izdelki (zamenjati/izprazniti, ko backend polni resnične). |
-| `src/services/adminService.js` | CRUD: `getScrapingSources / createScrapingSource / updateScrapingSource / deleteScrapingSource / getApprovedScrapingDomains`, `getCatalogProductsAdmin / createCatalogProduct / updateCatalogProduct / deleteCatalogProduct`. `create/updateScrapingSource` že **normalizira domeno**; `create/updateCatalogProduct` že **predračuna `lowestPrice`/`offerCount`**. |
-| `src/pages/admin.js` | Sekciji **Webscraping** (`renderWebscraping`) in **Katalog izdelkov** (`renderCatalog`) z modali + audit logom. |
-| `src/pages/gume-in-deli.js` | Iskalnik — bere peer oglase (`getListings()`) + katalog (`getCatalogProducts`). |
-| `src/pages/catalog-product.js` | Detajl izdelka — `od X€` + zunanje povezave (`rel="noopener nofollow sponsored"`). |
-| `src/data/partTypes.js` | Taksonomija sklopov/vrst delov po vrsti vozila — backend naj se preslika na iste `partGroup`/`partType` ključe. |
+| Pravila, zaklep, zgodovina (`scraping_runs`) | `supabase/migrations/20261224100000_catalog_ingest.sql` |
+| Branje, razčlenjevanje, zagon | `server/src/catalog/` |
+| Posebnost ene trgovine | nov `CatalogAdapter` v `SPECIAL` (`server/src/catalog/run.ts`) |
+| Admin API | `server/src/routes/catalog.ts` |
+| Portal | `src/services/catalogService.js`, `parts.autohub.js`, `catalog.autohub.js`, `admin.js` |
+| Testi | `supabase/tests/catalog_ingest.sql`, `server/tests/catalog-import.test.ts`, `tests/e2e/catalog.spec.js` |
 
-### Varnost (RLS)
-`parts_catalog` je javno berljiv, pisanje samo uredniki/admin; `scraping_sources` samo admin.
-> Backend piše prek **service role**, ki RLS obide — client ostane read-only na katalogu.
+## Omejitve
 
----
-
-## 3. Kaj je ŠE POTREBNO (backend) — to gradimo naslednjič
-
-### 3.1 Scraper v `server/`
-- Nov modul v `server/src/jobs/` (Node 20, TypeScript) + cron prek `POST /internal/cron/*` z `CRON_SECRET`.
-- Pisanje v `parts_catalog` s service role (`server/src/lib/supabase.ts`).
-
-### 3.2 Dva vstopa
-1. **Cron** — npr. enkrat na 24 ur, prek `/internal/cron/scrape-catalog`.
-2. **Admin akcija** — `POST /api/admin/scrape/:sourceId` (`requireAdmin`) za gumb "Zaženi zdaj"
-   v admin Webscraping sekciji (gumb je treba še dodati v `renderWebscraping`).
-
-### 3.3 Potek zajema (oba klica si delita kodo)
-1. Preberi `scraping_sources` kjer `approved == true && status == 'active'`.
-   (Helper `getApprovedScrapingDomains()` že obstaja na servisu — backend naj naredi enako poizvedbo.)
-2. Za vsako domeno: preveri `robots.txt` / `robotsAllowed` + spoštuj `permissionNote`.
-   **Zavrni vsako domeno, ki ni na allowlistu.**
-3. Fetch + parse: **Cheerio** za statičen HTML; **Playwright/Puppeteer** (ločen container) za JS-rendered strani.
-4. **Per-domain adapter**: `server/src/jobs/scrapers/<domain>.ts` (en modul na trgovino, izbran po `domain`).
-   Vsak adapter vrne normalizirano: `{ title, brand, attributes, price, url, inStock }`.
-5. **Matching** na obstoječ `partsCatalog` izdelek:
-   - gume: po `attributes.size` + `brand`,
-   - deli: po `attributes.oemNumber` (ali `partGroup`+`partType`+`brand`).
-   Če ni zadetka → ustvari nov izdelek.
-6. **Upsert ponudbe** v `offers[]` po `domain` (zamenjaj obstoječo ponudbo iste domene), nato
-   **predračunaj `lowestPrice` in `offerCount`**, nastavi `ingestSource:'scraper'`, `lastAggregatedAt`.
-7. Posodobi vir: `scraping_sources.last_scraped_at` + `lastScrapeStatus`.
-
-### 3.4 Po vzpostavitvi
-- Izprazni / onemogoči `src/data/sampleCatalog.js` (ali pusti kot demo fallback — `catalogService` ju zliva).
-- Dodaj gumb "Zaženi zdaj" (`POST /api/admin/scrape/:sourceId`) v `renderWebscraping` tabelo (stolpec Akcije).
-- (Opcijsko) Če `offers[]` na izdelek naraste, premakni v ločeno tabelo `parts_offers`.
-
----
-
-## 4. Kontrolni seznam za začetek naslednjega pogovora
-- [ ] Dodaj odvisnosti `cheerio` (+ Playwright po potrebi) v `server/`.
-- [ ] Napiši 1 adapter za prvo odobreno trgovino (npr. iz `scraping_sources`).
-- [ ] Cron + admin endpoint z allowlist enforcementom.
-- [ ] Test: en zajem zapiše/posodobi `parts_catalog`, frontend `#/gume-in-deli` pokaže "od X€" iz resničnih podatkov.
-
-**Pomembno:** frontend je agnostičen do izvora ponudb (`ingestSource`), zato backend ne zahteva
-sprememb na frontendu — je "drop-in writer".
+- Strani, ki ceno izrišejo šele z JavaScriptom in nimajo podatkov schema.org, niso podprte.
+- Dimenzije v palcih in tovorne dimenzije brez razmerja (npr. 11R22.5) se preskočijo.
+- Združljivost dela z vozilom se ne uvaža.
+- Portal za plovila naloži največ 990 izdelkov naenkrat.
