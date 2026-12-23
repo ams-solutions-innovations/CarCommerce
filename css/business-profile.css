@@ -3,6 +3,23 @@
    Liquid Glass UI, hero, tabs, badges
    ═══════════════════════════════════════════════════════════ */
 
+/* Text colours that follow the theme. Fixed greys were unreadable in one of the two. */
+body {
+    --biz-ink: #1e293b;
+    --biz-text: #475569;
+    --biz-muted: #526079;
+    --biz-link: #1d4ed8;
+    --biz-ok: #166534;
+}
+
+body.dark-mode {
+    --biz-ink: #f8fafc;
+    --biz-text: #cbd5e1;
+    --biz-muted: #a7b9d1;
+    --biz-link: #93bbff;
+    --biz-ok: #4ade80;
+}
+
 /* ── Page Wrapper ────────────────────────────────────────── */
 .biz-profile-page {
     max-width: 1280px;
@@ -111,8 +128,9 @@
     letter-spacing: 0.01em;
 }
 
-.biz-badge i { width: 12px; height: 12px; }
+.biz-badge :is(i, svg) { width: 12px; height: 12px; }
 
+.biz-badge { background: rgba(15,23,42,0.6); color: white; }
 .biz-badge.verified { background: rgba(37,99,235,0.85); color: white; }
 .biz-badge.leasing { background: rgba(22,163,74,0.85); color: white; }
 .biz-badge.tyre { background: rgba(234,88,12,0.85); color: white; }
@@ -149,7 +167,7 @@
     text-decoration: none;
 }
 
-.biz-cta-btn i { width: 15px; height: 15px; }
+.biz-cta-btn :is(i, svg) { width: 15px; height: 15px; }
 
 .biz-cta-btn.primary {
     background: white;
@@ -168,6 +186,10 @@
     border: 1.5px solid rgba(255,255,255,0.4);
     backdrop-filter: blur(8px);
 }
+
+/* Tailwind also has an "outline" class, which draws a second, solid ring. */
+.biz-cta-btn.outline:not(:focus-visible) { outline: none; }
+.biz-hero .biz-cta-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 .biz-cta-btn.outline:hover {
     background: rgba(255,255,255,0.25);
@@ -195,19 +217,19 @@
     align-items: center;
     gap: 0.6rem;
     font-size: 0.85rem;
-    color: #475569;
+    color: var(--biz-text);
     font-weight: 500;
 }
 
-.biz-info-item i {
+.biz-info-item :is(i, svg) {
     width: 16px;
     height: 16px;
-    color: var(--color-primary-start);
+    color: var(--biz-link);
     flex-shrink: 0;
 }
 
 .biz-info-item a {
-    color: var(--color-primary-start);
+    color: var(--biz-link);
     text-decoration: none;
     font-weight: 600;
 }
@@ -278,20 +300,20 @@
     background: transparent;
     font-size: 0.85rem;
     font-weight: 600;
-    color: #64748b;
+    color: var(--biz-muted);
     cursor: pointer;
     font-family: 'Inter', sans-serif;
     transition: all 0.2s;
     white-space: nowrap;
 }
 
-.biz-tab-btn i { width: 15px; height: 15px; }
+.biz-tab-btn :is(i, svg) { width: 15px; height: 15px; }
 
-.biz-tab-btn:hover { color: #334155; background: rgba(255,255,255,0.5); }
+.biz-tab-btn:hover { color: var(--biz-ink); background: rgba(255,255,255,0.5); }
 
 .biz-tab-btn.active {
     background: white;
-    color: var(--color-primary-start);
+    color: var(--biz-link);
     box-shadow: 0 2px 8px rgba(0,0,0,0.08);
 }
 
@@ -325,7 +347,7 @@
 .biz-listings-count {
     font-size: 1.1rem;
     font-weight: 800;
-    color: #1e293b;
+    color: var(--biz-ink);
     margin: 0;
 }
 
@@ -364,22 +386,28 @@ body.dark-mode .biz-listings-count { color: #f8fafc; }
     margin-bottom: 0.85rem;
 }
 
-.biz-service-icon i { width: 20px; height: 20px; color: white; }
+.biz-service-icon :is(i, svg) { width: 20px; height: 20px; color: white; }
 
 .biz-service-name {
     font-size: 0.9rem;
     font-weight: 700;
-    color: #1e293b;
+    color: var(--biz-ink);
     margin-bottom: 0.3rem;
 }
 
 .biz-service-price {
     font-size: 0.78rem;
-    color: #64748b;
+    color: var(--biz-muted);
     font-weight: 500;
 }
 
 .biz-service-cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    box-sizing: border-box;
+    text-decoration: none;
     margin-top: 0.75rem;
     width: 100%;
     padding: 0.5rem;
@@ -417,7 +445,7 @@ body.dark-mode .biz-listings-count { color: #f8fafc; }
 .biz-rating-big {
     font-size: 3rem;
     font-weight: 900;
-    color: #1e293b;
+    color: var(--biz-ink);
     line-height: 1;
 }
 
@@ -430,7 +458,7 @@ body.dark-mode .biz-listings-count { color: #f8fafc; }
 
 .biz-rating-total {
     font-size: 0.78rem;
-    color: #94a3b8;
+    color: var(--biz-muted);
     font-weight: 500;
 }
 
@@ -448,7 +476,7 @@ body.dark-mode .biz-listings-count { color: #f8fafc; }
     gap: 0.6rem;
     font-size: 0.75rem;
     font-weight: 600;
-    color: #64748b;
+    color: var(--biz-muted);
 }
 
 .biz-rating-bar-bg {
@@ -495,10 +523,10 @@ body.dark-mode .biz-listings-count { color: #f8fafc; }
     flex-shrink: 0;
 }
 
-.biz-review-author { font-size: 0.88rem; font-weight: 700; color: #1e293b; }
-.biz-review-date { font-size: 0.72rem; color: #94a3b8; font-weight: 500; }
+.biz-review-author { font-size: 0.88rem; font-weight: 700; color: var(--biz-ink); }
+.biz-review-date { font-size: 0.72rem; color: var(--biz-muted); font-weight: 500; }
 .biz-review-stars { color: #f59e0b; font-size: 0.85rem; letter-spacing: 1px; }
-.biz-review-text { font-size: 0.83rem; color: #475569; line-height: 1.6; }
+.biz-review-text { font-size: 0.83rem; color: var(--biz-text); line-height: 1.6; }
 
 /* ── About Tab ───────────────────────────────────────────── */
 .biz-about-section {
@@ -513,18 +541,18 @@ body.dark-mode .biz-listings-count { color: #f8fafc; }
 .biz-about-section h3 {
     font-size: 1rem;
     font-weight: 800;
-    color: #1e293b;
+    color: var(--biz-ink);
     margin: 0 0 1rem;
     display: flex;
     align-items: center;
     gap: 0.5rem;
 }
 
-.biz-about-section h3 i { width: 18px; height: 18px; color: var(--color-primary-start); }
+.biz-about-section h3 :is(i, svg) { width: 18px; height: 18px; color: var(--biz-link); }
 
 .biz-about-text {
     font-size: 0.88rem;
-    color: #475569;
+    color: var(--biz-text);
     line-height: 1.75;
     margin: 0;
 }
@@ -589,18 +617,18 @@ body.dark-mode .biz-listings-count { color: #f8fafc; }
     flex-shrink: 0;
 }
 
-.biz-booking-cta i { width: 16px; height: 16px; }
+.biz-booking-cta :is(i, svg) { width: 16px; height: 16px; }
 .biz-booking-cta:hover { transform: scale(1.03); box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
 
 /* ── Empty states ────────────────────────────────────────── */
 .biz-empty {
     text-align: center;
     padding: 3rem 2rem;
-    color: #94a3b8;
+    color: var(--biz-muted);
     font-size: 0.85rem;
 }
 
-.biz-empty i { width: 40px; height: 40px; margin-bottom: 1rem; }
+.biz-empty :is(i, svg) { width: 40px; height: 40px; margin-bottom: 1rem; }
 
 /* ── Back button ─────────────────────────────────────────── */
 .biz-back-btn {
@@ -612,7 +640,7 @@ body.dark-mode .biz-listings-count { color: #f8fafc; }
     border: 1.5px solid rgba(255,255,255,0.5);
     background: rgba(255,255,255,0.7);
     backdrop-filter: blur(12px);
-    color: #475569;
+    color: var(--biz-text);
     font-size: 0.82rem;
     font-weight: 600;
     font-family: 'Inter', sans-serif;
@@ -624,19 +652,23 @@ body.dark-mode .biz-listings-count { color: #f8fafc; }
 }
 
 .biz-back-btn:hover { background: white; color: #1e293b; }
-.biz-back-btn i { width: 14px; height: 14px; }
+.biz-back-btn :is(i, svg) { width: 14px; height: 14px; }
 
 /* ── Dark Mode ───────────────────────────────────────────── */
 body.dark-mode .biz-info-bar {
     background: rgba(15,23,42,0.8);
     border-color: rgba(255,255,255,0.08);
 }
-body.dark-mode .biz-info-item { color: #94a3b8; }
 body.dark-mode .biz-tabs-nav {
     background: rgba(15,23,42,0.7);
     border-color: rgba(255,255,255,0.08);
 }
-body.dark-mode .biz-tab-btn.active { background: rgba(30,41,59,0.9); }
+body.dark-mode .biz-tab-btn:hover { background: rgba(255,255,255,0.08); }
+body.dark-mode .biz-tab-btn.active { background: rgba(51,65,85,0.95); }
+body.dark-mode .biz-service-cta { background: rgba(255,255,255,0.1); color: #e2e8f0; }
+body.dark-mode .biz-service-cta:hover { background: rgba(255,255,255,0.18); }
+body.dark-mode .biz-rating-bar-bg { background: rgba(255,255,255,0.14); }
+body.dark-mode .biz-leasing-tag { background: rgba(22,163,74,0.18); color: #86efac; border-color: rgba(74,222,128,0.35); }
 body.dark-mode .biz-about-section,
 body.dark-mode .biz-reviews-summary,
 body.dark-mode .biz-review-card,
@@ -649,7 +681,8 @@ body.dark-mode .biz-review-author,
 body.dark-mode .biz-about-section h3,
 body.dark-mode .biz-rating-big { color: #f8fafc; }
 body.dark-mode .biz-hero-name { color: white; }
-body.dark-mode .biz-back-btn { background: rgba(30,41,59,0.8); border-color: rgba(255,255,255,0.1); color: #94a3b8; }
+body.dark-mode .biz-back-btn { background: rgba(30,41,59,0.8); border-color: rgba(255,255,255,0.1); }
+body.dark-mode .biz-back-btn:hover { background: rgba(51,65,85,0.95); }
 body.dark-mode .biz-brand-tag {
     background: rgba(var(--brand-rgb, 100, 116, 139), 0.2);
     border-color: rgba(var(--brand-rgb, 100, 116, 139), 0.4);
@@ -669,8 +702,20 @@ body.dark-mode .biz-brand-tag.authorized {
     .biz-hero-content { position: relative; width: 100%; box-sizing: border-box; flex-direction: column; align-items: flex-start; padding: 1rem; }
     .biz-hero-actions { flex-direction: row; flex-wrap: wrap; }
     .biz-hero-name { font-size: 1.25rem; }
-    .biz-tabs-nav { overflow-x: auto; width: 100%; }
+    .biz-hero-actions > * { flex: 1 1 auto; }
+    .biz-tabs-nav { width: 100%; box-sizing: border-box; }
+    .biz-tab-btn { flex: 1 1 auto; justify-content: center; min-height: 44px; padding: 0.6rem 0.3rem; font-size: 0.8rem; }
+    .biz-tab-btn :is(i, svg) { display: none; }
+    .biz-cta-btn,
+    .biz-back-btn,
+    .biz-booking-cta,
+    .biz-service-cta { min-height: 44px; }
+    .biz-info-item > a { display: inline-flex; align-items: center; min-height: 44px; }
     .biz-booking-banner { flex-direction: column; }
-    .biz-info-bar { flex-direction: column; align-items: flex-start; }
+    .biz-info-bar { flex-direction: column; align-items: flex-start; gap: 0.4rem; }
 }
 
+.biz-review-date { margin-top: 0.15rem; }
+.biz-service-card > div:not([class]) { font-size: 0.8rem; line-height: 1.5; color: var(--biz-text); margin-bottom: 0.3rem; }
+.biz-about-text a { color: var(--biz-link); font-weight: 600; }
+.biz-hero-rating span:empty { display: none; }

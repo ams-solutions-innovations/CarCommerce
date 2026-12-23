@@ -12,6 +12,7 @@ import { key as lsKey } from '../config/storageKeys.js';
 
 export const KM_TO_MI = 0.621371;
 export const KW_TO_HP = 1.34102;
+export const KW_TO_KM = 1.35962; // metric horsepower, shown in Slovenian as KM
 // MPG (US) from L/100km: 235.215 / L100km
 export const L100KM_TO_MPG = (l) => (l > 0 ? 235.215 / l : 0);
 
@@ -22,7 +23,7 @@ export function kmToMiles(km) {
 
 export function kwToHp(kw) {
     if (kw === undefined || kw === null || isNaN(kw)) return null;
-    return Math.round(Number(kw) * KW_TO_HP);
+    return Math.round(Number(kw) * (getCurrentLang() === 'sl' ? KW_TO_KM : KW_TO_HP));
 }
 
 export function l100kmToMpg(l) {
@@ -78,6 +79,24 @@ export const FUEL_MAP = {
     'e':                 { code: 'E',   cls: 'fuel-pill-E',  icon: 'zap',      title: 'Electric' },
     'lpg':               { code: 'LPG', cls: 'fuel-pill-LPG',icon: 'flame',    title: 'LPG' },
 };
+
+const FUEL_LABELS = {
+    P: ['profile_fuel_petrol', 'Bencin'],
+    D: ['profile_fuel_diesel', 'Dizel'],
+    H: ['profile_fuel_hybrid', 'Hibrid'],
+    PH: ['profile_fuel_plugin_hybrid', 'Priključni hibrid'],
+    E: ['profile_fuel_electric', 'Elektrika'],
+};
+
+/** Fuel in the language of the portal. Listings store either the English or the Slovenian word. */
+export function fuelLabel(fuel) {
+    const key = String(fuel || '').toLowerCase().trim();
+    const label = Object.hasOwn(FUEL_MAP, key) && FUEL_LABELS[FUEL_MAP[key].code];
+    return label ? t(...label) : fuel || '';
+}
+
+/** Neutral picture for a listing without photos. */
+export const NO_PHOTO = '/images/car-placeholder.svg';
 
 export function getFuelPill(car) {
     if (!car) return '';

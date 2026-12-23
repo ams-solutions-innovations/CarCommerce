@@ -112,9 +112,9 @@ export function initAutoHubHeader() {
         <nav class="ah-bottom-nav ${user ? '' : 'is-guest'}" aria-label="${label('ah_navigation','Glavna navigacija')}">
             <a href="/" data-bottom-tab="home">${icon('home')}<span>${label('nav_home','Domov')}</span></a>
             <a href="/iskanje" data-bottom-tab="search">${icon('search')}<span>${label('search','Iskanje')}</span></a>
-            <a href="/novi-oglas" data-bottom-tab="publish">${icon('plus')}<span>Objavi</span></a>
-            <a href="/profil?tab=favourites" data-bottom-tab="favourites">${icon('heart')}<span>Shranjeno</span></a>
-            <a href="${user ? '/profil' : '/prijava'}" data-bottom-tab="profile">${icon('user')}<span>Račun</span></a>
+            <a href="/novi-oglas" data-bottom-tab="publish">${icon('plus')}<span>${label('nav_publish_short','Objavi')}</span></a>
+            <a href="/profil?tab=favourites" data-bottom-tab="favourites">${icon('heart')}<span>${label('ah_saved','Shranjeno')}</span></a>
+            <a href="${user ? '/profil' : '/prijava'}" data-bottom-tab="profile">${icon('user')}<span>${label('nav_account_short','Račun')}</span></a>
         </nav>
 
         <div class="ah-mobile-backdrop" id="ahMobileBackdrop" hidden></div>

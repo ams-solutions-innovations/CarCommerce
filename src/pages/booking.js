@@ -53,6 +53,9 @@ function getStepLabels() {
 }
 const vehicleLabel = v => v ? `${v.brand} ${v.model} ${v.year}${v.licensePlate ? ' · ' + v.licensePlate : ''}` : '';
 
+const totalLabel = total => total > 0 ? t('total_from', 'Skupaj od') : 'Skupaj';
+const totalText = total => total > 0 ? formatPrice(total) : 'Po ogledu';
+
 /** Times still free on a day: within opening hours, not in the past and not taken. */
 function freeTimes(date) {
     const [year, month, day] = date.split('-').map(Number);
@@ -113,8 +116,9 @@ function updateSummaryPanel() {
         nav.prepend(mobileTotal);
     }
     if (mobileTotal) {
-        const amount = calculateTotal(state.business.services, state.selectedServiceIds);
-        mobileTotal.textContent = `${t('total_from','Skupaj od')} ${amount.total > 0 ? formatPrice(amount.total) : t('price_on_request','Po ogledu')}`;
+        const amount = calculateTotal(state.business.services, state.selectedServiceIds).total;
+        // The last step shows the total in the page itself.
+        mobileTotal.textContent = !state.selectedServiceIds.length || state.currentStep === getStepLabels().length ? '' : `${totalLabel(amount)} ${totalText(amount)}`;
     }
 
     if (state.selectedServiceIds.length === 0) {
@@ -253,7 +257,7 @@ function buildStep1() {
     const vehicleCards = state.vehicles.map(v => {
         const sel = v.id === state.selectedVehicleId ? 'selected' : '';
         return `
-        <div class="vehicle-card glass-card ${sel}" data-vid="${escHtml(v.id)}">
+        <div class="vehicle-card glass-card ${sel}" data-vid="${escHtml(v.id)}" role="radio" tabindex="0" aria-checked="${Boolean(sel)}">
             <div class="vehicle-radio"><div class="vehicle-radio-dot"></div></div>
             <div class="vehicle-icon"><i data-lucide="car"></i></div>
             <div class="vehicle-info">
@@ -290,15 +294,15 @@ function buildStep1() {
     return `
     <div class="wizard-step">
         <h2 class="step-title"><i data-lucide="car"></i> Izberite vozilo</h2>
-        <div class="vehicle-list">${vehicleCards || '<div class="step-empty"><i data-lucide="car"></i>Nimate shranjenega vozila.</div>'}</div>
+        <div class="vehicle-list" role="radiogroup" aria-label="Vozilo">${vehicleCards || '<div class="step-empty"><i data-lucide="car"></i>Nimate shranjenega vozila.</div>'}</div>
         <button class="add-vehicle-toggle" id="addVehicleToggle">
             <i data-lucide="plus"></i> Dodaj novo vozilo
         </button>
         <div class="add-vehicle-form glass-card" id="addVehicleForm" style="display:none;">
             <div class="form-row">
-                <label>Znamka</label>
+                <label id="vBrandLabel">Znamka</label>
                 <div class="custom-dropdown" id="ddBrand">
-                    <button type="button" class="custom-dropdown-btn placeholder" data-value="">
+                    <button type="button" id="vBrandBtn" aria-labelledby="vBrandLabel vBrandBtn" class="custom-dropdown-btn placeholder" data-value="">
                         <span class="dd-label">Izberite znamko...</span>
                         <svg class="dd-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
@@ -306,9 +310,9 @@ function buildStep1() {
                 </div>
             </div>
             <div class="form-row">
-                <label>Model</label>
+                <label id="vModelLabel">Model</label>
                 <div class="custom-dropdown" id="ddModel">
-                    <button type="button" class="custom-dropdown-btn placeholder disabled" data-value="">
+                    <button type="button" id="vModelBtn" aria-labelledby="vModelLabel vModelBtn" class="custom-dropdown-btn placeholder disabled" data-value="">
                         <span class="dd-label">Najprej izberite znamko</span>
                         <svg class="dd-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
@@ -316,9 +320,9 @@ function buildStep1() {
                 </div>
             </div>
             <div class="form-row">
-                <label>Letnik</label>
+                <label id="vYearLabel">Letnik</label>
                 <div class="custom-dropdown" id="ddYear">
-                    <button type="button" class="custom-dropdown-btn placeholder" data-value="">
+                    <button type="button" id="vYearBtn" aria-labelledby="vYearLabel vYearBtn" class="custom-dropdown-btn placeholder" data-value="">
                         <span class="dd-label">Letnik...</span>
                         <svg class="dd-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
@@ -326,7 +330,7 @@ function buildStep1() {
                 </div>
             </div>
             <div class="form-row">
-                <label>Registrska številka</label>
+                <label for="vPlate">Registrska številka</label>
                 <input id="vPlate" class="glass-input" maxlength="20" placeholder="npr. LJ A1-234" />
             </div>
             <button class="btn-save-vehicle" id="saveVehicleBtn">
@@ -339,10 +343,19 @@ function buildStep1() {
 function bindStep1() {
     // Vehicle card selection
     document.querySelectorAll('.vehicle-card').forEach(card => {
-        card.addEventListener('click', () => {
+        const choose = () => {
             state.selectedVehicleId = card.getAttribute('data-vid');
-            document.querySelectorAll('.vehicle-card').forEach(c => c.classList.remove('selected'));
-            card.classList.add('selected');
+            document.querySelectorAll('.vehicle-card').forEach(c => {
+                c.classList.toggle('selected', c === card);
+                c.setAttribute('aria-checked', String(c === card));
+            });
+            clearStepError();
+        };
+        card.addEventListener('click', choose);
+        card.addEventListener('keydown', event => {
+            if (!['Enter', ' '].includes(event.key)) return;
+            event.preventDefault();
+            choose();
         });
     });
 
@@ -523,7 +536,7 @@ function buildCalendarGrid(year, month) {
         else if (isSel)      cls += ' selected';
         if (isTod)           cls += ' today';
 
-        const dataAttr = free ? `data-date="${iso}" role="button" tabindex="0"` : '';
+        const dataAttr = free ? `data-date="${iso}" role="button" tabindex="0" aria-label="${formatBookingDate(iso)}" aria-pressed="${isSel}"` : '';
         cells += `<div class="${cls}" ${dataAttr}>${d}${isTod ? '<span class="cal-today-dot"></span>' : ''}</div>`;
     }
     // Trailing cells
@@ -553,7 +566,7 @@ function buildStep5() {
                     <i data-lucide="calendar"></i>
                     <span><strong>${formatBookingDate(slot.date)}</strong> ob ${slot.time}</span>
                 </div>
-                <button class="psi-remove-btn" data-idx="${idx}" title="Odstrani">
+                <button class="psi-remove-btn" data-idx="${idx}" title="Odstrani" aria-label="Odstrani termin">
                     <i data-lucide="x"></i>
                 </button>
             </div>
@@ -564,18 +577,18 @@ function buildStep5() {
     return `
     <div class="wizard-step">
         <h2 class="step-title"><i data-lucide="calendar"></i> Predlagajte termine za rezervacijo</h2>
-        <p class="step-subtitle-hint" style="font-size:0.8rem;color:#64748b;margin:-0.5rem 0 1.25rem 2.1rem;">Predlagajte enega ali več terminov (največ ${MAX_SLOTS}), ko imate čas. Ponudnik bo potrdil enega izmed njih.</p>
+        <p class="step-subtitle-hint" style="font-size:0.8rem;color:var(--biz-muted);margin:-0.5rem 0 1.25rem 2.1rem;">Predlagajte enega ali več terminov (največ ${MAX_SLOTS}), ko imate čas. Ponudnik bo potrdil enega izmed njih.</p>
         
         <div class="datetime-layout">
             <div class="cal-section">
                 <div class="dt-section-label">Izberite datum</div>
                 <div class="cal-widget glass-card">
                     <div class="cal-header">
-                        <button class="cal-nav-btn" id="calPrev" ${prevOk ? '' : 'disabled'}>
+                        <button type="button" class="cal-nav-btn" id="calPrev" aria-label="Prejšnji mesec" ${prevOk ? '' : 'disabled'}>
                             <i data-lucide="chevron-left"></i>
                         </button>
                         <span class="cal-month-label">${SL_MONTHS[mo]} ${yr}</span>
-                        <button class="cal-nav-btn" id="calNext">
+                        <button type="button" class="cal-nav-btn" id="calNext" aria-label="Naslednji mesec">
                             <i data-lucide="chevron-right"></i>
                         </button>
                     </div>
@@ -586,7 +599,7 @@ function buildStep5() {
                         ${buildCalendarGrid(yr, mo)}
                     </div>
                     ${state.selectedDate ? `<div class="cal-selected-label">
-                        <i data-lucide="check-circle" style="width:13px;height:13px;color:#16a34a;"></i>
+                        <i data-lucide="check-circle" style="width:13px;height:13px;"></i>
                         ${formatBookingDate(state.selectedDate)}
                     </div>` : ''}
                 </div>
@@ -613,7 +626,7 @@ function buildStep5() {
         </div>
 
         <div class="notes-section" style="margin-top: 1.5rem;">
-            <div class="dt-section-label">Opomba za ponudnika (neobvezno)</div>
+            <label class="dt-section-label" for="bookingNotes" style="display:block;">Opomba za ponudnika (neobvezno)</label>
             <textarea id="bookingNotes" class="glass-input" rows="2" maxlength="2000"
                 placeholder="Npr. Prosim pokličite dan prej...">${escHtml(state.notes)}</textarea>
         </div>
@@ -730,13 +743,13 @@ function buildStep6() {
                             return `<li><strong>${formatBookingDate(slot.date)}</strong> ob ${slot.time}</li>`;
                         }).join('')}
                     </ul>
-                    ${state.notes ? `<br><small style="color:#94a3b8;">Opomba: ${escHtml(state.notes)}</small>` : ''}
+                    ${state.notes ? `<br><small style="color:var(--biz-muted);">Opomba: ${escHtml(state.notes)}</small>` : ''}
                 </div>
             </div>
 
             <div class="confirm-total-card">
-                <span class="confirm-total-label">Skupaj od</span>
-                <span class="confirm-total-price">${total > 0 ? formatPrice(total) : 'Po ogledu'}</span>
+                <span class="confirm-total-label">${totalLabel(total)}</span>
+                <span class="confirm-total-price">${totalText(total)}</span>
             </div>
 
             ${hasQuoteItems ? `<p class="confirm-quote-note">
@@ -851,12 +864,12 @@ async function confirmBooking() {
                 </span>
             </div>
             <div class="success-detail-row">
-                <span class="success-detail-key">Skupaj od</span>
-                <span class="success-detail-val">${total > 0 ? formatPrice(total) : 'Po ogledu'}</span>
+                <span class="success-detail-key">${totalLabel(total)}</span>
+                <span class="success-detail-val">${totalText(total)}</span>
             </div>
             <div class="success-detail-row">
                 <span class="success-detail-key">Status</span>
-                <span class="success-detail-val" style="color:#d97706;">Čaka potrditve</span>
+                <span class="success-detail-val pending">Čaka potrditve</span>
             </div>
         </div>
 

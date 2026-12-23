@@ -25,7 +25,7 @@ import { formatSpecChipLabel } from '../data/categoryFilters.js';
 import { renderLoading } from '../utils/uiState.js';
 import { initCustomSelects } from '../utils/customSelect.js';
 import { getCurrentLang, t } from '../core/i18n.js';
-import { showCompareLimitToast } from '../utils/listingUtils.js';
+import { NO_PHOTO, showCompareLimitToast } from '../utils/listingUtils.js';
 import { key as lsKey } from '../config/storageKeys.js';
 import { brandsFileFor, loadCatalog } from '../data/brandFiles.js';
 import { popularBrandsFor } from '../data/popularBrands.js';
@@ -272,7 +272,7 @@ export function renderCarCard(car, auction = null) {
         displayImages.push(...coverFirst(car));
         if (car.images.interior) displayImages.push(...car.images.interior);
     }
-    if (displayImages.length === 0) displayImages.push(car.image || 'images/car-placeholder.png');
+    if (displayImages.length === 0) displayImages.push(car.image || NO_PHOTO);
     
     // Zberi do 5 unikatnih slik za novo UX drsno galerijo
     const images = [...new Set(displayImages)].slice(0, 5);

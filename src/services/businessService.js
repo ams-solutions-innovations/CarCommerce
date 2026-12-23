@@ -205,7 +205,7 @@ export function filterBusinesses(businesses, filters, userLocation) {
 // Platform-specific business-type display labels.
 const TYPE_LABELS = PLATFORM.id === 'navtika'
     ? { dealer: 'Prodajalec plovil', service: 'Servis plovil', vulcanizer: 'Marina / privez' }
-    : { dealer: 'Avto hiša', service: 'Servis', vulcanizer: 'Vulkanizer', tuner: 'Tuning center', detailing: 'Avto detajling', carwash: 'Avtopralnica' };
+    : { dealer: 'Avtohiša', service: 'Servis', vulcanizer: 'Vulkanizer', tuner: 'Tuning center', detailing: 'Avto detajling', carwash: 'Avtopralnica' };
 
 export function getBusinessTypeInfo(business) {
     const types = business.businessTypes;

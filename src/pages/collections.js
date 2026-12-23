@@ -1,3 +1,4 @@
+import { fuelLabel } from '../utils/listingUtils.js';
 import { COLLECTION_COLORS, getCollections, createCollectionFolder, updateCollectionFolder, deleteCollectionFolder, addListingToFolder, removeListingFromFolder, saveCollectionNote } from '../services/collectionsService.js';
 import { collectionContext, text, money, price, title, image, openListingPicker, shareListings, failure, workspaceWarning } from '../components/autohub/collectionUi.js';
 import { openAutoHubDialog } from '../components/autohub/dialog.js';
@@ -254,7 +255,7 @@ export async function initCollectionsPage() {
                         <div class="ah-cmp-row">
                             <div class="ah-cmp-cell ah-cmp-label">${text('fuel_trans', 'Gorivo / Menjalnik')}</div>
                             ${carsToCompare.map(c => `
-                                <div class="ah-cmp-cell">${escHtml([c.fuel, c.transmission].filter(Boolean).join(' · ') || '/')}</div>
+                                <div class="ah-cmp-cell">${escHtml([fuelLabel(c.fuel), c.transmission].filter(Boolean).join(' · ') || '/')}</div>
                             `).join('')}
                         </div>
                         <div class="ah-cmp-row">

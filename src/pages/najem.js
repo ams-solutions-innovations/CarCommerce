@@ -1,4 +1,6 @@
 // Najem vozil (Rentals Page) — Carcommerce / AutoHub.si
+import { countLabel } from '../utils/countLabels.js';
+import { NO_PHOTO } from '../utils/listingUtils.js';
 import { getRentalListings } from '../services/listingService.js';
 import { PLATFORM } from '../config/platform.js';
 import { escHtml } from '../utils/escHtml.js';
@@ -59,7 +61,7 @@ function renderRentalCard(car, days) {
         if (car.images.exterior) displayImages.push(...car.images.exterior);
         if (car.images.interior) displayImages.push(...car.images.interior);
     }
-    if (displayImages.length === 0) displayImages.push(car.image || 'images/car-placeholder.png');
+    if (displayImages.length === 0) displayImages.push(car.image || NO_PHOTO);
     const images = [...new Set(displayImages)].slice(0, 5);
 
     const title = [car.make || car.brand, car.model].filter(Boolean).join(' ') || car.title;
@@ -236,7 +238,7 @@ function updateRentalView() {
     }
 
     grid.innerHTML = filtered.map(c => renderRentalCard(c, _activeDays)).join('');
-    if (countEl) countEl.textContent = `(${filtered.length} vozil)`;
+    if (countEl) countEl.textContent = `(${countLabel(filtered.length, 'vehicles')})`;
 
     bindCardEvents(grid, filtered);
     if (window.lucide) window.lucide.createIcons();

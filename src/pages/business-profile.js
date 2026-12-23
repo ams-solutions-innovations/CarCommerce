@@ -9,6 +9,7 @@ import { supabase } from '../lib/supabase.js';
 import { initBusinessListingsFilters } from './oglasi.js';
 import { getBrandLogo, getBrandInitial, isBrandMonochrome } from '../data/brandLogos.js';
 import { getBrandRgb } from '../data/brandColors.js';
+import { countLabel, decimalLabel } from '../utils/countLabels.js';
 
 // ── Helpers ──────────────────────────────────────────────────
 function getStars(rating) {
@@ -18,7 +19,6 @@ function getStars(rating) {
     return '★'.repeat(full) + (half ? '½' : '') + '☆'.repeat(empty);
 }
 
-const reviewsLabel = n => `${n} ${{ one: 'ocena', two: 'oceni', few: 'ocene' }[new Intl.PluralRules('sl').select(n)] || 'ocen'}`;
 const bookable = biz => biz.verified && biz.services.length > 0;
 const bookingLink = (biz, service) => `/booking?businessId=${encodeURIComponent(biz.id)}${service ? `&service=${encodeURIComponent(service)}` : ''}`;
 const telLink = phone => 'tel:' + phone.replace(/[^\d+]/g, '');
@@ -69,8 +69,8 @@ function buildHero(biz) {
 
 function renderRating(biz) {
     document.getElementById('bizStars').textContent = biz.reviewCount ? getStars(biz.rating) : '';
-    document.getElementById('bizRatingNum').textContent = biz.reviewCount ? biz.rating.toFixed(1) : '';
-    document.getElementById('bizRatingCount').textContent = biz.reviewCount ? `(${reviewsLabel(biz.reviewCount)})` : 'Ni še ocen';
+    document.getElementById('bizRatingNum').textContent = biz.reviewCount ? decimalLabel(biz.rating) : '';
+    document.getElementById('bizRatingCount').textContent = biz.reviewCount ? `(${countLabel(biz.reviewCount, 'reviews')})` : 'Ni še ocen';
 }
 
 // ── Helper to render brand tags with logos and colors ───────────
@@ -179,9 +179,9 @@ function buildReviewsTab(biz, reviews, user, mayReview) {
     summary.style.display = reviews.length ? '' : 'none';
     summary.innerHTML = reviews.length ? `
         <div class="biz-reviews-big-rating">
-            <div class="biz-rating-big">${biz.rating.toFixed(1)}</div>
+            <div class="biz-rating-big">${decimalLabel(biz.rating)}</div>
             <div class="biz-rating-stars-big">${getStars(biz.rating)}</div>
-            <div class="biz-rating-total">${reviewsLabel(biz.reviewCount)}</div>
+            <div class="biz-rating-total">${countLabel(biz.reviewCount, 'reviews')}</div>
         </div>
         <div class="biz-rating-bars">
             ${[5, 4, 3, 2, 1].map(stars => {

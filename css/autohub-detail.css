@@ -49,7 +49,7 @@ body.platform-avto.dark-mode #listingPage.ah-listing-detail {
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #5a6b83;
+  color: var(--ah-muted);
   font-weight: 500;
   flex-wrap: wrap;
   margin-bottom: 20px;
@@ -60,7 +60,7 @@ body.platform-avto.dark-mode #listingPage.ah-listing-detail {
   transition: color 0.15s;
 }
 .platform-avto .ah-listing-detail .lp-breadcrumb a:hover {
-  color: #2563eb;
+  color: var(--ah-link);
   text-decoration: underline;
 }
 .platform-avto.dark-mode .ah-listing-detail .lp-breadcrumb {
@@ -336,7 +336,7 @@ body.platform-avto.dark-mode .ah-listing-detail .seg .ah-tab-glider--seg-pill {
 .platform-avto .ah-listing-detail .sp .i {
   width: 15px;
   height: 15px;
-  color: #2563eb;
+  color: var(--ah-link);
 }
 .platform-avto.dark-mode .ah-listing-detail .sp,
 body.platform-avto.dark-mode .ah-listing-detail .sp {
@@ -419,7 +419,7 @@ body.platform-avto.dark-mode .ah-listing-detail .fact .ic {
 }
 .platform-avto .ah-listing-detail .fact .k {
   font-size: 12px;
-  color: #5a6b83;
+  color: var(--ah-muted);
   font-weight: 500;
 }
 .platform-avto.dark-mode .ah-listing-detail .fact .k,
@@ -694,7 +694,7 @@ body.platform-avto.dark-mode .ah-listing-detail .lp-subtitle {
 .platform-avto .ah-listing-detail .lp-title-meta {
   font-size: 12px;
   font-weight: 600;
-  color: #5a6b83;
+  color: var(--ah-muted);
   margin-top: 4px;
 }
 .platform-avto.dark-mode .ah-listing-detail .lp-title-meta,
@@ -766,7 +766,7 @@ body.platform-avto.dark-mode .ah-listing-detail .lp-price {
 }
 .platform-avto .ah-listing-detail .lp-original-price {
   font-size: 16px;
-  color: #5a6b83;
+  color: var(--ah-muted);
   text-decoration: line-through;
 }
 .platform-avto.dark-mode .ah-listing-detail .lp-original-price {
@@ -889,7 +889,7 @@ body.platform-avto.dark-mode .ah-listing-detail .lp-view-num {
 }
 .platform-avto .ah-listing-detail .lp-view-label {
   font-size: 12px;
-  color: #4a5b73;
+  color: var(--ah-muted);
 }
 .platform-avto.dark-mode .ah-listing-detail .lp-view-label,
 body.platform-avto.dark-mode .ah-listing-detail .lp-view-label {
@@ -920,7 +920,7 @@ body.platform-avto.dark-mode .ah-listing-detail #react-cost-panel-root .cost-pan
   font-weight: 700;
   letter-spacing: .08em;
   text-transform: uppercase;
-  color: #5a6b83;
+  color: var(--ah-muted);
 }
 .platform-avto.dark-mode .ah-listing-detail .cost-panel__total-label {
   color: #8ea3c2;
@@ -934,7 +934,7 @@ body.platform-avto.dark-mode .ah-listing-detail #react-cost-panel-root .cost-pan
 }
 .platform-avto .ah-listing-detail .cost-panel__subtext {
   font-size: 13px;
-  color: #5a6b83;
+  color: var(--ah-muted);
 }
 .platform-avto.dark-mode .ah-listing-detail .cost-panel__subtext {
   color: #8ea3c2;

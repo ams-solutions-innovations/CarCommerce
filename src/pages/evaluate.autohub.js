@@ -1,3 +1,5 @@
+import { countLabel } from '../utils/countLabels.js';
+import { fuelLabel } from '../utils/listingUtils.js';
 import { getVehicleSearchInventory } from '../services/vehicleSearchInventory.js';
 import { getVehicles, updateVehicle } from '../services/garageService.js';
 import { estimateVehicle } from '../services/vehicleEstimate.js';
@@ -162,7 +164,7 @@ export async function initAutoHubEvaluatePage() {
                 </div>
                 <div class="ah-estimate-target">
                     <span class="ah-tag" style="background:#2563eb;color:#fff;">${icon(catObj.icon)} ${catObj.label}</span>
-                    ${[target.make, target.model, target.year, target.mileageKm ? `${count(target.mileageKm)} km` : '', target.fuel, target.transmission, target.powerKw ? `${target.powerKw} kW` : ''].filter(Boolean).map(value => `<span class="ah-tag">${escHtml(value)}</span>`).join('')}
+                    ${[target.make, target.model, target.year, target.mileageKm ? `${count(target.mileageKm)} km` : '', fuelLabel(target.fuel), target.transmission, target.powerKw ? `${target.powerKw} kW` : ''].filter(Boolean).map(value => `<span class="ah-tag">${escHtml(value)}</span>`).join('')}
                 </div>
                 <div class="ah-estimate-result-grid">
                     <div class="ah-estimate-result-card">
@@ -171,7 +173,7 @@ export async function initAutoHubEvaluatePage() {
                         ${result.low != null ? `<div class="ah-estimate-price-track"><i></i></div><div class="ah-range-summary"><span>${money(Math.round(result.low))}</span><span>${money(Math.round(result.high))}</span></div>` : ''}
                         <div class="ah-actions">
                             <span class="ah-tag">${text(`ve_confidence_${result.confidence}`, { high: 'Visoka zanesljivost', medium: 'Srednja zanesljivost', low: 'Nizka zanesljivost' }[result.confidence])}</span>
-                            <span class="ah-tag">${result.count} ${text('ve_comparable_ads', 'primerljivih oglasov')} · ±${result.wide ? 4 : 2} ${text('ve_years', 'leti')}</span>
+                            <span class="ah-tag">${countLabel(result.count, 'comparableListings')} · ±${countLabel(result.wide ? 4 : 2, 'years')}</span>
                         </div>
                         <p>${text('ve_range_copy', 'Razpon predstavlja 10.–90. percentil trenutnih primerljivih oglasnih cen. To niso dosežene prodajne cene.')}</p>
                         <div class="ah-actions">
@@ -213,7 +215,7 @@ export async function initAutoHubEvaluatePage() {
                 <form class="ah-estimate-form" data-estimate-form>
                     <span class="ah-tag">${icon('calculator')}${text('ve_free', 'Brezplačna ocena')}</span>
                     <h1>${currentCat.title} <span>${currentCat.accent}</span></h1>
-                    <p class="ah-estimate-intro">${text('ve_intro_cc', 'Vnesite osnovne podatke in primerjajte vozilo s podobnimi oglasi na Carcommerce.si.')}</p>
+                    <p class="ah-estimate-intro">${text('ve_intro_cc', 'Vnesite osnovne podatke in primerjajte vozilo s podobnimi oglasi na {brand}.')}</p>
 
                     <!-- Category Switcher -->
                     <div class="ah-eval-categories" role="tablist" aria-label="Kategorija vozila">

@@ -1,3 +1,5 @@
+import { NO_PHOTO, fuelLabel } from '../../utils/listingUtils.js';
+import { countLabel } from '../../utils/countLabels.js';
 import { coverFirst } from '../../lib/listingDisplay.js';
 import { isPhone } from '../../utils/viewport.js';
 import { attachTabGlider } from '../../utils/tabGlider.js';
@@ -225,7 +227,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
     // Images
     const exterior = coverFirst(l);
     const interior = Array.isArray(l.images?.interior) ? l.images.interior : [];
-    const allImages = exterior.length > 0 ? exterior : (interior.length > 0 ? interior : ['brand/autohub/33fcc153d1461b1858fc0ed2282bfe1d.jpg']);
+    const allImages = exterior.length > 0 ? exterior : (interior.length > 0 ? interior : [NO_PHOTO]);
     const firstImg = allImages[0];
 
     // Contacts (real data only)
@@ -248,8 +250,8 @@ export function renderAutoHubListing(page, listing, allListings = []) {
     const dispCc = Number(l.engineCc || l.displacement || 0);
     const facts = [
         ['i-gauge', 'Prevoženi km', l.mileageKm != null ? `${fmtNum(l.mileageKm)} km` : (l.mileage || '')],
-        ['i-zap', 'Moč motorja', kwVal ? `${kwVal} kW (${hpVal} KM)` : ''],
-        ['i-fuel', 'Gorivo', l.fuel || ''],
+        ['i-zap', 'Moč motorja', kwVal ? `${kwVal} kW (${hpVal}\u00a0KM)` : ''],
+        ['i-fuel', 'Gorivo', fuelLabel(l.fuel)],
         ['i-cal', 'Prva registracija', l.firstRegistration || l.registrationDate || ''],
         ['i-gear', 'Menjalnik', l.transmission || ''],
         ['i-cog', 'Oblika motorja', l.engineLayout || l.engineType || ''],
@@ -318,7 +320,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
 
     const icoFact = (sym, label, value) => `<div class="fact"><span class="ic"><svg class="i" style="width:22px;height:22px"><use href="#${sym}"></use></svg></span><div><div class="k">${label}</div><div class="v num">${escHtml(String(value))}</div></div></div>`;
     const eqChip = (label, cls = '', sym = 'i-check') => `<span class="eq ${cls}"><svg class="i"><use href="#${sym}"></use></svg>${escHtml(label)}</span>`;
-    const eqLabel = text => `<div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#5a6b83;margin-bottom:10px">${escHtml(String(text).toUpperCase())}</div>`;
+    const eqLabel = text => `<div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--ah-muted);margin-bottom:10px">${escHtml(String(text).toUpperCase())}</div>`;
 
     const hasKeyBox = facts.length > 0;
     const hasDescription = Boolean(l.description);
@@ -427,19 +429,19 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
                                 <div>
                                     <h2 class="h3">Ocena cene</h2>
-                                    <p style="font-size:13px;color:#5a6b83;margin-top:4px">Primerjava s ${rating.comparablesCount} podobnimi oglasi (${escHtml(brandTitle)})</p>
+                                    <p style="font-size:13px;color:var(--ah-muted);margin-top:4px">${countLabel(rating.comparablesCount, 'comparableListings')} (${escHtml(brandTitle)})</p>
                                 </div>
                                 <span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:9999px;background:${valBadgeBg};color:${valBadgeColor};font-size:12px;font-weight:700;white-space:nowrap">${valBadge}</span>
                             </div>
-                            <div style="display:flex;align-items:center;gap:4px;color:#2563eb" aria-label="Ocena ${rating.stars} od 5">
+                            <div style="display:flex;align-items:center;gap:4px;color:var(--ah-link)" aria-label="Ocena ${String(rating.stars).replace('.', ',')} od 5">
                                 ${Array.from({ length: 5 }, (_, i) => `<svg class="i" style="width:22px;height:22px;${i < Math.round(rating.stars) ? 'fill:currentColor' : 'opacity:.3'}"><use href="#i-star"></use></svg>`).join('')}
                                 <span class="d" style="color:inherit;font-weight:800;margin-left:8px;font-size:15px">${String(rating.stars).replace('.', ',')} / 5</span>
                             </div>
                             <div style="display:flex;flex-direction:column;gap:8px">
                                 <div class="ah-gauge-track"><span class="ah-gauge-knob" style="left:${gaugePos}%"></span></div>
-                                <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:#5a6b83"><span>Ugodno</span><span>Tržna cena</span><span>Drago</span></div>
+                                <div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:600;color:var(--ah-muted)"><span>${t('lp_cheap', 'Ugodno')}</span><span>${t('lp_market_price', 'Tržna cena')}</span><span>${t('lp_expensive', 'Drago')}</span></div>
                             </div>
-                            <div class="num" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:#5a6b83;padding-top:6px;border-top:1px solid rgba(12,27,48,.08)">
+                            <div class="num" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--ah-muted);padding-top:6px;border-top:1px solid rgba(12,27,48,.08)">
                                 <span>Ta oglas: <strong style="color:inherit">${priceFormatted}</strong></span>
                                 <span>Mediana primerljivih: <strong style="color:inherit">${fmtNum(Math.round(rating.median))} €</strong></span>
                             </div>
@@ -452,11 +454,11 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                     <section id="oprema" data-tab-panel="oprema" class="card lp-section" style="padding:26px 26px 28px;display:flex;flex-direction:column;gap:20px" aria-label="Oprema">
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
                             <h2 class="h3">Oprema</h2>
-                            <span style="font-size:13px;color:#5a6b83">${standardCount} standardnih postavk${customEquipment.length ? ` in ${customEquipment.length} dodatne` : ''}</span>
+                            <span style="font-size:13px;color:var(--ah-muted)">${countLabel(standardCount, 'standardEquipment')}${customEquipment.length ? ` in ${countLabel(customEquipment.length, 'extraEquipment')}` : ''}</span>
                         </div>
                         ${customEquipment.length ? `
                         <div style="display:flex;flex-direction:column;gap:6px">
-                            <div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#5a6b83">DODATNO PRI TEM VOZILU</div>
+                            <div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--ah-muted)">DODATNO PRI TEM VOZILU</div>
                             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
                                 ${customEquipment.map(eq => eqChip(eq, 'x', 'i-star')).join('')}
                             </div>
@@ -476,19 +478,19 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                     ${showTco ? `
                     <!-- Realni mesečni strošek (TCO) card -->
                     <div id="stroski" data-tab-panel="stroski" class="card lp-section" style="padding:24px 26px;display:flex;flex-direction:column;gap:16px">
-                        <div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#5a6b83">REALNI MESEČNI STROŠEK</div>
+                        <div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--ah-muted)">REALNI MESEČNI STROŠEK</div>
                         <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
                             <span class="d num" style="font-size:36px;font-weight:800;letter-spacing:-.02em">~ ${fmtNum(monthlyTotal)} €</span>
-                            <span style="font-size:13px;color:#5a6b83">ocena lastništva na mesec</span>
+                            <span style="font-size:13px;color:var(--ah-muted)">ocena lastništva na mesec</span>
                         </div>
                         <div style="display:flex;height:12px;border-radius:9999px;overflow:hidden;gap:2px" role="img" aria-label="Razčlenitev stroškov: izguba vrednosti 62 %, gorivo 21 %, zavarovanje 9 %, ostalo 8 %">
-                            <div style="width:62%;background:#0b1f3f"></div>
+                            <div style="width:62%;background:var(--ah-bar-strong)"></div>
                             <div style="width:21%;background:#2563eb"></div>
                             <div style="width:9%;background:#7aa2f0"></div>
                             <div style="width:8%;background:#c3d4f3"></div>
                         </div>
                         <div style="display:flex;flex-direction:column;gap:9px;font-size:13px">
-                            ${[['#0b1f3f', 'Izguba vrednosti', depVal], ['#2563eb', 'Gorivo', fuelCostVal], ['#7aa2f0', 'Zavarovanje', insVal], ['#c3d4f3', 'Servis, pnevmatike, davki', maintVal]].map(([color, label, value]) => `
+                            ${[['var(--ah-bar-strong)', 'Izguba vrednosti', depVal], ['#2563eb', 'Gorivo', fuelCostVal], ['#7aa2f0', 'Zavarovanje', insVal], ['#c3d4f3', 'Servis, pnevmatike, davki', maintVal]].map(([color, label, value]) => `
                             <div style="display:flex;align-items:center;gap:10px">
                                 <span style="width:10px;height:10px;border-radius:3px;background:${color};flex:none"></span>
                                 <span>${label}</span>
@@ -505,12 +507,12 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                             <span class="d lp-seller-avatar">${escHtml(sellerMonogram)}</span>
                             <div>
                                 <div class="d" style="font-weight:800;font-size:17px;line-height:1.2">${escHtml(sellerName)}</div>
-                                ${sellerTag ? `<span style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;font-weight:700;color:#1d4ed8">
+                                ${sellerTag ? `<span style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;font-weight:700;color:var(--ah-link)">
                                     ${sellerTag}
                                 </span>` : ''}
                             </div>
                         </div>
-                        ${(sellerAddress || sellerHours) ? `<div style="display:flex;flex-direction:column;gap:10px;font-size:14px;color:#5a6b83">
+                        ${(sellerAddress || sellerHours) ? `<div style="display:flex;flex-direction:column;gap:10px;font-size:14px;color:var(--ah-muted)">
                             ${sellerAddress ? `<div style="display:flex;gap:10px;align-items:flex-start">
                                 <svg class="i" style="width:16px;height:16px;margin-top:2px;color:currentColor"><use href="#i-pin"></use></svg>
                                 <span>${escHtml(sellerAddress)}</span>
@@ -530,7 +532,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                         <a href="/oglasi?seller=${encodeURIComponent(sellerName)}" class="pill" style="height:46px;width:100%;box-sizing:border-box">
                             Vsi oglasi prodajalca<svg class="i" style="width:15px;height:15px"><use href="#i-right"></use></svg>
                         </a>
-                        <a href="#" id="lpReportBtn" style="display:inline-flex;align-items:center;gap:6px;align-self:center;font-size:13px;color:#5a6b83;min-height:44px">
+                        <a href="#" id="lpReportBtn" style="display:inline-flex;align-items:center;gap:6px;align-self:center;font-size:13px;color:var(--ah-muted);min-height:44px">
                             <svg class="i" style="width:14px;height:14px"><use href="#i-flag"></use></svg>Prijavi oglas ali prodajalca
                         </a>
                     </div>
@@ -551,12 +553,12 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                     <section class="lp-similar" aria-label="Podobni oglasi">
                         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
                             <h2 class="h3">Podobni oglasi</h2>
-                            <a href="/oglasi?cat=${encodeURIComponent(l.category || 'avto')}" style="font-size:13px;font-weight:700;color:#1d4ed8;display:inline-flex;align-items:center;gap:6px">
+                            <a class="lp-all-similar" href="/oglasi?cat=${encodeURIComponent(l.category || 'avto')}" style="font-size:13px;font-weight:700;color:var(--ah-link);display:inline-flex;align-items:center;gap:6px">
                                 Vsi podobni<svg class="i" style="width:15px;height:15px"><use href="#i-right"></use></svg>
                             </a>
                         </div>
                         <div id="similarGrid" class="lp-similar-grid">
-                            <p style="color:#94a3b8;font-size:0.85rem;">Nalaganje podobnih oglasov...</p>
+                            <p style="color:var(--ah-muted);font-size:0.85rem;">Nalaganje podobnih oglasov...</p>
                         </div>
                     </section>
 
@@ -596,10 +598,10 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                                 <div class="ah-gauge-track">
                                     <span class="ah-gauge-knob" style="left:${gaugePos}%"></span>
                                 </div>
-                                <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:#5a6b83">
-                                    <span>Ugodno</span>
-                                    <span>Tržna cena</span>
-                                    <span>Drago</span>
+                                <div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:600;color:var(--ah-muted)">
+                                    <span>${t('lp_cheap', 'Ugodno')}</span>
+                                    <span>${t('lp_market_price', 'Tržna cena')}</span>
+                                    <span>${t('lp_expensive', 'Drago')}</span>
                                 </div>
                             </div>` : ''}
 
@@ -639,7 +641,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
 
                     <!-- Ogled oglasa stats card -->
                     <div class="card lp-views-card" data-view-stats="${escHtml(l.id)}" style="display:none">
-                        <div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#5a6b83">
+                        <div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--ah-muted)">
                             <svg class="i" style="width:16px;height:16px"><use href="#i-eye"></use></svg>OGLED OGLASA
                         </div>
                         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
@@ -865,17 +867,17 @@ export async function loadAutoHubSimilar(current, allListings = []) {
         ).slice(0, 3);
 
         if (similar.length === 0) {
-            grid.innerHTML = '<p style="color:#94a3b8;font-size:0.85rem;">Ni primerljivih oglasov.</p>';
+            grid.innerHTML = '<p style="color:var(--ah-muted);font-size:0.85rem;">Ni primerljivih oglasov.</p>';
             return;
         }
 
         grid.innerHTML = similar.map(l => {
-            const img = l.images?.exterior?.[0] || (Array.isArray(l.images) ? l.images[0] : null) || 'brand/autohub/33fcc153d1461b1858fc0ed2282bfe1d.jpg';
+            const img = l.images?.exterior?.[0] || (Array.isArray(l.images) ? l.images[0] : null) || NO_PHOTO;
             const priceVal = Number(l.salePriceEur || l.priceEur || l.priceRaw || l.price || 0);
             const priceFormatted = new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(priceVal) + ' €';
             const diff = priceVal - currentPrice;
             const diffSign = diff < 0 ? '−' : '+';
-            const diffColor = diff < 0 ? '#0f766e' : '#4a5b73';
+            const diffColor = diff < 0 ? 'var(--ah-positive)' : 'var(--ah-muted)';
             const diffText = diff === 0 ? 'Enaka cena' : `${diffSign}${new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.abs(diff))} € od tega oglasa`;
             const title = `${l.make || ''} ${l.model || ''} ${l.variant || ''}`.trim();
             const km = l.mileageKm != null ? `${new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(l.mileageKm)} km` : (l.mileage || '');
