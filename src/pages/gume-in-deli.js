@@ -227,11 +227,11 @@ function renderCarcommerceLanding(root) {
                 <!-- Price range -->
                 <div class="nh-row">
                     <div class="nh-field">
-                        <label>${t('gd_price_from', 'Cena od')} (€)</label>
+                        <label for="gdLandPriceFrom">${t('gd_price_from', 'Cena od')} (€)</label>
                         <input type="number" id="gdLandPriceFrom" class="pill-input" placeholder="0 €" min="0" inputmode="numeric" value="${escAttr(state.filters.priceFrom || '')}">
                     </div>
                     <div class="nh-field">
-                        <label>${t('gd_price_to', 'Cena do')} (€)</label>
+                        <label for="gdLandPriceTo">${t('gd_price_to', 'Cena do')} (€)</label>
                         <input type="number" id="gdLandPriceTo" class="pill-input" placeholder="${t('gd_no_limit', 'Brez omejitve')}" min="0" inputmode="numeric" value="${escAttr(state.filters.priceTo || '')}">
                     </div>
                 </div>
@@ -425,11 +425,11 @@ function renderNavtikaLanding(root) {
                 <!-- Row: Cena od + Cena do (pill number inputs) -->
                 <div class="nh-row">
                     <div class="nh-field">
-                        <label>Cena od (€)</label>
+                        <label for="navPriceFrom">Cena od (€)</label>
                         <input type="number" id="navPriceFrom" class="pill-input" placeholder="0 €" min="0" inputmode="numeric">
                     </div>
                     <div class="nh-field">
-                        <label>Cena do (€)</label>
+                        <label for="navPriceTo">Cena do (€)</label>
                         <input type="number" id="navPriceTo" class="pill-input" placeholder="Brez omejitve" min="0" inputmode="numeric">
                     </div>
                 </div>

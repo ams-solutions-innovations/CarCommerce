@@ -3258,5 +3258,9 @@
   "navtika_clear_filters": "Clear filters",
   "cl_err_required": "Fill in the marked required fields.",
   "cl_eq_search_label": "Search equipment",
-  "cl_err_desc_len": "The description must have 30 to 5000 characters."
+  "cl_err_desc_len": "The description must have 30 to 5000 characters.",
+  "contact_boat_seller_note": "For questions about a boat, use the seller contact in the listing.",
+  "contact_operator": "Operator",
+  "contact_tax_no": "Tax no.:",
+  "contact_reg_no": "Registration no.:"
 }

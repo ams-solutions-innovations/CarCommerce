@@ -1837,7 +1837,7 @@
   "engine_stroke": "Takt motorja",
   "engine_type": "Vrsta motorja",
   "auction_alerts_title": "Obvestila o dražbah",
-  "auction_alerts_sub": "Pustite e-naslov in obveščali vas bomo o dražbah vozil, ki vas zanimajo.",
+  "auction_alerts_sub": "Pustite e-naslov in obveščali vas bomo o dražbah, ki vas zanimajo.",
   "auction_interest_placeholder": "Npr. BMW, Audi, kombi …",
   "auction_subscribed_ok": "✓ Prijavljeni ste na obvestila.",
   "auction_subscribed_err": "Napaka pri prijavi.",
@@ -3130,5 +3130,9 @@
   "navtika_clear_filters": "Počisti filtre",
   "cl_err_required": "Izpolnite označena obvezna polja.",
   "cl_eq_search_label": "Išči opremo",
-  "cl_err_desc_len": "Opis naj ima od 30 do 5000 znakov."
+  "cl_err_desc_len": "Opis naj ima od 30 do 5000 znakov.",
+  "contact_boat_seller_note": "Za vprašanja o plovilu uporabite kontakt prodajalca v oglasu.",
+  "contact_operator": "Upravljavec",
+  "contact_tax_no": "Davčna št.:",
+  "contact_reg_no": "Matična št.:"
 }

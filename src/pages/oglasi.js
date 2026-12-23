@@ -92,8 +92,8 @@ function getPriceRating(car, allCars) {
         return priceOf(c) > 0 && Math.abs(cYear - yearNum) <= 2;
     });
 
-    if (comps.length === 0) {
-        return { score: 2, label: t('rating_fair_val', 'Poštena cena'), color: 'amber' };
+    if (comps.length === 0 || !(priceOf(car) > 0)) {
+        return null; // nothing to compare with, so no verdict
     }
 
     const avgPrice = comps.reduce((s, c) => s + priceOf(c), 0) / comps.length;
@@ -304,7 +304,7 @@ export function renderCarCard(car, auction = null) {
             : ratingFallbackStars(rating);
         const ratingTitle = vRating && vRating.confidence !== 'low'
             ? `${vRating.label} · ${vRating.priceSignal}`
-            : starRating.label;
+            : starRating?.label;
 
         if (PLATFORM.id === 'avto') {
             return renderAutoHubListingCard(car, {

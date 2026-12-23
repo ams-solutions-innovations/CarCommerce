@@ -76,6 +76,7 @@ const NAVTIKA_REDIRECTS = PLATFORM.id === 'navtika' && {
     '/avtohise': '/zemljevid',
     '/najem': '/oglasi?najem=1',
     '/iskanje-najem': '/oglasi?najem=1',
+    '/iskanje-drazbe': '/drazbe', // its filters are for cars; the board has its own
 };
 if (PLATFORM.id === 'navtika') {
     routes['/garaža'].title = 'Moja plovila';

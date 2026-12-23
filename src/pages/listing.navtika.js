@@ -763,7 +763,7 @@ function renderKeyStripHtml(l) {
         (l.transmission && !isElectric) ? { icon: 'settings-2', label: escHtml(l.transmission) } : null,
         (isMoto && l.engineStroke) ? { icon: 'activity', label: escHtml(l.engineStroke) } : null,
         (isMoto && l.engineType) ? { icon: 'cpu', label: escHtml(l.engineType) } : null,
-        kw ? { icon: 'zap', label: t('hp_val', { val: Math.round(kw * 1.34102) }) } : null,
+        kw ? { icon: 'zap', label: t('hp_val', { val: kwToHp(kw) }) } : null,
         l.driveType ? { icon: 'navigation', label: escHtml(l.driveType) } : null,
         l.color ? { icon: 'palette', label: escHtml(l.color) } : null,
         l.doorsCount ? { icon: 'door-open', label: t('doors_count', { count: l.doorsCount }) } : null,

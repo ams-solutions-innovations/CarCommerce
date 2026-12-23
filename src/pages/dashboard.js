@@ -1,5 +1,6 @@
 // Dashboard page — Carcommerce
 // Shows after login — user's listings, stats, quick actions
+import { kwToHp } from '../utils/listingUtils.js';
 import { getAuctionConfig } from '../services/auctionService.js';
 import { mountMyAuctions } from '../components/myAuctions.js';
 import { escHtml } from '../utils/escHtml.js';
@@ -242,7 +243,7 @@ async function printListing(listing) {
   document.getElementById('print-mileage').textContent = km ? new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.round(km)) + ' km' : '—';
   document.getElementById('print-fuel').textContent = listing.fuel || '—';
   document.getElementById('print-transmission').textContent = listing.transmission || '—';
-  document.getElementById('print-power').textContent = listing.power ? t('hp_val', { val: Math.round(listing.power * 1.34102) }) : '—';
+  document.getElementById('print-power').textContent = listing.power ? t('hp_val', { val: kwToHp(listing.power) }) : '—';
 
   const qrUrl = `${window.location.origin}/#/oglas/${listing.id}?src=qr_print`;
   const canvas = document.getElementById('print-qr-canvas');

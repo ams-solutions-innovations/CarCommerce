@@ -70,11 +70,11 @@ function getPriceRating(car, allCars) {
         if (c.id === car.id) return false;
         if (c.segment !== car.segment) return false;
         const cYear = parseInt(String(c.year ?? '').split('/').pop(), 10);
-        return Math.abs(cYear - yearNum) <= 2;
+        return c.priceRaw > 0 && Math.abs(cYear - yearNum) <= 2;
     });
 
-    if (comps.length === 0) {
-        return { score: 2, label: t('rating_fair_val', 'Poštena cena'), color: 'amber' };
+    if (comps.length === 0 || !(car.priceRaw > 0)) {
+        return null; // nothing to compare with, so no verdict
     }
 
     const avgPrice = comps.reduce((s, c) => s + c.priceRaw, 0) / comps.length;
@@ -362,7 +362,7 @@ function renderCarCard(car) {
             : ratingFallbackStars(rating);
         const ratingTitle = vRating && vRating.confidence !== 'low'
             ? `${vRating.label} · ${vRating.priceSignal}`
-            : starRating.label;
+            : starRating?.label;
 
         const note = car.sellerNote
             ? (car.sellerNote.length > MAX_NOTE_CHARS
@@ -431,7 +431,7 @@ function renderCarCard(car) {
                 </div>`;
             }
 
-            const kw = car.enginePowerKw || car.powerKw || (car.enginePowerHp ? Math.round(car.enginePowerHp / 1.34102) : (car.powerHp ? Math.round(car.powerHp / 1.34102) : null));
+            const kw = car.enginePowerKw || car.powerKw || (car.enginePowerHp ? Math.round(car.enginePowerHp / 1.35962) : (car.powerHp ? Math.round(car.powerHp / 1.35962) : null));
 
             return `
     <div class="listing-card" data-car-id="${car.id}">

@@ -38,6 +38,7 @@ export function renderStarsHtml(stars, dim = 16) {
 // Maps the local getPriceRating() heuristic (score 3/2/1) to a star value
 // and a localized label.
 export function ratingFallbackStars(priceRating) {
+    if (!priceRating) return null;
     const score = priceRating?.score;
     if (score === 3) return { stars: 4.5, label: t('rating_excellent_val', 'Odlična vrednost') };
     if (score === 1) return { stars: 2,   label: t('rating_above_avg', 'Nad povprečjem') };
@@ -47,6 +48,7 @@ export function ratingFallbackStars(priceRating) {
 // Compact stacked badge for listing cards: stars on top, Slovenian label beneath.
 // `rating` = { stars, label }. Pass title text for the hover tooltip.
 export function renderRatingBadgeCard(rating, title = '') {
+    if (!rating) return '';
     const titleAttr = title ? ` title="${escHtml(title)}"` : '';
     return `<span class="price-rating price-rating--stacked"${titleAttr}>
         ${renderStarsHtml(rating.stars, 13)}

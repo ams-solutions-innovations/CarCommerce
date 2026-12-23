@@ -51,3 +51,20 @@ test('Navtika restores both photos and the selected cover after reload', async (
     await expect(page.locator('.cl-thumb.is-cover')).toHaveAttribute('data-idx', '1');
     expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('navtika_seller_draft_guest')).priceEur)).toBe(24681);
 });
+
+test('Navtika gives no price verdict without a comparable listing and states its real contact details', async ({ page }) => {
+    const row = { id: 'only', platform: 'navtika', status: 'active', item_type: 'vehicle', title: 'Bavaria Cruiser 34', brand: 'Bavaria',
+        model: 'Cruiser 34', price: 24681, year: 2020, data: { category: 'jadrnice', lengthM: 10.1 } };
+    await page.route(/supabase\.co/, route => route.fulfill({ json: new URL(route.request().url()).pathname === '/rest/v1/listings' ? [row] : [] }));
+    await page.goto('http://localhost:4174/oglasi');
+    await expect(page.locator('#carListingsContainer .listing-card')).toHaveCount(1, { timeout: 12000 });
+    await expect(page.locator('#carListingsContainer .price-rating')).toHaveCount(0);
+
+    await page.goto('http://localhost:4174/kontakt');
+    await expect(page.locator('.contact-container')).toContainText('AMS Solutions d.o.o.');
+    await expect(page.locator('.contact-container')).not.toContainText('123 4567');
+    await expect(page.locator('.contact-container form')).toHaveCount(0);
+
+    await page.goto('http://localhost:4174/iskanje-drazbe');
+    await expect(page).toHaveURL(/\/drazbe$/);
+});

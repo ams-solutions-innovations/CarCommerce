@@ -393,7 +393,7 @@ function renderSponsored(listings) {
 }
 
 function powerHp(l) {
-    return l.powerHp || l.enginePowerHp || (l.enginePowerKw ? Math.round(l.enginePowerKw * 1.341) : (l.powerKw ? Math.round(l.powerKw * 1.341) : null));
+    return l.powerHp || l.enginePowerHp || (l.enginePowerKw ? Math.round(l.enginePowerKw * 1.35962) : (l.powerKw ? Math.round(l.powerKw * 1.35962) : null));
 }
 
 function fmt(n) { return new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(n); }

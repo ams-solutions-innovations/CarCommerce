@@ -69,7 +69,7 @@ function renderComparison() {
     let gridHTML = `<div class="compare-grid ${colClass}">`;
 
     compareList.forEach(car => {
-        const rating = car.priceRating || { score: 2, label: t('rating_fair_val', 'Poštena cena'), color: 'amber' };
+        const rating = car.priceRating;
 
         const specRows = allFields
             .filter(f => visibleFields.includes(f.key))
@@ -90,7 +90,7 @@ function renderComparison() {
                 <p class="compare-col-subtitle">${escHtml(car.subtitle || '')}</p>
                 <div class="compare-col-price-row">
                     <span class="compare-col-price">${escHtml(car.price || '—')}</span>
-                    <span class="price-rating rating-${escHtml(rating.color)}">${escHtml(rating.label)}</span>
+                    ${rating ? `<span class="price-rating rating-${escHtml(rating.color)}">${escHtml(rating.label)}</span>` : ''}
                 </div>
             </div>
             <div class="compare-specs">${specRows}</div>

@@ -857,7 +857,7 @@ function renderKeyStripHtml(l) {
         (l.transmission && !isElectric) ? { icon: 'settings-2', label: escHtml(l.transmission) } : null,
         (isMoto && l.engineStroke) ? { icon: 'activity', label: escHtml(l.engineStroke) } : null,
         (isMoto && l.engineType) ? { icon: 'cpu', label: escHtml(l.engineType) } : null,
-        kw ? { icon: 'zap', label: t('hp_val', { val: Math.round(kw * 1.34102) }) } : null,
+        kw ? { icon: 'zap', label: t('hp_val', { val: kwToHp(kw) }) } : null,
         l.driveType ? { icon: 'navigation', label: escHtml(l.driveType) } : null,
         l.color ? { icon: 'palette', label: escHtml(l.color) } : null,
         l.doorsCount ? { icon: 'door-open', label: t('doors_count', { count: l.doorsCount }) } : null,
@@ -946,7 +946,7 @@ function getEngineLayout(l, isElectric) {
 function renderSpecsHtml(l) {
     const km = l.mileageKm || l.mileage;
     const powerKw = l.powerKw || (l.power ? parseInt(l.power, 10) : null);
-    const hp = powerKw ? Math.round(powerKw * 1.34102) : null;
+    const hp = powerKw ? kwToHp(powerKw) : null;
     const powerLabel = powerKw ? `${powerKw} kW / ${hp} KM` : (l.power ? String(l.power).replace('(', '/ ').replace(')', '') : 'Ni podatka');
 
     const fuelStr = (l.fuel || '').toLowerCase().trim();
@@ -1596,7 +1596,7 @@ function fmtKm(n) {
 
 function formatDate(ts) {
     const d = ts?.toDate ? ts.toDate() : new Date(ts?.seconds * 1000 || ts);
-    const lang = getCurrentLang();
+    if (!ts || isNaN(d)) return '—';
     return d.toLocaleDateString('sl-SI', { useGrouping: 'always', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
