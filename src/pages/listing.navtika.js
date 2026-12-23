@@ -307,10 +307,10 @@ function renderTitleCardHtml(l) {
     let brandLogo = getBrandLogo(l.make);
     const makeStr = (l.make || '').toLowerCase();
     if (!brandLogo && (makeStr.includes('porsche') || (l.title || '').toLowerCase().includes('porsche'))) {
-        brandLogo = '/images/brand-logos/porsche.png';
+        brandLogo = '/images/brand-logos/porsche.webp';
     }
     if (!brandLogo && (makeStr.includes('tesla') || (l.title || '').toLowerCase().includes('tesla'))) {
-        brandLogo = '/images/brand-logos/tesla.png';
+        brandLogo = '/images/brand-logos/tesla.webp';
     }
     const brandRgb = getBrandRgb(l.make || '');
 

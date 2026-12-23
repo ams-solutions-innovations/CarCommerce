@@ -99,4 +99,7 @@ document.addEventListener('routeChanged', async (e) => {
             console.error(`[PageController] Error initializing "${view}":`, err);
         }
     }
+    // A slow page that was left meanwhile must not end the loading of the next one.
+    const app = document.getElementById('app-container');
+    if (app?.dataset.view === view) app.classList.remove('is-view-loading');
 });

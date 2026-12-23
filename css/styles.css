@@ -267,6 +267,11 @@ body {
   transition: background 0.3s ease, color 0.3s ease;
 }
 
+/* Keep the footer below the screen until the page has rendered, so it does not jump. */
+#app-container.is-view-loading {
+  min-height: 100vh;
+}
+
 /* Material 3 Cards (Replacing Glassmorphism) */
 .glass-card {
   background: var(--bg-glass);

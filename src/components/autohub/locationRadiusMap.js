@@ -5,6 +5,7 @@ import { SLOVENIA_REGIONS_GEOJSON, SLOVENIA_BORDER_GEOJSON } from '../../data/sl
 import { MARKET_REGIONS_GEOJSON, MARKET_BORDERS_GEOJSON } from '../../data/marketRegionsGeo.js';
 import { getRegions } from '../../data/locationData.js';
 import { key as lsKey } from '../../config/storageKeys.js';
+import { loadLeaflet } from '../../lib/leaflet.js';
 
 export const CITY_COORDINATES = {
     // Slovenija (SI)
@@ -400,9 +401,16 @@ let markerLayer = null;
 let isUpdating = false;
 let mapResizeObserver = null;
 
-export function initLocationRadiusMap() {
+export async function initLocationRadiusMap() {
     const mapEl = document.getElementById('locationRadiusMap');
-    if (!mapEl || !window.L) return;
+    if (!mapEl) return;
+
+    // The region list must be ready before the page restores a saved search.
+    const country = document.getElementById('vendor-country')?.value;
+    syncRegionSelectForCountry(document.getElementById('vendor-region'), MARKET_CONFIG[country] ? country : '');
+
+    try { await loadLeaflet(); } catch { return; } // The search works without the map.
+    if (document.getElementById('locationRadiusMap') !== mapEl) return;
 
     if (mapInstance?.getContainer() === mapEl) {
         mapInstance.invalidateSize();

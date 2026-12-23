@@ -26,6 +26,21 @@ test('requests outside listing details keep their original path and query', asyn
   }
 });
 
+test('a missing file is a 404 that is never stored, while real files and page views pass through', async () => {
+  const shell = () => new Response('<html>', { headers: { 'content-type': 'text/html', 'cache-control': 'public, max-age=31536000, immutable' } });
+  for (const host of ['carcommerce.net', 'navtika.carcommerce.net']) {
+    for (const path of ['/assets/old-abc123.js', '/images/brand-logos/none.webp', '/icons/none.svg', '/brand/none.svg']) {
+      const response = await worker.fetch(new Request('https://' + host + path), { ASSETS: { fetch: shell } });
+      assert.equal(response.status, 404);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+    }
+    const file = new Response('code', { headers: { 'content-type': 'text/javascript' } });
+    assert.equal(await worker.fetch(new Request('https://' + host + '/assets/app-abc123.js'), { ASSETS: { fetch: () => file } }), file);
+    const unchanged = new Response(null, { status: 304 });
+    assert.equal(await worker.fetch(new Request('https://' + host + '/assets/app-abc123.js'), { ASSETS: { fetch: () => unchanged } }), unchanged);
+    assert.equal((await worker.fetch(new Request('https://' + host + '/views/home.html'), { ASSETS: { fetch: shell } })).status, 200);
+  }
+});
 
 const id = '21ada66a-ddd5-4243-9eb3-92852cf419da';
 const assets = { fetch: () => new Response('<head><title>Portal</title><meta name="description" content="Home"></head><body>SPA</body>', {

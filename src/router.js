@@ -190,6 +190,8 @@ export function setPageMeta(title, description) {
 // ── Load a view HTML into the main container ──────────────────────────────────
 async function loadView(viewName) {
     const sequence=++viewLoadSequence;
+    // Removed by pageController once the page has rendered.
+    APP.classList.add('is-view-loading');
     try {
         if (viewName === '404') throw new Error('Unknown route');
         if (JS_ONLY_VIEWS.has(viewName)) {
@@ -235,6 +237,7 @@ async function loadView(viewName) {
     } catch {
         if (sequence !== viewLoadSequence) return;
         delete APP.dataset.view;
+        APP.classList.remove('is-view-loading');
         _lastLoadedPath = null;
         APP.innerHTML = `<div class="error-page"><h1>404</h1><p>${t('error_404_msg', 'Page not found.')}</p><a href="/">← ${t('nav_home')}</a></div>`;
     }

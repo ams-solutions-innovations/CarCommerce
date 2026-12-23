@@ -18,6 +18,7 @@ import { PLATFORM } from '../config/platform.js';
 import { plural } from '../utils/b2bUi.js';
 import '../../css/map.css';
 import { navigateTo } from '../router.js';
+import { loadLeaflet } from '../lib/leaflet.js';
 
 // ── State ────────────────────────────────────────────────────
 let leafletMap = null;
@@ -545,6 +546,7 @@ export async function initMapPage() {
     markers = {};
     userMarker = null;
     let failed = false;
+    const leaflet = loadLeaflet().catch(() => null);
     try { businesses = await loadBusinesses(); }
     catch (error) { console.error('[MapPage]', error); businesses = []; failed = true; }
     if (!host?.isConnected) return;
@@ -557,6 +559,8 @@ export async function initMapPage() {
     document.getElementById('app-container')?.prepend(notice);
 
     // Make sure Leaflet is available
+    await leaflet;
+    if (!host.isConnected) return;
     if (!window.L) {
         console.error('[MapPage] Leaflet not loaded!');
         return;

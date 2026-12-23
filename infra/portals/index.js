@@ -79,6 +79,14 @@ export async function listingResponse(request, assets, fetchPublic = fetch) {
   return new Response(request.method === 'HEAD' ? null : html, { status, headers });
 }
 
+// A missing file is answered with the page shell and status 200. Under a file
+// address a browser would keep that HTML instead of the script or picture.
+async function staticFile(request, assets) {
+  const response = await assets.fetch(request);
+  if (response.status !== 200 || !response.headers.get('content-type')?.includes('text/html')) return response;
+  return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -90,6 +98,7 @@ export default {
     if (sites[url.hostname] && /^\/oglas\/?$/.test(url.pathname) && ['GET','HEAD'].includes(request.method)) {
       return listingResponse(request, env.ASSETS);
     }
+    if (/^\/(assets|images|icons|brand)\//.test(url.pathname)) return staticFile(request, env.ASSETS);
     if (url.hostname === 'carcommerce.net') return carPage(request, env, url.pathname, ctx);
     return env.ASSETS.fetch(request);
   },

@@ -12,6 +12,7 @@ import { getBrandLogo, getBrandInitial, isBrandMonochrome } from '../data/brandL
 import { createCustomSelect } from '../utils/customSelect.js';
 import { attachTabGlider } from '../utils/tabGlider.js';
 import { countLabel, decimalLabel } from '../utils/countLabels.js';
+import { loadLeaflet } from '../lib/leaflet.js';
 
 export async function initBusinessDirectoryPage({mapPage=false}={}){
     if(PLATFORM.id!=='avto'){navigateTo('/zemljevid');return;}
@@ -19,6 +20,7 @@ export async function initBusinessDirectoryPage({mapPage=false}={}){
     let map=null;let layer=null;let selected=null;let userOrigin=null;let observer=null;let visible=[];const markersMap=new Map();
     document.addEventListener('beforeRouteChange',()=>{controller.abort();observer?.disconnect();map?.remove();},{once:true,signal:controller.signal});
     host.innerHTML=`<section class="ah-container ah-workspace"><p role="status">${text('loading','Nalagam …')}</p></section>`;
+    const leaflet=loadLeaflet().catch(()=>null);
     let businesses;
     try{businesses=await loadBusinesses();}catch(failure){console.error('[directory]',failure);if(controller.signal.aborted)return;host.innerHTML=`<section class="ah-container ah-workspace"><div class="ah-empty-state" role="alert"><h2>${text('ah_directory_failed','Imenika trenutno ni mogoče naložiti.')}</h2><button class="ah-pill" data-retry>${text('ah_retry','Poskusi znova')}</button></div></section>`;host.querySelector('[data-retry]').addEventListener('click',()=>initBusinessDirectoryPage({mapPage}));return;}
     if(controller.signal.aborted)return;
@@ -106,8 +108,10 @@ export async function initBusinessDirectoryPage({mapPage=false}={}){
         if(mapPage&&selected&&!visible.some(b=>b.id===selected)){selected=null;host.querySelector('[data-map-detail]').hidden=true;}
         syncUrl();
     }
-    if(window.L){const L=window.L;map=L.map('ah-directory-map',{scrollWheelZoom:false}).setView([46.1,14.8],8);const tiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map);tiles.on('tileerror',()=>{if(!controller.signal.aborted)error(text('vm_tiles_failed','Podlage zemljevida ni mogoče naložiti. Seznam podjetij in kontakti ostanejo na voljo.'));});layer=L.layerGroup().addTo(map);observer=new ResizeObserver(()=>map?.invalidateSize());observer.observe(host.querySelector('.ah-directory-map-panel'));}
+    function showMap(L){
+    if(L){map=L.map('ah-directory-map',{scrollWheelZoom:false}).setView([46.1,14.8],8);const tiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map);tiles.on('tileerror',()=>{if(!controller.signal.aborted)error(text('vm_tiles_failed','Podlage zemljevida ni mogoče naložiti. Seznam podjetij in kontakti ostanejo na voljo.'));});layer=L.layerGroup().addTo(map);observer=new ResizeObserver(()=>map?.invalidateSize());observer.observe(host.querySelector('.ah-directory-map-panel'));}
     else host.querySelector('#ah-directory-map').innerHTML=`<div class="ah-empty-state"><p>${text('ah_map_unavailable','Zemljevid trenutno ni na voljo. Podjetja si lahko ogledate na seznamu.')}</p></div>`;
+    }
     host.addEventListener('submit',event=>{if(!event.target.matches('.ah-directory-search'))return;event.preventDefault();const values=new FormData(event.target);state.query=String(values.get('q')).trim();state.city=String(values.get('city'));state.radius=String(values.get('radius'));state.brand=String(values.get('brand'));state.offer=String(values.get('offer')||'');state.authorized=false;state.leasing=false;state.storage=false;state.rated=false;userOrigin=null;draw();},{signal:controller.signal});
     host.addEventListener('change',event=>{if(event.target.hasAttribute('data-remember-area')){if(event.target.checked&&map){const center=map.getCenter();localStorage.setItem(lsKey('business_map_area'),JSON.stringify({center:[center.lat,center.lng],zoom:map.getZoom(),filters:location.search}));}else localStorage.removeItem(lsKey('business_map_area'));}if(event.target.dataset.directoryFilter){state[event.target.dataset.directoryFilter]=event.target.checked;draw();}else if(event.target.matches('[data-directory-sort]'))draw();},{signal:controller.signal});
     host.addEventListener('click',event=>{
@@ -144,5 +148,10 @@ export async function initBusinessDirectoryPage({mapPage=false}={}){
         }
     },true);
     draw();
+    // The list is usable while the map is still loading.
+    const L=await leaflet;
+    if(controller.signal.aborted)return;
+    showMap(L);
+    if(map)draw();
     if(mapPage&&map){if(remembered?.center&&Array.isArray(remembered.center))map.setView(remembered.center,remembered.zoom||10,{animate:false});map.on('moveend',()=>{if(!host.querySelector('[data-remember-area]')?.checked)return;const center=map.getCenter();localStorage.setItem(lsKey('business_map_area'),JSON.stringify({center:[center.lat,center.lng],zoom:map.getZoom(),filters:location.search}));});}
 }
