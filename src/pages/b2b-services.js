@@ -2,6 +2,9 @@
 import { mountB2BShell } from '../layouts/b2b-layout.js';
 import { listServices, saveService, deleteService } from '../services/b2bService.js';
 import { SERVICE_ICONS, findIcon, groupedIcons } from '../data/serviceIcons.js';
+import { PLATFORM } from '../config/platform.js';
+import { toggleDialog } from '../utils/dialogFocus.js';
+import { errorText, notifyError, renderLoadError, servicePriceLabel as priceLabel } from '../utils/b2bUi.js';
 
 const CATEGORIES = ['Servis', 'Pnevmatike', 'Diagnostika', 'Avtoličarstvo', 'Pranje', 'Splošno', 'Drugo'];
 const CATEGORY_LABELS = { general: 'Splošno / Servis', GENERAL: 'Splošno / Servis' };
@@ -27,32 +30,34 @@ export async function initB2bServicesPage() {
                     <input type="hidden" name="id"/>
                     <input type="hidden" name="iconId"/>
 
-                    <label>Ikona
-                        <button type="button" id="iconPickerBtn" class="b2b-icon-pick-btn">
+                    <div class="b2b-field">
+                        <span class="b2b-field-label" id="iconPickerCaption">Ikona</span>
+                        <button type="button" id="iconPickerBtn" class="b2b-icon-pick-btn" aria-labelledby="iconPickerCaption iconPickLabel">
                             <span class="b2b-icon-pick-current" id="iconPickCurrent">
                                 <i data-lucide="wrench"></i>
                             </span>
                             <span class="b2b-icon-pick-label" id="iconPickLabel">Izberi ikono…</span>
                             <i data-lucide="chevron-down" style="margin-left:auto;opacity:0.5;"></i>
                         </button>
-                    </label>
+                    </div>
 
-                    <label>Ime storitve<input name="name" required placeholder="Menjava olja"/></label>
+                    <label>Ime storitve<input name="name" required placeholder="npr. ${PLATFORM.id === 'navtika' ? 'Servis izvenkrmnega motorja' : 'Menjava olja'}"/></label>
 
                     <div class="b2b-form-row">
                         <label>Kategorija<select name="category">${CATEGORIES.map(c => `<option>${c}</option>`).join('')}</select></label>
-                        <label>Trajanje (min)<input name="duration" type="number" min="5" step="5" placeholder="30"/></label>
+                        <label>Trajanje (min)<input name="duration" type="number" min="5" step="5" placeholder="npr. 30"/></label>
                     </div>
                     <div class="b2b-form-row">
-                        <label>Cena (€)<input name="price" type="number" min="0" step="0.01" placeholder="49.90"/></label>
-                        <label>Tip<select name="priceType"><option value="fixed">Fiksna</option><option value="from">Od …</option><option value="quote">Po ogledu</option></select></label>
+                        <label>Cena (€)<input name="price" type="number" min="0" step="0.01" placeholder="npr. 49,90"/></label>
+                        <label>Vrsta cene<select name="priceType"><option value="fixed">Fiksna</option><option value="from">Od …</option><option value="quote">Po ogledu</option></select></label>
                     </div>
                     <label>Opis (neobvezno)<textarea name="description" rows="3"></textarea></label>
-                    <label style="flex-direction:row;align-items:center;gap:0.5rem;cursor:pointer;">
-                        <input type="checkbox" name="active" checked style="width:16px;height:16px;accent-color:#2563eb;"/>
+                    <label class="b2b-check">
+                        <input type="checkbox" name="active" checked/>
                         <span>Aktivna storitev (vidna na javnem profilu)</span>
                     </label>
 
+                    <p class="b2b-form-error" id="svcError" role="alert" hidden></p>
                     <div class="b2b-dialog-actions">
                         <button type="button" class="btn b2b-btn-secondary" id="svcCancel">Prekliči</button>
                         <button type="submit" class="btn b2b-btn-primary">Shrani</button>
@@ -65,7 +70,7 @@ export async function initB2bServicesPage() {
         <div id="iconDialog" class="b2b-dialog" hidden>
             <div class="b2b-dialog-card b2b-dialog-wide">
                 <h3>Izberi ikono</h3>
-                <input type="text" id="iconSearch" class="b2b-input" placeholder="Išči ikono…" style="width:100%;margin-bottom:1rem;"/>
+                <input type="text" id="iconSearch" class="b2b-input" aria-label="Išči ikono" placeholder="Išči ikono…" style="width:100%;margin-bottom:1rem;"/>
                 <div id="iconGrid" class="b2b-icon-grid-wrap"></div>
                 <div class="b2b-dialog-actions">
                     <button type="button" class="btn b2b-btn-secondary" id="iconDialogClose">Zapri</button>
@@ -77,14 +82,17 @@ export async function initB2bServicesPage() {
 
     let _services = [];
     let _pickedIcon = null;
+    const serviceDialog = toggleDialog(document.getElementById('serviceDialog'));
+    const iconDialog = toggleDialog(document.getElementById('iconDialog'));
+    const closeDialog = serviceDialog.close;
+    const closeIconPicker = iconDialog.close;
 
     async function load() {
         try {
             _services = await listServices();
             render();
         } catch (err) {
-            document.getElementById('servicesContent').innerHTML =
-                `<div class="b2b-empty"><p>Napaka: ${err.message}</p></div>`;
+            renderLoadError(document.getElementById('servicesContent'), err, load);
         }
     }
 
@@ -108,7 +116,7 @@ export async function initB2bServicesPage() {
             <div class="b2b-group">
                 <h3 class="b2b-group-title">${esc(cat)}</h3>
                 <table class="b2b-table">
-                    <thead><tr><th style="width:60px;"></th><th>Ime</th><th>Trajanje</th><th>Cena</th><th>Status</th><th></th></tr></thead>
+                    <thead><tr><th><span class="visually-hidden">Ikona</span></th><th>Ime</th><th>Trajanje</th><th>Cena</th><th>Status</th><th><span class="visually-hidden">Dejanja</span></th></tr></thead>
                     <tbody>
                         ${items.map(s => {
                             const isActive = s.active !== false;
@@ -122,13 +130,13 @@ export async function initB2bServicesPage() {
                                 <td>${s.duration ? s.duration + ' min' : '—'}</td>
                                 <td>${priceLabel(s)}</td>
                                 <td>
-                                    <button type="button" class="b2b-pill" data-toggle-active="${s.id}" style="border:1px solid ${isActive ? '#bbf7d0' : '#fde68a'};background:${isActive ? '#dcfce7' : '#fef3c7'};color:${isActive ? '#166534' : '#92400e'};cursor:pointer;">
+                                    <button type="button" class="b2b-pill" data-toggle-active="${esc(s.id)}" aria-pressed="${isActive}" aria-label="${isActive ? 'Aktivna — izklopi' : 'Neaktivna — vklopi'}: ${esc(s.name)}" style="border:1px solid ${isActive ? '#bbf7d0' : '#fde68a'};background:${isActive ? '#dcfce7' : '#fef3c7'};color:${isActive ? '#166534' : '#92400e'};cursor:pointer;">
                                         ${isActive ? '✓ Aktivna' : 'Neaktivna (vklopi)'}
                                     </button>
                                 </td>
                                 <td class="b2b-cell-actions">
-                                    <button class="b2b-icon-btn" data-edit="${s.id}" title="Uredi"><i data-lucide="edit"></i></button>
-                                    <button class="b2b-icon-btn danger" data-del="${s.id}" title="Izbriši"><i data-lucide="trash-2"></i></button>
+                                    <button class="b2b-icon-btn" data-edit="${esc(s.id)}" title="Uredi" aria-label="Uredi: ${esc(s.name)}"><i data-lucide="edit"></i></button>
+                                    <button class="b2b-icon-btn danger" data-del="${esc(s.id)}" title="Izbriši" aria-label="Izbriši: ${esc(s.name)}"><i data-lucide="trash-2"></i></button>
                                 </td>
                             </tr>`;
                         }).join('')}
@@ -146,7 +154,7 @@ export async function initB2bServicesPage() {
                     await saveService({ ...s, active: s.active === false });
                     await load();
                 } catch (e) {
-                    alert(e.message);
+                    notifyError(e);
                     btn.disabled = false;
                 }
             });
@@ -162,7 +170,7 @@ export async function initB2bServicesPage() {
             btn.addEventListener('click', async () => {
                 if (!confirm('Izbrisati to storitev?')) return;
                 try { await deleteService(btn.dataset.del); await load(); }
-                catch (e) { alert(e.message); }
+                catch (e) { notifyError(e); }
             });
         });
         if (window.lucide) window.lucide.createIcons();
@@ -185,7 +193,6 @@ export async function initB2bServicesPage() {
     }
 
     function openDialog(service) {
-        const dlg = document.getElementById('serviceDialog');
         const form = document.getElementById('svcForm');
         document.getElementById('svcDlgTitle').textContent = service ? 'Uredi storitev' : 'Nova storitev';
         form.reset();
@@ -205,22 +212,15 @@ export async function initB2bServicesPage() {
             if (form.active) form.active.checked = true;
             setPickedIcon(null);
         }
-        dlg.hidden = false;
-    }
-
-    function closeDialog() {
-        document.getElementById('serviceDialog').hidden = true;
+        document.getElementById('svcError').hidden = true;
+        serviceDialog.open('[name="name"]');
     }
 
     // ── Icon picker ────────────────────────────────────────────────────
     function openIconPicker() {
-        document.getElementById('iconDialog').hidden = false;
         renderIconGrid('');
         document.getElementById('iconSearch').value = '';
-        document.getElementById('iconSearch').focus();
-    }
-    function closeIconPicker() {
-        document.getElementById('iconDialog').hidden = true;
+        iconDialog.open('#iconSearch');
     }
     function renderIconGrid(term) {
         const root = document.getElementById('iconGrid');
@@ -282,17 +282,13 @@ export async function initB2bServicesPage() {
             closeDialog();
             await load();
         } catch (err) {
-            alert('Napaka: ' + err.message);
+            const errorEl = document.getElementById('svcError');
+            errorEl.textContent = errorText(err);
+            errorEl.hidden = false;
         }
     });
 
     load();
-}
-
-function priceLabel(s) {
-    if (s.priceType === 'quote' || s.price == null) return 'Po ogledu';
-    const val = Number(s.price).toFixed(2).replace(/\.00$/, '') + ' €';
-    return s.priceType === 'from' ? `od ${val}` : val;
 }
 
 function esc(s) {

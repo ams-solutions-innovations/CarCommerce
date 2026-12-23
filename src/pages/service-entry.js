@@ -5,6 +5,7 @@ import { mountB2BShell } from '../layouts/b2b-layout.js';
 import { fetchB2BProfile } from '../core/b2bContext.js';
 import { getMyBusiness } from '../services/b2bService.js';
 import { t } from '../core/i18n.js';
+import { formatYmd, notifyError } from '../utils/b2bUi.js';
 
 function getServiceTypes() {
     return [
@@ -57,7 +58,7 @@ function renderAccessDenied(page) {
     const backHref = isB2BRoute ? '/b2b' : '/dashboard';
     page.innerHTML = `
         <div style="max-width:480px;margin:4rem auto;text-align:center;padding:2rem;">
-            <div style="font-size:3rem;margin-bottom:1rem;">🔒</div>
+            <div style="font-size:3rem;margin-bottom:1rem;" aria-hidden="true">🔒</div>
             <h2 style="font-size:1.3rem;font-weight:800;color:var(--b2b-ink, #1e293b);margin:0 0 0.5rem;">${t('access_denied_title', 'Dostop zavrnjen')}</h2>
             <p style="color:var(--b2b-muted, #64748b);margin:0 0 1.5rem;">${t('access_denied_mechanic', 'Ta stran je dostopna le verificiranim delavnicam in serviserjem.')}</p>
             <a href="${backHref}" style="display:inline-block;padding:0.7rem 1.5rem;background:var(--color-primary-start, #2563eb);color:#fff;border-radius:0.75rem;text-decoration:none;font-weight:600;">${t('back_to_dashboard', '← Nazaj na nadzorno ploščo')}</a>
@@ -85,7 +86,7 @@ function renderForm(page, user) {
                     <div class="se-field">
                         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:0.5rem;">
                             <label for="se-vin">${t('service_vin_label', 'VIN številka')} <span class="se-required">*</span></label>
-                            <span id="se-vin-count" style="font-size:0.78rem;color:#64748b;font-variant-numeric:tabular-nums;">0 / 17</span>
+                            <span id="se-vin-count" style="font-size:0.78rem;color:var(--b2b-muted);font-variant-numeric:tabular-nums;">0 / 17</span>
                         </div>
                         <input id="se-vin" type="text" maxlength="17" autocomplete="off" spellcheck="false" style="text-transform:uppercase;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:0.04em;" placeholder="npr. WBA3A5G59DNP26082" required />
                     </div>
@@ -109,14 +110,14 @@ function renderForm(page, user) {
                         <label for="se-desc">${t('service_desc_label', 'Opis opravljenih del')}</label>
                         <textarea id="se-desc" rows="4" placeholder="${t('service_desc_placeholder', 'Menjava olja, filtri, pregled zavor...')}"></textarea>
                     </div>
-                    <div id="se-error" class="se-error" style="display:none;"></div>
+                    <div id="se-error" class="se-error" role="alert" style="display:none;"></div>
                     <button type="submit" class="se-submit-btn" id="seSubmitBtn">
                         <i data-lucide="save"></i>
                         ${t('service_save_record', 'Shrani vnos')}
                     </button>
                 </form>
 
-                <div id="se-toast" class="se-toast" style="display:none;"></div>
+                <div id="se-toast" class="se-toast" role="status" style="display:none;"></div>
             </div>
 
             <div class="se-card glass-card" style="margin-top:1.25rem;">
@@ -137,7 +138,7 @@ function renderForm(page, user) {
         const cleaned = vinInput.value.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, '').slice(0, 17);
         if (vinInput.value !== cleaned) vinInput.value = cleaned;
         vinCount.textContent = `${cleaned.length} / 17`;
-        vinCount.style.color = cleaned.length === 17 ? '#16a34a' : '#64748b';
+        vinCount.style.color = cleaned.length === 17 ? 'var(--b2b-success)' : 'var(--b2b-muted)';
     };
     vinInput?.addEventListener('input', updateVinCounter);
 
@@ -220,18 +221,18 @@ async function loadHistory(mechanicId) {
         root.innerHTML = `
             <div style="overflow-x:auto;">
             <table class="b2b-table" style="width:100%;">
-                <thead><tr><th>VIN</th><th>${t('service_date_label', 'Datum servisa')}</th><th>${t('service_type_label', 'Vrsta servisa')}</th><th>km</th><th></th></tr></thead>
+                <thead><tr><th>VIN</th><th>${t('service_date_label', 'Datum servisa')}</th><th>${t('service_type_label', 'Vrsta servisa')}</th><th>km</th><th><span class="visually-hidden">${t('delete', 'Izbriši')}</span></th></tr></thead>
                 <tbody>
                     ${rows.map(r => `
                         <tr>
                             <td><code>${esc(r.vin)}</code></td>
-                            <td>${esc(r.date || '—')}</td>
+                            <td style="white-space:nowrap;">${esc(formatYmd(r.date) || '—')}</td>
                             <td>
                                 ${esc(typeLabel[r.serviceType] || r.serviceType || '—')}
                                 ${r.description ? `<div class="b2b-cell-sub">${esc(r.description)}</div>` : ''}
                             </td>
                             <td>${r.mileage != null ? esc(Number(r.mileage).toLocaleString('sl-SI', { useGrouping: 'always' })) : '—'}</td>
-                            <td><button type="button" class="b2b-icon-btn danger" data-del-record="${esc(r.id)}" title="${t('delete', 'Izbriši')}"><i data-lucide="trash-2"></i></button></td>
+                            <td><button type="button" class="b2b-icon-btn danger" data-del-record="${esc(r.id)}" title="${t('delete', 'Izbriši')}" aria-label="${t('delete', 'Izbriši')}: ${esc(r.vin)}"><i data-lucide="trash-2"></i></button></td>
                         </tr>`).join('')}
                 </tbody>
             </table>
@@ -240,7 +241,7 @@ async function loadHistory(mechanicId) {
             if (!confirm(t('service_delete_confirm', 'Izbrisati ta vnos iz servisne knjižice?'))) return;
             btn.disabled = true;
             try { await deleteServiceRecord(btn.dataset.delRecord); await loadHistory(mechanicId); }
-            catch (err) { alert(err.message); btn.disabled = false; }
+            catch (err) { notifyError(err); btn.disabled = false; }
         }));
         if (window.lucide) window.lucide.createIcons();
     } catch (err) {

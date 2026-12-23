@@ -3,6 +3,9 @@ import { mountB2BShell } from '../layouts/b2b-layout.js';
 import { getMyBusiness, saveMyBusiness, uploadBusinessAsset, listServices, profileChecklist, profileCompleteness } from '../services/b2bService.js';
 import { getB2BProfile, getRoles } from '../core/b2bContext.js';
 import { navigateTo } from '../router.js';
+import { PLATFORM } from '../config/platform.js';
+import { openDialogFocus } from '../utils/dialogFocus.js';
+import { errorText, renderLoadError, servicePriceLabel as priceLabel } from '../utils/b2bUi.js';
 
 const WEEK_DAYS = [
     { key: 'monday',    label: 'Ponedeljek' },
@@ -23,9 +26,20 @@ export async function initB2bProfileEditorPage() {
     const userProfile = getB2BProfile();
     const roles = getRoles();
 
-    let biz = (await getMyBusiness()) || {};
+    main.innerHTML = '<div class="b2b-card"><div class="b2b-loading"><i data-lucide="loader"></i> Nalagam…</div></div>';
+    if (window.lucide) window.lucide.createIcons();
+
+    let biz;
+    try {
+        biz = (await getMyBusiness()) || {};
+    } catch (err) {
+        // An empty form here could overwrite the stored profile.
+        if (main.isConnected) renderLoadError(main.querySelector('.b2b-card'), err, initB2bProfileEditorPage);
+        return;
+    }
     let services = [];
     try { services = await listServices(); } catch {}
+    if (!main.isConnected) return;
 
     // Merge defaults
     biz = {
@@ -55,7 +69,7 @@ export async function initB2bProfileEditorPage() {
         ${GUIDED ? '<div id="guidedStepper" class="b2b-guided-header"></div>' : ''}
         <div class="b2b-profile-editor-toolbar">
             <div class="b2b-profile-toolbar-left">
-                <p class="b2b-hint">Javni profil je stran, ki jo vidijo stranke na Carcommerce. Uredite podatke in kliknite <strong>Predogled</strong>, da vidite končni videz.</p>
+                <p class="b2b-hint">Javni profil je stran, ki jo stranke vidijo na portalu ${PLATFORM.brandName}. Uredite podatke in kliknite <strong>Predogled</strong>, da vidite končni videz.</p>
                 <span id="profileToast" class="b2b-save-toast" role="status" aria-live="polite" hidden></span>
             </div>
             <div style="display:flex;gap:0.5rem;align-items:center;flex-shrink:0;">
@@ -72,42 +86,42 @@ export async function initB2bProfileEditorPage() {
                     <h2 class="b2b-card-title"><i data-lucide="image"></i> Grafična podoba</h2>
                     <div class="b2b-asset-row">
                         <div class="b2b-asset">
-                            <label>Logotip <span class="b2b-field-hint">(kvadratni, min 400×400 px)</span></label>
+                            <span class="b2b-field-label">Logotip <span class="b2b-field-hint">(kvadratni, vsaj 400 × 400 px)</span></span>
                             <div class="b2b-asset-preview b2b-logo-preview">
                                 <img id="logoImg" src="${esc(biz.logo)}" alt="" ${biz.logo ? '' : 'hidden'} />
                                 <span id="logoPh" ${biz.logo ? 'hidden' : ''}><i data-lucide="image"></i></span>
                             </div>
                             <input type="file" id="logoFile" accept="image/*" hidden />
                             <div style="display:flex;gap:4px;">
-                                <button type="button" class="btn b2b-btn-secondary btn-sm" data-upload="logo"><i data-lucide="upload"></i> Naloži</button>
-                                ${biz.logo ? `<button type="button" class="btn b2b-btn-secondary btn-sm" data-remove="logo"><i data-lucide="x"></i></button>` : ''}
+                                <button type="button" class="btn b2b-btn-secondary btn-sm" data-upload="logo" aria-label="Naloži logotip"><i data-lucide="upload"></i> Naloži</button>
+                                ${biz.logo ? `<button type="button" class="btn b2b-btn-secondary btn-sm" data-remove="logo" title="Odstrani logotip" aria-label="Odstrani logotip"><i data-lucide="x"></i></button>` : ''}
                             </div>
                         </div>
                         <div class="b2b-asset" style="flex:1;">
-                            <label>Naslovna slika <span class="b2b-field-hint">(panoramska, min 1600×500 px)</span></label>
+                            <span class="b2b-field-label">Naslovna slika <span class="b2b-field-hint">(panoramska, vsaj 1600 × 500 px)</span></span>
                             <div class="b2b-asset-preview b2b-cover-preview">
                                 <img id="coverImg" src="${esc(biz.coverImage)}" alt="" ${biz.coverImage ? '' : 'hidden'} />
                                 <span id="coverPh" ${biz.coverImage ? 'hidden' : ''}><i data-lucide="image"></i></span>
                             </div>
                             <input type="file" id="coverFile" accept="image/*" hidden />
                             <div style="display:flex;gap:4px;">
-                                <button type="button" class="btn b2b-btn-secondary btn-sm" data-upload="cover"><i data-lucide="upload"></i> Naloži</button>
-                                ${biz.coverImage ? `<button type="button" class="btn b2b-btn-secondary btn-sm" data-remove="cover"><i data-lucide="x"></i></button>` : ''}
+                                <button type="button" class="btn b2b-btn-secondary btn-sm" data-upload="cover" aria-label="Naloži naslovno sliko"><i data-lucide="upload"></i> Naloži</button>
+                                ${biz.coverImage ? `<button type="button" class="btn b2b-btn-secondary btn-sm" data-remove="cover" title="Odstrani naslovno sliko" aria-label="Odstrani naslovno sliko"><i data-lucide="x"></i></button>` : ''}
                             </div>
                         </div>
                     </div>
 
                     <div style="margin-top:1rem;">
-                        <label>Galerija (do 8 slik)</label>
+                        <span class="b2b-field-label">Galerija (do 8 slik)</span>
                         <div id="galleryGrid" class="b2b-gallery-grid">
                             ${biz.gallery.map((url, i) => `
                                 <div class="b2b-gallery-item" data-idx="${i}">
                                     <img src="${esc(url)}" alt=""/>
-                                    <button type="button" class="b2b-gallery-del" data-gallery-del="${i}"><i data-lucide="x"></i></button>
+                                    <button type="button" class="b2b-gallery-del" data-gallery-del="${i}" title="Odstrani sliko" aria-label="Odstrani sliko ${i + 1}"><i data-lucide="x"></i></button>
                                 </div>
                             `).join('')}
                             ${biz.gallery.length < 8 ? `
-                                <button type="button" class="b2b-gallery-add" id="galleryAddBtn">
+                                <button type="button" class="b2b-gallery-add" id="galleryAddBtn" aria-label="Dodaj sliko v galerijo">
                                     <i data-lucide="plus"></i>
                                     <span>Dodaj</span>
                                 </button>` : ''}
@@ -120,23 +134,23 @@ export async function initB2bProfileEditorPage() {
                 <section class="b2b-card" data-step="1">
                     <h2 class="b2b-card-title"><i data-lucide="info"></i> Osnovni podatki</h2>
                     <label>Ime podjetja<input name="name" required value="${esc(biz.name)}"/></label>
-                    <label>Slogan <span class="b2b-field-hint">(kratka oznaka pod imenom)</span><input name="tagline" maxlength="80" placeholder="Vaš zanesljiv servis že od 1985" value="${esc(biz.tagline)}"/></label>
+                    <label>Slogan <span class="b2b-field-hint">(kratka oznaka pod imenom)</span><input name="tagline" maxlength="80" placeholder="npr. Vaš zanesljiv servis že od leta 1985" value="${esc(biz.tagline)}"/></label>
                     <label>Opis podjetja<textarea name="description" rows="5" placeholder="Predstavitev vašega podjetja, zgodovina, vrednote…">${esc(biz.description)}</textarea></label>
                     ${roles.includes('mechanic') || roles.includes('dealer') ? `
-                        <label>Blagovne znamke <span class="b2b-field-hint">(ločene z vejico)</span><input name="brands" placeholder="BMW, Audi, Mercedes" value="${esc(biz.brands)}"/></label>
+                        <label>Blagovne znamke <span class="b2b-field-hint">(ločene z vejico)</span><input name="brands" placeholder="npr. ${PLATFORM.id === 'navtika' ? 'Bavaria, Jeanneau, Yamaha' : 'BMW, Audi, Mercedes-Benz'}" value="${esc(biz.brands)}"/></label>
                     ` : ''}
-                    <label>Certifikati <span class="b2b-field-hint">(ločeni z vejico)</span><input name="certifications" placeholder="ISO 9001, Bosch Car Service" value="${esc(biz.certifications)}"/></label>
+                    <label>Certifikati <span class="b2b-field-hint">(ločeni z vejico)</span><input name="certifications" placeholder="npr. ISO 9001${PLATFORM.id === 'navtika' ? '' : ', Bosch Car Service'}" value="${esc(biz.certifications)}"/></label>
                 </section>
 
                 <!-- 3. KONTAKT -->
                 <section class="b2b-card" data-step="2">
                     <h2 class="b2b-card-title"><i data-lucide="phone"></i> Kontaktni podatki</h2>
                     <div class="b2b-form-row">
-                        <label>Telefon<input name="phone" value="${esc(biz.contact?.phone)}"/></label>
+                        <label>Telefon<input name="phone" type="tel" value="${esc(biz.contact?.phone)}"/></label>
                         <label>E-mail<input name="email" type="email" value="${esc(biz.contact?.email)}"/></label>
                     </div>
                     <label>Naslov<input name="address" value="${esc(biz.contact?.address)}"/></label>
-                    <label>Spletna stran <span class="b2b-field-hint">(npr. avtonovak.si)</span><input name="website" type="text" inputmode="url" placeholder="https://www.vasepodjetje.si" value="${esc(biz.contact?.website)}"/></label>
+                    <label>Spletna stran <span class="b2b-field-hint">(npr. vasepodjetje.si)</span><input name="website" type="text" inputmode="url" placeholder="https://www.vasepodjetje.si" value="${esc(biz.contact?.website)}"/></label>
                 </section>
 
                 <!-- 4. DRUŽBENA OMREŽJA -->
@@ -158,8 +172,8 @@ export async function initB2bProfileEditorPage() {
                     <div class="b2b-hours">
                         ${WEEK_DAYS.map(d => `
                             <div class="b2b-hours-row">
-                                <span>${d.label}</span>
-                                <input name="wh_${d.key}" placeholder="${d.key === 'sunday' ? 'Zaprto' : d.key === 'saturday' ? '08:00 - 12:00 (ali Zaprto)' : '08:00 - 17:00'}" value="${esc(biz.workingHours?.[d.key] || '')}"/>
+                                <label for="wh_${d.key}">${d.label}</label>
+                                <input id="wh_${d.key}" name="wh_${d.key}" placeholder="${d.key === 'sunday' ? 'Zaprto' : d.key === 'saturday' ? '08:00 - 12:00 (ali Zaprto)' : '08:00 - 17:00'}" value="${esc(biz.workingHours?.[d.key] || '')}"/>
                             </div>
                         `).join('')}
                     </div>
@@ -208,12 +222,12 @@ export async function initB2bProfileEditorPage() {
                     <i data-lucide="eye"></i>
                     <span>Predogled — takšnega vidijo vaše stranke</span>
                 </div>
-                <div class="b2b-device-toggle">
-                    <button class="b2b-device-btn active" data-device="desktop"><i data-lucide="monitor"></i> Desktop</button>
-                    <button class="b2b-device-btn" data-device="tablet"><i data-lucide="tablet"></i> Tablica</button>
-                    <button class="b2b-device-btn" data-device="mobile"><i data-lucide="smartphone"></i> Telefon</button>
+                <div class="b2b-device-toggle" role="group" aria-label="Velikost zaslona">
+                    <button type="button" class="b2b-device-btn active" data-device="desktop" aria-pressed="true"><i data-lucide="monitor"></i> Računalnik</button>
+                    <button type="button" class="b2b-device-btn" aria-pressed="false" data-device="tablet"><i data-lucide="tablet"></i> Tablica</button>
+                    <button type="button" class="b2b-device-btn" aria-pressed="false" data-device="mobile"><i data-lucide="smartphone"></i> Telefon</button>
                 </div>
-                <button id="closeFullPreview" class="btn b2b-btn-secondary"><i data-lucide="x"></i> Zapri</button>
+                <button type="button" id="closeFullPreview" class="btn b2b-btn-secondary"><i data-lucide="x"></i> Zapri</button>
             </div>
             <div class="b2b-fullscreen-preview-body">
                 <div id="fullPreviewFrame" class="b2b-fullscreen-preview-frame desktop">
@@ -262,7 +276,7 @@ export async function initB2bProfileEditorPage() {
         const data = collectForm();
         const hours = WEEK_DAYS.map(d => `<li><span>${d.label}</span><span>${esc(data.workingHours[d.key] || '—')}</span></li>`).join('');
         document.getElementById('profilePreview').innerHTML = `
-            <div class="preview-cover" style="${data.coverImage ? `background-image:url('${data.coverImage}')` : ''}"></div>
+            <div class="preview-cover" style="${data.coverImage ? `background-image:url('${esc(encodeURI(decodeURI(data.coverImage)).replace(/'/g, '%27'))}')` : ''}"></div>
             <div class="preview-header">
                 <div class="preview-logo">${data.logo ? `<img src="${esc(data.logo)}" alt=""/>` : '<i data-lucide="building-2"></i>'}</div>
                 <div>
@@ -299,9 +313,9 @@ export async function initB2bProfileEditorPage() {
 
         const socialHtml = (data.social.facebook || data.social.instagram || data.social.youtube) ? `
             <div class="fp-socials">
-                ${data.social.facebook ? `<a href="${esc(data.social.facebook)}" target="_blank" rel="noopener"><i data-lucide="facebook"></i></a>` : ''}
-                ${data.social.instagram ? `<a href="${esc(data.social.instagram)}" target="_blank" rel="noopener"><i data-lucide="instagram"></i></a>` : ''}
-                ${data.social.youtube ? `<a href="${esc(data.social.youtube)}" target="_blank" rel="noopener"><i data-lucide="youtube"></i></a>` : ''}
+                ${data.social.facebook ? `<a href="${esc(data.social.facebook)}" target="_blank" rel="noopener" aria-label="Facebook"><i data-lucide="facebook"></i></a>` : ''}
+                ${data.social.instagram ? `<a href="${esc(data.social.instagram)}" target="_blank" rel="noopener" aria-label="Instagram"><i data-lucide="instagram"></i></a>` : ''}
+                ${data.social.youtube ? `<a href="${esc(data.social.youtube)}" target="_blank" rel="noopener" aria-label="YouTube"><i data-lucide="youtube"></i></a>` : ''}
             </div>` : '';
 
         const servicesByCat = {};
@@ -353,7 +367,7 @@ export async function initB2bProfileEditorPage() {
                         </div>
                         <div class="fp-hero-actions">
                             ${data.contact.phone ? `<a href="tel:${esc(data.contact.phone)}" class="fp-btn primary"><i data-lucide="phone"></i> Kontaktiraj</a>` : ''}
-                            <button class="fp-btn outline" onclick="event.preventDefault()"><i data-lucide="calendar"></i> Rezerviraj termin</button>
+                            <button type="button" class="fp-btn outline" title="V predogledu gumb ni aktiven" aria-disabled="true"><i data-lucide="calendar"></i> Rezerviraj termin</button>
                         </div>
                     </div>
                 </div>
@@ -396,14 +410,28 @@ export async function initB2bProfileEditorPage() {
         if (window.lucide) window.lucide.createIcons();
     }
 
+    function setDevice(device) {
+        document.querySelectorAll('.b2b-device-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.device === device);
+            b.setAttribute('aria-pressed', String(b.dataset.device === device));
+        });
+        document.getElementById('fullPreviewFrame').className = 'b2b-fullscreen-preview-frame ' + device;
+    }
+
+    let releasePreview = null;
     function openFullPreview() {
         renderFullPreview();
-        document.getElementById('fullPreviewModal').hidden = false;
+        if (window.innerWidth <= 768) setDevice(window.innerWidth <= 600 ? 'mobile' : 'tablet');
+        const modal = document.getElementById('fullPreviewModal');
+        modal.hidden = false;
         document.body.style.overflow = 'hidden';
+        releasePreview = openDialogFocus(modal, { onClose: closeFullPreview, label: 'Predogled javnega profila', initial: document.getElementById('closeFullPreview') });
     }
     function closeFullPreview() {
         document.getElementById('fullPreviewModal').hidden = true;
         document.body.style.overflow = '';
+        releasePreview?.();
+        releasePreview = null;
     }
 
     document.getElementById('previewFullBtn').addEventListener('click', openFullPreview);
@@ -411,12 +439,7 @@ export async function initB2bProfileEditorPage() {
     document.getElementById('closeFullPreview').addEventListener('click', closeFullPreview);
 
     document.querySelectorAll('.b2b-device-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.b2b-device-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            const frame = document.getElementById('fullPreviewFrame');
-            frame.className = 'b2b-fullscreen-preview-frame ' + btn.dataset.device;
-        });
+        btn.addEventListener('click', () => setDevice(btn.dataset.device));
     });
 
     renderMiniPreview();
@@ -468,7 +491,7 @@ export async function initB2bProfileEditorPage() {
                 renderMiniPreview();
                 status.textContent = 'Slika naložena. Ne pozabite klikniti Shrani.';
             } catch (err) {
-                status.textContent = 'Napaka pri nalaganju: ' + err.message;
+                status.textContent = 'Slike ni bilo mogoče naložiti. ' + errorText(err);
             }
         });
     });
@@ -478,7 +501,7 @@ export async function initB2bProfileEditorPage() {
     document.getElementById('galleryFile').addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        if (biz.gallery.length >= 8) { alert('Maksimalno 8 slik v galeriji.'); return; }
+        if (biz.gallery.length >= 8) { document.getElementById('profileStatus').textContent = 'V galeriji je lahko največ 8 slik.'; return; }
         const status = document.getElementById('profileStatus');
         status.textContent = 'Nalagam v galerijo…';
         try {
@@ -488,7 +511,7 @@ export async function initB2bProfileEditorPage() {
             renderMiniPreview();
             status.textContent = 'Dodano v galerijo. Ne pozabite klikniti Shrani.';
         } catch (err) {
-            status.textContent = 'Napaka: ' + err.message;
+            status.textContent = 'Slike ni bilo mogoče naložiti. ' + errorText(err);
         }
         e.target.value = '';
     });
@@ -499,11 +522,11 @@ export async function initB2bProfileEditorPage() {
             ${biz.gallery.map((url, i) => `
                 <div class="b2b-gallery-item" data-idx="${i}">
                     <img src="${esc(url)}" alt=""/>
-                    <button type="button" class="b2b-gallery-del" data-gallery-del="${i}"><i data-lucide="x"></i></button>
+                    <button type="button" class="b2b-gallery-del" data-gallery-del="${i}" title="Odstrani sliko" aria-label="Odstrani sliko ${i + 1}"><i data-lucide="x"></i></button>
                 </div>
             `).join('')}
             ${biz.gallery.length < 8 ? `
-                <button type="button" class="b2b-gallery-add" id="galleryAddBtn">
+                <button type="button" class="b2b-gallery-add" id="galleryAddBtn" aria-label="Dodaj sliko v galerijo">
                     <i data-lucide="plus"></i>
                     <span>Dodaj</span>
                 </button>` : ''}
@@ -554,7 +577,7 @@ export async function initB2bProfileEditorPage() {
             showProfileNotice('✓ Shranjeno — vaš profil je posodobljen.');
             return true;
         } catch (err) {
-            showProfileNotice('Napaka: ' + err.message, true);
+            showProfileNotice('Ni shranjeno. ' + errorText(err), true);
             return false;
         } finally {
             btn.disabled = false;
@@ -600,7 +623,7 @@ export async function initB2bProfileEditorPage() {
             stepperEl.innerHTML = `
                 <ol class="b2b-steps">
                     ${STEPS.map(x => `
-                        <li class="b2b-step ${x.n === step ? 'active' : ''} ${x.n < step ? 'done' : ''}">
+                        <li class="b2b-step ${x.n === step ? 'active' : ''} ${x.n < step ? 'done' : ''}" ${x.n === step ? 'aria-current="step"' : ''}>
                             <span class="b2b-step-dot">${x.n < step ? '✓' : x.n}</span>
                             <span class="b2b-step-label">${x.title}</span>
                         </li>`).join('')}
@@ -631,12 +654,6 @@ export async function initB2bProfileEditorPage() {
 
         showStep();
     }
-}
-
-function priceLabel(s) {
-    if (s.priceType === 'quote' || s.price == null) return 'Po ogledu';
-    const val = Number(s.price).toFixed(2).replace(/\.00$/, '') + ' €';
-    return s.priceType === 'from' ? `od ${val}` : val;
 }
 
 function esc(s) {

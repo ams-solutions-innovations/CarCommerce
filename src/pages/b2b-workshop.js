@@ -4,6 +4,7 @@ import { mountB2BShell } from '../layouts/b2b-layout.js';
 import { listMyBookings, updateBookingStatus, listServices } from '../services/b2bService.js';
 import { hasRole } from '../core/b2bContext.js';
 import { serviceLabels } from '../data/businesses.js';
+import { formatYmd, notifyError, renderLoadError, servicePriceLabel as priceLabel } from '../utils/b2bUi.js';
 
 const PAGES = {
     '/b2b/delavnica': { role: 'mechanic', title: 'Delavnica', denied: 'Delavnica je namenjena servisom.' },
@@ -25,15 +26,15 @@ export async function initB2bWorkshopPage() {
     main.innerHTML = `
         <div class="b2b-workshop-grid">
             <section class="b2b-card b2b-card-flush b2b-workshop-day">
-                <header class="b2b-card-title"><i data-lucide="sun"></i> Danes — <span id="today-date">${today()}</span></header>
+                <h2 class="b2b-card-title"><i data-lucide="sun"></i> Danes — <span id="today-date">${formatYmd(today())}</span></h2>
                 <div id="todayList"><div class="b2b-loading"><i data-lucide="loader"></i> Nalagam…</div></div>
             </section>
             <section class="b2b-card b2b-card-flush b2b-workshop-day">
-                <header class="b2b-card-title"><i data-lucide="sunrise"></i> Jutri — <span id="tomorrow-date">${offset(1)}</span></header>
+                <h2 class="b2b-card-title"><i data-lucide="sunrise"></i> Jutri — <span id="tomorrow-date">${formatYmd(offset(1))}</span></h2>
                 <div id="tomorrowList"></div>
             </section>
             <aside class="b2b-card">
-                <header class="b2b-card-title"><i data-lucide="tags"></i> Storitve</header>
+                <h2 class="b2b-card-title"><i data-lucide="tags"></i> Storitve</h2>
                 <div id="svcMini"></div>
                 <a href="/b2b/storitve" class="btn b2b-btn-secondary btn-sm" style="margin-top:0.75rem;"><i data-lucide="edit"></i> Uredi cenik</a>
             </aside>
@@ -46,7 +47,7 @@ export async function initB2bWorkshopPage() {
     `;
     if (window.lucide) window.lucide.createIcons();
 
-    let load = async () => {
+    const load = async () => {
         try {
             document.getElementById('todayList').innerHTML = `<div class="b2b-loading"><i data-lucide="loader"></i> Nalagam…</div>`;
             document.getElementById('tomorrowList').innerHTML = `<div class="b2b-loading"><i data-lucide="loader"></i> Nalagam…</div>`;
@@ -59,11 +60,12 @@ export async function initB2bWorkshopPage() {
             renderDay('tomorrowList', active.filter(b => b.date === tmrw));
 
             document.getElementById('svcMini').innerHTML = services.length
-                ? `<ul class="b2b-info-list">${services.slice(0, 8).map(s => `<li>${esc(s.name)} <span class="b2b-cell-sub">· ${priceLabel(s)}${s.active === false ? ' · <em style="color:#d97706;">neaktivna</em>' : ''}</span></li>`).join('')}</ul>`
+                ? `<ul class="b2b-info-list">${services.slice(0, 8).map(s => `<li>${esc(s.name)} <span class="b2b-cell-sub">· ${priceLabel(s)}${s.active === false ? ' · <em class="b2b-text-warn">neaktivna</em>' : ''}</span></li>`).join('')}</ul>`
                 : '<p class="b2b-cell-sub">Ni shranjenih storitev.</p>';
             if (window.lucide) window.lucide.createIcons();
         } catch (err) {
-            document.getElementById('todayList').innerHTML = `<p>Napaka: ${esc(err.message)}</p>`;
+            renderLoadError(document.getElementById('todayList'), err, load);
+            document.getElementById('tomorrowList').innerHTML = '';
         }
     };
 
@@ -92,11 +94,11 @@ export async function initB2bWorkshopPage() {
 
         root.querySelectorAll('[data-complete]').forEach(btn => btn.addEventListener('click', async () => {
             btn.disabled = true;
-            try { await updateBookingStatus(btn.dataset.complete, 'completed'); await load(); } catch (e) { alert(e.message); btn.disabled = false; }
+            try { await updateBookingStatus(btn.dataset.complete, 'completed'); await load(); } catch (e) { notifyError(e); btn.disabled = false; }
         }));
         root.querySelectorAll('[data-confirm]').forEach(btn => btn.addEventListener('click', async () => {
             btn.disabled = true;
-            try { await updateBookingStatus(btn.dataset.confirm, 'confirmed'); await load(); } catch (e) { alert(e.message); btn.disabled = false; }
+            try { await updateBookingStatus(btn.dataset.confirm, 'confirmed'); await load(); } catch (e) { notifyError(e); btn.disabled = false; }
         }));
         if (window.lucide) window.lucide.createIcons();
     }
@@ -104,10 +106,6 @@ export async function initB2bWorkshopPage() {
     await load();
 }
 
-function priceLabel(s) {
-    if (s.priceType === 'quote' || s.price == null) return 'Po ogledu';
-    return (s.priceType === 'from' ? 'od ' : '') + s.price + ' €';
-}
 // Local calendar date (toISOString() is UTC and flips the day around midnight in SI).
 function ymd(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 function today() { return ymd(new Date()); }

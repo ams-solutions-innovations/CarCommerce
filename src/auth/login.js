@@ -4,12 +4,15 @@ import { navigateTo } from '../router.js';
 import { t } from '../core/i18n.js';
 import { PLATFORM } from '../config/platform.js';
 import { withTurnstile } from '../lib/turnstile.js';
+import { initPasswordToggles } from '../utils/passwordToggle.js';
 
 export function initLoginPage() {
     if (PLATFORM.id === 'avto') return import('../pages/accounts.autohub.js').then(m => m.initAutoHubAccountsPage('login'));
     const form = document.getElementById('loginForm');
     const errorEl = document.getElementById('error-message');
     const googleBtn = document.getElementById('googleLoginBtn');
+
+    initPasswordToggles();
 
     // ── Google ────────────────────────────────────────────────────────────────
     googleBtn?.addEventListener('click', async () => {

@@ -62,7 +62,7 @@ export async function getAuditLogs(limitN = 100) {
     return (data || []).map(row => ({
         createdAt: row.decided_at, adminUid: row.decided_by,
         action: row.status === 'dismissed' ? 'report.dismiss' : row.target_type === 'user' ? 'report.pause24h' : 'report.remove',
-        target: row.target_id, details: { reportId: row.id },
+        target: row.target_id, details: { reportId: row.id, targetType: row.target_type },
     }));
 }
 

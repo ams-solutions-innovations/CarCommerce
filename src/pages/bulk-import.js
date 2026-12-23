@@ -6,7 +6,9 @@ import { isVerifiedBusiness } from '../core/b2bContext.js';
 import { createListing } from '../services/listingService.js';
 import { ALL_EQUIPMENT_VALUES } from '../data/equipment.js';
 import { currentUser } from '../lib/currentUser.js';
-import { t } from '../core/i18n.js';
+import { getCurrentLang, t } from '../core/i18n.js';
+import { PLATFORM } from '../config/platform.js';
+import { errorText, notifyError, plural } from '../utils/b2bUi.js';
 
 const REQUIRED_FORMAT = 'mojavto-bulk-v1';
 
@@ -18,6 +20,9 @@ function editListingUrl(id) {
 
 // Required fields for vehicle itemType (same gate as createListing)
 const VEHICLE_REQUIRED = ['priceEur', 'make', 'model', 'fuel'];
+const fieldLabel = (k) => ({
+    priceEur: t('bi_col_price', 'Cena'), make: t('bi_field_make', 'Znamka'), model: t('bi_field_model', 'Model'), fuel: t('bi_col_fuel', 'Gorivo'),
+}[k] || k);
 
 function downloadSampleJson() {
     const sample = {
@@ -79,7 +84,7 @@ export async function initBulkImportPage() {
             <div class="bi-wrap">
                 <div class="b2b-card" style="max-width:680px;margin:0 auto;display:grid;gap:1rem;">
                     <div style="display:flex;align-items:flex-start;gap:0.85rem;">
-                        <div class="b2b-kpi-icon" style="--kpi-color:#d97706;flex-shrink:0;"><i data-lucide="shield-alert"></i></div>
+                        <div class="b2b-kpi-icon" style="background:#fef3c7;color:#b45309;"><i data-lucide="shield-alert"></i></div>
                         <div>
                             <h2 style="margin:0 0 0.35rem;font-size:1.15rem;">${t('bi_not_verified_title', 'Skupinski uvoz je na voljo verificiranim partnerjem')}</h2>
                             <p style="margin:0;color:var(--b2b-muted);font-size:0.9rem;line-height:1.5;">
@@ -219,7 +224,7 @@ function renderPreviewStep(main, rawListings) {
                     <table class="bi-table" id="biTable">
                         <thead>
                             <tr>
-                                <th class="bi-col-check"></th>
+                                <th class="bi-col-check"><span class="visually-hidden">${t('bi_col_select', 'Izbor')}</span></th>
                                 <th>${t('bi_col_vehicle', 'Vozilo')}</th>
                                 <th>${t('bi_col_year', 'Letnik')}</th>
                                 <th>${t('bi_col_fuel', 'Gorivo')}</th>
@@ -258,13 +263,13 @@ function renderTableRows(rows) {
         const badgeClass = valid ? 'bi-badge-ok' : 'bi-badge-err';
         const badgeLabel = valid
             ? t('bi_valid', 'Veljavno')
-            : t('bi_invalid', `Manjka: ${r.missing.join(', ')}`);
+            : `${t('bi_missing', 'Manjka')}: ${r.missing.map(fieldLabel).join(', ')}`;
         const vehicleName = [r.draft.make, r.draft.model, r.draft.variant].filter(Boolean).join(' ') || '—';
         const price = r.draft.priceEur ? `${Number(r.draft.priceEur).toLocaleString('sl-SI', { useGrouping: 'always' })} €` : '—';
         return `
             <tr class="bi-row ${!valid ? 'bi-row-invalid' : ''} ${r.selected ? 'bi-row-selected' : ''}" data-idx="${r.idx}">
                 <td class="bi-col-check">
-                    <input type="checkbox" class="bi-row-check" data-idx="${r.idx}"
+                    <input type="checkbox" class="bi-row-check" aria-label="${esc(vehicleName)}" data-idx="${r.idx}"
                         ${r.selected ? 'checked' : ''} ${!valid ? 'disabled' : ''}>
                 </td>
                 <td class="bi-col-vehicle">${esc(vehicleName)}</td>
@@ -304,7 +309,7 @@ function updateSelCount(rows) {
     if (btnEl) btnEl.disabled = sel === 0;
     if (btnLabel) {
         btnLabel.textContent = sel > 0
-            ? t('bi_import_btn_n', `Ustvari ${sel} oglas(ov)`).replace('{n}', sel)
+            ? (getCurrentLang() === 'en' ? `Create ${sel} ${sel === 1 ? 'listing' : 'listings'}` : `Ustvari ${sel} ${plural(sel, 'oglas', 'oglasa', 'oglase', 'oglasov')}`)
             : t('bi_import_btn', 'Ustvari oglase');
     }
 }
@@ -314,7 +319,7 @@ function updateSelCount(rows) {
 async function runImport(main, drafts) {
     const user = currentUser();
     if (!user) {
-        alert(t('bi_err_auth', 'Niste prijavljeni. Prosimo, prijavite se in poskusite znova.'));
+        notifyError(new Error('Sign in required.'));
         return;
     }
 
@@ -340,7 +345,7 @@ async function runImport(main, drafts) {
         try {
             id = await createListing(draft, [], [], user);
         } catch (e) {
-            err = e.message || String(e);
+            err = errorText(e);
         }
         results.push({ draft, id, err });
 

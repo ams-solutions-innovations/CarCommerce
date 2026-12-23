@@ -1,7 +1,7 @@
 <section class="auth-page">
     <div class="auth-card auth-card--wide">
         <div class="auth-logo">
-            <a href="/">Carcommerce<span class="logo-dot">.si</span></a>
+            <a href="/"><span data-legal-brand>MojaNavtika.si</span></a>
         </div>
         <h1 class="auth-title" data-i18n-key="register_title">Ustvari račun</h1>
 
@@ -36,7 +36,7 @@
                 </div>
                 <div class="form-group">
                     <label for="email" data-i18n-key="form_email">Email</label>
-                    <input type="email" id="email" minlength="6" maxlength="254" name="email" placeholder="you@email.com" required />
+                    <input type="email" id="email" minlength="6" maxlength="254" name="email" placeholder="ime@primer.si" required />
                 </div>
                 <div class="form-group">
                     <label for="region" data-i18n-key="form_region">Regija</label>
@@ -61,7 +61,7 @@
                     <label for="password" data-i18n-key="form_password">Geslo</label>
                     <div class="password-wrapper">
                         <input type="password" id="password" minlength="12" maxlength="72" name="password" placeholder="Vsaj 12 znakov" required />
-                        <button type="button" class="toggle-pw" aria-label="Toggle password"><i class="fas fa-eye"></i></button>
+                        <button type="button" class="toggle-pw" aria-label="Pokaži geslo" aria-pressed="false"><i class="fas fa-eye"></i></button>
                     </div>
                     <div class="strength-container">
                         <div id="strength-bar" class="strength-bar"></div>
@@ -87,7 +87,7 @@
         <div id="panel-business" class="wizard-panel" hidden>
 
             <!-- Progress bar -->
-            <div class="wizard-progress" aria-label="Registration progress">
+            <div class="wizard-progress" aria-label="Napredek registracije">
                 <div class="wizard-progress-bar" id="wizardProgressBar" style="width:33%"></div>
             </div>
             <p class="wizard-step-label" id="wizardStepLabel">Korak 1 od 3</p>
@@ -108,7 +108,7 @@
                     <label for="biz-password" data-i18n-key="form_password">Geslo</label>
                     <div class="password-wrapper">
                         <input type="password" id="biz-password" minlength="12" maxlength="72" placeholder="Vsaj 12 znakov" />
-                        <button type="button" class="toggle-pw" aria-label="Toggle password"><i class="fas fa-eye"></i></button>
+                        <button type="button" class="toggle-pw" aria-label="Pokaži geslo" aria-pressed="false"><i class="fas fa-eye"></i></button>
                     </div>
                     <div class="strength-container">
                         <div id="biz-strength-bar" class="strength-bar"></div>
@@ -120,7 +120,7 @@
                 </div>
                 <div class="form-group">
                     <label for="biz-company-name" data-i18n-key="form_company_name">Ime podjetja</label>
-                    <input type="text" id="biz-company-name" minlength="2" maxlength="120" placeholder="Avto d.o.o." />
+                    <input type="text" id="biz-company-name" minlength="2" maxlength="120" placeholder="Podjetje d.o.o." />
                 </div>
                 <div class="form-group">
                     <label for="biz-tax-id" data-i18n-key="form_tax_number">Davčna številka</label>

@@ -174,7 +174,7 @@
                 #navtikaHomeSearch .nh-field label { font-size:0.78rem; font-weight:600; color:var(--text-muted,#64748b); letter-spacing:0.02em; text-align: center; width: 100%; }
                 /* Length slider track */
                 #navtikaHomeSearch .nh-slider-wrap { position:relative; height:24px; display: flex; align-items: center; width: 100%; margin: 0.25rem 0; }
-                #navtikaHomeSearch .nh-slider-track { position: absolute; left: 0; right: 0; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.08); z-index: 1; pointer-events: none; }
+                #navtikaHomeSearch .nh-slider-track { position: absolute; left: 0; right: 0; height: 8px; border-radius: 4px; background: rgba(100,116,139,0.28); z-index: 1; pointer-events: none; }
                 #navtikaHomeSearch .nh-slider { position: absolute; -webkit-appearance:none; appearance:none; width:100%; height:8px; background:transparent; outline:none; pointer-events: none; margin: 0; z-index: 3; }
                 #navtikaHomeSearch .nh-slider::-webkit-slider-thumb { -webkit-appearance:none; width:20px; height:20px; border-radius:50%; background:var(--color-primary-start); border:3.5px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,0.25); cursor:pointer; pointer-events: auto; position: relative; z-index: 4; margin-top: 0; }
                 #navtikaHomeSearch .nh-slider::-moz-range-thumb { width:20px; height:20px; border-radius:50%; background:var(--color-primary-start); border:3.5px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,0.25); cursor:pointer; pointer-events: auto; position: relative; z-index: 4; }
@@ -257,19 +257,19 @@
             <!-- Vrstica 2: Dolžina slider -->
             <div style="margin-bottom:1.25rem;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
-                    <label style="font-size:0.78rem; font-weight:600; color:var(--text-muted,#64748b); letter-spacing:0.02em;" data-i18n-key="navtika_length">Dolžina plovila</label>
+                    <span style="font-size:0.78rem; font-weight:600; color:var(--text-muted,#64748b); letter-spacing:0.02em;" data-i18n-key="navtika_length">Dolžina plovila</span>
                     <span class="nh-slider-val" id="navHomeLengthVal"><strong id="navHomeLengthMinDisplay">3</strong> - <strong id="navHomeLengthMaxDisplay">50+</strong> m</span>
                 </div>
                 <div class="nh-slider-wrap" id="navHomeSliderWrap">
                     <div class="nh-slider-track" id="navHomeSliderTrack"></div>
-                    <input type="range" id="nav-home-length-from" name="lengthFrom" min="3" max="50" value="3" step="1" class="nh-slider">
-                    <input type="range" id="nav-home-length-to" name="lengthTo" min="3" max="50" value="50" step="1" class="nh-slider">
+                    <input type="range" id="nav-home-length-from" aria-label="Dolžina plovila od (m)" name="lengthFrom" min="3" max="50" value="3" step="1" class="nh-slider">
+                    <input type="range" id="nav-home-length-to" aria-label="Dolžina plovila do (m)" name="lengthTo" min="3" max="50" value="50" step="1" class="nh-slider">
                 </div>
                 <div class="nh-slider-labels" style="position:relative;height:1.2em;margin-top:0.4rem;">
                     <span style="position:absolute;left:0%;transform:translateX(0%);">3 m</span>
                     <span style="position:absolute;left:25.53%;transform:translateX(-50%);">15 m</span>
                     <span style="position:absolute;left:57.45%;transform:translateX(-50%);">30 m</span>
-                    <span style="position:absolute;left:100%;transform:translateX(-100%);">50 m</span>
+                    <span style="position:absolute;right:0;">50 m</span>
                 </div>
             </div>
 

@@ -259,5 +259,6 @@
   "eq_jetski_cover": "Protective cover",
   "eq_jetski_trailer": "Jet-ski trailer included",
   "eq_jetski_cruise": "Cruise control / No-Wake mode",
-  "eq_jetski_learning_key": "Learning key / speed limiter"
+  "eq_jetski_learning_key": "Learning key / speed limiter",
+  "bi_col_vehicle": "Vessel"
 }

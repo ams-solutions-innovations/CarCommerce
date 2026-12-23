@@ -4,6 +4,7 @@ import { navigateTo } from '../router.js';
 import { t } from '../core/i18n.js';
 import { PLATFORM } from '../config/platform.js';
 import { withTurnstile } from '../lib/turnstile.js';
+import { initPasswordToggles } from '../utils/passwordToggle.js';
 
 export function initRegisterPage() {
     if (PLATFORM.id === 'avto') return import('../pages/accounts.autohub.js').then(m => m.initAutoHubAccountsPage('register'));
@@ -101,30 +102,14 @@ export function initRegisterPage() {
     const bizStrengthBar = document.getElementById('biz-strength-bar');
     bizPasswordInput?.addEventListener('input', () => updateStrength(bizPasswordInput.value, bizStrengthBar));
 
-    // Toggle-pw buttons inside wizard
-    document.querySelectorAll('#panel-business .toggle-pw').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const input = btn.closest('.password-wrapper').querySelector('input');
-            const isHidden = input.type === 'password';
-            input.type = isHidden ? 'text' : 'password';
-            btn.querySelector('i').className = isHidden ? 'fas fa-eye-slash' : 'fas fa-eye';
-        });
-    });
-
-    // Private form toggle-pw
-    document.querySelector('#panel-private .toggle-pw')?.addEventListener('click', function () {
-        const input = this.closest('.password-wrapper').querySelector('input');
-        const isHidden = input.type === 'password';
-        input.type = isHidden ? 'text' : 'password';
-        this.querySelector('i').className = isHidden ? 'fas fa-eye-slash' : 'fas fa-eye';
-    });
+    initPasswordToggles();
 
     function setWizardStep(step) {
         bizStep = step;
         bizSteps.forEach((el, i) => { el.hidden = i !== step - 1; });
         const pct = step === 3 ? 100 : step === 2 ? 66 : 33;
         bizProgressBar.style.width = pct + '%';
-        bizStepLabel.textContent = step < 3 ? `Korak ${step} od 3` : t('register_completed', 'Registracija zaključena');
+        bizStepLabel.textContent = step < 3 ? t('register_step_of', { step, total: 3 }) : t('register_completed', 'Registracija zaključena');
     }
 
     // Step 1 → 2
@@ -203,29 +188,13 @@ export function initRegisterPage() {
 
     function renderUnlockedFeatures(roles) {
         const featureMap = {
-            dealer: { icon: 'fa-tags', label: 'Neomejena objava avtomobilskih oglasov' },
-            mechanic: { icon: 'fa-book', label: 'Dostop do Digitalne servisne knjižice' },
-            vulcanizer: { icon: 'fa-circle', label: 'Upravljanje pnevmatičnih storitev in terminov' },
-            tuner: { icon: 'fa-bolt', label: 'Upravljanje tuning projektov in terminov' },
-            detailing: { icon: 'fa-magic', label: 'Upravljanje detajling terminov in cenika' },
-            carwash: { icon: 'fa-tint', label: 'Upravljanje pralniških terminov in kapacitet' },
+            dealer: { icon: 'fa-tags', label: t('register_unlock_dealer', 'Objava oglasov za plovila') },
+            mechanic: { icon: 'fa-wrench', label: t('register_unlock_mechanic', 'Prejemanje rezervacij in urejanje cenika servisa') },
+            vulcanizer: { icon: 'fa-anchor', label: t('register_unlock_marina', 'Prejemanje povpraševanj in rezervacij za marino') },
         };
         const container = document.getElementById('unlockedFeatures');
-        container.innerHTML = '<p class="unlocked-title"><i class="fas fa-unlock-alt"></i> Odklenjene funkcije:</p>' +
+        container.innerHTML = '<p class="unlocked-title"><i class="fas fa-unlock-alt"></i> ' + t('register_unlocked_title', 'Odklenjene funkcije:') + '</p>' +
             roles.map(r => featureMap[r] ? `<div class="unlocked-item"><i class="fas ${featureMap[r].icon}"></i><span>${featureMap[r].label}</span></div>` : '').join('');
-
-        if (roles.includes('vulcanizer')) {
-            container.insertAdjacentHTML('beforeend', `
-                <div class="unlocked-item" style="padding-left:1.5rem;">
-                    <i class="fas fa-inbox"></i>
-                    <span>Prejemali boste zahtevke za montažo pnevmatik</span>
-                </div>
-                <div class="unlocked-item" style="padding-left:1.5rem;">
-                    <i class="fas fa-check-double"></i>
-                    <span>Vaša prva naloga je potrditev sprejema gum, šele nato stranka izbere termin</span>
-                </div>
-            `);
-        }
     }
 }
 

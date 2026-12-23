@@ -8,7 +8,7 @@
 
         <!-- Filter Sidebar -->
         <div class="map-filters" id="mapFilters">
-            <div class="map-filters-header" id="mapFiltersToggle">
+            <div class="map-filters-header" id="mapFiltersToggle" role="button" tabindex="0" aria-expanded="true" aria-controls="mapFilters">
                 <div class="map-filters-title">
                     <i data-lucide="sliders-horizontal"></i>
                     <span data-i18n-key="map_filter_title">Filtri</span>
@@ -23,27 +23,27 @@
             <div class="filter-section">
                 <div class="filter-section-label" data-i18n-key="map_company_type">Vrsta podjetja</div>
                 <div class="type-filter-pills">
-                    <button class="type-pill dealer" data-type="dealer" id="typeDealer">
+                    <button type="button" class="type-pill dealer" data-type="dealer" id="typeDealer">
                         <span class="type-pill-dot" style="background:#2563eb;"></span>
                         Avtohiša
                     </button>
-                    <button class="type-pill service" data-type="service" id="typeService">
+                    <button type="button" class="type-pill service" data-type="service" id="typeService">
                         <span class="type-pill-dot" style="background:#16a34a;"></span>
                         Servis
                     </button>
-                    <button class="type-pill vulcanizer" data-type="vulcanizer" id="typeVulcanizer">
+                    <button type="button" class="type-pill vulcanizer" data-type="vulcanizer" id="typeVulcanizer">
                         <span class="type-pill-dot" style="background:#ea580c;"></span>
                         Vulkanizerstvo
                     </button>
-                    <button class="type-pill tuner" data-type="tuner" id="typeTuner">
+                    <button type="button" class="type-pill tuner" data-type="tuner" id="typeTuner">
                         <span class="type-pill-dot" style="background:#9333ea;"></span>
                         Tuning
                     </button>
-                    <button class="type-pill detailing" data-type="detailing" id="typeDetailing">
+                    <button type="button" class="type-pill detailing" data-type="detailing" id="typeDetailing">
                         <span class="type-pill-dot" style="background:#0891b2;"></span>
                         Detajling
                     </button>
-                    <button class="type-pill carwash" data-type="carwash" id="typeCarwash">
+                    <button type="button" class="type-pill carwash" data-type="carwash" id="typeCarwash">
                         <span class="type-pill-dot" style="background:#0ea5e9;"></span>
                         Avtopralnica
                     </button>
@@ -53,7 +53,7 @@
             <!-- Brand Filter -->
             <div class="filter-section">
                 <div class="filter-section-label" data-i18n-key="map_brands">Znamke</div>
-                <select id="brandSelect"><option value="" data-i18n-key="map_select_brand">Izberite znamko...</option></select>
+                <select id="brandSelect" aria-label="Znamka"><option value="" data-i18n-key="map_select_brand">Izberite znamko...</option></select>
                 <div id="brandSelectedPills" class="brand-selected-pills"></div>
             </div>
 
@@ -95,7 +95,7 @@
             <div class="filter-section">
                 <div class="filter-section-label" data-i18n-key="map_min_rating">Minimalna ocena</div>
                 <div class="rating-slider-wrap">
-                    <input type="range" min="0" max="5" step="0.5" value="0" class="rating-slider" id="ratingSlider" />
+                    <input type="range" min="0" max="5" step="0.5" value="0" class="rating-slider" id="ratingSlider" aria-label="Minimalna ocena" />
                     <div class="rating-value">
                         <span id="ratingSliderVal">0</span>
                         <i data-lucide="star" style="width:11px;height:11px;color:#f59e0b;"></i>
@@ -132,7 +132,7 @@
         <div class="map-list">
             <div class="map-list-header">
                 <span id="mapListCount">0 podjetij</span>
-                <select class="map-list-sort" id="mapListSort">
+                <select class="map-list-sort" id="mapListSort" aria-label="Razvrsti podjetja">
                     <option value="distance">Razdalja</option>
                     <option value="rating">Ocena</option>
                     <option value="name">Ime</option>
@@ -152,7 +152,7 @@
                 <i data-lucide="map-pin"></i>
                 <span id="mapLocationLabel">Določanje lokacije...</span>
             </div>
-            <button class="map-locate-btn" id="mapLocateBtn">
+            <button class="map-locate-btn" id="mapLocateBtn" aria-label="Uporabi mojo lokacijo">
                 <i data-lucide="locate"></i>
                 <span class="btn-text">Moja lokacija</span>
             </button>

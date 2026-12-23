@@ -55,7 +55,6 @@ function renderSearchModePills() {
 }
 
 export function initNavtikaSearchPage(options = {}) {
-    console.log('[NavtikaSearch] init');
     initCustomSelects();
 
     vehicles = [];
@@ -251,7 +250,7 @@ function renderCategoryTabs(ctx) {
     // 'oprema' must not appear as a tab alongside boat categories.
     const SEARCH_CATS = Object.values(MAIN_CATEGORIES).filter(c => c.slug !== 'oprema');
     tabs.innerHTML = SEARCH_CATS.map(cat => `
-        <button type="button" class="tab-btn ${cat.slug === ctx.cat ? 'active' : ''}" data-cat="${cat.slug}" title="${t(cat.label)}" style="flex:1; justify-content:center;">
+        <button type="button" class="tab-btn ${cat.slug === ctx.cat ? 'active' : ''}" data-cat="${cat.slug}" title="${t(cat.label)}" aria-label="${t(cat.label)}" aria-pressed="${cat.slug === ctx.cat}" style="flex:1; justify-content:center;">
             <i data-lucide="${cat.icon}"></i>
             <span class="hidden-md">${t(cat.label)}</span>
         </button>`).join('');
@@ -261,8 +260,10 @@ function renderCategoryTabs(ctx) {
             if (btn.dataset.cat === ctx.cat) return;
             // Save current form state for the outgoing category
             _catState[ctx.cat] = snapshotForm();
-            tabs.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
+            tabs.querySelectorAll('.tab-btn').forEach(b => {
+                b.classList.toggle('active', b === btn);
+                b.setAttribute('aria-pressed', String(b === btn));
+            });
             ctx.cat = btn.dataset.cat;
             ctx.sub = '';
             ctx.vtype = '';

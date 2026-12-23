@@ -400,22 +400,21 @@ export async function getDashboardStats() {
 
     const ok = (r) => r.status === 'fulfilled' && !r.value.error;
     // 'blocked' rows are calendar blocks, not customer bookings.
-    const bookingsArr = ok(bookingsRes) ? (bookingsRes.value.data || []).filter(b => b.status !== 'blocked') : [];
-    const servicesCount = ok(servicesRes) ? (servicesRes.value.count || 0) : 0;
-    const inventoryCount = ok(inventoryRes) ? (inventoryRes.value.count || 0) : 0;
-    const leadsArr = ok(leadsRes) ? (leadsRes.value.data || []) : [];
+    const bookingsArr = ok(bookingsRes) ? (bookingsRes.value.data || []).filter(b => b.status !== 'blocked') : null;
+    const leadsArr = ok(leadsRes) ? (leadsRes.value.data || []) : null;
 
+    // null = that part could not be loaded
     return {
-        bookings: {
+        bookings: bookingsArr && {
             total: bookingsArr.length,
             pending: bookingsArr.filter(b => b.status === 'pending').length,
             confirmed: bookingsArr.filter(b => b.status === 'confirmed').length,
             completed: bookingsArr.filter(b => b.status === 'completed').length,
             revenue: bookingsArr.filter(b => b.status === 'completed').reduce((sum, b) => sum + (Number(b.total_price) || 0), 0),
         },
-        services: servicesCount,
-        inventory: inventoryCount,
-        leads: { total: leadsArr.length, new: leadsArr.filter(l => l.status === 'new').length },
+        services: ok(servicesRes) ? (servicesRes.value.count || 0) : null,
+        inventory: ok(inventoryRes) ? (inventoryRes.value.count || 0) : null,
+        leads: leadsArr && { total: leadsArr.length, new: leadsArr.filter(l => l.status === 'new').length },
     };
 }
 

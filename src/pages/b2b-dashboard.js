@@ -1,6 +1,8 @@
 // b2b-dashboard.js — Overview page for B2B users
-import { mountB2BShell } from '../layouts/b2b-layout.js';
+import { mountB2BShell, roleLabel } from '../layouts/b2b-layout.js';
 import { getB2BProfile, getRoles } from '../core/b2bContext.js';
+import { PLATFORM } from '../config/platform.js';
+import { t } from '../core/i18n.js';
 import { getDashboardStats, getMyBusiness, listServices, profileChecklist, profileCompleteness } from '../services/b2bService.js';
 
 export async function initB2bDashboardPage() {
@@ -9,15 +11,19 @@ export async function initB2bDashboardPage() {
 
     const profile = getB2BProfile();
     const roles = getRoles();
+    const navtika = PLATFORM.id === 'navtika';
+    const inventoryName = navtika ? t('b2b_nav_inventory_navtika', 'Zaloga plovil') : t('b2b_nav_inventory', 'Zaloga vozil');
+    const storageName = navtika ? t('b2b_nav_tire_hotel_navtika', 'Zimovanje / privez') : t('b2b_nav_tire_hotel', 'Hotel za gume');
+    const serviceEntryName = navtika ? t('b2b_nav_service_entry_navtika', 'Vnos servisa') : t('b2b_nav_service_entry', 'VIN vnos servisa');
 
     main.innerHTML = `
         <div class="b2b-grid">
             <div id="profileBanner"></div>
             <div class="b2b-kpi-row">
-                ${kpiCard('Rezervacije', '—', 'pending', 'calendar-check', '#2563eb')}
+                ${kpiCard('Nove rezervacije', '—', 'pending', 'calendar-check', '#2563eb')}
                 ${kpiCard('Storitve', '—', 'services', 'tags', '#16a34a')}
                 ${kpiCard('Prihodki (opravljeno)', '—', 'revenue', 'euro', '#0d9488')}
-                ${roles.includes('dealer') ? kpiCard('Zaloga vozil', '—', 'inventory', 'warehouse', '#f59e0b') : ''}
+                ${roles.includes('dealer') ? kpiCard(inventoryName, '—', 'inventory', 'warehouse', '#f59e0b') : ''}
                 ${kpiCard('Nova povpraševanja', '—', 'leads', 'inbox', '#ea580c')}
             </div>
 
@@ -25,13 +31,13 @@ export async function initB2bDashboardPage() {
                 <h2 class="b2b-card-title"><i data-lucide="zap"></i> Hitra dejanja</h2>
                 <div class="b2b-quick-actions">
                     <a href="/b2b/storitve" class="b2b-quick-btn"><i data-lucide="plus"></i> Dodaj storitev</a>
-                    <a href="/novi-oglas" class="b2b-quick-btn"><i data-lucide="car"></i> Dodaj oglas</a>
+                    <a href="/novi-oglas" class="b2b-quick-btn"><i data-lucide="${navtika ? 'ship' : 'car'}"></i> Dodaj oglas</a>
                     ${roles.includes('dealer') && profile?.businessTier === 'verified' ? `<a href="/b2b/bulk-import" class="b2b-quick-btn"><i data-lucide="file-json"></i> Skupinski uvoz</a>` : ''}
                     <a href="/b2b/rezervacije?status=pending" class="b2b-quick-btn"><i data-lucide="calendar-check"></i> Odpri rezervacije</a>
                     <a href="/b2b/profil" class="b2b-quick-btn"><i data-lucide="edit"></i> Uredi javni profil</a>
                     ${roles.includes('dealer') ? `<a href="/b2b/zaloga" class="b2b-quick-btn"><i data-lucide="warehouse"></i> Upravljaj zalogo</a>` : ''}
-                    ${roles.includes('vulcanizer') ? `<a href="/b2b/hotel-gum" class="b2b-quick-btn"><i data-lucide="circle-dot"></i> Hotel za gume</a>` : ''}
-                    ${roles.includes('mechanic') ? `<a href="/b2b/servis-vnos" class="b2b-quick-btn"><i data-lucide="clipboard-list"></i> VIN vnos servisa</a>` : ''}
+                    ${roles.includes('vulcanizer') ? `<a href="/b2b/hotel-gum" class="b2b-quick-btn"><i data-lucide="circle-dot"></i> ${storageName}</a>` : ''}
+                    ${roles.includes('mechanic') ? `<a href="/b2b/servis-vnos" class="b2b-quick-btn"><i data-lucide="clipboard-list"></i> ${serviceEntryName}</a>` : ''}
                 </div>
             </section>
 
@@ -41,7 +47,7 @@ export async function initB2bDashboardPage() {
                     <li><strong>Ime podjetja:</strong> ${esc(profile?.companyDetails?.companyName || '—')}</li>
                     <li><strong>Davčna:</strong> ${esc(profile?.companyDetails?.taxId || '—')}</li>
                     <li><strong>Naslov:</strong> ${esc(profile?.companyDetails?.address || '—')}</li>
-                    <li><strong>Dejavnosti:</strong> ${roles.length ? roles.map(r => roleLabel(r)).join(', ') : '—'}</li>
+                    <li><strong>Dejavnosti:</strong> ${roles.length ? esc(roles.map(r => roleLabel(r)).join(', ')) : '—'}</li>
                     <li><strong>Status:</strong> ${profile?.businessTier === 'verified' ? '<span class="b2b-badge-ok">Verificirano</span>' : '<span class="b2b-badge-warn">V preverjanju</span>'}</li>
                 </ul>
             </section>
@@ -53,14 +59,21 @@ export async function initB2bDashboardPage() {
     // Load stats
     try {
         const stats = await getDashboardStats();
-        setKpi('pending', stats.bookings.pending, `${stats.bookings.total} skupaj`);
-        setKpi('services', stats.services, '');
-        setKpi('revenue', fmtEur(stats.bookings.revenue), `${stats.bookings.completed} zaključeno`);
-        setKpi('inventory', stats.inventory, '');
-        setKpi('leads', stats.leads.new, `${stats.leads.total} skupaj`);
+        // A part that could not be loaded is null and must not look like a real zero.
+        const { bookings, leads } = stats;
+        if (bookings) {
+            setKpi('pending', bookings.pending, `${bookings.total} skupaj`);
+            setKpi('revenue', fmtEur(bookings.revenue), `${bookings.completed} zaključeno`);
+        } else ['pending', 'revenue'].forEach(noData);
+        if (leads) setKpi('leads', leads.new, `${leads.total} skupaj`);
+        else noData('leads');
+        for (const k of ['services', 'inventory']) {
+            if (stats[k] == null) noData(k);
+            else setKpi(k, stats[k], '');
+        }
     } catch (err) {
         console.warn('[b2b-dashboard] stats failed', err);
-        ['pending','services','revenue','inventory','leads'].forEach(k => setKpi(k, '0', 'ni podatkov'));
+        ['pending', 'services', 'revenue', 'inventory', 'leads'].forEach(noData);
     }
 
     // Nudge unfinished profiles towards the guided setup (/b2b/zacetek).
@@ -99,6 +112,8 @@ function kpiCard(label, value, key, icon, color) {
         </div>`;
 }
 
+function noData(key) { setKpi(key, '—', 'ni podatkov'); }
+
 function setKpi(key, value, sub) {
     const card = document.querySelector(`[data-kpi="${key}"]`);
     if (!card) return;
@@ -108,10 +123,6 @@ function setKpi(key, value, sub) {
 
 function fmtEur(n) {
     return new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n || 0);
-}
-
-function roleLabel(r) {
-    return { dealer: 'Avtohiša', mechanic: 'Servis', vulcanizer: 'Vulkanizer', tuner: 'Tuning center', detailing: 'Avto detajling', carwash: 'Avtopralnica' }[r] || r;
 }
 
 function esc(s) {

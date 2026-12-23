@@ -2,17 +2,19 @@
 import { mountB2BShell } from '../layouts/b2b-layout.js';
 import { listMyBookings, updateBookingStatus, confirmBookingSlot, blockSlot } from '../services/b2bService.js';
 import { serviceLabels } from '../data/businesses.js';
+import { openDialogFocus } from '../utils/dialogFocus.js';
+import { errorText, formatEur, formatYmd, notifyError, renderLoadError } from '../utils/b2bUi.js';
 
 // Booking services are stored as ids; show the human label when one is known.
 const svcLabel = (id) => serviceLabels?.[id] || id;
 const servicesText = (b) => Array.isArray(b.services) && b.services.length ? b.services.map(svcLabel).join(', ') : (b.serviceId ? svcLabel(b.serviceId) : '—');
 
 const STATUS_META = {
-    pending:   { label: 'Čaka potrditve', color: '#d97706', bg: '#fffbeb' },
+    pending:   { label: 'Čaka potrditve', color: '#b45309', bg: '#fffbeb' },
     confirmed: { label: 'Potrjeno',       color: '#2563eb', bg: '#eff6ff' },
-    completed: { label: 'Zaključeno',     color: '#16a34a', bg: '#f0fdf4' },
-    cancelled: { label: 'Preklicano',     color: '#dc2626', bg: '#fef2f2' },
-    blocked:   { label: 'Blokiran termin', color: '#6b7280', bg: '#f3f4f6' },
+    completed: { label: 'Zaključeno',     color: '#15803d', bg: '#f0fdf4' },
+    cancelled: { label: 'Preklicano',     color: '#b91c1c', bg: '#fef2f2' },
+    blocked:   { label: 'Blokiran termin', color: '#4b5563', bg: '#f3f4f6' },
 };
 
 // The same steps the database allows.
@@ -28,13 +30,13 @@ export async function initB2bReservationsPage() {
         <div id="panelBookings">
             <div class="b2b-toolbar">
                 <div class="b2b-filters">
-                    <select id="resStatusFilter" class="b2b-select">
+                    <select id="resStatusFilter" class="b2b-select" aria-label="Filtriraj po statusu">
                         <option value="">Vsi statusi</option>
                         ${Object.entries(STATUS_META).map(([k, v]) => `<option value="${k}" ${k === urlStatus ? 'selected' : ''}>${v.label}</option>`).join('')}
                     </select>
-                    <div class="b2b-view-toggle">
-                        <button class="b2b-view-btn active" data-view="list"><i data-lucide="list"></i> Seznam</button>
-                        <button class="b2b-view-btn" data-view="calendar"><i data-lucide="calendar"></i> Koledar</button>
+                    <div class="b2b-view-toggle" role="group" aria-label="Prikaz">
+                        <button type="button" class="b2b-view-btn active" data-view="list" aria-pressed="true"><i data-lucide="list"></i> Seznam</button>
+                        <button type="button" class="b2b-view-btn" data-view="calendar" aria-pressed="false"><i data-lucide="calendar"></i> Koledar</button>
                     </div>
                 </div>
                 <button id="blockSlotBtn" class="btn b2b-btn-secondary"><i data-lucide="ban"></i> Blokiraj termin</button>
@@ -57,9 +59,7 @@ export async function initB2bReservationsPage() {
             _all = await listMyBookings(status ? { status } : {});
             render();
         } catch (err) {
-            document.getElementById('resContent').innerHTML =
-                `<div class="b2b-empty"><i data-lucide="alert-triangle"></i><p>Napaka: ${esc(err.message)}</p></div>`;
-            if (window.lucide) window.lucide.createIcons();
+            renderLoadError(document.getElementById('resContent'), err, load);
         }
     }
 
@@ -94,8 +94,10 @@ export async function initB2bReservationsPage() {
     document.getElementById('resStatusFilter').addEventListener('change', load);
     document.querySelectorAll('.b2b-view-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-            document.querySelectorAll('.b2b-view-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
+            document.querySelectorAll('.b2b-view-btn').forEach(b => {
+                b.classList.toggle('active', b === btn);
+                b.setAttribute('aria-pressed', String(b === btn));
+            });
             _view = btn.dataset.view;
             render();
         });
@@ -107,57 +109,49 @@ export async function initB2bReservationsPage() {
     function openBlockDialog(prefillDate = '') {
         document.getElementById('blockSlotModal')?.remove();
         const defaultDate = prefillDate || localYmd(new Date());
-        const modalHtml = `
-            <div id="blockSlotModal" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:1rem;">
-                <div class="b2b-card b2b-form" style="width:100%;max-width:420px;background:var(--b2b-card, #fff);color:var(--b2b-ink, #0f172a);padding:1.5rem;border-radius:0.85rem;box-shadow:0 20px 40px rgba(0,0,0,0.2);">
-                    <h3 style="margin-top:0;margin-bottom:1rem;font-size:1.1rem;display:flex;align-items:center;gap:0.5rem;"><i data-lucide="ban" style="width:18px;height:18px;"></i>Blokiraj termin</h3>
-                    <div style="margin-bottom:0.85rem;">
-                        <label style="display:block;margin-bottom:0.25rem;font-size:0.85rem;font-weight:600;">Datum (obvezno)</label>
-                        <input type="date" id="blockDateInput" value="${esc(defaultDate)}" />
-                    </div>
-                    <div style="margin-bottom:0.85rem;">
-                        <label style="display:block;margin-bottom:0.25rem;font-size:0.85rem;font-weight:600;">Ura (prazno za cel dan)</label>
-                        <input type="time" id="blockTimeInput" />
-                    </div>
-                    <div style="margin-bottom:1.35rem;">
-                        <label style="display:block;margin-bottom:0.25rem;font-size:0.85rem;font-weight:600;">Opomba</label>
-                        <input type="text" id="blockReasonInput" placeholder="Npr. Dopust ali polna delavnica" />
-                    </div>
-                    <div style="display:flex;gap:0.5rem;justify-content:flex-end;">
+        document.body.insertAdjacentHTML('beforeend', `
+            <div id="blockSlotModal" class="b2b-dialog">
+                <form class="b2b-dialog-card b2b-form" novalidate>
+                    <h3>Blokiraj termin</h3>
+                    <label>Datum (obvezno)<input type="date" id="blockDateInput" value="${esc(defaultDate)}" required /></label>
+                    <label>Ura (prazno za cel dan)<input type="time" id="blockTimeInput" /></label>
+                    <label>Opomba<input type="text" id="blockReasonInput" placeholder="Npr. dopust ali polna delavnica" /></label>
+                    <p class="b2b-form-error" id="blockSlotError" role="alert" hidden></p>
+                    <div class="b2b-dialog-actions">
                         <button type="button" class="btn b2b-btn-secondary" id="cancelBlockBtn">Prekliči</button>
-                        <button type="button" class="btn b2b-btn-primary" id="confirmBlockBtn">Shrani blokado</button>
+                        <button type="submit" class="btn b2b-btn-primary" id="confirmBlockBtn">Shrani blokado</button>
                     </div>
-                </div>
-            </div>
-        `;
-        document.body.insertAdjacentHTML('beforeend', modalHtml);
-        if (window.lucide) window.lucide.createIcons();
+                </form>
+            </div>`);
 
-        document.getElementById('cancelBlockBtn').addEventListener('click', () => {
-            document.getElementById('blockSlotModal').remove();
-        });
+        const modal = document.getElementById('blockSlotModal');
+        const errorEl = document.getElementById('blockSlotError');
+        const showError = (msg) => { errorEl.textContent = msg; errorEl.hidden = false; };
+        const close = () => { modal.remove(); release(); };
+        const release = openDialogFocus(modal.firstElementChild, { onClose: close, label: 'Blokiraj termin' });
+        modal.addEventListener('mousedown', (e) => { if (e.target === modal) close(); });
+        document.getElementById('cancelBlockBtn').addEventListener('click', close);
 
-        document.getElementById('confirmBlockBtn').addEventListener('click', async () => {
+        modal.querySelector('form').addEventListener('submit', async (e) => {
+            e.preventDefault();
             const date = document.getElementById('blockDateInput').value;
             const time = document.getElementById('blockTimeInput').value || 'cel dan';
             const reason = document.getElementById('blockReasonInput').value;
 
-            if (!date) {
-                alert('Datum je obvezen!');
-                return;
-            }
+            errorEl.hidden = true;
+            if (!date) { showError('Izberite datum.'); return; }
 
             const btn = document.getElementById('confirmBlockBtn');
             btn.disabled = true;
-            btn.innerHTML = 'Shranjujem...';
+            btn.textContent = 'Shranjujem…';
             try {
                 await blockSlot(date, time, reason);
-                document.getElementById('blockSlotModal').remove();
+                close();
                 await load();
             } catch (err) {
-                alert('Napaka: ' + err.message);
+                showError(errorText(err));
                 btn.disabled = false;
-                btn.innerHTML = 'Shrani blokado';
+                btn.textContent = 'Shrani blokado';
             }
         });
     }
@@ -172,7 +166,9 @@ export async function initB2bReservationsPage() {
                     await updateBookingStatus(id, newStatus);
                     await load();
                 } catch (err) {
-                    alert('Napaka: ' + err.message);
+                    notifyError(err);
+                    // The change was not saved: show the stored status again.
+                    sel.selectedIndex = 0;
                     sel.disabled = false;
                 }
             });
@@ -188,15 +184,14 @@ export async function initB2bReservationsPage() {
                 const date = btn.dataset.date;
                 const time = btn.dataset.time;
                 btn.disabled = true;
-                btn.innerHTML = '<i data-lucide="loader"></i> Potrjujem...';
-                if (window.lucide) window.lucide.createIcons();
+                btn.textContent = 'Potrjujem…';
                 try {
                     await confirmBookingSlot(id, date, time);
                     await load();
                 } catch (err) {
-                    alert('Napaka pri potrjevanju: ' + err.message);
+                    notifyError(err);
                     btn.disabled = false;
-                    btn.innerHTML = `${esc(date)} ob ${esc(time)}`;
+                    btn.textContent = `${formatYmd(date)} ob ${time}`;
                 }
             });
         });
@@ -227,16 +222,16 @@ function rowHtml(b) {
     const meta = STATUS_META[b.status] || { label: b.status, color: '#64748b', bg: '#f1f5f9' };
     const services = servicesText(b);
     const price = b.total_price !== undefined ? b.total_price : b.totalPrice;
-    const priceStr = price ? 'od ' + esc(price) + ' €' : '—';
+    const priceStr = price ? 'od ' + formatEur(price) : '—';
     const slots = b.proposed_slots || b.proposedSlots || [];
 
-    let dateCol = `<td>${esc(b.date || '—')}</td><td>${esc(b.time || '—')}</td>`;
+    let dateCol = `<td style="white-space:nowrap;">${esc(formatYmd(b.date) || '—')}</td><td>${esc(b.time || '—')}</td>`;
     if (b.status === 'pending' && slots.length > 0) {
         dateCol = `<td colspan="2">
             <div style="display:flex;flex-wrap:wrap;gap:0.25rem;">
                 ${slots.map(s => `
-                    <button class="btn btn-sm b2b-btn-secondary" style="font-size:0.75rem;padding:0.25rem 0.5rem;" data-action="confirm-slot" data-id="${esc(b.id)}" data-date="${esc(s.date)}" data-time="${esc(s.time)}">
-                        ${esc(s.date)} ob ${esc(s.time)}
+                    <button class="btn btn-sm b2b-btn-secondary" title="Potrdi ta termin" data-action="confirm-slot" data-id="${esc(b.id)}" data-date="${esc(s.date)}" data-time="${esc(s.time)}">
+                        ${esc(formatYmd(s.date))} ob ${esc(s.time)}
                     </button>
                 `).join('')}
             </div>
@@ -252,7 +247,7 @@ function rowHtml(b) {
                 <div class="b2b-cell-sub">${esc(b.vehicleLabel || '')}</div>
             </td>
             <td>${esc(services)}</td>
-            <td>${priceStr}</td>
+            <td style="white-space:nowrap;">${priceStr}</td>
             <td>
                 <select class="b2b-status-select" data-action="status" data-id="${esc(b.id)}" aria-label="Stanje rezervacije" style="background:${meta.bg};color:${meta.color};">
                     ${[b.status, ...(NEXT_STATUS[b.status] || [])].map(k => `<option value="${esc(k)}">${esc(STATUS_META[k]?.label || k)}</option>`).join('')}
@@ -294,7 +289,7 @@ function renderCalendar(bookings) {
                 <div class="b2b-calendar-day">
                     <div class="b2b-calendar-date" style="display:flex;flex-direction:column;gap:0.35rem;">
                         <span>${formatCalendarDay(d)}</span>
-                        ${/^\d{4}-\d{2}-\d{2}$/.test(d) ? `<button type="button" class="btn b2b-btn-secondary btn-sm" style="width:fit-content;font-size:0.72rem;padding:0.2rem 0.5rem;" data-quick-block="${esc(d)}"><i data-lucide="ban" style="width:12px;height:12px;"></i> Blokiraj</button>` : ''}
+                        ${/^\d{4}-\d{2}-\d{2}$/.test(d) ? `<button type="button" class="btn b2b-btn-secondary btn-sm" style="width:fit-content;" data-quick-block="${esc(d)}" aria-label="Blokiraj termin ${esc(formatYmd(d))}"><i data-lucide="ban"></i> Blokiraj</button>` : ''}
                     </div>
                     <div class="b2b-calendar-slots">
                         ${dayBookings.length ? dayBookings.map(b => {

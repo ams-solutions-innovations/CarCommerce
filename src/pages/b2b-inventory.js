@@ -4,32 +4,41 @@ import { listInventory, saveInventoryItem, deleteInventoryItem } from '../servic
 import { hasRole } from '../core/b2bContext.js';
 import { renderError } from '../utils/uiState.js';
 import { mapError } from '../utils/errorMap.js';
+import { PLATFORM } from '../config/platform.js';
+import { toggleDialog } from '../utils/dialogFocus.js';
+import { errorText, notifyError, plural } from '../utils/b2bUi.js';
+
+// The same page serves both portals; only the wording differs.
+const NAVTIKA = PLATFORM.id === 'navtika';
+const W = NAVTIKA
+    ? { title: 'Zaloga plovil', item: 'Plovilo', items: 'plovil', fresh: 'Novo plovilo', edit: 'Uredi plovilo', add: 'Dodaj plovilo', first: 'Dodaj prvo plovilo', remove: 'Izbrisati plovilo iz zaloge?', serial: 'Številka trupa (HIN)', serialShort: 'HIN', denied: 'Ta stran je namenjena prodajalcem plovil.', icon: 'ship' }
+    : { title: 'Zaloga vozil', item: 'Vozilo', items: 'vozil', fresh: 'Novo vozilo', edit: 'Uredi vozilo', add: 'Dodaj vozilo', first: 'Dodaj prvo vozilo', remove: 'Izbrisati vozilo iz zaloge?', serial: 'VIN', serialShort: 'VIN', denied: 'Ta stran je namenjena avtohišam in preprodajalcem.', icon: 'car' };
 
 const STATUSES = [
-    { key: 'draft',   label: 'Osnutek',     color: '#6b7280', bg: '#f3f4f6' },
-    { key: 'prep',    label: 'V pripravi',  color: '#d97706', bg: '#fffbeb' },
-    { key: 'ready',   label: 'Pripravljeno', color: '#0d9488', bg: '#f0fdfa' },
+    { key: 'draft',   label: 'Osnutek',     color: '#4b5563', bg: '#f3f4f6' },
+    { key: 'prep',    label: 'V pripravi',  color: '#b45309', bg: '#fffbeb' },
+    { key: 'ready',   label: 'Pripravljeno', color: '#0f766e', bg: '#f0fdfa' },
     { key: 'listed',  label: 'Objavljeno',  color: '#2563eb', bg: '#eff6ff' },
-    { key: 'sold',    label: 'Prodano',     color: '#16a34a', bg: '#f0fdf4' },
+    { key: 'sold',    label: 'Prodano',     color: '#15803d', bg: '#f0fdf4' },
 ];
 
 export async function initB2bInventoryPage() {
-    const main = mountB2BShell({ activeRoute: '/b2b/zaloga', title: 'Zaloga vozil' });
+    const main = mountB2BShell({ activeRoute: '/b2b/zaloga', title: W.title });
     if (!main) return;
     if (!hasRole('dealer')) {
-        main.innerHTML = `<div class="b2b-empty"><p>Ta sekcija je namenjena avtohišam/preprodajalcem.</p></div>`;
+        main.innerHTML = `<div class="b2b-empty"><p>${W.denied}</p></div>`;
         return;
     }
 
     main.innerHTML = `
         <div class="b2b-toolbar">
             <div class="b2b-filters">
-                <input id="invSearch" type="search" class="b2b-input" placeholder="Išči po znamki, modelu ali VIN…" style="min-width:240px;"/>
-                <select id="invStatusFilter" class="b2b-select">
+                <input id="invSearch" type="search" class="b2b-input" aria-label="Išči po zalogi" placeholder="Išči po znamki, modelu ali ${W.serialShort}…" style="min-width:240px;"/>
+                <select id="invStatusFilter" aria-label="Filtriraj po statusu" class="b2b-select">
                     <option value="">Vsi statusi</option>
                     ${STATUSES.map(s => `<option value="${s.key}">${s.label}</option>`).join('')}
                 </select>
-                <select id="invSort" class="b2b-select">
+                <select id="invSort" aria-label="Razvrsti" class="b2b-select">
                     <option value="newest">Najnovejši vnosi</option>
                     <option value="oldest">Najdlje na zalogi</option>
                     <option value="price-desc">Ciljna cena: od višje</option>
@@ -37,8 +46,8 @@ export async function initB2bInventoryPage() {
                 </select>
             </div>
             <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-                <a href="/novi-oglas" class="btn b2b-btn-secondary"><i data-lucide="car"></i> Objavi javni oglas</a>
-                <button id="addInvBtn" class="btn b2b-btn-primary"><i data-lucide="plus"></i> Dodaj vozilo</button>
+                <a href="/novi-oglas" class="btn b2b-btn-secondary"><i data-lucide="${W.icon}"></i> Objavi javni oglas</a>
+                <button id="addInvBtn" class="btn b2b-btn-primary"><i data-lucide="plus"></i> ${W.add}</button>
             </div>
         </div>
 
@@ -50,7 +59,7 @@ export async function initB2bInventoryPage() {
 
         <div id="invDialog" class="b2b-dialog" hidden>
             <div class="b2b-dialog-card b2b-dialog-wide">
-                <h3 id="invDlgTitle">Novo vozilo</h3>
+                <h3 id="invDlgTitle">${W.fresh}</h3>
                 <form id="invForm" class="b2b-form">
                     <input type="hidden" name="id"/>
                     <div class="b2b-form-row">
@@ -58,7 +67,7 @@ export async function initB2bInventoryPage() {
                         <label>Model<input name="model" required/></label>
                     </div>
                     <div class="b2b-form-row">
-                        <label>VIN<input name="vin" maxlength="17" pattern="[A-HJ-NPR-Z0-9]{11,17}" placeholder="17-mestna oznaka"/></label>
+                        <label>${W.serial}<input name="vin" ${NAVTIKA ? 'maxlength="20" placeholder="npr. FR-BAV12345A020"' : 'maxlength="17" pattern="[A-Ha-hJ-Nj-nPpR-Zr-z0-9]{11,17}" title="11 do 17 črk in številk, brez I, O in Q" placeholder="17-mestna oznaka"'}/></label>
                         <label>Letnik<input name="year" type="number" min="1950" max="2099"/></label>
                     </div>
                     <div class="b2b-form-row">
@@ -70,6 +79,7 @@ export async function initB2bInventoryPage() {
                         <label>Status<select name="status">${STATUSES.map(s => `<option value="${s.key}">${s.label}</option>`).join('')}</select></label>
                     </div>
                     <label>Opombe<textarea name="notes" rows="3"></textarea></label>
+                    <p class="b2b-form-error" id="invError" role="alert" hidden></p>
                     <div class="b2b-dialog-actions">
                         <button type="button" class="btn b2b-btn-secondary" id="invCancel">Prekliči</button>
                         <button type="submit" class="btn b2b-btn-primary">Shrani</button>
@@ -81,6 +91,7 @@ export async function initB2bInventoryPage() {
     if (window.lucide) window.lucide.createIcons();
 
     let _items = [];
+    const dialog = toggleDialog(document.getElementById('invDialog'));
 
     async function load() {
         const status = document.getElementById('invStatusFilter').value;
@@ -103,7 +114,7 @@ export async function initB2bInventoryPage() {
             expectedRevenue += Number(it.expectedPrice) || 0;
         }
         document.getElementById('invKpis').innerHTML = `
-            <div class="b2b-kpi"><div class="b2b-kpi-icon" style="background:#dbeafe;color:#2563eb"><i data-lucide="warehouse"></i></div><div class="b2b-kpi-body"><div class="b2b-kpi-label">Skupaj vozil</div><div class="b2b-kpi-value">${_items.length}</div></div></div>
+            <div class="b2b-kpi"><div class="b2b-kpi-icon" style="background:#dbeafe;color:#2563eb"><i data-lucide="warehouse"></i></div><div class="b2b-kpi-body"><div class="b2b-kpi-label">Skupaj ${W.items}</div><div class="b2b-kpi-value">${_items.length}</div></div></div>
             <div class="b2b-kpi"><div class="b2b-kpi-icon" style="background:#fef3c7;color:#d97706"><i data-lucide="hammer"></i></div><div class="b2b-kpi-body"><div class="b2b-kpi-label">V pripravi</div><div class="b2b-kpi-value">${byStatus.prep || 0}</div></div></div>
             <div class="b2b-kpi"><div class="b2b-kpi-icon" style="background:#dcfce7;color:#16a34a"><i data-lucide="check-circle"></i></div><div class="b2b-kpi-body"><div class="b2b-kpi-label">Objavljeno</div><div class="b2b-kpi-value">${byStatus.listed || 0}</div></div></div>
             <div class="b2b-kpi"><div class="b2b-kpi-icon" style="background:#e0e7ff;color:#4f46e5"><i data-lucide="trending-up"></i></div><div class="b2b-kpi-body"><div class="b2b-kpi-label">Pričakovana marža</div><div class="b2b-kpi-value">${fmtEur(expectedRevenue - totalInvested)}</div></div></div>
@@ -124,14 +135,14 @@ export async function initB2bInventoryPage() {
             });
 
         if (visible.length === 0) {
-            root.innerHTML = `<div class="b2b-empty"><i data-lucide="warehouse"></i><p>${_items.length ? 'Ni zadetkov za iskani niz.' : 'Zaloga je trenutno prazna.'}</p>${!_items.length ? `<button type="button" class="btn b2b-btn-primary" id="invEmptyAdd"><i data-lucide="plus"></i> Dodaj prvo vozilo</button>` : ''}</div>`;
+            root.innerHTML = `<div class="b2b-empty"><i data-lucide="warehouse"></i><p>${_items.length ? 'Ni zadetkov za iskani niz.' : 'Zaloga je trenutno prazna.'}</p>${!_items.length ? `<button type="button" class="btn b2b-btn-primary" id="invEmptyAdd"><i data-lucide="plus"></i> ${W.first}</button>` : ''}</div>`;
             document.getElementById('invEmptyAdd')?.addEventListener('click', () => openDialog());
             if (window.lucide) window.lucide.createIcons();
             return;
         }
         root.innerHTML = `
             <table class="b2b-table">
-                <thead><tr><th>Vozilo</th><th>VIN</th><th>Dni na zalogi</th><th>Nabava</th><th>Cilj</th><th>Marža</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>${W.item}</th><th>${W.serialShort}</th><th>Dni na zalogi</th><th>Nabava</th><th>Cilj</th><th>Marža</th><th>Status</th><th><span class="visually-hidden">Dejanja</span></th></tr></thead>
                 <tbody>
                     ${visible.map(it => {
                         const margin = (Number(it.expectedPrice)||0) - (Number(it.purchasePrice)||0);
@@ -142,17 +153,17 @@ export async function initB2bInventoryPage() {
                         <tr>
                             <td>
                                 <div class="b2b-cell-primary">${esc(it.make)} ${esc(it.model)}</div>
-                                <div class="b2b-cell-sub">${it.year || '—'}${it.source ? ' · ' + esc(it.source) : ''}</div>
+                                <div class="b2b-cell-sub">${esc(it.year || '—')}${it.source ? ' · ' + esc(it.source) : ''}</div>
                             </td>
                             <td><code class="b2b-code">${esc(it.vin || '—')}</code></td>
-                            <td>${days != null ? `${days} dni` : '—'}</td>
-                            <td>${fmtEur(it.purchasePrice)}</td>
-                            <td>${fmtEur(it.expectedPrice)}</td>
-                            <td style="color:${margin >= 0 ? '#16a34a' : '#dc2626'};font-weight:600;">${fmtEur(margin)}</td>
+                            <td>${days != null ? `${days} ${plural(days, 'dan', 'dneva', 'dnevi', 'dni')}` : '—'}</td>
+                            <td>${it.purchasePrice ? fmtEur(it.purchasePrice) : '—'}</td>
+                            <td>${it.expectedPrice ? fmtEur(it.expectedPrice) : '—'}</td>
+                            <td class="${margin >= 0 ? 'b2b-money-pos' : 'b2b-money-neg'}">${it.purchasePrice && it.expectedPrice ? fmtEur(margin) : '—'}</td>
                             <td><span class="b2b-pill" style="background:${meta.bg};color:${meta.color};">${meta.label}</span></td>
                             <td class="b2b-cell-actions">
-                                <button class="b2b-icon-btn" data-edit="${it.id}" title="Uredi"><i data-lucide="edit"></i></button>
-                                <button class="b2b-icon-btn danger" data-del="${it.id}" title="Izbriši"><i data-lucide="trash-2"></i></button>
+                                <button class="b2b-icon-btn" data-edit="${esc(it.id)}" title="Uredi" aria-label="Uredi: ${esc(it.make)} ${esc(it.model)}"><i data-lucide="edit"></i></button>
+                                <button class="b2b-icon-btn danger" data-del="${esc(it.id)}" title="Izbriši" aria-label="Izbriši: ${esc(it.make)} ${esc(it.model)}"><i data-lucide="trash-2"></i></button>
                             </td>
                         </tr>`;
                     }).join('')}
@@ -163,16 +174,16 @@ export async function initB2bInventoryPage() {
             if (it) openDialog(it);
         }));
         root.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', async () => {
-            if (!confirm('Izbrisati vozilo iz zaloge?')) return;
+            if (!confirm(W.remove)) return;
             try { await deleteInventoryItem(btn.dataset.del); await load(); }
-            catch (e) { alert(e.message); }
+            catch (e) { notifyError(e); }
         }));
         if (window.lucide) window.lucide.createIcons();
     }
 
     function openDialog(it) {
         const form = document.getElementById('invForm');
-        document.getElementById('invDlgTitle').textContent = it ? 'Uredi vozilo' : 'Novo vozilo';
+        document.getElementById('invDlgTitle').textContent = it ? W.edit : W.fresh;
         form.reset();
         form.id.value = it?.id || '';
         if (it) {
@@ -182,11 +193,12 @@ export async function initB2bInventoryPage() {
         } else {
             form.status.value = 'draft';
         }
-        document.getElementById('invDialog').hidden = false;
+        document.getElementById('invError').hidden = true;
+        dialog.open('[name="make"]');
     }
 
     document.getElementById('addInvBtn').addEventListener('click', () => openDialog());
-    document.getElementById('invCancel').addEventListener('click', () => document.getElementById('invDialog').hidden = true);
+    document.getElementById('invCancel').addEventListener('click', dialog.close);
     document.getElementById('invStatusFilter').addEventListener('change', load);
     document.getElementById('invSearch').addEventListener('input', render);
     document.getElementById('invSort').addEventListener('change', render);
@@ -208,9 +220,13 @@ export async function initB2bInventoryPage() {
         if (!data.id) delete data.id;
         try {
             await saveInventoryItem(data);
-            document.getElementById('invDialog').hidden = true;
+            dialog.close();
             await load();
-        } catch (err) { alert('Napaka: ' + err.message); }
+        } catch (err) {
+            const errorEl = document.getElementById('invError');
+            errorEl.textContent = errorText(err);
+            errorEl.hidden = false;
+        }
     });
 
     load();

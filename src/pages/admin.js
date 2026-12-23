@@ -22,6 +22,8 @@ import {
 } from '../services/adminService.js';
 import { PLATFORM } from '../config/platform.js';
 import { navigateTo } from '../router.js';
+import { openDialogFocus } from '../utils/dialogFocus.js';
+import { plural } from '../utils/b2bUi.js';
 
 
 // ── Global admin state ────────────────────────────────────────────────────────
@@ -56,7 +58,7 @@ export async function initAdminPage() {
     if (!isAdmin) {
         document.getElementById('app-container').innerHTML = `
           <div style="text-align:center;padding:6rem 2rem;">
-            <div style="font-size:4rem;margin-bottom:1rem;">🔒</div>
+            <div style="font-size:4rem;margin-bottom:1rem;" aria-hidden="true">🔒</div>
             <h2 style="color:#dc2626;margin:0 0 0.5rem;">Dostop zavrnjen</h2>
             <p style="color:#6b7280;">Nimate administratorskih pravic.</p>
             <a href="/" style="color:#2563eb;font-weight:600;">← Nazaj domov</a>
@@ -80,7 +82,7 @@ export async function initAdminPage() {
     if (!document.getElementById('adm-hide-sitenav')) {
         const s = document.createElement('style');
         s.id = 'adm-hide-sitenav';
-        s.textContent = '.sticky-nav, #header, .ah-bottom-nav { display: none !important; } body.platform-avto { padding-bottom: 0 !important; }';
+        s.textContent = '.sticky-nav, #header, #footer, .ah-bottom-nav { display: none !important; } body.platform-avto { padding-bottom: 0 !important; }';
         document.head.appendChild(s);
     }
 
@@ -127,7 +129,7 @@ function renderShell() {
 
         <nav class="adm-nav">
           <div class="adm-nav-group-label">Pregled</div>
-          ${navItem('dashboard',    'dashboard', 'Dashboard')}
+          ${navItem('dashboard',    'dashboard', 'Nadzorna plošča')}
 
           <div class="adm-nav-group-label">Vsebina</div>
           ${navItem('listings',     'listings',  'Oglasi')}
@@ -154,7 +156,7 @@ function renderShell() {
         </nav>
 
         <div class="adm-sidebar-footer">
-          <a href="/" class="adm-logout-btn">
+          <a href="/" class="adm-logout-btn" aria-label="Na stran" title="Na stran">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
             <span class="adm-logout-text">Na stran</span>
           </a>
@@ -164,23 +166,22 @@ function renderShell() {
       <!-- Topbar -->
       <div class="adm-topbar" id="adm-topbar">
         <div class="adm-topbar-left">
-          <button class="adm-toggle-sidebar" id="adm-toggle-sidebar" aria-label="Toggle Sidebar">
+          <button class="adm-toggle-sidebar" id="adm-toggle-sidebar" aria-label="Meni" aria-controls="adm-sidebar" aria-expanded="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
           </button>
           <div class="adm-breadcrumbs" id="adm-breadcrumbs">
-            Pregled <span class="adm-breadcrumbs-sep">/</span> <span>Dashboard</span>
+            Pregled <span class="adm-breadcrumbs-sep">/</span> <span>Nadzorna plošča</span>
           </div>
         </div>
         
         <div class="adm-topbar-right">
           <button class="adm-cmd-trigger" id="adm-cmd-trigger">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            Iskanje... <kbd>Cmd K</kbd>
+            Iskanje… <kbd>${/Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
           </button>
           
           <div class="adm-user-badge" style="margin-bottom:0;">
-            <span class="adm-user-avatar">${(_adminUser.displayName || 'A')[0].toUpperCase()}</span>
-            <div class="adm-user-info" style="display:none;"></div>
+            <span class="adm-user-avatar" title="${escHtml(_adminUser.displayName || _adminUser.email || '')}">${escHtml((_adminUser.displayName || 'A')[0].toUpperCase())}</span>
           </div>
         </div>
       </div>
@@ -191,19 +192,42 @@ function renderShell() {
           <div class="adm-loading">Nalagam…</div>
         </div>
       </div>
+      <div class="adm-sidebar-backdrop" id="adm-sidebar-backdrop"></div>
     </div>`;
 
     document.getElementById('adm-toggle-sidebar')?.addEventListener('click', () => {
-        document.getElementById('adm-sidebar').classList.toggle(matchMedia('(max-width:900px)').matches ? 'adm-sidebar--open' : 'is-collapsed');
+        if (matchMedia('(max-width:900px)').matches) openSidebar();
+        else document.getElementById('adm-sidebar').classList.toggle('is-collapsed');
     });
+    document.getElementById('adm-sidebar-backdrop').addEventListener('click', closeSidebar);
 
     document.getElementById('adm-cmd-trigger')?.addEventListener('click', () => {
-        if (typeof openCommandPalette === 'function') openCommandPalette();
+        openCommandPalette();
     });
 }
 
+// On phones and tablets the sidebar is a drawer over the page.
+let _releaseSidebar = null;
+function openSidebar() {
+    const sidebar = document.getElementById('adm-sidebar');
+    sidebar.classList.remove('is-collapsed');
+    sidebar.classList.add('adm-sidebar--open');
+    document.getElementById('adm-toggle-sidebar').setAttribute('aria-expanded', 'true');
+    _releaseSidebar = openDialogFocus(sidebar, { onClose: closeSidebar, label: 'Meni', initial: sidebar.querySelector('.adm-nav-item.active') });
+}
+function closeSidebar() {
+    const sidebar = document.getElementById('adm-sidebar');
+    if (!sidebar?.classList.contains('adm-sidebar--open')) return;
+    sidebar.classList.remove('adm-sidebar--open');
+    sidebar.removeAttribute('role');
+    sidebar.removeAttribute('aria-modal');
+    document.getElementById('adm-toggle-sidebar').setAttribute('aria-expanded', 'false');
+    _releaseSidebar?.();
+    _releaseSidebar = null;
+}
+
 function navItem(id, iconKey, label) {
-    return `<button class="adm-nav-item" data-section="${id}">
+    return `<button type="button" class="adm-nav-item" data-section="${id}" title="${label}" aria-label="${label}">
       <span class="adm-nav-icon">${NAV_ICONS[iconKey] || ''}</span>
       <span class="adm-nav-label">${label}</span>
     </button>`;
@@ -213,10 +237,6 @@ function navItem(id, iconKey, label) {
 function attachSidebarNav() {
     document.querySelectorAll('.adm-nav-item').forEach(btn => {
         btn.addEventListener('click', () => adminNavTo(btn.dataset.section));
-    });
-
-    document.getElementById('adm-menu-toggle')?.addEventListener('click', () => {
-        document.getElementById('adm-sidebar').classList.toggle('adm-sidebar--open');
     });
 }
 
@@ -231,16 +251,20 @@ function freshElement(id) {
 
 function adminNavTo(section) {
     if (_adminRole === 'moderator' && !['reports', 'audit'].includes(section)) return;
-    document.getElementById('adm-sidebar')?.classList.remove('adm-sidebar--open');
+    closeSidebar();
     _activeSection = section;
-    document.querySelectorAll('.adm-nav-item').forEach(b => b.classList.toggle('active', b.dataset.section === section));
-    
+    document.querySelectorAll('.adm-nav-item').forEach(b => {
+        b.classList.toggle('active', b.dataset.section === section);
+        if (b.dataset.section === section) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+    });
+
     // Update breadcrumbs
     const activeBtn = document.querySelector(`.adm-nav-item[data-section="${section}"]`);
     if (activeBtn) {
-        const groupLabel = activeBtn.previousElementSibling?.classList.contains('adm-nav-group-label') 
-            ? activeBtn.previousElementSibling.textContent 
-            : 'Admin';
+        let group = activeBtn.previousElementSibling;
+        while (group && !group.classList.contains('adm-nav-group-label')) group = group.previousElementSibling;
+        const groupLabel = group?.textContent || 'Admin';
         const label = activeBtn.querySelector('.adm-nav-label').textContent;
         const breadcrumbs = document.getElementById('adm-breadcrumbs');
         if (breadcrumbs) {
@@ -291,8 +315,8 @@ async function renderDashboard() {
             <div><h2>Pregled obeh portalov</h2><p>Odprte prijave prodajalcev · ${stats.sellers}</p></div>
             <button class="adm-btn adm-btn-green" id="adm-review-link">Prijave in tveganja →</button>
           </div>
-          <details class="adm-kpi-grid"><summary>Varnost · aktivne omejitve (${security?.blocks?.length ?? 'ni podatkov'})</summary>
-          <ul>${(security?.blocks || []).map(b=>`<li>${escHtml(b.reason)} · ${escHtml(b.subject)} · do ${new Date(b.until).toLocaleString('sl-SI', { useGrouping: 'always' })}</li>`).join('')}</ul></details>
+          <details class="adm-card adm-security"><summary>Varnost · aktivne omejitve (${security?.blocks?.length ?? 'ni podatkov'})</summary>
+          <ul>${(security?.blocks || []).map(b=>`<li>${escHtml(b.reason)} · ${escHtml(b.subject)} · do ${new Date(b.until).toLocaleString('sl-SI')}</li>`).join('') || '<li>Ni aktivnih omejitev.</li>'}</ul></details>
           <div class="adm-kpi-grid">
             ${kpi('Skupaj oglasov', stats.totalListings, '📋', 'blue')}
             ${kpi('Aktivnih',       stats.activeCount,   '✅', 'green')}
@@ -307,7 +331,7 @@ async function renderDashboard() {
               <div class="adm-card-header">
                 <h3>Novi oglasi (14 dni)</h3>
               </div>
-              <canvas id="adm-chart-listings" height="180"></canvas>
+              <canvas id="adm-chart-listings" role="img" aria-label="Novi oglasi po dnevih" height="180"></canvas>
             </div>
             <div class="adm-card">
               <div class="adm-card-header">
@@ -346,8 +370,8 @@ async function renderDashboard() {
                       <td>${fmtPrice(l.priceEur || l.price)}</td>
                       <td style="font-size:.8rem">${fmtDate(l.createdAt)}</td>
                       <td>
-                        <button class="adm-btn adm-btn-xs adm-btn-green" onclick="window.__adminApprove('${l.id}')">✓</button>
-                        <button class="adm-btn adm-btn-xs adm-btn-red"   onclick="window.__adminReject('${l.id}')">✗</button>
+                        <button class="adm-btn adm-btn-xs adm-btn-green" onclick="window.__adminApprove('${l.id}')" title="Odobri" aria-label="Odobri: ${escHtml(l.title || l.make || '')}">✓</button>
+                        <button class="adm-btn adm-btn-xs adm-btn-red"   onclick="window.__adminReject('${l.id}')" title="Odstrani iz javnega prikaza" aria-label="Odstrani iz javnega prikaza: ${escHtml(l.title || l.make || '')}">✗</button>
                       </td>
                     </tr>`).join('')}
                 </tbody>
@@ -368,6 +392,9 @@ async function renderDashboard() {
     }
 }
 
+/** "2026-12-08" → "8. 12." */
+const chartDay = date => `${Number(date.slice(8, 10))}. ${Number(date.slice(5, 7))}.`;
+
 function drawListingsChart(data) {
     if (typeof Chart === 'undefined') return;
     if (_chart) { _chart.destroy(); _chart = null; }
@@ -376,12 +403,12 @@ function drawListingsChart(data) {
     _chart = new Chart(canvas, {
         type: 'bar',
         data: {
-            labels: data.map(d => d.date.slice(5)),
+            labels: data.map(d => chartDay(d.date)),
             datasets: [{ label: 'Oglasi', data: data.map(d => d.count),
                 backgroundColor: 'rgba(37,99,235,0.7)', borderRadius: 4 }],
         },
         options: { responsive: true, plugins: { legend: { display: false } },
-                   scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } },
+                   scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
     });
 }
 
@@ -391,14 +418,14 @@ async function renderListings() {
     c.innerHTML = `
       <div class="adm-toolbar">
         <div class="adm-filter-group">
-          <select id="lst-filter-status" class="adm-select">
+          <select id="lst-filter-status" aria-label="Status oglasa" class="adm-select">
             <option value="">Vsi statusi</option>
             <option value="active">Aktiven</option>
             <option value="draft">Osnutek</option><option value="sold">Prodano</option>
             <option value="removed">Odstranjen</option>
             <option value="expired">Potekel</option>
           </select>
-          <select id="lst-filter-cat" class="adm-select">
+          <select id="lst-filter-cat" aria-label="Portal" class="adm-select">
             <option value="">Oba portala</option>
             <option value="avto">CarCommerce</option><option value="navtika">MojaNavtika</option>
           </select>
@@ -414,7 +441,7 @@ async function renderListings() {
       
       <!-- New floating bulk actions bar -->
       <div class="adm-bulk-bar" id="lst-bulk-group">
-        <div class="adm-bulk-bar-count"><span id="lst-selected-count">0</span> izbranih</div>
+        <div class="adm-bulk-bar-count">Izbrano: <span id="lst-selected-count">0</span></div>
         <div class="adm-bulk-bar-actions">
           <button class="adm-btn" id="lst-bulk-approve">✓ Odobri</button>
           <button class="adm-btn adm-btn-red" id="lst-bulk-reject">✗ Zavrni</button>
@@ -462,26 +489,26 @@ async function loadListingsTable() {
         wrap.innerHTML = `
           <table class="adm-table adm-table--selectable">
             <thead><tr>
-              <th><input type="checkbox" id="lst-select-all"></th>
-              <th>Oglas</th><th>Kategorija</th><th>Status</th>
+              <th><input type="checkbox" id="lst-select-all" aria-label="Izberi vse oglase na strani"></th>
+              <th>Oglas</th><th>Portal</th><th>Status</th>
               <th>Avtor</th><th>Cena</th><th>Objavljeno</th><th>Akcije</th>
             </tr></thead>
             <tbody id="lst-tbody">
               ${docs.map(l => `
                 <tr data-id="${l.id}">
-                  <td><input type="checkbox" class="lst-row-check" value="${l.id}"></td>
+                  <td><input type="checkbox" class="lst-row-check" value="${l.id}" aria-label="Izberi: ${escHtml(l.title || l.make || '')}"></td>
                   <td>
                     <div class="adm-listing-cell">
                       ${l.image ? `<img src="${escHtml(l.image)}" class="adm-thumb" alt="">` : `<div class="adm-thumb adm-thumb--empty">${PLATFORM.thumbFallback}</div>`}
                       <div>
-                        <strong>${escHtml(l.title || l.make || '')} ${escHtml(l.variant || '')}</strong>
-                        <div class="adm-sub">${escHtml(l.year || '')} · ${fmtMileage(l.mileageKm || l.mileage)} · ${escHtml(l.fuel || '')}</div>
+                        <strong>${escHtml([l.title || l.make, (l.title || '').includes(l.variant || '') ? '' : l.variant].filter(Boolean).join(' '))}</strong>
+                        <div class="adm-sub">${[escHtml(l.year || ''), (l.mileageKm || l.mileage) ? fmtMileage(l.mileageKm || l.mileage) : '', escHtml(l.fuel || '')].filter(Boolean).join(' · ')}</div>
                       </div>
                     </div>
                   </td>
-                  <td><span class="adm-cat-badge adm-cat-${escHtml(l.category || 'avto')}">${escHtml(l.category || 'avto')}</span></td>
+                  <td><span class="adm-badge adm-badge-${l.category === 'navtika' ? 'teal' : 'blue'}">${escHtml(portalName(l.category))}</span></td>
                   <td>
-                    <select class="adm-inline-select" onchange="window.__lstStatusChange('${l.id}', this.value)">
+                    <select class="adm-inline-select" aria-label="Status: ${escHtml(l.title || l.make || '')}" onchange="window.__lstStatusChange('${l.id}', this.value)">
                       <option value="active" ${l.status === 'active' ? 'selected' : ''}>Aktiven</option>
                       <option value="draft" ${l.status === 'draft' ? 'selected' : ''}>Osnutek</option>
                       <option value="sold" ${l.status === 'sold' ? 'selected' : ''}>Prodano</option>
@@ -493,10 +520,10 @@ async function loadListingsTable() {
                   <td><strong>${fmtPrice(l.priceEur || l.price)}</strong></td>
                   <td class="adm-sub">${fmtDate(l.createdAt)}</td>
                   <td class="adm-actions">
-                    <button class="adm-btn adm-btn-xs adm-btn-green" title="Odobri" onclick="window.__lstApprove('${l.id}')">✓</button>
-                    <button class="adm-btn adm-btn-xs adm-btn-yellow" title="Zavrni" onclick="window.__lstReject('${l.id}')">✗</button>
-                    <button class="adm-btn adm-btn-xs" title="Featured" onclick="window.__lstFeatured('${l.id}')">⭐</button>
-                    <button class="adm-btn adm-btn-xs adm-btn-red" title="Izbriši" onclick="window.__lstDelete('${l.id}')">🗑</button>
+                    <button class="adm-btn adm-btn-xs adm-btn-green" title="Odobri" aria-label="Odobri" onclick="window.__lstApprove('${l.id}')">✓</button>
+                    <button class="adm-btn adm-btn-xs adm-btn-yellow" title="Odstrani iz javnega prikaza" aria-label="Odstrani iz javnega prikaza" onclick="window.__lstReject('${l.id}')">✗</button>
+                    <button class="adm-btn adm-btn-xs" title="Izpostavi oglas" aria-label="Izpostavi oglas" onclick="window.__lstFeatured('${l.id}')">⭐</button>
+                    <button class="adm-btn adm-btn-xs adm-btn-red" title="Izbriši" aria-label="Izbriši" onclick="window.__lstDelete('${l.id}')">🗑</button>
                   </td>
                 </tr>`).join('')}
             </tbody>
@@ -514,7 +541,7 @@ async function loadListingsTable() {
         window.__lstApprove  = id => quickStatus(id, 'active');
         window.__lstReject   = id => openRejectModal(id);
         window.__lstFeatured = id => openFeaturedModal(id);
-        window.__lstDelete   = id => confirmAction(`Izbrisati oglas ${id}?`, () => doDeleteListing(id));
+        window.__lstDelete   = id => confirmAction(`Trajno izbrisati oglas »${docs.find(l => l.id === id)?.title || id}«?`, () => doDeleteListing(id));
         window.__lstStatusChange = (id, st) => quickStatus(id, st);
 
     } catch (e) {
@@ -537,15 +564,18 @@ function setupBulkActions() {
     };
     document.getElementById('lst-bulk-approve')?.addEventListener('click', () => run(id => adminUpdateListingStatus(id, 'active'), 'Odobreno'));
     document.getElementById('lst-bulk-reject')?.addEventListener('click', () => {
-        confirmAction(`Odstranim ${getSelected().length} izbranih oglasov iz javnega prikaza?`, () => run(id => adminUpdateListingStatus(id, 'removed'), 'Odstranjeno'));
+        confirmAction(`Odstranim ${selectedText(getSelected().length)} iz javnega prikaza?`, () => run(id => adminUpdateListingStatus(id, 'removed'), 'Odstranjeno'));
     });
     document.getElementById('lst-bulk-delete')?.addEventListener('click', () => {
-        confirmAction(`Trajno izbrišem ${getSelected().length} izbranih oglasov?`, () => run(async id => {
+        confirmAction(`Trajno izbrišem ${selectedText(getSelected().length)}?`, () => run(async id => {
             await adminDeleteListing(id);
             await addAuditLog(null, null, 'LISTING_DELETE', id);
         }, 'Izbrisano'));
     });
 }
+
+const selectedText = n => `${n} ${plural(n, 'izbran oglas', 'izbrana oglasa', 'izbrane oglase', 'izbranih oglasov')}`;
+const portalName = id => id === 'navtika' ? 'MojaNavtika' : 'CarCommerce';
 
 function getSelected() {
     return [...document.querySelectorAll('.lst-row-check:checked')].map(cb => cb.value);
@@ -593,7 +623,7 @@ async function renderUsers() {
       <div class="adm-card">
         <div class="adm-card-header">
           <h3>Vsi uporabniki</h3>
-          <input class="adm-input adm-input-sm" id="user-search" placeholder="Išči po imenu / emailu…">
+          <input class="adm-input adm-input-sm" id="user-search" type="search" aria-label="Išči uporabnika" placeholder="Išči po imenu ali e-pošti…">
         </div>
         <div class="adm-table-wrap" id="usr-table-wrap">
           <div class="adm-loading"><div class="adm-spinner"></div></div>
@@ -622,7 +652,7 @@ function renderUsersTable(users) {
     wrap.innerHTML = `
       <table class="adm-table">
         <thead><tr>
-          <th>Uporabnik</th><th>Email</th><th>Vloga</th>
+          <th>Uporabnik</th><th>E-pošta</th><th>Vloga</th>
           <th>Registriran</th><th>Akcije</th>
         </tr></thead>
         <tbody>
@@ -630,7 +660,7 @@ function renderUsersTable(users) {
             <tr>
               <td>
                 <div class="adm-user-cell">
-                  ${u.photoURL ? `<img src="${escHtml(u.photoURL)}" class="adm-avatar">` : `<div class="adm-avatar adm-avatar--placeholder">${escHtml((u.displayName || u.email || '?')[0].toUpperCase())}</div>`}
+                  ${u.photoURL ? `<img src="${escHtml(u.photoURL)}" class="adm-avatar" alt="">` : `<div class="adm-avatar adm-avatar--placeholder">${escHtml((u.displayName || u.email || '?')[0].toUpperCase())}</div>`}
                   <strong>${escHtml(u.displayName || '—')}</strong>
                 </div>
               </td>
@@ -686,7 +716,7 @@ async function loadBusinessesTable() {
         <thead><tr><th>Podjetje</th><th>Davčna številka</th><th>Naslov in stik</th><th>Lastnik</th><th>Registrirano</th><th>Akcije</th></tr></thead>
         <tbody>${rows.map(b => `
           <tr data-business="${escHtml(b.id)}">
-            <td><strong>${escHtml(b.name)}</strong><div class="adm-sub">${Object.hasOwn(BUSINESS_ROLES, b.role) ? BUSINESS_ROLES[b.role] : escHtml(b.role || '—')} · ${escHtml(b.platform)}</div></td>
+            <td><strong>${escHtml(b.name)}</strong><div class="adm-sub">${Object.hasOwn(BUSINESS_ROLES, b.role) ? BUSINESS_ROLES[b.role] : escHtml(b.role || '—')} · ${escHtml(portalName(b.platform))}</div></td>
             <td>${escHtml(b.taxId || '—')}</td>
             <td>${escHtml(b.address || '—')}<div class="adm-sub">${escHtml([b.phone, b.website].filter(Boolean).join(' · '))}</div></td>
             <td>${escHtml(b.ownerName || '—')}<div class="adm-sub">${escHtml(b.ownerEmail)}</div></td>
@@ -783,7 +813,7 @@ async function renderTaxonomy() {
       <div class="adm-card">
         <div class="adm-card-header" style="flex-wrap:wrap;gap:.75rem">
           <h3 style="margin:0">${PLATFORM.id === 'navtika' ? 'Taksonomija plovil' : 'Taksonomija vozil'}</h3>
-          <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-left:auto">
+          <div class="adm-tax-tools">
             <div class="adm-tabs" style="margin:0;border:none;gap:.25rem">
               ${Object.entries(TAX_SOURCES).map(([k, v]) => `
                 <button class="adm-tab${k === TAX_FIRST_CAT ? ' active' : ''}" data-tax-cat="${k}">${v.label}</button>
@@ -795,13 +825,13 @@ async function renderTaxonomy() {
                    <button class="adm-tab" data-tax-cat="linije">🏎 Linije</button>`}
               <button class="adm-tab" data-tax-cat="predlogi" id="tax-tab-predlogi">💡 Predlogi</button>
             </div>
-            <select id="tax-type-filter" class="adm-select adm-input-sm" style="width:140px;display:none">
+            <select id="tax-type-filter" aria-label="Vrsta" class="adm-select adm-input-sm" style="width:140px;display:none">
               <option value="">Vse vrste</option>
             </select>
-            <select id="tax-category-filter" class="adm-select adm-input-sm" style="width:160px;display:none">
+            <select id="tax-category-filter" aria-label="Kategorija" class="adm-select adm-input-sm" style="width:160px;display:none">
               <option value="">Vse kategorije</option>
             </select>
-            <input id="tax-search" class="adm-input adm-input-sm" type="search" placeholder="Išči…" style="width:170px">
+            <input id="tax-search" aria-label="Išči po seznamu" class="adm-input adm-input-sm" type="search" placeholder="Išči…" style="width:170px">
             <button class="adm-btn adm-btn-sm" id="tax-reset-btn" title="Razveljavi vse spremembe tega seznama">↺ Izvirni seznam</button>
             <button class="adm-btn adm-btn-sm adm-btn-green" id="tax-export-btn">⬇ Izvozi Excel</button>
             <button class="adm-btn adm-btn-sm adm-btn-primary" id="tax-add-brand-btn">+ Dodaj</button>
@@ -823,12 +853,12 @@ async function renderTaxonomy() {
         document.getElementById('tax-category-filter').value = '';
         _taxPage = 1;
         // Hide the table-only controls for brand-list tabs (izpuhi/oprema/linije).
-        // Use visibility (not display) so the tab bar keeps its layout and does not
+        // On wide screens this keeps their space, so the tab bar keeps its layout and does not
         // shift when switching tabs.
         const taxControlIds = ['tax-search', 'tax-type-filter', 'tax-category-filter', 'tax-export-btn', 'tax-reset-btn', 'tax-add-brand-btn'];
         const setTaxControls = vis => taxControlIds.forEach(id => {
             const el = document.getElementById(id);
-            if (el) { el.style.visibility = vis ? 'visible' : 'hidden'; el.style.pointerEvents = vis ? '' : 'none'; }
+            el?.classList.toggle('adm-tax-off', !vis);
         });
 
         if (activeCat === 'izpuhi') {
@@ -880,7 +910,7 @@ async function renderBrandListTab(cat, label) {
         wrap.innerHTML = `
           <div style="padding:1rem">
             <div style="display:flex;gap:.5rem;margin-bottom:1rem;align-items:center;flex-wrap:wrap;">
-              <input id="brandlist-new" class="adm-input adm-input-sm" style="width:220px" maxlength="80" placeholder="Nova znamka…">
+              <input id="brandlist-new" aria-label="Nova znamka" class="adm-input adm-input-sm" style="width:220px" maxlength="80" placeholder="Nova znamka…">
               <button class="adm-btn adm-btn-sm adm-btn-primary" id="brandlist-add">+ Dodaj</button>
               <button class="adm-btn adm-btn-sm adm-btn-green" id="brandlist-export">⬇ Izvozi Excel</button>
               <button class="adm-btn adm-btn-sm" id="brandlist-import">⬆ Uvozi Excel</button>
@@ -899,7 +929,7 @@ async function renderBrandListTab(cat, label) {
         const add = names => changeCatalog(cat, async () => {
             await saveCatalogEntries(cat, names.map(name => [name]));
             await addAuditLog(null, null, 'TAXONOMY_ADD', cat, { count: names.length, first: names[0] });
-        }, names.length === 1 ? `"${names[0]}" dodano.` : `Dodanih ${names.length} znamk.`, render);
+        }, names.length === 1 ? `"${names[0]}" dodano.` : `Dodano: ${names.length} ${plural(names.length, 'znamka', 'znamki', 'znamke', 'znamk')}.`, render);
         const input = document.getElementById('brandlist-new');
         const submit = () => {
             const name = input.value.trim();
@@ -911,7 +941,7 @@ async function renderBrandListTab(cat, label) {
         input.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
 
         document.getElementById('brandlist-export').addEventListener('click', () => {
-            if (typeof XLSX === 'undefined') { showToast('XLSX knjižnica ni naložena.', 'error'); return; }
+            if (typeof XLSX === 'undefined') { showToast('Knjižnica za Excel ni naložena. Osvežite stran.', 'error'); return; }
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Znamka'], ...brands.map(b => [b])]), 'Znamke');
             XLSX.writeFile(wb, `znamke_${cat}_${new Date().toISOString().slice(0, 10)}.xlsx`);
@@ -957,7 +987,7 @@ async function renderVehicleLinesTab(selectedMake = '') {
         if (!wrap.isConnected) return;
         const makes = Object.keys(data).sort((a, b) => a.localeCompare(b, 'sl'));
         const lines = data[selectedMake] || [];
-        if (stats) stats.textContent = `${makes.length} znamk z linijami`;
+        if (stats) stats.textContent = `${makes.length} ${plural(makes.length, 'znamka', 'znamki', 'znamke', 'znamk')} z linijami`;
         wrap.innerHTML = `
           <div style="padding:1rem">
             <p style="font-size:.82rem;color:#6b7280;margin:0 0 1rem">
@@ -976,7 +1006,7 @@ async function renderVehicleLinesTab(selectedMake = '') {
                 <span class="adm-badge adm-badge-gray" style="font-size:.82rem;padding:.35rem .75rem;display:inline-flex;align-items:center;gap:.4rem">
                   ${escHtml(l)}
                   <button data-line-del="${i}" style="background:none;border:none;cursor:pointer;color:#dc2626;font-size:1rem;line-height:1;padding:0 0 0 .25rem" title="Izbriši" aria-label="Izbriši ${escHtml(l)}">×</button>
-                </span>`).join('') || `<span style="color:#9ca3af;font-size:.82rem">${selectedMake ? 'Ni linij.' : 'Izberite znamko.'}</span>`}
+                </span>`).join('') || `<span style="color:#6b7280;font-size:.82rem">${selectedMake ? 'Ni linij.' : 'Izberite znamko.'}</span>`}
             </div>
           </div>`;
 
@@ -1013,7 +1043,7 @@ async function renderTaxonomyProposalsTab() {
     try {
         const all = await getTaxonomyProposals({ status: 'pending' });
         if (!wrap.isConnected) return;
-        if (stats) stats.textContent = `${all.length} predlogov čaka na pregled`;
+        if (stats) stats.textContent = `Predlogov za pregled: ${all.length}`;
 
         if (!all.length) {
             wrap.innerHTML = '<div class="adm-empty" style="padding:2rem">Ni novih predlogov.</div>';
@@ -1028,7 +1058,7 @@ async function renderTaxonomyProposalsTab() {
             <td>${escHtml(p.brand || '—')}</td>
             <td>${escHtml(p.category || p.model || '—')}</td>
             <td>
-              <input class="adm-input adm-input-sm proposal-value-input" style="width:220px"
+              <input class="adm-input adm-input-sm proposal-value-input" aria-label="Vrednost predloga" style="width:220px"
                 value="${escHtml(p.value)}" data-original="${escHtml(p.value)}" />
             </td>
             <td style="white-space:nowrap">
@@ -1066,8 +1096,8 @@ async function renderTaxonomyProposalsTab() {
                     delete _taxCache.linije; delete _taxCache.plovila; delete _taxCache.izvenkrmni;
                     row.remove();
                     const remaining = wrap.querySelectorAll('tr[data-proposal-id]').length;
-                    if (stats) stats.textContent = `${remaining} predlogov čaka na pregled`;
-                    if (!remaining) wrap.querySelector('tbody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:#9ca3af;padding:1.5rem">Vsi predlogi so obdelani.</td></tr>';
+                    if (stats) stats.textContent = `Predlogov za pregled: ${remaining}`;
+                    if (!remaining) wrap.querySelector('tbody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:#6b7280;padding:1.5rem">Vsi predlogi so obdelani.</td></tr>';
                     showToast('Predlog odobren.', 'success');
                 } catch (e) { showToast('Napaka: ' + e.message, 'error'); }
             });
@@ -1077,8 +1107,8 @@ async function renderTaxonomyProposalsTab() {
                     await rejectTaxonomyProposal(id);
                     row.remove();
                     const remaining = wrap.querySelectorAll('tr[data-proposal-id]').length;
-                    if (stats) stats.textContent = `${remaining} predlogov čaka na pregled`;
-                    if (!remaining) wrap.querySelector('tbody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:#9ca3af;padding:1.5rem">Vsi predlogi so obdelani.</td></tr>';
+                    if (stats) stats.textContent = `Predlogov za pregled: ${remaining}`;
+                    if (!remaining) wrap.querySelector('tbody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:#6b7280;padding:1.5rem">Vsi predlogi so obdelani.</td></tr>';
                     showToast('Predlog zavrnjen.', 'info');
                 } catch (e) { showToast('Napaka: ' + e.message, 'error'); }
             });
@@ -1187,7 +1217,7 @@ async function renderTaxTable(cat) {
 
         // Update stats
         const statsEl = document.getElementById('tax-stats');
-        if (statsEl) statsEl.textContent = `${rows.length} različic`;
+        if (statsEl) statsEl.textContent = `${fmtNum(rows.length)} ${plural(rows.length, 'različica', 'različici', 'različice', 'različic')}`;
 
         if (!rows.length) {
             wrap.innerHTML = '<div class="adm-empty">Ni rezultatov.</div>';
@@ -1202,7 +1232,7 @@ async function renderTaxTable(cat) {
         // Build table
         const hasMotoType = showType;
         const sortArrow   = dir => dir === 'asc' ? ' ▲' : ' ▼';
-        const thSort      = col => `style="cursor:pointer" data-sort="${col}"`;
+        const sortTh = (col, label) => `<th data-sort="${col}" ${_taxSortCol === col ? `aria-sort="${_taxSortDir === 'asc' ? 'ascending' : 'descending'}"` : ''}><button type="button" class="adm-th-sort">${label}${_taxSortCol === col ? sortArrow(_taxSortDir) : ''}</button></th>`;
 
         wrap.innerHTML = `
           <div class="adm-table-wrap tax-table-wrap">
@@ -1215,17 +1245,17 @@ async function renderTaxTable(cat) {
             <table class="adm-table tax-table">
               <thead>
                 <tr>
-                  <th style="width:2rem"></th>
-                  <th ${thSort('brand')}>Znamka${_taxSortCol === 'brand' ? sortArrow(_taxSortDir) : ''}</th>
-                  <th ${thSort('model')}>Model${_taxSortCol === 'model' ? sortArrow(_taxSortDir) : ''}</th>
+                  <th style="width:2rem"><span class="visually-hidden">Izbor</span></th>
+                  ${sortTh('brand', 'Znamka')}
+                  ${sortTh('model', 'Model')}
                   ${hasMotoType ? '<th>Vrsta</th>' : ''}
                   ${cat === 'plovila' ? '<th>Kategorija</th>' : ''}
-                  <th ${thSort('trim')}>Različica${_taxSortCol === 'trim' ? sortArrow(_taxSortDir) : ''}</th>
+                  ${sortTh('trim', 'Različica')}
                   ${cat === 'avto'
-                      ? `<th ${thSort('fuel_type')}>Gorivo${_taxSortCol === 'fuel_type' ? sortArrow(_taxSortDir) : ''}</th>
-                         <th ${thSort('engine_capacity_cc')}>Prostornina (cc)${_taxSortCol === 'engine_capacity_cc' ? sortArrow(_taxSortDir) : ''}</th>`
+                      ? `${sortTh('fuel_type', 'Gorivo')}
+                         ${sortTh('engine_capacity_cc', 'Prostornina (cc)')}`
                       : isIzvenkrmni
-                          ? `<th ${thSort('horsepower_km')}>KM${_taxSortCol === 'horsepower_km' ? sortArrow(_taxSortDir) : ''}</th>`
+                          ? `${sortTh('horsepower_km', 'KM')}`
                           : cat === 'plovila' ? '' : '<th>Specifikacije</th>'
                   }
                   <th style="width:6rem">Akcije</th>
@@ -1236,14 +1266,14 @@ async function renderTaxTable(cat) {
                     const specText = buildSpecSummary(r.specs);
                     return `
                       <tr data-row-idx="${(_taxPage - 1) * TAX_PAGE_SIZE + i}">
-                        <td><input type="checkbox" class="tax-row-check" data-brand="${escHtml(r.brand)}" data-model="${escHtml(r.model)}" data-trim="${escHtml(r.trim)}"></td>
+                        <td><input type="checkbox" class="tax-row-check" aria-label="Izberi: ${escHtml([r.brand, r.model, r.trim].filter(Boolean).join(' '))}" data-brand="${escHtml(r.brand)}" data-model="${escHtml(r.model)}" data-trim="${escHtml(r.trim)}"></td>
                         <td>${escHtml(r.brand)}</td>
                         <td>${escHtml(r.model || '—')}</td>
                         ${hasMotoType ? `<td>${r.type ? `<span class="adm-badge adm-badge-blue" style="font-size:.65rem">${escHtml(r.type)}</span>` : '—'}</td>` : ''}
                         ${cat === 'plovila' ? `<td class="adm-sub">${escHtml(r.category || '—')}</td>` : ''}
                         <td>${escHtml(r.trim || '—')}</td>
                         ${cat === 'avto'
-                            ? `<td>${escHtml(r.specs.fuel_type || '—')}</td>
+                            ? `<td>${escHtml(fuelLabel(r.specs.fuel_type) || '—')}</td>
                                <td>${r.specs.engine_capacity_cc ? `${escHtml(r.specs.engine_capacity_cc)} cc` : '—'}</td>`
                             : isIzvenkrmni
                                 ? `<td>${r.specs.horsepower_km ? `${escHtml(r.specs.horsepower_km)} KM` : '—'}</td>`
@@ -1251,9 +1281,9 @@ async function renderTaxTable(cat) {
                         }
                         <td>
                           <span style="display:flex;gap:.35rem">
-                            <button class="adm-btn adm-btn-xs adm-btn-primary tax-edit-btn" ${r.trim ? '' : 'hidden'} aria-label="Uredi"
+                            <button class="adm-btn adm-btn-xs adm-btn-primary tax-edit-btn" ${r.trim ? '' : 'hidden'} title="Uredi" aria-label="Uredi: ${escHtml(r.trim)}"
                               data-brand="${escHtml(r.brand)}" data-model="${escHtml(r.model)}" data-trim="${escHtml(r.trim)}">✏</button>
-                            <button class="adm-btn adm-btn-xs adm-btn-red tax-del-btn" aria-label="Izbriši"
+                            <button class="adm-btn adm-btn-xs adm-btn-red tax-del-btn" title="Izbriši" aria-label="Izbriši: ${escHtml([r.brand, r.model, r.trim].filter(Boolean).join(' '))}"
                               data-brand="${escHtml(r.brand)}" data-model="${escHtml(r.model)}" data-trim="${escHtml(r.trim)}">🗑</button>
                           </span>
                         </td>
@@ -1263,7 +1293,7 @@ async function renderTaxTable(cat) {
             </table>
             <div class="tax-pagination">
               <button class="adm-btn adm-btn-sm" id="tax-prev-btn" ${_taxPage <= 1 ? 'disabled' : ''}>← Nazaj</button>
-              <span style="font-size:.85rem;color:#6b7280">Stran ${_taxPage} / ${totalPages} · ${rows.length} vrstic</span>
+              <span style="font-size:.85rem;color:#6b7280">Stran ${_taxPage} / ${totalPages} · vrstic: ${fmtNum(rows.length)}</span>
               <button class="adm-btn adm-btn-sm" id="tax-next-btn" ${_taxPage >= totalPages ? 'disabled' : ''}>Naprej →</button>
             </div>
           </div>`;
@@ -1314,7 +1344,7 @@ async function renderTaxTable(cat) {
 
         bulkDelBtn?.addEventListener('click', async () => {
             const checked = [...wrap.querySelectorAll('.tax-row-check:checked')].map(cb => ({ ...cb.dataset }));
-            if (checked.length) confirmAction(`Izbrisati ${checked.length} izbranih vnosov?`, () => deleteTaxEntries(cat, checked));
+            if (checked.length) confirmAction(`Izbrisati izbrane vnose (${checked.length})?`, () => deleteTaxEntries(cat, checked));
         });
 
     } catch (e) { wrap.innerHTML = errBox(e); }
@@ -1324,14 +1354,14 @@ async function renderTaxTable(cat) {
  * Builds a compact spec summary string for the table cell.
  */
 function buildSpecSummary(specs) {
-    if (!specs || Object.keys(specs).filter(k => k !== 'trim').length === 0) return '<span style="color:#9ca3af">—</span>';
+    if (!specs || Object.keys(specs).filter(k => k !== 'trim').length === 0) return '<span style="color:#6b7280">—</span>';
     const parts = [];
     const cc = specs.engine_capacity_cc || specs.displacement_cc;
-    if (cc)                       parts.push(`${escHtml(cc)}cc`);
-    if (specs.fuel_type)          parts.push(escHtml(specs.fuel_type));
-    if (specs.fuel_consumption_combined) parts.push(`${escHtml(specs.fuel_consumption_combined)}L/100`);
-    if (specs.fuel_consumption)   parts.push(`${escHtml(specs.fuel_consumption)}L/100`);
-    if (specs.electric_range_km)  parts.push(`${escHtml(specs.electric_range_km)}km EV`);
+    if (cc)                       parts.push(`${escHtml(cc)} cc`);
+    if (specs.fuel_type)          parts.push(escHtml(fuelLabel(specs.fuel_type)));
+    if (specs.fuel_consumption_combined) parts.push(`${escHtml(specs.fuel_consumption_combined)} l/100 km`);
+    if (specs.fuel_consumption)   parts.push(`${escHtml(specs.fuel_consumption)} l/100 km`);
+    if (specs.electric_range_km)  parts.push(`${escHtml(specs.electric_range_km)} km elektrika`);
     if (specs.stroke)             parts.push(escHtml(specs.stroke));
     if (specs.engine_type)        parts.push(escHtml(specs.engine_type));
     if (specs.drivetrain)         parts.push(escHtml(specs.drivetrain));
@@ -1349,7 +1379,7 @@ async function deleteTaxEntries(cat, entries) {
             await removeCatalogEntry(cat, brand, model, trim);
             await addAuditLog(null, null, 'TAXONOMY_DELETE', [cat, brand, model, trim].filter(Boolean).join('/'));
         }
-    }, entries.length === 1 ? 'Izbrisano.' : `Izbrisanih ${entries.length} vnosov.`, () => renderTaxTable(cat));
+    }, entries.length === 1 ? 'Izbrisano.' : `Izbrisano: ${entries.length} ${plural(entries.length, 'vnos', 'vnosa', 'vnosi', 'vnosov')}.`, () => renderTaxTable(cat));
 }
 
 // ── Variant edit modal + spec field helpers (D-07/D-08/D-11) ─────────────────
@@ -1357,12 +1387,15 @@ async function deleteTaxEntries(cat, entries) {
 const MOTO_STROKES = ['4T', '2T', 'Električni', 'Wankel'];
 const MOTO_DRIVETRAINS = ['veriga', 'zobati jermen', 'jekleni jermen', 'kardan'];
 
+// The stored values stay English (the public search filters by them); people see these.
+const FUEL_LABELS = { Petrol: 'Bencin', Diesel: 'Dizel', Electric: 'Električni', Hybrid: 'Hibrid', 'Plug-in Hybrid': 'Priključni hibrid',
+    LPG: 'LPG (avtoplin)', CNG: 'CNG (metan)', Hydrogen: 'Vodik' };
+const fuelLabel = value => Object.hasOwn(FUEL_LABELS, value ?? '') ? FUEL_LABELS[value] : value || '';
+
 function buildSpecFieldsHtml(cat, values = {}) {
     const v = values;
-    const FUEL_TYPES = ['Petrol','Diesel','Electric','Hybrid','Plug-in Hybrid','LPG','CNG','Hydrogen'];
-
-    const fuelOpts = FUEL_TYPES.map(f =>
-        `<option value="${f}" ${v.fuel_type === f ? 'selected' : ''}>${f}</option>`
+    const fuelOpts = Object.keys(FUEL_LABELS).map(f =>
+        `<option value="${f}" ${v.fuel_type === f ? 'selected' : ''}>${fuelLabel(f)}</option>`
     ).join('');
 
     if (cat === 'avto') {
@@ -1381,17 +1414,17 @@ function buildSpecFieldsHtml(cat, values = {}) {
           </div>
           <div id="spec-consumption-wrap" class="tax-ev-conditional">
             <div class="adm-form-row">
-              <label>Poraba — mesto (l/100km)</label>
+              <label>Poraba — mesto (l/100 km)</label>
               <input id="spec-cons-city" class="adm-input" type="number" step="0.1" min="0.1" max="99.9"
                 value="${escHtml(v.fuel_consumption_city || '')}">
             </div>
             <div class="adm-form-row">
-              <label>Poraba — cesta (l/100km)</label>
+              <label>Poraba — cesta (l/100 km)</label>
               <input id="spec-cons-highway" class="adm-input" type="number" step="0.1" min="0.1" max="99.9"
                 value="${escHtml(v.fuel_consumption_highway || '')}">
             </div>
             <div class="adm-form-row">
-              <label>Poraba — skupna (l/100km)</label>
+              <label>Poraba — skupna (l/100 km)</label>
               <input id="spec-cons-combined" class="adm-input" type="number" step="0.1" min="0.1" max="99.9"
                 value="${escHtml(v.fuel_consumption_combined || '')}">
             </div>
@@ -1444,12 +1477,12 @@ function buildSpecFieldsHtml(cat, values = {}) {
         </select>
       </div>
       <div class="adm-form-row">
-        <label>Poraba (l/100km)</label>
+        <label>Poraba (l/100 km)</label>
         <input id="spec-cons-combined" class="adm-input" type="number" step="0.1" min="0.1" max="99.9"
           value="${escHtml(v.fuel_consumption || '')}">
       </div>
       <div class="adm-form-row">
-        <label>Tovornost (opcijsko, max 20 znakov)</label>
+        <label>Tovornost (opcijsko, največ 20 znakov)</label>
         <input id="spec-capacity" class="adm-input" type="text" maxlength="20"
           value="${escHtml(v.capacity || '')}">
       </div>`;
@@ -1479,17 +1512,15 @@ function collectSpecFields(cat, trimName, original = {}) {
 
 function validateSpecFieldsClient(cat, obj) {
     const errs = [];
-    const FUEL_TYPES   = ['Petrol','Diesel','Electric','Hybrid','Plug-in Hybrid','LPG','CNG','Hydrogen'];
-
-    if (obj.fuel_type && !FUEL_TYPES.includes(obj.fuel_type))
+    if (obj.fuel_type && !Object.hasOwn(FUEL_LABELS, obj.fuel_type))
         errs.push(`Vrsta goriva "${obj.fuel_type}" ni veljavna.`);
     if (obj.engine_capacity_cc != null && (obj.engine_capacity_cc < 50 || obj.engine_capacity_cc > 10000))
-        errs.push('Prostornina mora biti med 50 in 10000 cc.');
+        errs.push('Prostornina mora biti med 50 in 10.000 cc.');
     if (obj.electric_range_km != null && (obj.electric_range_km < 1 || obj.electric_range_km > 2000))
         errs.push('Električni doseg mora biti med 1 in 2000 km.');
-    ['fuel_consumption_city','fuel_consumption_highway','fuel_consumption_combined','fuel_consumption'].forEach(k => {
+    Object.entries({ fuel_consumption_city: 'v mestu', fuel_consumption_highway: 'na cesti', fuel_consumption_combined: '(skupna)', fuel_consumption: '' }).forEach(([k, name]) => {
         if (obj[k] != null && (obj[k] < 0.1 || obj[k] > 99.9))
-            errs.push(`Poraba ${k} mora biti med 0.1 in 99.9.`);
+            errs.push(`Poraba${name && ' ' + name} mora biti med 0,1 in 99,9 l/100 km.`);
     });
     if (obj.displacement_cc != null && !(obj.displacement_cc >= 20 && obj.displacement_cc <= 3000))
         errs.push('Prostornina mora biti med 20 in 3000 cc.');
@@ -1536,9 +1567,9 @@ function openEditVariantModal(cat, brand, model, trimName) {
 
     const specFieldsHtml = buildSpecFieldsHtml(cat, variantObj);
 
-    openDrawer(`Uredi različico — ${escHtml(trimName)}`, `
+    openDrawer(`Uredi različico — ${trimName}`, `
       <div class="adm-form-row">
-        <label>Ime različice <span style="color:#ef4444">*</span></label>
+        <label>Ime različice <span style="color:#dc2626">*</span></label>
         <input id="edit-trim-name" class="adm-input" value="${escHtml(variantObj.trim || trimName)}">
       </div>
       ${specFieldsHtml}
@@ -1616,7 +1647,7 @@ async function openTaxEntryModal(cat) {
 }
 
 async function exportTaxExcel(cat) {
-    if (typeof XLSX === 'undefined') { showToast('XLSX knjižnica ni naložena.', 'error'); return; }
+    if (typeof XLSX === 'undefined') { showToast('Knjižnica za Excel ni naložena. Osvežite stran.', 'error'); return; }
     const raw = await loadTaxJson(cat);
     const brands = parseTaxData(raw, cat);
     const search = (document.getElementById('tax-search')?.value || '').toLowerCase().trim();
@@ -1658,11 +1689,11 @@ async function renderVozilaUvoz() {
     const c = document.getElementById('adm-content');
     const isNavtika = PLATFORM.id === 'navtika';
     const tplButtons = isNavtika
-        ? `<button class="adm-btn adm-btn-sm adm-btn-blue"   id="voz-tpl-plovila">⬇ Predloga Plovila</button>
-           <button class="adm-btn adm-btn-sm adm-btn-orange" id="voz-tpl-izvenkrmni">⬇ Predloga Izvenkrmni motorji</button>`
-        : `<button class="adm-btn adm-btn-sm adm-btn-blue"   id="voz-tpl-avto">⬇ Predloga Avto</button>
-           <button class="adm-btn adm-btn-sm adm-btn-orange" id="voz-tpl-moto">⬇ Predloga Motorji</button>
-           <button class="adm-btn adm-btn-sm adm-btn-teal"   id="voz-tpl-gosp">⬇ Predloga Gospodarska</button>`;
+        ? `<button class="adm-btn adm-btn-sm adm-btn-blue"   id="voz-tpl-plovila">⬇ Predloga za plovila</button>
+           <button class="adm-btn adm-btn-sm adm-btn-orange" id="voz-tpl-izvenkrmni">⬇ Predloga za izvenkrmne motorje</button>`
+        : `<button class="adm-btn adm-btn-sm adm-btn-blue"   id="voz-tpl-avto">⬇ Predloga za avtomobile</button>
+           <button class="adm-btn adm-btn-sm adm-btn-orange" id="voz-tpl-moto">⬇ Predloga za motorje</button>
+           <button class="adm-btn adm-btn-sm adm-btn-teal"   id="voz-tpl-gosp">⬇ Predloga za gospodarska vozila</button>`;
     const helpText = isNavtika
         ? `<strong>Plovila:</strong> <code>Znamka · Model · Različica · Vrsta · Kategorija</code><br>
            <strong>Izvenkrmni motorji:</strong> <code>Znamka · Model · KM · Različica</code> (KM = konjska moč).<br>
@@ -1685,9 +1716,9 @@ async function renderVozilaUvoz() {
           </p>
           <div class="adm-dropzone" id="voz-dropzone">
             <div style="font-size:2rem;margin-bottom:.4rem">📂</div>
-            <div>Povlecite datoteko sem ali <label for="voz-file" style="color:#2563eb;cursor:pointer;font-weight:600">izberite datoteko</label></div>
-            <div style="font-size:.78rem;color:#9ca3af;margin-top:.3rem">.xlsx · .xls · .csv</div>
-            <input type="file" id="voz-file" accept=".xlsx,.xls,.csv" style="display:none">
+            <div>Povlecite datoteko sem ali <button type="button" class="adm-link-btn" id="voz-pick">izberite datoteko</button></div>
+            <div style="font-size:.78rem;color:#6b7280;margin-top:.3rem">.xlsx · .xls · .csv</div>
+            <input type="file" id="voz-file" aria-label="Datoteka za uvoz" accept=".xlsx,.xls,.csv" style="display:none">
           </div>
           <div id="voz-preview" style="display:none;margin-top:1.25rem">
             <div id="voz-dedup-summary"></div>
@@ -1718,7 +1749,7 @@ async function renderVozilaUvoz() {
     dropzone.addEventListener('dragover',  e => { e.preventDefault(); dropzone.classList.add('adm-dropzone--hover'); });
     dropzone.addEventListener('dragleave', () => dropzone.classList.remove('adm-dropzone--hover'));
     dropzone.addEventListener('drop', e => { e.preventDefault(); dropzone.classList.remove('adm-dropzone--hover'); handleVozFile(e.dataTransfer.files[0]); });
-    dropzone.addEventListener('click', e => { if (!e.target.closest('label, input')) fileInput.click(); });
+    dropzone.addEventListener('click', e => { if (e.target !== fileInput) fileInput.click(); });
 
     document.getElementById('voz-reset-btn')?.addEventListener('click', () => {
         parsedRows = [];
@@ -1858,15 +1889,15 @@ async function renderVozilaUvoz() {
           <table class="adm-table">
             <thead><tr><th>Seznam</th><th>Znamka</th><th>Model</th><th>Vrsta</th><th>Različica</th><th>Podatki</th></tr></thead>
             <tbody>${rows.slice(0, 20).map(r => `<tr>
-              <td class="adm-sub">${escHtml(r.category)}</td><td><strong>${escHtml(r.brand)}</strong></td><td>${escHtml(r.model)}</td>
+              <td class="adm-sub">${escHtml(Object.hasOwn(TAX_SOURCES, r.category) ? TAX_SOURCES[r.category].label : r.category)}</td><td><strong>${escHtml(r.brand)}</strong></td><td>${escHtml(r.model)}</td>
               <td class="adm-sub">${escHtml(r.vrsta || '—')}</td><td>${escHtml(r.variant || '—')}</td><td>${buildSpecSummary(r)}</td></tr>`).join('')}
-              ${rows.length > 20 ? `<tr><td colspan="6" style="color:#6b7280;text-align:center;padding:.75rem">… in še ${rows.length - 20} vrstic</td></tr>` : ''}
+              ${rows.length > 20 ? `<tr><td colspan="6" style="color:#6b7280;text-align:center;padding:.75rem">… in še ${fmtNum(rows.length - 20)} ${plural(rows.length - 20, 'vrstica', 'vrstici', 'vrstice', 'vrstic')}</td></tr>` : ''}
             </tbody>
           </table>`;
         document.getElementById('voz-errors').innerHTML = plan.errors.length ? `
           <div class="adm-alert adm-alert-warn" style="margin-top:1rem">Teh vrstic ne bo mogoče uvoziti:
             <ul>${plan.errors.slice(0, 20).map(e => `<li>${escHtml(e)}</li>`).join('')}</ul>${plan.errors.length > 20 ? `… in še ${plan.errors.length - 20}` : ''}</div>` : '';
-        document.getElementById('voz-count-label').textContent = `${rows.length} vrstic skupaj`;
+        document.getElementById('voz-count-label').textContent = `Skupaj vrstic: ${fmtNum(rows.length)}`;
         document.getElementById('voz-import-btn').disabled = plan.entries.size === 0 || [...plan.entries.values()].every(entries => !entries.size);
     }
 }
@@ -1940,7 +1971,7 @@ function normalizeFuelType(fuel) {
 }
 
 function downloadVozilaTemplate(cat) {
-    if (typeof XLSX === 'undefined') { showToast('XLSX knjižnica ni naložena.', 'error'); return; }
+    if (typeof XLSX === 'undefined') { showToast('Knjižnica za Excel ni naložena. Osvežite stran.', 'error'); return; }
 
     const TEMPLATES = {
         avto: {
@@ -1984,7 +2015,7 @@ function downloadVozilaTemplate(cat) {
         gospodarska: {
             sheetName: 'Gospodarska',
             fileName: 'predloga_gospodarska.xlsx',
-            notes: 'OPOMBA: Fuel Type: Diesel|Petrol|Electric|CNG|LPG. Za Electric vozila izpustite Fuel Consumption. Capacity: max 20 znakov (npr. 3500kg). Stolpci z (opcijsko) niso obvezni.',
+            notes: 'OPOMBA: Fuel Type: Diesel|Petrol|Electric|CNG|LPG. Za Electric vozila izpustite Fuel Consumption. Capacity: največ 20 znakov (npr. 3500kg). Stolpci z (opcijsko) niso obvezni.',
             headers: [
                 'Brand',
                 'Model',
@@ -2091,7 +2122,7 @@ async function renderFeatured() {
                   <td><strong>${escHtml(l.title || l.make || '')}</strong></td>
                   <td>${tierBadge(l.promotion?.tier)}</td>
                   <td class="adm-sub">${fmtDate(l.promotion?.activatedAt)}</td>
-                  <td class="adm-sub">${l.promotion?.expiresAt ? fmtDate(l.promotion.expiresAt) : '∞'}</td>
+                  <td class="adm-sub">${l.promotion?.expiresAt ? fmtDate(l.promotion.expiresAt) : 'Brez roka'}</td>
                   <td>
                     <button class="adm-btn adm-btn-xs adm-btn-red" onclick="window.__featRemove('${l.id}')">Odstrani</button>
                     <button class="adm-btn adm-btn-xs" onclick="window.__featEdit('${l.id}')">Uredi</button>
@@ -2290,11 +2321,11 @@ async function renderAnalytics() {
       <div class="adm-grid-2">
         <div class="adm-card">
           <div class="adm-card-header"><h3>Oglasi po dnevih (30 dni)</h3></div>
-          <canvas id="ana-chart-listings" height="180"></canvas>
+          <canvas id="ana-chart-listings" role="img" aria-label="Oglasi po dnevih" height="180"></canvas>
         </div>
         <div class="adm-card">
           <div class="adm-card-header"><h3>Top znamke</h3></div>
-          <canvas id="ana-chart-brands" height="180"></canvas>
+          <canvas id="ana-chart-brands" role="img" aria-label="Najpogostejše znamke" height="180"></canvas>
         </div>
       </div>
       `;
@@ -2319,13 +2350,13 @@ async function renderAnalytics() {
                 _chart = new Chart(ctx1, {
                     type: 'line',
                     data: {
-                        labels: chartData30.map(d => d.date.slice(5)),
+                        labels: chartData30.map(d => chartDay(d.date)),
                         datasets: [{ label: 'Oglasi', data: chartData30.map(d => d.count),
                             borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.08)',
                             tension: 0.3, fill: true, pointRadius: 3 }],
                     },
                     options: { responsive: true, plugins: { legend: { display: false } },
-                               scales: { y: { beginAtZero: true } } },
+                               scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
                 });
             }
             const ctx2 = document.getElementById('ana-chart-brands');
@@ -2356,7 +2387,7 @@ async function renderSeo() {
           <h3>Naslovi in opisi strani</h3>
           <button class="adm-btn adm-btn-primary" id="seo-add-btn">+ Dodaj stran</button>
         </div>
-        <p class="adm-sub" style="margin:0;padding:0 20px 14px">Velja za stalne strani portala, na primer <code>/oglasi</code>. Posamezni oglasi imajo svoj naslov.</p>
+        <p class="adm-sub" style="margin:0;padding:14px 20px">Velja za stalne strani portala, na primer <code>/oglasi</code>. Posamezni oglasi imajo svoj naslov.</p>
         <div class="adm-table-wrap" id="seo-table">
           <div class="adm-loading"><div class="adm-spinner"></div></div>
         </div>
@@ -2371,10 +2402,10 @@ async function loadSeoTable() {
     if (!wrap) return;
     try {
         const pages = await getSeoPages();
-        if (!pages.length) { wrap.innerHTML = '<div class="adm-empty">Ni SEO strani. Dodajte prvo.</div>'; return; }
+        if (!pages.length) { wrap.innerHTML = '<div class="adm-empty">Ni še nobene nastavitve. Dodajte prvo stran.</div>'; return; }
         wrap.innerHTML = `
           <table class="adm-table">
-            <thead><tr><th>Slug / URL</th><th>Meta naslov</th><th>Meta opis</th><th>Akcije</th></tr></thead>
+            <thead><tr><th>Pot strani</th><th>Naslov v iskalnikih</th><th>Opis v iskalnikih</th><th>Akcije</th></tr></thead>
             <tbody>
               ${pages.map(p => `
                 <tr>
@@ -2410,7 +2441,7 @@ async function renderPayments() {
     try {
         const payments = await getPayments();
         if (_activeSection !== 'payments' || !c.isConnected) return;
-        const eur = n => new Intl.NumberFormat('sl-SI', { style: 'currency', currency: 'EUR' }).format(n || 0);
+        const eur = n => new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR' }).format(n || 0);
         const paid = payments.filter(p => ['paid', 'released'].includes(p.status));
         c.innerHTML = `
           <div class="adm-kpi-grid">
@@ -2421,7 +2452,7 @@ async function renderPayments() {
           </div>
           <div class="adm-card">
             <div class="adm-card-header"><h3>Plačila</h3></div>
-            <p class="adm-sub" style="margin:0;padding:0 20px 14px">Zadnjih 200 plačil oglasov in 200 plačil dražb, ki jih je potrdil ponudnik plačil.</p>
+            <p class="adm-sub" style="margin:0;padding:14px 20px">Zadnjih 200 plačil oglasov in 200 plačil dražb, ki jih je potrdil ponudnik plačil.</p>
             <div class="adm-table-wrap">${payments.length ? `<table class="adm-table">
               <thead><tr><th>Datum</th><th>Vrsta</th><th>Za</th><th>Znesek</th><th>Stanje</th><th>Sklic</th></tr></thead>
               <tbody>${payments.map(p => { const [label, color] = badgeEntry(PAYMENT_STATUS, p.status); return `<tr>
@@ -2433,6 +2464,8 @@ async function renderPayments() {
 }
 
 // ── 11. AUDIT LOG ─────────────────────────────────────────────────────────────
+const DECISIONS = { 'report.dismiss': 'Prijava zavrnjena', 'report.remove': 'Oglas odstranjen', 'report.pause24h': 'Omejitev objav za 24 ur' };
+
 async function renderAudit() {
     const c = document.getElementById('adm-content');
     c.innerHTML = `
@@ -2447,18 +2480,18 @@ async function renderAudit() {
         const logs = await getAuditLogs(100);
         const wrap = document.getElementById('audit-table');
         if (!wrap) return;
-        if (!logs.length) { wrap.innerHTML = '<div class="adm-empty">Ni logov.</div>'; return; }
+        if (!logs.length) { wrap.innerHTML = '<div class="adm-empty">Ni še nobene odločitve.</div>'; return; }
         wrap.innerHTML = `
           <table class="adm-table">
-            <thead><tr><th>Čas</th><th>Admin</th><th>Akcija</th><th>Target</th><th>Podrobnosti</th></tr></thead>
+            <thead><tr><th>Čas</th><th>Skrbnik</th><th>Odločitev</th><th>Zadeva</th><th>Prijava</th></tr></thead>
             <tbody>
               ${logs.map(l => `
                 <tr>
-                  <td class="adm-sub">${fmtDate(l.createdAt)}</td>
+                  <td class="adm-sub" style="white-space:nowrap">${fmtDateTime(l.createdAt)}</td>
                   <td class="adm-sub">${escHtml(l.adminName || l.adminUid?.slice(0,8) || '—')}</td>
-                  <td><code style="font-size:.8rem">${escHtml(l.action || '')}</code></td>
-                  <td class="adm-sub">${escHtml(l.target || '')}</td>
-                  <td class="adm-sub" style="max-width:200px;overflow:hidden;text-overflow:ellipsis">${escHtml(JSON.stringify(l.details || {}))}</td>
+                  <td>${escHtml(Object.hasOwn(DECISIONS, l.action) ? DECISIONS[l.action] : l.action || '')}</td>
+                  <td class="adm-sub">${l.details?.targetType === 'user' ? 'Prodajalec' : 'Oglas'} · ${escHtml(l.target || '—')}</td>
+                  <td class="adm-sub" title="${escHtml(l.details?.reportId || '')}">${escHtml(l.details?.reportId?.slice(0, 8) || '—')}</td>
                 </tr>`).join('')}
             </tbody>
           </table>`;
@@ -2489,13 +2522,13 @@ async function renderSettings() {
                 <h4>Naslovna stran</h4>
                 <p style="color:#6b7280;font-size:.85rem;margin-top:0">Slika se prikaže za naslovom in se konča približno na sredini iskalnega obrazca.</p>
                 <div class="adm-form-row">
-                  <label for="hero-background-file">Hero slika</label>
+                  <label for="hero-background-file">Naslovna slika (nova datoteka)</label>
                   <input class="adm-input" id="hero-background-file" name="heroBackgroundFile" type="file" accept="image/jpeg,image/png,image/webp">
                 </div>
                 <div class="adm-form-row">
-                  <label>Trenutna slika</label>
+                  <label for="hero-background-url">Povezava do trenutne slike</label>
                   <div>
-                    <input class="adm-input" name="heroBackgroundUrl" type="url" value="${escHtml(s.heroBackgroundUrl || '')}" placeholder="https://…">
+                    <input class="adm-input" id="hero-background-url" style="width:100%" name="heroBackgroundUrl" type="url" value="${escHtml(s.heroBackgroundUrl || '')}" placeholder="https://…">
                     <small style="display:block;color:#6b7280;margin-top:.35rem">Priporočeno: 1920 × 900 px, JPG/WebP, do približno 1 MB.</small>
                   </div>
                 </div>
@@ -2822,7 +2855,7 @@ function openModal(title, bodyHtml, onConfirm = null) {
       <div class="adm-modal">
         <div class="adm-modal-header">
           <h3>${escHtml(title)}</h3>
-          <button class="adm-modal-close" id="adm-modal-close">✕</button>
+          <button class="adm-modal-close" id="adm-modal-close" aria-label="Zapri">✕</button>
         </div>
         <div class="adm-modal-body">${bodyHtml}</div>
         ${onConfirm ? `<div class="adm-modal-footer">
@@ -2832,15 +2865,34 @@ function openModal(title, bodyHtml, onConfirm = null) {
       </div>`;
     document.body.appendChild(el);
 
-    const close = () => el.remove();
-    el.addEventListener('click', e => { if (e.target === el) close(); });
-    document.getElementById('adm-modal-close').addEventListener('click', close);
-    document.getElementById('adm-modal-cancel')?.addEventListener('click', close);
-    if (onConfirm) {
-        document.getElementById('adm-modal-confirm').addEventListener('click', () => {
-            onConfirm(el);
-        });
-    }
+    return wireDialog(el, 'adm-modal', onConfirm, () => el.remove());
+}
+
+/** Labels, close buttons, Escape, focus and the confirm action of a modal or drawer. */
+function wireDialog(el, prefix, onConfirm, hide) {
+    el.querySelectorAll('.adm-form-row > label:not([for])').forEach(label => {
+        const field = label.parentElement.querySelector('input:not([type="hidden"]),select,textarea');
+        if (field?.id) label.htmlFor = field.id;
+    });
+    const body = el.querySelector(`.${prefix}-body`);
+    const close = () => { hide(); release(); };
+    const release = openDialogFocus(el.firstElementChild, {
+        onClose: close,
+        label: el.querySelector('h3').textContent,
+        initial: body.querySelector('input:not([type="hidden"]):not([readonly]),select,textarea') || document.getElementById(`${prefix}-cancel`),
+    });
+    el.addEventListener('mousedown', e => { if (e.target === el) close(); });
+    document.getElementById(`${prefix}-close`).addEventListener('click', close);
+    document.getElementById(`${prefix}-cancel`)?.addEventListener('click', close);
+    document.getElementById(`${prefix}-confirm`)?.addEventListener('click', async e => {
+        const button = e.currentTarget;
+        button.disabled = true; // one save per click
+        try { await onConfirm(el, close); }
+        finally {
+            button.disabled = false;
+            if (!el.isConnected) release();
+        }
+    });
     return el;
 }
 
@@ -2853,7 +2905,7 @@ function openDrawer(title, bodyHtml, onConfirm = null) {
       <div class="adm-drawer">
         <div class="adm-drawer-header">
           <h3>${escHtml(title)}</h3>
-          <button class="adm-modal-close" id="adm-drawer-close">✕</button>
+          <button class="adm-modal-close" id="adm-drawer-close" aria-label="Zapri">✕</button>
         </div>
         <div class="adm-drawer-body">${bodyHtml}</div>
         ${onConfirm ? `<div class="adm-drawer-footer">
@@ -2866,78 +2918,62 @@ function openDrawer(title, bodyHtml, onConfirm = null) {
     // trigger animation
     setTimeout(() => el.classList.add('is-open'), 10);
 
-    const close = () => {
+    return wireDialog(el, 'adm-drawer', onConfirm, () => {
         el.classList.remove('is-open');
         setTimeout(() => el.remove(), 300);
-    };
-    el.addEventListener('click', e => { if (e.target === el) close(); });
-    document.getElementById('adm-drawer-close').addEventListener('click', close);
-    document.getElementById('adm-drawer-cancel')?.addEventListener('click', close);
-    if (onConfirm) {
-        document.getElementById('adm-drawer-confirm').addEventListener('click', () => {
-            onConfirm(el);
-        });
-    }
-    return el;
+    });
 }
 
 // ── Command Palette ──────────────────────────────────────────────────────────
 function openCommandPalette() {
-    let overlay = document.getElementById('adm-cmd-overlay');
-    if (!overlay) {
-        overlay = document.createElement('div');
-        overlay.id = 'adm-cmd-overlay';
-        overlay.className = 'adm-cmd-overlay';
-        overlay.innerHTML = `
-          <div class="adm-cmd-palette">
-            <div class="adm-cmd-input-wrap">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input type="text" class="adm-cmd-input" id="adm-cmd-input" placeholder="Kam želite iti? (npr. 'oglasi', 'uporabniki')">
-            </div>
-            <div class="adm-cmd-results" id="adm-cmd-results"></div>
-          </div>`;
-        document.body.appendChild(overlay);
+    if (document.getElementById('adm-cmd-overlay')) return;
+    // The menu is the list of what this person may open.
+    const routes = [...document.querySelectorAll('.adm-nav-item')].map(item => ({ id: item.dataset.section, label: item.title, icon: item.querySelector('.adm-nav-icon').innerHTML }));
+    const overlay = document.createElement('div');
+    overlay.id = 'adm-cmd-overlay';
+    overlay.className = 'adm-cmd-overlay is-active';
+    overlay.innerHTML = `
+      <div class="adm-cmd-palette">
+        <div class="adm-cmd-input-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" class="adm-cmd-input" id="adm-cmd-input" autocomplete="off" aria-label="Poišči razdelek" placeholder="Kam želite iti? Na primer: oglasi">
+        </div>
+        <div class="adm-cmd-results" id="adm-cmd-results"></div>
+      </div>`;
+    document.body.appendChild(overlay);
 
-        overlay.addEventListener('click', e => { if (e.target === overlay) closeCmd(); });
-        document.getElementById('adm-cmd-input').addEventListener('input', e => renderCmdResults(e.target.value));
-        document.getElementById('adm-cmd-input').addEventListener('keydown', e => {
-            if (e.key === 'Escape') closeCmd();
-            if (e.key === 'Enter') {
-                const first = document.querySelector('.adm-cmd-result-item');
-                if (first) first.click();
-            }
-        });
-    }
-
-    const closeCmd = () => overlay.classList.remove('is-active');
-
-    const renderCmdResults = (q) => {
-        const query = q.toLowerCase();
-        const routes = [
-            { id: 'dashboard', label: 'Dashboard', icon: '📊' },
-            { id: 'listings', label: 'Oglasi', icon: '📋' },
-            { id: 'users', label: 'Uporabniki', icon: '👥' },
-            { id: 'businesses', label: 'Podjetja', icon: '🏢' },
-            { id: 'taxonomy', label: 'Taksonomija', icon: '🏷️' },
-            { id: 'settings', label: 'Nastavitve', icon: '⚙️' }
-        ].filter(r => r.label.toLowerCase().includes(query) || r.id.includes(query));
-
-        let html = '<div class="adm-cmd-result-group">Navigacija</div>';
-        if (routes.length === 0) html += '<div style="padding:1rem;color:#9ca3af;font-size:.85rem;">Ni rezultatov.</div>';
-        
-        routes.forEach(r => {
-            html += `<div class="adm-cmd-result-item" onclick="document.getElementById('adm-cmd-overlay').classList.remove('is-active'); adminNavTo('${r.id}')">${r.icon} ${r.label}</div>`;
-        });
-        document.getElementById('adm-cmd-results').innerHTML = html;
+    const input = document.getElementById('adm-cmd-input');
+    const results = document.getElementById('adm-cmd-results');
+    const close = () => { overlay.remove(); release(); };
+    const release = openDialogFocus(overlay.firstElementChild, { onClose: close, label: 'Iskanje po skrbniškem delu', initial: input });
+    const render = () => {
+        const query = input.value.trim().toLowerCase();
+        const found = routes.filter(r => r.label.toLowerCase().includes(query));
+        results.innerHTML = `<div class="adm-cmd-result-group">Razdelki</div>${found.map(r =>
+            `<button type="button" class="adm-cmd-result-item" data-go="${r.id}"><span class="adm-nav-icon">${r.icon}</span>${escHtml(r.label)}</button>`).join('')
+            || '<div class="adm-empty" style="padding:1rem">Ni rezultatov.</div>'}`;
     };
-
-    overlay.classList.add('is-active');
-    renderCmdResults('');
-    setTimeout(() => document.getElementById('adm-cmd-input').focus(), 100);
+    input.addEventListener('input', render);
+    overlay.addEventListener('mousedown', e => { if (e.target === overlay) close(); });
+    results.addEventListener('click', e => {
+        const item = e.target.closest('[data-go]');
+        if (!item) return;
+        close();
+        adminNavTo(item.dataset.go);
+    });
+    overlay.addEventListener('keydown', e => {
+        const items = [...results.querySelectorAll('[data-go]')];
+        if (e.key === 'Enter' && e.target === input) { e.preventDefault(); items[0]?.click(); }
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        e.preventDefault();
+        const next = items.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1);
+        (items[next] || (next < 0 ? input : items[items.length - 1]))?.focus();
+    });
+    render();
 }
 
 document.addEventListener('keydown', e => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && document.querySelector('.adm-wrap')) {
         e.preventDefault();
         openCommandPalette();
     }
@@ -2952,37 +2988,37 @@ function openFeaturedModal(listingId) {
       <div class="adm-form-row">
         <label>Tip sponzoringa</label>
         <select id="feat-tier" class="adm-select">
-          <option value="homepage">Homepage (premium)</option>
-          <option value="sponsored">Sponsored (top)</option>
+          <option value="homepage">Naslovna stran (premium)</option>
+          <option value="sponsored">Na vrhu seznama</option>
           <option value="free">Odstrani sponzoring</option>
         </select>
       </div>
       <div class="adm-form-row">
         <label>Trajanje (dni)</label>
         <input id="feat-days" type="number" class="adm-input" value="7" min="1" max="365">
-      </div>`, async (el) => {
+      </div>`, async (el, close) => {
         const tier = document.getElementById('feat-tier').value;
         const days = parseInt(document.getElementById('feat-days').value) || 7;
         try {
             await adminSetFeatured(listingId, tier, Math.min(Math.max(days, 1), 365));
             await addAuditLog(null, null, 'LISTING_FEATURED', listingId, { tier, days });
             showToast('Sponzoring nastavljen.', 'success');
-            el.remove();
+            close();
             if (_activeSection === 'featured') renderFeatured();
         } catch (e) { showToast('Napaka: ' + e.message, 'error'); }
     });
 }
 
 function openSeoModal(page) {
-    openModal(page ? 'Uredi SEO stran' : 'Dodaj SEO stran', `
-      <div class="adm-form-row"><label>Slug (URL pot)</label>
+    openModal(page ? 'Uredi naslov in opis strani' : 'Dodaj stran', `
+      <div class="adm-form-row"><label>Pot strani</label>
         <input id="seo-slug" class="adm-input" value="${escHtml(page?.slug || '')}" ${page ? 'readonly' : ''} maxlength="200" placeholder="npr. /oglasi">
       </div>
-      <div class="adm-form-row"><label>Meta naslov</label>
-        <input id="seo-title" class="adm-input" value="${escHtml(page?.metaTitle || '')}" maxlength="200" placeholder="Rabljena vozila">
+      <div class="adm-form-row"><label>Naslov v iskalnikih</label>
+        <input id="seo-title" class="adm-input" value="${escHtml(page?.metaTitle || '')}" maxlength="200" placeholder="npr. ${PLATFORM.id === 'navtika' ? 'Rabljena plovila' : 'Rabljena vozila'}">
       </div>
-      <div class="adm-form-row"><label>Meta opis</label>
-        <textarea id="seo-desc" class="adm-input" rows="3" maxlength="500" placeholder="Opisi, ki se prikazujejo v Googlu…">${escHtml(page?.metaDescription || '')}</textarea>
+      <div class="adm-form-row"><label>Opis v iskalnikih</label>
+        <textarea id="seo-desc" class="adm-input" rows="3" maxlength="500" placeholder="Opis, ki se prikaže v iskalnikih, na primer Google">${escHtml(page?.metaDescription || '')}</textarea>
       </div>`, async (el) => {
         const slug  = document.getElementById('seo-slug').value.trim();
         const title = document.getElementById('seo-title').value.trim();
@@ -3000,8 +3036,8 @@ function openSeoModal(page) {
 }
 
 function confirmAction(msg, onConfirm) {
-    openModal('Potrdite akcijo', `<p style="margin:0">${escHtml(msg)}</p>`, async (el) => {
-        el.remove();
+    openModal('Potrdite dejanje', `<p style="margin:0">${escHtml(msg)}</p>`, async (el, close) => {
+        close();
         await onConfirm();
     });
 }
@@ -3018,7 +3054,7 @@ function kpi(label, value, icon, color, trend = null) {
           <div class="adm-kpi-icon">${icon}</div>
           ${trendHtml}
         </div>
-        <div class="adm-kpi-value">${value}</div>
+        <div class="adm-kpi-value">${typeof value === 'number' ? fmtNum(value) : value ?? '—'}</div>
         <div class="adm-kpi-label">${label}</div>
       </div>`;
 }
@@ -3045,7 +3081,7 @@ function roleBadge(role) {
         admin:     ['Administrator','purple'],
         moderator: ['Moderator',    'blue'],
         editor:    ['Urednik',      'teal'],
-        dealer:    ['Dealer',       'orange'],
+        dealer:    ['Trgovec',       'orange'],
         user:      ['Uporabnik',    'gray'],
     };
     const [label, color] = badgeEntry(map, role || 'user');
@@ -3054,8 +3090,8 @@ function roleBadge(role) {
 
 function tierBadge(tier) {
     const map = {
-        sponsored: ['⭐ Sponsored', 'purple'],
-        homepage:  ['🔝 Homepage',  'orange'],
+        sponsored: ['⭐ Na vrhu seznama', 'purple'],
+        homepage:  ['🔝 Naslovna stran',  'orange'],
         free:      ['Brezplačni',   'gray'],
     };
     const [label, color] = badgeEntry(map, tier);
@@ -3086,6 +3122,10 @@ function reportStatusBadge(status) {
     return `<span class="adm-badge adm-badge-${color}">${label}</span>`;
 }
 
+function fmtNum(n) {
+    return new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(n);
+}
+
 function fmtPrice(eur) {
     if (!eur && eur !== 0) return '—';
     return new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(eur);
@@ -3104,8 +3144,21 @@ function fmtDate(ts) {
 }
 
 
+function fmtDateTime(ts) {
+    const d = new Date(ts);
+    return isNaN(d) ? '—' : `${fmtDate(ts)} ob ${d.toLocaleTimeString('sl-SI', { hour: '2-digit', minute: '2-digit' })}`;
+}
+
+/** The browser and the database report common failures in English. */
+function readable(message) {
+    const text = String(message || '');
+    if (/failed to fetch|networkerror|load failed/i.test(text)) return 'Ni povezave s strežnikom. Preverite internet in poskusite znova.';
+    if (/permission denied|row-level security|jwt/i.test(text)) return 'Za to nimate pravic ali pa je prijava potekla. Prijavite se znova.';
+    return text || 'Poskusite znova.';
+}
+
 function errBox(e) {
-    return `<div class="adm-alert adm-alert-error">Napaka: ${escHtml(e?.message || String(e))}</div>`;
+    return `<div class="adm-alert adm-alert-error" role="alert">Napaka: ${escHtml(readable(e?.message || e))}</div>`;
 }
 
 window.__adminNav = s => adminNavTo(s);
@@ -3114,10 +3167,11 @@ function showToast(msg, type = 'success') {
     document.querySelector('.adm-toast')?.remove();
     const el = document.createElement('div');
     el.className = `adm-toast adm-toast--${type}`;
-    el.textContent = msg;
+    el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    el.textContent = /^Napaka[^:]*: /.test(msg) ? msg.replace(/: ([\s\S]*)$/, (_, text) => ': ' + readable(text)) : readable(msg);
     document.body.appendChild(el);
     setTimeout(() => el.classList.add('adm-toast--show'), 10);
-    setTimeout(() => { el.classList.remove('adm-toast--show'); setTimeout(() => el.remove(), 300); }, 3000);
+    setTimeout(() => { el.classList.remove('adm-toast--show'); setTimeout(() => el.remove(), 300); }, type === 'error' ? 6000 : 3000);
 }
 
 function debounce(fn, delay) {
