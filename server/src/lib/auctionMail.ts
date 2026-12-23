@@ -1,7 +1,7 @@
 // Turns queued auction messages into e-mail. The database decides who gets what
 // and guarantees one row per message; this file only words and delivers it.
 import { env, isProduction } from '../config/env.js';
-import { emailAvailable, sendEmail, type Platform } from './resend.js';
+import { emailAvailable, sendEmail, type Platform } from './email.js';
 import { supabaseAdmin } from './supabase.js';
 
 export interface QueuedMail {
@@ -94,8 +94,8 @@ async function deliver(mail: QueuedMail, log: Log): Promise<'sent' | 'skipped' |
   try {
     const { data, error } = await sendEmail({ platform: mail.platform, to: mail.recipient, ...content });
     if (data?.id) return 'sent';
-    // These mean the request may have arrived, so a retry could be a second copy.
-    if (!error || ['BrevoInvalidResponse', 'application_error', 'internal_server_error'].includes(error.name)) return 'uncertain';
+    // Accepted without a message ID: a retry could be a second copy.
+    if (!error || error.name === 'BrevoInvalidResponse') return 'uncertain';
     log.warn({ mail: mail.id, reason: error.name }, 'Auction mail was refused');
     return 'retry';
   } catch {

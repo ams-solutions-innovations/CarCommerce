@@ -45,13 +45,9 @@ const schema = z.object({
   // Scoped search-only key handed to the browser (read-only).
   TYPESENSE_SEARCH_ONLY_API_KEY: z.string().trim().optional(),
 
-  // ── Resend (transactional email) ──────────────────────────────────────
-  RESEND_API_KEY: z.string().trim().optional(),
+  // ── Brevo (transactional email, both portals) ─────────────────────────
   BREVO_API_KEY: z.string().trim().optional(),
   BREVO_FROM_EMAIL: z.string().email().default('info@carcommerce.net'),
-  NAVTIKA_EMAIL_PROVIDER: z.enum(['brevo', 'resend']).default('resend'),
-  RESEND_FROM_AVTO: z.string().default('Carcommerce <info@carcommerce.net>'),
-  RESEND_FROM_NAVTIKA: z.string().default('MojaNavtika.si <info@carcommerce.net>'),
 
   // ── Sentry (error tracking) ───────────────────────────────────────────
   SENTRY_DSN: z.string().url().optional(),
@@ -67,7 +63,6 @@ const schema = z.object({
   TURNSTILE_HOSTNAMES: z.string().trim().optional(),
 
   // ── Webhook signing secrets ───────────────────────────────────────────
-  RESEND_WEBHOOK_SECRET: z.string().optional(),
   AUTH_EMAIL_HOOK_SECRET: z.string().trim().regex(/^v1,whsec_[A-Za-z0-9+/]{43}=$/).optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
 

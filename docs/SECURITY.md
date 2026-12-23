@@ -112,8 +112,8 @@ can inherit request A's identity.
   PostgREST binds every value as a parameter — user input is data, never SQL
   text. There is **no** raw `pg`/`client.query`, no `` sql`…` `` template, and no
   string concatenation into a query anywhere in `server/src`.
-- **Business logic that needs SQL lives in Postgres functions** (`place_bid`,
-  `debit_wallet` in `supabase/security.sql`), declared `security definer` with a
+- **Business logic that needs SQL lives in Postgres functions** (`place_auction_bid`,
+  `debit_wallet`), declared `security definer` with a
   pinned `search_path`. They take typed args (`uuid`, `numeric`) — not
   interpolated text — and run row-locked (`for update`) to also close race
   conditions.
@@ -148,16 +148,16 @@ npm run check:sql   # scripts/check-no-raw-sql.mjs — greps for sql`` / client.
 | 2 | IDOR / mass-assignment | UUID PKs (`gen_random_uuid()`); `server/src/lib/ownership.ts` `assertOwner()` on every mutation (uploads, listing delete) on top of RLS |
 | 3 | Secret leakage | `.gitleaks.toml` + gitleaks in CI; prod secrets injected at runtime from the host's secret store, never on disk |
 | 4 | Cookie security | `SECURE_COOKIE` (HttpOnly, Secure, SameSite=Strict) registered as `@fastify/cookie` defaults in `server/src/app.ts` |
-| 6 | SECURITY DEFINER search_path | `set search_path = public, pg_temp` on `handle_new_user`, `is_admin`, `place_bid` (`supabase/*.sql`) |
+| 6 | SECURITY DEFINER search_path | `set search_path = public, pg_temp` on `handle_new_user`, `is_admin`; newer functions use an empty `search_path` (`supabase/migrations`) |
 | 7 | JWT algorithm pinning | `server/src/plugins/auth.ts` — `jwtVerify(..., { algorithms: ['HS256'] })` rejects `alg:none` / RS-HS confusion |
 | 8 | Typesense key scoping | `createScopedSearchKey` — 15-min TTL + embedded `platform` + `status:=active` filters baked into the key |
 | 9 | Presigned-URL throttle | `ipUploadLimiter` (15/min/IP) enforced in `routes/uploads.ts` |
 | 10 | Prototype pollution | `.strip()` on Zod schemas (uploads, listings) + Fastify's secure-json-parse default |
 | 11 | CSP | `buildCsp()` strict allow-list in `server/src/app.ts` (frontend host must set the same on the SPA) |
-| 12 | Race conditions | `public.place_bid()` with `SELECT ... FOR UPDATE` row lock (`supabase/security.sql`); payments must use the same pattern |
+| 12 | Race conditions | `place_auction_bid`, `confirm_auction_payment` and closing lock the auction row (`supabase/migrations/20261224090000_auction_settlement.sql`) |
 | 13 | SSRF | `server/src/lib/ssrf.ts` `safeFetchImage()` — https-only, DNS-resolved private/link-local/metadata IP block, no redirects, size + content-type caps |
 | 14 | Introspection lockdown | `private` schema (not REST-exposed) + dashboard "Exposed schemas=public" + edge OPTIONS/root block (`infra/cloudflare-notes.md`) |
-| 15 | Webhook signatures | `server/src/lib/webhooks.ts` `verifySvixSignature()` (constant-time + 5-min replay window), raw-body route `routes/webhooks.ts` |
+| 15 | Webhook signatures | `server/src/lib/webhooks.ts` `verifySvixSignature()` (Supabase auth e-mail) and `verifyStripeSignature()` (constant-time + 5-min replay window), raw-body routes `routes/webhooks.ts`, `routes/authEmail.ts` |
 | 16 | Audit trail | `private.audit_log`, INSERT-only (update/delete revoked, no policies); `server/src/lib/audit.ts` writes via service role |
 | 17 | Error hiding | `app.ts` error handler — generic message + `errorId` (UUID) to the client; full error + stack only to Sentry/logs; no DB detail leaked |
 
@@ -165,9 +165,8 @@ npm run check:sql   # scripts/check-no-raw-sql.mjs — greps for sql`` / client.
 - **CSP lives in two places.** `app.ts` sets it for API responses; the **SPA host**
   (Cloudflare Pages) must send the same `Content-Security-Policy` for the actual
   pages — that's where script injection matters most.
-- **Payments** (when added): reuse the `place_bid` locking pattern (`FOR UPDATE`
-  or a unique constraint on the idempotency key) and verify the gateway webhook
-  signature exactly like Resend (`verifySvixSignature` → adapt for Stripe).
+- **New payments**: reuse the auction pattern (`confirm_auction_payment`): row
+  lock, one row per event ID, amount and currency check, signed Stripe webhook.
 - **External photo import** (when the AI/bulk import grows URL support): route
   every outbound fetch through `safeFetchImage()`.
 - `SUPABASE_JWT_SECRET` must be set in prod to get local HS256 verification;

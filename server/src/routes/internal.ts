@@ -5,7 +5,7 @@ import { HeadBucketCommand } from '@aws-sdk/client-s3';
 import { r2 } from '../lib/r2.js';
 import { redis } from '../lib/redis.js';
 import { supabaseAdmin } from '../lib/supabase.js';
-import { emailAvailable } from '../lib/resend.js';
+import { emailAvailable } from '../lib/email.js';
 
 function requireCronSecret(req: FastifyRequest, reply: FastifyReply): boolean {
   if (!env.CRON_SECRET) {

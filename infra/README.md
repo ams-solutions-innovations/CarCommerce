@@ -10,7 +10,7 @@ Deployment & edge configuration for the backend.
 ## First deploy outline
 
 1. **Supabase**: create project (Pro), run `supabase/schema.sql` then `supabase/policies.sql`.
-2. **R2 + Upstash + Typesense + Resend + Sentry + PostHog**: create resources, collect keys.
+2. **R2 + Upstash + Typesense + Brevo + Sentry + PostHog**: create resources, collect keys.
 3. **Secrets**: store all keys in your host's secret store (keys match `server/.env.example`).
 4. **Container**: `docker build -t carcommerce-api ./server` and deploy to your chosen host.
 5. **Cloudflare**: point `api.*` at the API host, bind `cdn.*` to R2, enable WAF — see notes.

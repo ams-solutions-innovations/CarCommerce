@@ -6,7 +6,7 @@ import Fastify from 'fastify';
 import rawBody from 'fastify-raw-body';
 import { ZodError } from 'zod';
 
-Object.assign(process.env, { NODE_ENV: 'test', SUPABASE_URL: 'https://fixture.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'fixture', SUPABASE_ANON_KEY: 'fixture', UPSTASH_REDIS_REST_URL: 'https://redis.example.test', UPSTASH_REDIS_REST_TOKEN: 'fixture', R2_ACCOUNT_ID: 'fixture', R2_ACCESS_KEY_ID: 'fixture', R2_SECRET_ACCESS_KEY: 'fixture', R2_BUCKET: 'fixture', R2_PUBLIC_BASE_URL: 'https://assets.example.test', CRON_SECRET: 'fixture-cron', BREVO_API_KEY: 'fixture', NAVTIKA_EMAIL_PROVIDER: 'brevo', STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });
+Object.assign(process.env, { NODE_ENV: 'test', SUPABASE_URL: 'https://fixture.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'fixture', SUPABASE_ANON_KEY: 'fixture', UPSTASH_REDIS_REST_URL: 'https://redis.example.test', UPSTASH_REDIS_REST_TOKEN: 'fixture', R2_ACCOUNT_ID: 'fixture', R2_ACCESS_KEY_ID: 'fixture', R2_SECRET_ACCESS_KEY: 'fixture', R2_BUCKET: 'fixture', R2_PUBLIC_BASE_URL: 'https://assets.example.test', CRON_SECRET: 'fixture-cron', BREVO_API_KEY: 'fixture', STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });
 const id = '33333333-2222-4333-a444-555555555555';
 const payment = '44444444-2222-4333-a444-555555555555';
 const userId = '55555555-2222-4333-a444-555555555555';

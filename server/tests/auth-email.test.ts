@@ -9,7 +9,7 @@ Object.assign(process.env, {
   NODE_ENV: 'test', SUPABASE_URL: 'https://fixture.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'test',
   SUPABASE_ANON_KEY: 'test', UPSTASH_REDIS_REST_URL: 'https://redis.example.test', UPSTASH_REDIS_REST_TOKEN: 'test',
   R2_ACCOUNT_ID: 'test', R2_ACCESS_KEY_ID: 'test', R2_SECRET_ACCESS_KEY: 'test', R2_BUCKET: 'test',
-  R2_PUBLIC_BASE_URL: 'https://assets.example.test', BREVO_API_KEY: 'test', NAVTIKA_EMAIL_PROVIDER: 'brevo',
+  R2_PUBLIC_BASE_URL: 'https://assets.example.test', BREVO_API_KEY: 'test',
   AUTH_EMAIL_HOOK_SECRET: 'v1,whsec_' + key.toString('base64'),
 });
 const { authMessages, authEmailHook, authDelivery } = await import('../src/routes/authEmail.js');

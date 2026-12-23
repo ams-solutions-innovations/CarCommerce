@@ -12,7 +12,7 @@ Stack: **Supabase** (Postgres + Auth) + a small **Fastify API** + **Cloudflare**
 | Public images         | **Cloudflare R2**    | `server/src/lib/r2.ts`, `src/lib/uploads.js`    |
 | Search / filtering    | **Typesense**        | `server/src/lib/typesense.ts`, `src/lib/search.js` |
 | Rate limiting         | **Upstash Redis**    | `server/src/plugins/rateLimit.ts`               |
-| Transactional email   | **Resend**           | `server/src/lib/resend.ts`, `routes/emails.ts`  |
+| Transactional email   | **Brevo**            | `server/src/lib/email.ts`, `routes/emails.ts`   |
 | Error tracking        | **Sentry**           | `server/src/lib/sentry.ts`, `src/lib/monitoring.js` |
 | Product analytics     | **PostHog**          | `src/lib/analytics.js`, `server/src/lib/posthog.ts` |
 | Edge / WAF / CDN      | **Cloudflare**       | `infra/cloudflare-notes.md`                      |
@@ -32,7 +32,7 @@ Fastify API (/api/*)
     ├─ R2 (presigned URLs)
     ├─ Typesense (admin: index writes)
     ├─ Upstash Redis (distributed rate limit)
-    ├─ Resend (email)
+    ├─ Brevo (email)
     └─ Sentry / PostHog (server events)
 ```
 
@@ -40,7 +40,7 @@ Image bytes go **browser → R2** via presigned PUT (never through the API).
 
 ## Getting it running
 
-1. Create the cloud resources (Supabase, R2, Upstash, Typesense, Resend,
+1. Create the cloud resources (Supabase, R2, Upstash, Typesense, Brevo,
    Sentry, PostHog) — see `infra/README.md`.
 2. Apply `supabase/` SQL files in order (see `supabase/README.md`).
 3. `server/.env` from `server/.env.example`; `.env` (root) from `.env.example`.

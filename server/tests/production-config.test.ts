@@ -27,6 +27,10 @@ test('production accepts configured security and explicit development stays usab
   assert.equal(start({ TURNSTILE_SECRET_KEY: 'configured', TURNSTILE_HOSTNAMES: 'carcommerce.net', BREVO_API_KEY: 'configured' }).status, 0);
   assert.equal(start({ APP_ENV: 'development' }).status, 0);
 });
+test('variables of the former mail provider are ignored', () => {
+  assert.equal(start({ TURNSTILE_SECRET_KEY: 'configured', TURNSTILE_HOSTNAMES: 'carcommerce.net', BREVO_API_KEY: 'configured',
+    RESEND_API_KEY: 'old', RESEND_FROM_NAVTIKA: 'old', RESEND_WEBHOOK_SECRET: 'old', NAVTIKA_EMAIL_PROVIDER: 'anything' }).status, 0);
+});
 test('auctions are off by default and a live payment key is refused outside production', () => {
   const secure = { TURNSTILE_SECRET_KEY: 'configured', TURNSTILE_HOSTNAMES: 'carcommerce.net', BREVO_API_KEY: 'configured' };
   const value = (extra: NodeJS.ProcessEnv, expression: string) => spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e',
