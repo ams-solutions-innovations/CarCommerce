@@ -310,7 +310,7 @@
   "cl_day_thu": "Četrtek",
   "cl_day_tue": "Torek",
   "cl_day_wed": "Sreda",
-  "cl_desc_sub": "Opišite vozilo, vzdrževanje, razlog prodaje. (neobvezno)",
+  "cl_desc_sub": "Opišite vozilo, vzdrževanje, razlog prodaje.",
   "cl_desc_tip": "💡 Oglasi s podrobnimi opisi v povprečju prejmejo 3-krat več kontaktov.",
   "cl_desc_title": "Opis",
   "cl_desc_warn_business": "⚠️ Prosimo, v opis ne vključujte pogojev financiranja ali hitrega kredita — temu je namenjen poseben razdelek v naslednjem koraku.",
@@ -2963,5 +2963,8 @@
   "navtika_no_match_title": "Ni zadetkov",
   "navtika_no_match_msg": "Noben oglas ne ustreza izbranim filtrom.",
   "navtika_no_listings_title": "Trenutno ni objavljenih oglasov",
-  "navtika_clear_filters": "Počisti filtre"
+  "navtika_clear_filters": "Počisti filtre",
+  "cl_err_required": "Izpolnite označena obvezna polja.",
+  "cl_eq_search_label": "Išči opremo",
+  "cl_err_desc_len": "Opis naj ima od 30 do 5000 znakov."
 }

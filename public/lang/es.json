@@ -605,7 +605,7 @@
   "cl_err_min_photos": "Please add at least one exterior photo.",
   "cl_err_file_size": "is too large (max 10 MB).",
   "cl_desc_title": "Description",
-  "cl_desc_sub": "Describe the vehicle, maintenance, reason for selling. (optional)",
+  "cl_desc_sub": "Describe the vehicle, maintenance, reason for selling.",
   "cl_label_desc": "Description",
   "cl_placeholder_desc": "Describe the vehicle — service history, maintenance, special features, reason for selling...",
   "cl_desc_warn_business": "⚠️ Please do not include financing or quick credit terms in the description — there's a dedicated section for that in the next step.",

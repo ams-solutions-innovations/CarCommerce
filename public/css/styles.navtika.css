@@ -407,7 +407,7 @@ body.platform-navtika :is(
   [style*="color:var(--text-muted"], [style*="color: var(--text-muted"],
   .nh-field label, .nh-slider-labels, .nh-section-label, .sponsored-badge, .sea-joke-quote,
   .toggle-label, .home-search-mode-pill:not(.active), .price-rating-label, .page-dots,
-  .lp-bc-sep, .lp-breadcrumb, .lp-spec-item-label, .lp-seller-pill-badge--private, .lp-report-text-btn,
+  .cl-equipment-group-title, .cl-media-tab:not(.active), #clStepContainer small, .cl-review-section-title, .cl-review-item-label, .cl-review-eq-empty, .cl-promo-note, .cl-progress-label, .cl-unit-btn:not(.active), .cl-input-unit, .cl-price-currency, .cl-mileage-unit, .cl-btn--ghost, .cl-hint, .lp-bc-sep, .lp-breadcrumb, .lp-spec-item-label, .lp-seller-pill-badge--private, .lp-report-text-btn,
   .lp-similar-meta, .lp-views-title, .lp-view-label, .cost-panel__toggle, .cost-panel__chevron,
   .filter-section-label, #mapListCount, .biz-card-desc, .biz-card-rating .count, .biz-empty,
   .biz-tab-btn:not(.active), .cl-step-sub, .cl-mode-hint, .cl-entry-card-desc, .card-desc,
@@ -419,7 +419,7 @@ body.platform-navtika :is(
 }
 
 body.platform-navtika :is(
-  .sticky-nav .logo-accent, .nav-pill.active-pill, .tab-btn.active .hidden-md, .tab-btn.active svg, .lp-breadcrumb a, .lp-view-num, .nv-price,
+  .cl-chip:not(.active):not(.selected), .cl-btn-inline--add, .cl-media-tab:not(.active) .cl-media-tab-count, .cl-review-edit-btn, .cl-label .req, .cl-unit-btn.active, .sticky-nav .logo-accent, .nav-pill.active-pill, .tab-btn.active .hidden-md, .tab-btn.active svg, .lp-breadcrumb a, .lp-view-num, .nv-price,
   .nh-slider-val, .nh-slider-val strong, .biz-tab-btn.active, .forgot-link, .auth-switch a, .auth-consent-check a,
   .auth-tab.active, .text-gradient, .booking-error a, .legal-doc a, .legal-doc a span,
   [style*="color:#2563eb"]:not([style*="background"]), [style*="color:#0ea5e9"]:not([style*="background"]), [style*="color:var(--color-primary-start)"]:not([style*="background"])
@@ -585,6 +585,12 @@ body.platform-navtika .nv-card-link { text-decoration: none; }
 body.platform-navtika.dark-mode .nv-card-link { color: #ffffff; }
 body.platform-navtika .nv-card-link:hover { text-decoration: underline; }
 
+/* New listing: package icons, missing fields and opening hours */
+body.platform-navtika .cl-promo-card svg { display: inline-block; width: 28px; height: 28px; color: var(--nv-link); }
+body.platform-navtika :is(.cl-input--error, .cl-select--error) { outline: 2px solid #dc2626 !important; outline-offset: 1px; }
+body.platform-navtika .cl-label > span:not(.req) { margin-left: 0.35em; }
+body.platform-navtika.dark-mode :is(.cl-input--error, .cl-select--error) { outline-color: #f87171 !important; }
+
 /* New listing: error message inside the step */
 body.platform-navtika [data-wizard-error] {
   margin: 1rem 0 0;
@@ -703,13 +709,18 @@ body.platform-navtika .ah-account-bottom { display: inline-block; margin-top: 1.
     .lp-report-text-btn, .cl-mode-pill, .biz-tab-btn, .booking-back, .auth-tab, .btn-google, .home-search-mode-pill,
     .nh-actions .pill-btn, .search-actions .pill-btn, .profile-back-link, .profile-card button, .profile-card a[style*="padding"],
     .dashboard-item-card .btn, .tco-prefs-btn-save, .tco-prefs-number-input, .footer-sibling, #addVehicleBtn, #excludeVehicleBtn,
-    #boatCategoryTabs .tab-btn
+    #boatCategoryTabs .tab-btn, .cl-btn
   ) { min-height: 44px !important; }
   body.platform-navtika :is(.map-locate-btn, .lp-report-text-btn, .lp-gallery-nav) { min-width: 44px; min-height: 44px; }
   body.platform-navtika :is(.profile-card a[style*="padding"], .profile-back-link, .footer-sibling, .dashboard-item-card a.btn) { display: inline-flex !important; align-items: center; justify-content: center; }
   body.platform-navtika section[style*="rgb(241, 246, 250)"] :is(select, button) { min-height: 44px; }
   body.platform-navtika #brandSelect { min-height: 44px; }
   body.platform-navtika .auth-page .form-group :is(input, select) { min-height: 44px; }
+  body.platform-navtika :is(.cl-unit-btn, .cl-chip, .cl-btn-inline) { min-width: 48px; min-height: 44px; }
+  body.platform-navtika .cl-bh-row { grid-template-columns: 1fr 0.4rem 1fr !important; padding-bottom: 0.6rem; border-bottom: 1px solid rgba(2, 132, 199, 0.15); }
+  body.platform-navtika .cl-bh-row > .cl-checkbox-label { grid-column: 1 / 3; }
+  body.platform-navtika .cl-bh-row > .cl-bh-closed { grid-area: 1 / 3; width: auto !important; text-align: right; }
+  body.platform-navtika :is(.cl-checkbox-label, .unit-btn, .cl-review-edit-btn) { min-height: 44px; }
   body.platform-navtika .toggle-pw { width: 44px; height: 44px; right: 2px; }
   body.platform-navtika .password-wrapper input { padding-right: 48px; }
   body.platform-navtika .forgot-link { display: inline-flex; align-items: center; min-height: 44px; }

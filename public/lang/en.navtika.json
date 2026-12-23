@@ -303,7 +303,7 @@
   "tco_settings_card_desc": "Adjust fuel prices and other parameters used to calculate the total cost of ownership.",
   "cl_basic_info_sub": "Fill in the basic details about the boat.",
   "cl_basic_sub": "Enter key details about your boat.",
-  "cl_desc_sub": "Describe the boat, maintenance, reason for selling. (optional)",
+  "cl_desc_sub": "Describe the boat, maintenance, reason for selling.",
   "cl_description_sub": "Describe the boat, maintenance, reason for selling. (optional)",
   "cl_description_placeholder": "Describe the boat — service history, maintenance, special features, reason for selling...",
   "cl_placeholder_desc": "Describe the boat — service history, maintenance, special features, reason for selling...",

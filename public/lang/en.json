@@ -310,7 +310,7 @@
   "cl_day_thu": "Thursday",
   "cl_day_tue": "Tuesday",
   "cl_day_wed": "Wednesday",
-  "cl_desc_sub": "Describe the vehicle, maintenance, reason for selling. (optional)",
+  "cl_desc_sub": "Describe the vehicle, maintenance, reason for selling.",
   "cl_desc_tip": "💡 Listings with detailed descriptions receive 3x more contacts on average.",
   "cl_desc_title": "Description",
   "cl_desc_warn_business": "⚠️ Please do not include financing or quick credit terms in the description — there's a dedicated section for that in the next step.",
@@ -3091,5 +3091,8 @@
   "navtika_no_match_title": "No results",
   "navtika_no_match_msg": "No listing matches the selected filters.",
   "navtika_no_listings_title": "There are no published listings yet",
-  "navtika_clear_filters": "Clear filters"
+  "navtika_clear_filters": "Clear filters",
+  "cl_err_required": "Fill in the marked required fields.",
+  "cl_eq_search_label": "Search equipment",
+  "cl_err_desc_len": "The description must have 30 to 5000 characters."
 }
