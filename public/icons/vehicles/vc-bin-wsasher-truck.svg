@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg"><symbol id="vc-bin-wsasher-truck" viewBox="0 0 512 512">
+<defs>
+    <style>
+      .cls-1-vc-bin-wsasher-truck {
+        fill: var(--icon-accent, #033cc9);
+      }
+
+      .cls-2-vc-bin-wsasher-truck {
+        fill: var(--icon-base, #343e47);
+      }
+
+      .cls-3-vc-bin-wsasher-truck {
+        fill: var(--bg-glass, #fefdfd);
+      }
+
+      .cls-4-vc-bin-wsasher-truck {
+        fill: var(--bg-glass, #fdfdfd);
+      }
+    </style>
+  </defs>
+<g transform="translate(512, 0) scale(-1, 1)">
+  <path d="M506.63,316.72v5.59c0,2.37-1.92,4.3-4.3,4.3h-56.34l-2.42-27.76-9.66-3.62-4.52-35.59h-2.52c-1.6,0-2.9-1.3-2.9-2.9v-8.26l2.56-2.56-12.82-33.04h-7.24v82.97h9.65v-4.68c0-1.41,1.15-2.56,2.56-2.56h5.13c1.42,0,2.56,1.15,2.56,2.56v7.69c1.03.3,5.28,1.65,8,6.04,2.45,3.96,2.11,7.9,1.96,9.05,1.11,6.54,2.21,13.08,3.32,19.61h8.83c3.29,0,5.95,2.66,5.95,5.95v7.75c0,.73-.59,1.31-1.31,1.31h-73.94c.14-1.34.21-2.69.21-4.07,0-21.7-17.6-39.3-39.3-39.3s-39.3,17.6-39.3,39.3c0,1.38.08,2.74.21,4.07h-160.18v-4.07h-21.17c0-21.7-17.6-39.3-39.3-39.3s-39.3,17.6-39.3,39.3h-24.92c-6.5,0-11.76-5.27-11.76-11.76v-13.13c0-.5.4-.9.9-.9h2.38c.5,0,.91-.41.91-.91v-2.37c0-.5-.41-.91-.91-.91s-.9-.41-.9-.91v-55.36c0-1.69.35-3.36,1.05-4.9l29.61-65.91c1.44-3.22,4.65-5.29,8.19-5.29h73.68c5.15,0,9.33,4.18,9.33,9.33v104.37h14.18v-155.08c0-5.83,4.73-10.56,10.56-10.56h243.18c5.83,0,10.56,4.73,10.56,10.56v55.51h38.26c1.51,0,2.99.48,4.2,1.39,2.25,1.68,3.71,3.33,4.6,4.5,1.1,1.44,1.58,2.45,1.66,3.62.14,1.94-.88,3.45-1.36,4.07-.62.63-1.82,1.68-3.62,2.27-3.17,1.03-5.91-.13-6.64-.46h-13.57l11.76,32.59h5.13l-3.32-7.84-.2-.73c-.56-2.02,1.35-3.85,3.34-3.2l47.25,15.39h8.22c1.59,0,3.01.98,3.57,2.47l.9,2.38c1.04,2.77-.09,5.88-2.65,7.34l-1.89,1.08-2.71,51.29h2.34c2.37,0,4.3,1.92,4.3,4.3Z"/>
+  <path class="cls-4-vc-bin-wsasher-truck" d="M51.77,200.18h46.01c2.19,0,3.96,1.77,3.96,3.96v46.39c0,2.19-1.77,3.96-3.96,3.96h-25.74c-.51,0-1.01.1-1.48.29l-17.28,6.97c-.47.19-.97.29-1.48.29h-20.04c-1.79,0-3.36-1.2-3.82-2.93l-1.85-6.84c-.24-.9-.16-1.86.23-2.7l21.86-47.09c.65-1.4,2.05-2.29,3.59-2.29Z"/>
+  <rect class="cls-4-vc-bin-wsasher-truck" x="158.24" y="147.84" width="231.94" height="7.92"/>
+  <rect class="cls-4-vc-bin-wsasher-truck" x="246.2" y="147.84" width="11.31" height="11.31"/>
+  <path class="cls-4-vc-bin-wsasher-truck" d="M245.44,159.15h12.84c2.83,0,5.12,2.29,5.12,5.12v4.3c0,.11-.09.2-.2.2h-22.68c-.11,0-.2-.09-.2-.2v-4.3c0-2.83,2.29-5.12,5.12-5.12Z"/>
+  <rect class="cls-4-vc-bin-wsasher-truck" x="299.59" y="147.84" width="11.31" height="11.31"/>
+  <path class="cls-4-vc-bin-wsasher-truck" d="M298.82,159.15h12.84c2.83,0,5.12,2.29,5.12,5.12v4.3c0,.11-.09.2-.2.2h-22.68c-.11,0-.2-.09-.2-.2v-4.3c0-2.83,2.29-5.12,5.12-5.12Z"/>
+  <rect class="cls-4-vc-bin-wsasher-truck" x="248.98" y="174.39" width="6.03" height="10.11" rx="2.34" ry="2.34"/>
+  <rect class="cls-4-vc-bin-wsasher-truck" x="248.98" y="187.36" width="6.03" height="10.11" rx="2.34" ry="2.34"/>
+  <rect class="cls-4-vc-bin-wsasher-truck" x="259.6" y="173.04" width="6.03" height="10.11" rx="2.34" ry="2.34" transform="translate(-54.46 166.11) rotate(-31.98)"/>
+  <rect class="cls-4-vc-bin-wsasher-truck" x="266.47" y="184.04" width="6.03" height="10.11" rx="2.34" ry="2.34" transform="translate(-59.25 171.42) rotate(-31.98)"/>
+  <rect class="cls-4-vc-bin-wsasher-truck" x="237.84" y="173.04" width="6.03" height="10.11" rx="2.34" ry="2.34" transform="translate(350.84 456.71) rotate(-148.02)"/>
+  <rect class="cls-4-vc-bin-wsasher-truck" x="230.97" y="184.04" width="6.03" height="10.11" rx="2.34" ry="2.34" transform="translate(332.31 473.41) rotate(-148.02)"/>
+  <rect class="cls-4-vc-bin-wsasher-truck" x="302.48" y="174.39" width="6.03" height="10.11" rx="2.34" ry="2.34"/>
+  <rect class="cls-4-vc-bin-wsasher-truck" x="302.48" y="187.36" width="6.03" height="10.11" rx="2.34" ry="2.34"/>
+  <rect class="cls-4-vc-bin-wsasher-truck" x="313.11" y="173.04" width="6.03" height="10.11" rx="2.34" ry="2.34" transform="translate(-46.34 194.45) rotate(-31.98)"/>
+  <rect class="cls-4-vc-bin-wsasher-truck" x="319.98" y="184.04" width="6.03" height="10.11" rx="2.34" ry="2.34" transform="translate(-51.13 199.76) rotate(-31.98)"/>
+  <rect class="cls-4-vc-bin-wsasher-truck" x="291.35" y="173.04" width="6.03" height="10.11" rx="2.34" ry="2.34" transform="translate(449.73 485.05) rotate(-148.02)"/>
+  <rect class="cls-4-vc-bin-wsasher-truck" x="284.47" y="184.04" width="6.03" height="10.11" rx="2.34" ry="2.34" transform="translate(431.21 501.75) rotate(-148.02)"/>
+  <rect class="cls-4-vc-bin-wsasher-truck" x="215.79" y="201.39" width="126.41" height="14.33" rx="7.17" ry="7.17"/>
+  <path class="cls-4-vc-bin-wsasher-truck" d="M322.24,281.64h-86.49c-4.72,0-8.64-3.62-9.02-8.32l-4.91-60.92h114.35l-4.91,60.92c-.38,4.7-4.3,8.32-9.02,8.32Z"/>
+  <circle class="cls-4-vc-bin-wsasher-truck" cx="248.07" cy="281.64" r="11.54"/>
+  <circle cx="248.07" cy="281.64" r="5.43"/>
+  <circle class="cls-4-vc-bin-wsasher-truck" cx="312.33" cy="281.64" r="11.54"/>
+  <circle cx="312.33" cy="281.64" r="5.43"/>
+  <ellipse cx="465.3" cy="212.4" rx="4.71" ry="6.68" transform="translate(48.7 509.16) rotate(-60)"/>
+  <ellipse cx="479.52" cy="220.61" rx="4.71" ry="6.68" transform="translate(48.7 525.58) rotate(-60)"/>
+  <ellipse cx="477.15" cy="234.31" rx="3.34" ry="4.73" transform="translate(35.65 530.38) rotate(-60)"/>
+  <g>
+    <circle class="cls-3-vc-bin-wsasher-truck" cx="80.2" cy="345.38" r="27.72"/>
+    <path class="cls-2-vc-bin-wsasher-truck" d="M116.62,345.38c0-20.09-16.34-36.43-36.43-36.43s-36.43,16.34-36.43,36.43,16.34,36.43,36.43,36.43,36.43-16.34,36.43-36.43ZM80.2,365.97c-11.36,0-20.6-9.24-20.6-20.6s9.24-20.59,20.6-20.59,20.59,9.24,20.59,20.59-9.24,20.6-20.59,20.6Z"/>
+    <circle class="cls-1-vc-bin-wsasher-truck" cx="80.2" cy="345.38" r="16.47"/>
+  </g>
+  <g>
+    <circle class="cls-3-vc-bin-wsasher-truck" cx="339.98" cy="345.38" r="27.72"/>
+    <path class="cls-2-vc-bin-wsasher-truck" d="M376.41,345.38c0-20.09-16.34-36.43-36.43-36.43s-36.43,16.34-36.43,36.43,16.34,36.43,36.43,36.43,36.43-16.34,36.43-36.43ZM339.98,365.97c-11.36,0-20.6-9.24-20.6-20.6s9.24-20.59,20.6-20.59,20.59,9.24,20.59,20.59-9.24,20.6-20.59,20.6Z"/>
+    <circle class="cls-1-vc-bin-wsasher-truck" cx="339.98" cy="345.38" r="16.47"/>
+  </g>
+  </g></symbol></svg>

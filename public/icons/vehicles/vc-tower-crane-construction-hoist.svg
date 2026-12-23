@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg"><symbol id="vc-tower-crane-construction-hoist" viewBox="0 0 512 512">
+<defs>
+    <style>
+      .cls-1-vc-tower-crane-construction-hoist {
+        fill: var(--bg-glass, #fcfcfc);
+      }
+
+      .cls-2-vc-tower-crane-construction-hoist {
+        fill: var(--icon-accent, #043bc5);
+      }
+
+      .cls-3-vc-tower-crane-construction-hoist {
+        fill: var(--bg-glass, #fdfdfc);
+      }
+
+      .cls-4-vc-tower-crane-construction-hoist {
+        fill: var(--bg-glass, #fcfdfd);
+      }
+
+      .cls-5-vc-tower-crane-construction-hoist {
+        fill: var(--bg-glass, #fdfdfd);
+      }
+    </style>
+  </defs>
+  <path d="M507.66,194.46l-24.1-31.55-91.32.54.56-1.82-199.56-61.51c-2.56-4.16-8.89-4.22-11.49,0l-123.37,60.11H12.77c-5.16,0-9.33,4.18-9.33,9.33v16.66c0,5.16,4.18,9.33,9.33,9.33h6.19v17.64c0,4.75,3.85,8.59,8.59,8.59h36.88c4.75,0,8.59-3.85,8.59-8.59v-17.1h17.66v-6.96h71.19v194.3h-20.88v14.99h-15.79c-4.58,0-8.3,3.71-8.3,8.3h0c0,4.58,3.71,8.3,8.3,8.3h120.43c4.58,0,8.3-3.71,8.3-8.3h0c0-4.58-3.71-8.3-8.3-8.3h-15.79v-14.99h-18.77l-1.04-140.24h26.17c5.94,0,10.76-4.82,10.76-10.76v-30.99h207.09v68.34c-6.9,1.5-12.07,7.64-12.07,14.99,0,6.41,3.94,11.9,9.53,14.19-9.45,4.12-15.64,12.73-14.54,21.41.95,7.45,7.01,12,9.73,13.69,3.33,2.3,7.19,3.45,11,3.45,3.94,0,7.82-1.24,10.96-3.71,7.3-5.74,6.77-14.9,6.68-15.92l-10.08.83s.32,4.65-2.85,7.14c-2.73,2.14-6.85,2.08-10.03-.16l-.27-.18c-1.09-.67-4.7-3.11-5.12-6.43-.58-4.59,4.61-10.74,13-12.23l4.17-.74v-7.64c5.04-2.52,8.5-7.71,8.5-13.72s-3.47-11.21-8.5-13.72v-69.6h40.03c3.6,0,5.64-4.13,3.46-6.99ZM159.2,170.41h-67.44v-10.17h-13.16l99.19-48.33-18.58,58.5ZM210.58,164.52l-14.32-54.21,172.86,53.28-158.54.93Z"/>
+  <polygon class="cls-1-vc-tower-crane-construction-hoist" points="174.54 345.08 186.58 357.75 198.63 345.08 174.54 345.08"/>
+  <polygon class="cls-5-vc-tower-crane-construction-hoist" points="186.58 369.39 173.51 383.44 199.88 383.44 186.58 369.39"/>
+  <polygon class="cls-3-vc-tower-crane-construction-hoist" points="174.54 298.51 186.58 311.18 198.63 298.51 174.54 298.51"/>
+  <polygon class="cls-5-vc-tower-crane-construction-hoist" points="186.58 322.82 173.51 336.87 199.88 336.87 186.58 322.82"/>
+  <polygon class="cls-5-vc-tower-crane-construction-hoist" points="174.54 251.95 186.58 264.61 198.63 251.95 174.54 251.95"/>
+  <polygon class="cls-5-vc-tower-crane-construction-hoist" points="186.58 276.26 173.51 290.31 199.88 290.31 186.58 276.26"/>
+  <polygon class="cls-5-vc-tower-crane-construction-hoist" points="174.54 205.38 186.58 218.05 198.63 205.38 174.54 205.38"/>
+  <polygon class="cls-5-vc-tower-crane-construction-hoist" points="186.58 229.69 173.51 243.74 199.88 243.74 186.58 229.69"/>
+  <polygon class="cls-5-vc-tower-crane-construction-hoist" points="193.27 135.44 180.79 140.61 199.88 156.13 193.27 135.44"/>
+  <rect class="cls-5-vc-tower-crane-construction-hoist" x="170.97" y="172.19" width="31.94" height="21.23"/>
+  <polygon class="cls-4-vc-tower-crane-construction-hoist" points="247.16 174.51 233.06 191.82 261.43 191.82 247.16 174.51"/>
+  <polygon class="cls-5-vc-tower-crane-construction-hoist" points="294.61 174.51 280.51 191.82 308.88 191.82 294.61 174.51"/>
+  <polygon class="cls-1-vc-tower-crane-construction-hoist" points="342.06 174.51 327.96 191.82 356.33 191.82 342.06 174.51"/>
+  <polygon class="cls-5-vc-tower-crane-construction-hoist" points="389.51 174.51 375.41 191.82 403.78 191.82 389.51 174.51"/>
+  <polygon class="cls-1-vc-tower-crane-construction-hoist" points="436.96 174.51 422.86 191.82 451.23 191.82 436.96 174.51"/>
+  <polygon class="cls-3-vc-tower-crane-construction-hoist" points="484.41 174.51 470.31 191.82 498.68 191.82 484.41 174.51"/>
+  <circle class="cls-2-vc-tower-crane-construction-hoist" cx="457.66" cy="284.28" r="9.69"/>
+  </symbol></svg>

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg"><symbol id="vc-fire-engine-pumper" viewBox="0 0 512 512"><g data-flipped-right="1" transform="translate(512 0) scale(-1 1)">
+<defs>
+    <style>
+      .cls-1-vc-fire-engine-pumper {
+        fill: var(--icon-base, #181818);
+      }
+
+      .cls-2-vc-fire-engine-pumper {
+        fill: var(--icon-accent, #033cc9);
+      }
+
+      .cls-3-vc-fire-engine-pumper {
+        fill: var(--icon-base, #343e47);
+      }
+
+      .cls-4-vc-fire-engine-pumper {
+        fill: var(--icon-base, #181817);
+      }
+
+      .cls-5-vc-fire-engine-pumper {
+        fill: var(--bg-glass, #fefcfc);
+      }
+
+      .cls-6-vc-fire-engine-pumper {
+        fill: var(--bg-glass, #fefdfd);
+      }
+
+      .cls-7-vc-fire-engine-pumper {
+        fill: var(--bg-glass, #f8f8f8);
+      }
+    </style>
+  </defs>
+  <g>
+    <circle class="cls-6-vc-fire-engine-pumper" cx="102.17" cy="334.19" r="30.06"/>
+    <path class="cls-3-vc-fire-engine-pumper" d="M141.67,334.19c0-21.78-17.72-39.5-39.5-39.5s-39.5,17.72-39.5,39.5,17.72,39.5,39.5,39.5,39.5-17.72,39.5-39.5ZM102.17,356.52c-12.32,0-22.33-10.02-22.33-22.33s10.01-22.32,22.33-22.32,22.32,10.02,22.32,22.32-10.02,22.33-22.32,22.33Z"/>
+    <circle class="cls-2-vc-fire-engine-pumper" cx="102.17" cy="334.19" r="17.86"/>
+  </g>
+  <g>
+    <circle class="cls-6-vc-fire-engine-pumper" cx="403.3" cy="334.19" r="30.06"/>
+    <path class="cls-3-vc-fire-engine-pumper" d="M442.79,334.19c0-21.78-17.72-39.5-39.5-39.5s-39.5,17.72-39.5,39.5,17.72,39.5,39.5,39.5,39.5-17.72,39.5-39.5ZM403.3,356.52c-12.32,0-22.33-10.02-22.33-22.33s10.01-22.32,22.33-22.32,22.32,10.02,22.32,22.32-10.02,22.33-22.32,22.33Z"/>
+    <circle class="cls-2-vc-fire-engine-pumper" cx="403.3" cy="334.19" r="17.86"/>
+  </g>
+  <path d="M480.2,317.23v5.78c0,.34.29.63.63.63h13.45l.42,6.16c.32,4.83-3.51,8.93-8.34,8.93h-42.52c.2-1.65.31-3.34.31-5.03,0-22.84-18.52-41.35-41.35-41.35s-41.34,18.52-41.34,41.35c0,1.7.11,3.38.31,5.03h-218.54c.2-1.65.31-3.34.31-5.03,0-22.84-18.52-41.35-41.35-41.35s-41.35,18.52-41.35,41.35c0,1.7.11,3.38.31,5.03H8.92c-2.92,0-5.28-2.37-5.28-5.28v-16.59c0-2.91,2.36-5.28,5.28-5.28h17.34v-14.2c0-2.43-1.97-4.4-4.4-4.4h-8.67v-50.27l27.54-65.85c1.59-3.8,5.29-6.27,9.41-6.27h139.12c4.65,0,8.42,3.76,8.42,8.42v97.89h11.06v-101.28c0-2.78,2.24-5.02,5.02-5.02h278.64c2.71,0,4.89,2.2,4.89,4.89v.02c0,2.87-2.33,5.21-5.21,5.21-.17,0-.31.14-.31.31v19.45h16.58v116.13h-27.53c-.34,0-.63.28-.63.63Z"/>
+  <path class="cls-5-vc-fire-engine-pumper" d="M51.31,189.42h47.95c1.6,0,2.9,1.3,2.9,2.9v47.98c0,1.6-1.3,2.9-2.9,2.9h-25.95c-.2,0-.41.02-.6.06l-23.03,4.9c-.2.04-.4.06-.6.06h-15.55c-1.07,0-2.06-.59-2.56-1.54l-2.55-4.78c-.41-.77-.45-1.69-.11-2.5l20.33-48.23c.45-1.08,1.51-1.78,2.68-1.78Z"/>
+  <rect class="cls-5-vc-fire-engine-pumper" x="125.8" y="191.43" width="55.3" height="50.27" rx="3.27" ry="3.27"/>
+  <path class="cls-7-vc-fire-engine-pumper" d="M469.65,193.06v17.84c0,.9-.74,1.64-1.64,1.64h-7.41v-8.93c0-.9-.74-1.63-1.64-1.63h-118.89c-.9,0-1.64.72-1.64,1.63v8.93h-6.91c-.9,0-1.64-.74-1.64-1.64v-17.84c0-.9.74-1.64,1.64-1.64h136.48c.9,0,1.64.74,1.64,1.64Z"/>
+  <rect class="cls-7-vc-fire-engine-pumper" x="325.12" y="220.58" width="151.82" height="8.55" rx="4.27" ry="4.27"/>
+  <rect class="cls-7-vc-fire-engine-pumper" x="325.12" y="239.18" width="151.82" height="8.55" rx="4.27" ry="4.27"/>
+  <rect class="cls-7-vc-fire-engine-pumper" x="325.12" y="257.78" width="151.82" height="8.55" rx="4.27" ry="4.27"/>
+  <rect class="cls-7-vc-fire-engine-pumper" x="325.12" y="276.38" width="151.82" height="8.55" rx="4.27" ry="4.27"/>
+  <path class="cls-7-vc-fire-engine-pumper" d="M304.87,323h-75.63v-136.71h75.63v136.71ZM233.99,318.25h66.13v-127.21h-66.13v127.21Z"/>
+  <rect class="cls-7-vc-fire-engine-pumper" x="231.62" y="235.62" width="69.37" height="4.75"/>
+  <rect class="cls-4-vc-fire-engine-pumper" x="260.45" y="316.1" width="10.05" height="11.81"/>
+  <circle class="cls-7-vc-fire-engine-pumper" cx="251.98" cy="257.78" r="8.55"/>
+  <circle class="cls-7-vc-fire-engine-pumper" cx="252.98" cy="282.24" r="7.04"/>
+  <circle class="cls-7-vc-fire-engine-pumper" cx="280.88" cy="282.24" r="7.04"/>
+  <ellipse class="cls-7-vc-fire-engine-pumper" cx="252.98" cy="300.43" rx="7.04" ry="5.74"/>
+  <ellipse class="cls-7-vc-fire-engine-pumper" cx="280.88" cy="301.18" rx="7.04" ry="4.98"/>
+  <circle class="cls-7-vc-fire-engine-pumper" cx="280.88" cy="257.78" r="8.55"/>
+  <path class="cls-1-vc-fire-engine-pumper" d="M254.87,158h26.9c3.4,0,6.16,2.76,6.16,6.16v8.17h-39.21v-8.17c0-3.4,2.76-6.16,6.16-6.16Z"/>
+  <path d="M129.15,157.24h-3.59l-.39-6.71c-.4-6.86-6.08-12.22-12.96-12.22h-2.32c-6.87,0-12.56,5.36-12.96,12.22l-.39,6.71h-3.25c-1.39,0-2.51,1.13-2.51,2.51v7.37h40.89v-7.37c0-1.39-1.12-2.51-2.51-2.51Z"/>
+  </g></symbol></svg>

@@ -1,5 +1,6 @@
 import { PLATFORM } from '../config/platform.js';
 import { key as lsKey } from '../config/storageKeys.js';
+import { fetchStatic } from './staticFiles.js';
 
 let translations = {};
 // Default market language is Slovenian; users can switch to English via the
@@ -32,8 +33,11 @@ export function getSupportedLangs() {
 }
 
 async function loadTranslations(lang) {
+    // Requested together with the base file, applied after it.
+    const overlay = PLATFORM.id === 'avto' ? null
+        : fetchStatic(`lang/${lang}.${PLATFORM.id}.json`).then(res => res.ok ? res.json() : {}).catch(() => ({}));
     try {
-        const response = await fetch(`/lang/${lang}.json`);
+        const response = await fetchStatic(`lang/${lang}.json`);
         if (!response.ok) throw new Error('Failed to load translations');
         translations = await response.json();
     } catch (error) {
@@ -42,12 +46,7 @@ async function loadTranslations(lang) {
     // Platform overlay: merge e.g. lang/sl.navtika.json over the base so MojaNavtika
     // can override vehicle-specific copy (taglines, hero words) and add its own
     // category/type labels. Base file stays focused on Carcommerce.
-    if (PLATFORM.id !== 'avto') {
-        try {
-            const res = await fetch(`/lang/${lang}.${PLATFORM.id}.json`);
-            if (res.ok) translations = { ...translations, ...(await res.json()) };
-        } catch { /* overlay is optional */ }
-    }
+    if (overlay) translations = { ...translations, ...(await overlay) };
 }
 
 export function t(key, replacements = {}) {

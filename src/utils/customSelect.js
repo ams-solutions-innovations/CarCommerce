@@ -14,7 +14,7 @@ function getVehicleArtHtml(option) {
     let art = '';
     if (file === 'camping-avtodom') art = `<img src="${import.meta.env.BASE_URL}icons/camping/avtodom.svg" alt="">`;
     else if (/^[a-z0-9]+\.svg$/i.test(file)) art = `<img src="${import.meta.env.BASE_URL}brand/autohub/${file}" alt="">`;
-    else if (/^vc-[a-z-]+$/.test(file)) art = `<svg viewBox="0 0 512 512" aria-hidden="true"><use href="${import.meta.env.BASE_URL}icons/vehicles-custom.svg#${file}"></use></svg>`;
+    else if (/^vc-[a-z-]+$/.test(file)) art = `<svg viewBox="0 0 512 512" aria-hidden="true"><use href="${import.meta.env.BASE_URL}icons/vehicles/${file}.svg#${file}"></use></svg>`;
     else if (/^v-[a-z-]+$/.test(file)) art = `<svg viewBox="0 0 64 64" aria-hidden="true"><use href="${import.meta.env.BASE_URL}icons/vehicles.svg#${file}"></use></svg>`;
     const safeFile = String(file || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     return art ? `<span class="custom-select-vehicle-art" data-vehicle-art="${safeFile}">${art}</span><span>${name}</span>` : name;
@@ -126,9 +126,9 @@ const BODY_TYPE_ICONS = {
     'športni avto': 'brand/autohub/5939d5787677d064b674911faec8f4db.svg',
     'pick-up': 'brand/autohub/69ddafb159e04009fb0057af0f6ab012.svg',
     'pickup': 'brand/autohub/69ddafb159e04009fb0057af0f6ab012.svg',
-    'kombi': 'icons/vehicles-custom.svg#vc-panel-van',
-    'kombi / dostavnik': 'icons/vehicles-custom.svg#vc-panel-van',
-    'dostavnik': 'icons/vehicles-custom.svg#vc-panel-van',
+    'kombi': 'icons/vehicles/vc-panel-van.svg#vc-panel-van',
+    'kombi / dostavnik': 'icons/vehicles/vc-panel-van.svg#vc-panel-van',
+    'dostavnik': 'icons/vehicles/vc-panel-van.svg#vc-panel-van',
     'avtodom': 'icons/camping/avtodom.svg',
     'pocitniskaprikolica': 'icons/vehicles.svg#v-caravan',
     'pocitniska prikolica': 'icons/vehicles.svg#v-caravan'

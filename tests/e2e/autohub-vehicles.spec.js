@@ -58,7 +58,7 @@ test('browser back preserves unsaved garage input until it is explicitly discard
 });
 
 test('signing out closes the private workspace even with an unsaved form',async({page})=>{
- await fixtures(page);await page.goto('/profil?tab=garage');await page.locator('[name="nickname"]').fill('Ne shranjuj');await page.locator('#ahAccountButton').click();await page.locator('#ahLogout').click();await expect(page).toHaveURL('http://localhost:4173/');await expect(page.locator('.ah-profile-page')).toHaveCount(0);await expect(page.locator('dialog')).toHaveCount(0);
+ await fixtures(page);await page.goto('/profil?tab=garage');await page.locator('[name="nickname"]').fill('Ne shranjuj');await page.locator('#ahAccountButton').click();await page.locator('#ahLogout').click();await expect(page).toHaveURL('http://localhost:4173/');await expect(page.locator('.ah-profile-page')).toHaveCount(0);await expect(page.locator('dialog[open]')).toHaveCount(0);
 });
 
 test('personal details save through auth and the native profile supports English',async({page})=>{

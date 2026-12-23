@@ -128,5 +128,5 @@ test('commercial categories use a compact grid and only show back when drilled i
     await expect(header).toBeHidden();
     await expect(grid.locator('.commercial-vrsta-card').first()).toBeVisible();
     const category = page.locator('#advMobileCategorySelect').locator('xpath=preceding-sibling::div[1]');
-    await expect(category.locator('.custom-select-trigger use')).toHaveAttribute('href', /vehicles-custom\.svg#vc-rigid-truck-lorry$/);
+    await expect(category.locator('.custom-select-trigger use')).toHaveAttribute('href', /vehicles\/vc-rigid-truck-lorry\.svg#vc-rigid-truck-lorry$/);
 });

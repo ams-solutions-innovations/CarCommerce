@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg"><symbol id="vc-conveyor-belt" viewBox="0 0 512 512">
+<defs>
+    <style>
+      .cls-1-vc-conveyor-belt {
+        fill: var(--bg-glass, #fcfcfc);
+      }
+
+      .cls-2-vc-conveyor-belt {
+        fill: var(--icon-base, #131313);
+      }
+
+      .cls-3-vc-conveyor-belt {
+        fill: var(--icon-base, #343e47);
+      }
+
+      .cls-4-vc-conveyor-belt {
+        fill: var(--icon-accent, #1a47b8);
+      }
+
+      .cls-5-vc-conveyor-belt {
+        fill: var(--bg-glass, #fefefd);
+      }
+
+      .cls-6-vc-conveyor-belt {
+        fill: var(--bg-glass, #fefdfd);
+      }
+
+      .cls-7-vc-conveyor-belt {
+        fill: var(--bg-glass, #fefefe);
+      }
+
+      .cls-8-vc-conveyor-belt {
+        fill: var(--bg-glass, #feffff);
+      }
+
+      .cls-9-vc-conveyor-belt {
+        fill: var(--bg-glass, #fdfefe);
+      }
+
+      .cls-10-vc-conveyor-belt {
+        fill: var(--bg-glass, #fdfdfd);
+      }
+    </style>
+  </defs>
+  <path class="cls-2-vc-conveyor-belt" d="M13.35,206.13h176.92c4.56,0,7.54,4.77,5.56,8.87l-19.33,39.92c-.72,1.48-2,2.62-3.55,3.15l-125.82,43.15c-3.15,1.08-6.58-.53-7.77-3.64L7.58,214.51c-1.55-4.04,1.44-8.38,5.77-8.38Z"/>
+  <path class="cls-2-vc-conveyor-belt" d="M33.21,314.16c3.24-.65,367.69-121.52,447.48-147.99,8.66-2.87,18.09,1.37,21.68,9.76h0c4.03,9.41-.8,20.25-10.48,23.55L48.49,350.54l-15.28-36.38Z"/>
+  <polygon class="cls-1-vc-conveyor-belt" points="95.55 307.37 87.79 323.38 70.32 315.37 95.55 307.37"/>
+  <polygon class="cls-1-vc-conveyor-belt" points="104.77 307.37 97.49 323.38 120.29 315.37 104.77 307.37"/>
+  <polygon class="cls-1-vc-conveyor-belt" points="137.59 293.46 129.83 309.47 112.37 301.46 137.59 293.46"/>
+  <polygon class="cls-1-vc-conveyor-belt" points="146.81 293.46 139.53 309.47 162.33 301.46 146.81 293.46"/>
+  <polygon class="cls-10-vc-conveyor-belt" points="179.64 279.55 171.87 295.56 154.41 287.56 179.64 279.55"/>
+  <polygon class="cls-10-vc-conveyor-belt" points="188.85 279.55 181.58 295.56 204.38 287.56 188.85 279.55"/>
+  <polygon class="cls-6-vc-conveyor-belt" points="221.68 265.65 213.92 281.66 196.45 273.65 221.68 265.65"/>
+  <polygon class="cls-10-vc-conveyor-belt" points="230.9 265.65 223.62 281.66 246.42 273.65 230.9 265.65"/>
+  <polygon class="cls-1-vc-conveyor-belt" points="263.72 251.74 255.96 267.75 238.5 259.74 263.72 251.74"/>
+  <polygon class="cls-8-vc-conveyor-belt" points="272.94 251.74 265.66 267.75 288.47 259.74 272.94 251.74"/>
+  <polygon class="cls-10-vc-conveyor-belt" points="305.77 237.83 298.01 253.84 280.54 245.84 305.77 237.83"/>
+  <polygon class="cls-10-vc-conveyor-belt" points="314.99 237.83 307.71 253.84 330.51 245.84 314.99 237.83"/>
+  <polygon class="cls-5-vc-conveyor-belt" points="347.81 223.93 340.05 239.94 322.59 231.93 347.81 223.93"/>
+  <polygon class="cls-5-vc-conveyor-belt" points="357.03 223.93 349.75 239.94 372.55 231.93 357.03 223.93"/>
+  <polygon class="cls-10-vc-conveyor-belt" points="389.86 210.02 382.09 226.03 364.63 218.02 389.86 210.02"/>
+  <polygon class="cls-10-vc-conveyor-belt" points="399.07 210.02 391.8 226.03 414.6 218.02 399.07 210.02"/>
+  <polygon class="cls-9-vc-conveyor-belt" points="431.9 196.11 424.14 212.12 406.67 204.12 431.9 196.11"/>
+  <circle class="cls-2-vc-conveyor-belt" cx="41.76" cy="334.51" r="23.8"/>
+  <circle class="cls-2-vc-conveyor-belt" cx="482.58" cy="186.49" r="21.22"/>
+  <rect class="cls-2-vc-conveyor-belt" x="414.6" y="223.93" width="14.72" height="85.54"/>
+  <rect class="cls-2-vc-conveyor-belt" x="51.4" y="334.51" width="351.79" height="16.03"/>
+  <rect class="cls-2-vc-conveyor-belt" x="226.62" y="301.19" width="180.57" height="13.26" transform="translate(93.77 -73.48) rotate(15.5)"/>
+  <g>
+    <circle class="cls-7-vc-conveyor-belt" cx="416.7" cy="328.78" r="30.31"/>
+    <g>
+      <path class="cls-3-vc-conveyor-belt" d="M416.7,288.75c-22.11,0-40.03,17.92-40.03,40.03s17.92,40.03,40.03,40.03,40.02-17.92,40.02-40.03-17.92-40.03-40.02-40.03ZM416.7,353.95c-13.91,0-25.17-11.27-25.17-25.17s11.26-25.17,25.17-25.17,25.16,11.27,25.16,25.17-11.26,25.17-25.16,25.17Z"/>
+      <circle class="cls-4-vc-conveyor-belt" cx="416.7" cy="328.78" r="12.61"/>
+    </g>
+  </g>
+  <circle class="cls-9-vc-conveyor-belt" cx="485.83" cy="186.49" r="7.07"/>
+  <circle class="cls-9-vc-conveyor-belt" cx="41.76" cy="338.33" r="7.07"/>
+  </symbol></svg>

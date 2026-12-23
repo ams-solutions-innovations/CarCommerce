@@ -19,7 +19,7 @@ export function initAutoHubHeader() {
         const art = menuVehicleArt[category];
         const visual = !art ? icon(glyph) : art === 'camping-avtodom' ? `<span class="ah-category-art"><img src="${import.meta.env.BASE_URL}icons/camping/avtodom.svg" alt=""></span>` : art.endsWith('.svg')
             ? `<span class="ah-category-art"><img src="${brandAsset(art)}" alt=""></span>`
-            : `<span class="ah-category-art"><svg viewBox="0 0 ${art.startsWith('vc-') ? '512 512' : '64 64'}" aria-hidden="true"><use href="${import.meta.env.BASE_URL}icons/${art.startsWith('vc-') ? 'vehicles-custom.svg' : 'vehicles.svg'}#${art}"></use></svg></span>`;
+            : `<span class="ah-category-art"><svg viewBox="0 0 ${art.startsWith('vc-') ? '512 512' : '64 64'}" aria-hidden="true"><use href="${import.meta.env.BASE_URL}icons/${art.startsWith('vc-') ? `vehicles/${art}.svg` : 'vehicles.svg'}#${art}"></use></svg></span>`;
         return `<a href="${href}" class="ah-menu-row">${visual}<span>${text}</span></a>`;
     };
     const mobileRow = (href, svgHtml, text, extra = '') => `<a href="${href}" class="ah-mobile-row">${svgHtml}<span class="ah-mobile-row-label">${text}</span>${extra}${icon('right','ah-small ah-mobile-chevron')}</a>`;

@@ -4218,7 +4218,7 @@ function setupCommercialSelector({ bodyTypeHidden, hiddenVType, getActiveTab, on
             let iconHtml = `<i class="${v.icon}"></i>`;
             if (v.icon) {
                 if (v.icon.startsWith('custom-svg:')) {
-                    iconHtml = `<svg class="custom-v-icon"><use href="icons/vehicles-custom.svg${v.icon.slice(11)}"></use></svg>`;
+                    iconHtml = `<svg class="custom-v-icon"><use href="icons/vehicles/${v.icon.slice(12)}.svg${v.icon.slice(11)}"></use></svg>`;
                 } else if (v.icon.startsWith('svg:')) {
                     iconHtml = `<svg class="custom-v-icon"><use href="icons/vehicles.svg${v.icon.slice(4)}"></use></svg>`;
                 }
@@ -4275,7 +4275,7 @@ function setupCommercialSelector({ bodyTypeHidden, hiddenVType, getActiveTab, on
             let iconHtml = `<i class="${catIcon}"></i>`;
             if (catIcon) {
                 if (catIcon.startsWith('custom-svg:')) {
-                    iconHtml = `<svg class="custom-v-icon"><use href="icons/vehicles-custom.svg${catIcon.slice(11)}"></use></svg>`;
+                    iconHtml = `<svg class="custom-v-icon"><use href="icons/vehicles/${catIcon.slice(12)}.svg${catIcon.slice(11)}"></use></svg>`;
                 } else if (catIcon.startsWith('svg:')) {
                     iconHtml = `<svg class="custom-v-icon"><use href="icons/vehicles.svg${catIcon.slice(4)}"></use></svg>`;
                 }

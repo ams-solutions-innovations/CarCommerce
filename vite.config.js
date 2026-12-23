@@ -1,6 +1,7 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
-import { cpSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, readFileSync, readdirSync } from 'node:fs';
 
 // Active platform, selected at build time: VITE_PLATFORM=avto|navtika (default avto).
 const PLATFORM = process.env.VITE_PLATFORM || 'avto';
@@ -44,16 +45,100 @@ function injectHtmlMeta() {
   };
 }
 
+// Views and translations of the active platform, by source path, with the
+// hashed name a build gives them. The name ends in .txt because Cloudflare
+// redirects every .html address. src/core/staticFiles.js reads this map.
+const OTHER_PLATFORM = PLATFORM === 'navtika' ? 'avto' : 'navtika';
+function hashedFiles() {
+  const files = {};
+  for (const folder of ['views', 'lang']) {
+    for (const name of readdirSync('public/' + folder)) {
+      if (!/\.(html|json)$/.test(name) || name.includes('.' + OTHER_PLATFORM + '.')) continue;
+      const source = readFileSync(`public/${folder}/${name}`);
+      const hash = createHash('sha256').update(source).digest('hex').slice(0, 10);
+      const target = name.replace(/\.html$/, '.txt').replace(/\.(txt|json)$/, `-${hash}.$1`);
+      files[`${folder}/${name}`] = { target: `assets/${folder}/${target}`, source };
+    }
+  }
+  return files;
+}
 
-export default defineConfig({
+// What the most visited addresses need besides the shared start-up files.
+const FIRST_PAGES = PLATFORM === 'navtika' ? {
+  '/': ['home.navtika', 'home.navtika.js'],
+  '/oglasi': ['oglasi.navtika', 'oglasi.navtika.js'],
+  '/oglas': ['listing', 'listing.navtika.js'],
+  '/iskanje': ['advanced-search.navtika', 'advanced-search.navtika.js'],
+} : {
+  '/': ['home.avto', 'home.autohub.js'],
+  '/oglasi': ['oglasi', 'oglasi.js'],
+  '/oglas': ['listing', 'listing.js'],
+  '/iskanje': ['advanced-search.avto', 'advanced-search.js'],
+};
+// Same order as in main.js; it decides which rule wins.
+const AUTOHUB_STYLES = ['autohub', 'autohub-workspace', 'autohub-parts', 'autohub-vehicles', 'autohub-accounts',
+  'autohub-seller', 'autohub-dashboard', 'autohub-search', 'autohub-detail', 'autohub-mobile'];
+
+// Without this a browser learns about the translations, the view, its code and
+// the platform styles only after the start-up code has been downloaded and run.
+function earlyLoading(files, database = '') {
+  return {
+    name: 'early-loading',
+    apply: 'build',
+    generateBundle() {
+      for (const { target, source } of Object.values(files)) this.emitFile({ type: 'asset', fileName: target, source });
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle }) {
+        const output = Object.values(bundle);
+        const codeOf = module => {
+          const found = new Set();
+          const visit = name => {
+            if (found.has(name) || !bundle[name]) return;
+            found.add(name);
+            bundle[name].imports?.forEach(visit);
+          };
+          const page = output.find(file => file.type === 'chunk' && file.facadeModuleId?.replaceAll('\\', '/').endsWith('/src/pages/' + module));
+          if (!page) throw new Error('No code found for ' + module);
+          visit(page.fileName);
+          return [...found].filter(name => !html.includes(name));
+        };
+        const pages = {};
+        for (const [path, [view, module]] of Object.entries(FIRST_PAGES)) {
+          pages[path] = [files[`views/${view}.html`].target, ...codeOf(module)];
+        }
+        const lang = language => ['', '.' + PLATFORM].map(suffix => files[`lang/${language}${suffix}.json`]?.target).filter(Boolean);
+        const script = `(function(b,p,l,f){var c;try{c=localStorage.getItem('${PLATFORM}_lang')}catch(e){}
+      var path=location.pathname.slice(b.length-1).replace(/(.)\\/$/,'$1');
+      l[c==='en'?1:0].concat(p[path]||[],f).forEach(function(h){var e=document.createElement('link'),m=/\\.js$/.test(h);
+      e.rel=m?'modulepreload':'preload';if(!m)e.as='fetch';e.crossOrigin='anonymous';e.href=b+h;document.head.appendChild(e)})
+    })(${JSON.stringify(BASE_URL)},${JSON.stringify(pages)},${JSON.stringify([lang('sl'), lang('en')])},${JSON.stringify([files['views/footer.html'].target])})`;
+        const styles = PLATFORM === 'avto' ? AUTOHUB_STYLES.map(name => {
+          const file = output.find(item => item.type === 'asset' && new RegExp(`^assets/${name}-[^/.]{8}\\.css$`).test(item.fileName));
+          if (!file) throw new Error('No stylesheet found for ' + name);
+          return BASE_URL + file.fileName;
+        }) : ['css/styles.navtika.css'];
+        return html
+          .replace('<!-- early-loading -->', () => `<script>${script}</script>`
+            + (/^https:\/\/[\w.-]+$/.test(database) ? `\n  <link rel="preconnect" href="${database}" crossorigin />` : ''))
+          .replace('</head>', () => styles.map(href => `  <link rel="stylesheet" href="${href}">\n`).join('') + '</head>');
+      },
+    },
+  };
+}
+
+export default defineConfig(({ command, mode }) => {
+  const files = command === 'build' ? hashedFiles() : {};
+  return {
   base: BASE_URL,
   root: '.',
   define: {
     // Statically inject the active platform so src/config/platform.js can read it.
     'import.meta.env.VITE_PLATFORM': JSON.stringify(PLATFORM),
-    '__BUILD_HASH__': JSON.stringify(Date.now().toString(36)),
+    '__STATIC_FILES__': JSON.stringify(Object.fromEntries(Object.entries(files).map(([path, { target }]) => [path, target]))),
   },
-  plugins: [react(), injectHtmlMeta()],
+  plugins: [react(), injectHtmlMeta(), earlyLoading(files, loadEnv(mode, '.', 'VITE_').VITE_SUPABASE_URL)],
   build: {
     outDir: OUT_DIR,
     emptyOutDir: true,
@@ -63,4 +148,5 @@ export default defineConfig({
     port: 3000,
     open: true,
   },
+  };
 });

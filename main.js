@@ -8,6 +8,7 @@ import { initHeader } from './src/components/header.js';
 import { bindB2BContext, onB2BChange } from './src/core/b2bContext.js';
 import { registerDefaultExtensions } from './src/core/extensions.js';
 import { PLATFORM } from './src/config/platform.js';
+import { fetchStatic } from './src/core/staticFiles.js';
 import { initMonitoring, setMonitoringUser } from './src/lib/monitoring.js';
 import './src/index.css';
 import autoHubStylesheetUrl from './css/autohub.css?url';
@@ -88,20 +89,6 @@ initMonitoring();
 applyPlatformBranding();
 if (PLATFORM.id === 'avto') initResponsiveViewport();
 
-// Fetch the search view and its module alongside translations on a direct visit.
-// The router still owns initialization, including error handling and retries.
-if (import.meta.env.PROD && location.pathname.replace(/\/$/, '') === import.meta.env.BASE_URL + 'oglasi') {
-    const marine = PLATFORM.id === 'navtika';
-    const view = document.createElement('link');
-    view.rel = 'preload';
-    view.as = 'fetch';
-    view.crossOrigin = 'anonymous';
-    view.href = 'views/' + (marine ? 'oglasi.navtika' : 'oglasi') + '.html?v=' + __BUILD_HASH__;
-    document.head.appendChild(view);
-    const module = marine ? import('./src/pages/oglasi.navtika.js') : import('./src/pages/oglasi.js');
-    module.catch(() => {});
-}
-
 // Restore saved theme before any render to avoid flash
 if (localStorage.getItem('theme') === 'dark') {
     document.body.classList.add('dark-mode');
@@ -119,7 +106,7 @@ registerDefaultExtensions();
 initHeader();
 
 // Boot footer
-fetch('views/footer.html')
+fetchStatic('views/footer.html')
     .then(r => r.text())
     .then(html => {
         const footerEl = document.getElementById('footer');
@@ -202,6 +189,7 @@ function applyPlatformBranding() {
 // Load the active platform's dedicated stylesheet, if it has one. Only navtika
 // ships one today (css/styles.navtika.css); Carcommerce's styles live in styles.css.
 // Added to <head> so it overrides styles.css cascade order and loads before paint.
+// A build already links these files in index.html (vite.config.js); then nothing is added here.
 function loadPlatformStylesheet() {
     const stylesheets = PLATFORM.id === 'avto' ? [autoHubStylesheetUrl,autoHubWorkspaceStylesheetUrl,autoHubPartsStylesheetUrl,autoHubVehicleStylesheetUrl,autoHubAccountStylesheetUrl,autoHubSellerStylesheetUrl,autoHubDashboardStylesheetUrl,autoHubSearchStylesheetUrl,autoHubDetailStylesheetUrl,autoHubMobileStylesheetUrl] : ['css/styles.navtika.css'];
     for (const href of stylesheets) {

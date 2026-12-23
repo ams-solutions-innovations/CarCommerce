@@ -6,6 +6,7 @@ import { fetchB2BProfile } from './core/b2bContext.js';
 import { t, translatePage, i18nReady } from './core/i18n.js';
 import { PLATFORM } from './config/platform.js';
 import { authCallbackPath } from './lib/authCallback.js';
+import { fetchStatic } from './core/staticFiles.js';
 
 // ── Route definitions ─────────────────────────────────────────────────────────
 const routes = {
@@ -188,25 +189,31 @@ export function setPageMeta(title, description) {
 }
 
 // ── Load a view HTML into the main container ──────────────────────────────────
+// On a slow connection the page appears before its code, as soon as this passes.
+const PAGE_CODE_WAIT_MS = 2500;
+
 async function loadView(viewName) {
     const sequence=++viewLoadSequence;
     // Removed by pageController once the page has rendered.
     APP.classList.add('is-view-loading');
     try {
         if (viewName === '404') throw new Error('Unknown route');
+        const pageCode = [];
+        document.dispatchEvent(new CustomEvent('viewLoading', { detail: { view: viewName, waitFor: code => pageCode.push(code) } }));
+        const codeReady = Promise.race([Promise.allSettled(pageCode), new Promise(resolve => setTimeout(resolve, PAGE_CODE_WAIT_MS))]);
         if (JS_ONLY_VIEWS.has(viewName)) {
             // JS-only pages: clear container and let the page init render into it.
             APP.innerHTML = '';
         } else {
-            const v = import.meta.env.DEV ? `?v=${new Date().getTime()}` : `?v=${__BUILD_HASH__}`;
             // Prefer a platform-specific view variant (e.g. advanced-search.navtika.html)
             // only when one is known to exist; otherwise load the shared view.
             const hasVariant = PLATFORM_VIEW_VARIANTS[PLATFORM.id]?.has(viewName);
             const file = (hasVariant || (viewName === 'contact' && PLATFORM.id === 'avto')) ? `${viewName}.${PLATFORM.id}` : viewName;
-            const res = await fetch(`views/${file}.html${v}`);
+            const res = await fetchStatic(`views/${file}.html`);
             if (!res.ok) throw new Error(`View not found: ${viewName}`);
             
             let htmlText = await res.text();
+            await codeReady;
             if(sequence!==viewLoadSequence)return;
             // Rewrite absolute paths inside dynamically-loaded view HTML to match base url
             const base = import.meta.env.BASE_URL;

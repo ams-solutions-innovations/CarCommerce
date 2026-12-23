@@ -1,6 +1,7 @@
 // Additions to the auction board while auctions are switched on, and the page
 // behind the unsubscribe link in alert e-mails (that one works either way).
 import { PLATFORM } from '../config/platform.js';
+import { fetchStatic } from '../core/staticFiles.js';
 import { escHtml } from '../utils/escHtml.js';
 import {
     fetchAuctions, getAuctionAlert, getAuctionConfig, normalizeAuctionRow, setAuctionAlert, stopAuctionAlert,
@@ -43,7 +44,7 @@ export async function loadLiveRows() {
 
 /** The boats portal has only a notice of its own; it shares the board's markup. */
 export async function sharedBoard(notice) {
-    const response = await fetch(`views/drazbe.html?v=${__BUILD_HASH__}`);
+    const response = await fetchStatic('views/drazbe.html');
     const holder = document.createElement('div');
     holder.innerHTML = await response.text();
     const board = holder.querySelector('.drazbe-board-page');

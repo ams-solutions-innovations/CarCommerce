@@ -16,7 +16,7 @@ export default [
                 lucide: 'readonly',
                 Chart: 'readonly',
                 XLSX: 'readonly',
-                __BUILD_HASH__: 'readonly',
+                __STATIC_FILES__: 'readonly',
             },
         },
         rules: {

@@ -321,7 +321,7 @@ function applyCategory(ctx) {
             let iconHtml = `<i data-lucide="${icon}"></i>`;
             if (vt.icon) {
                 if (vt.icon.startsWith('custom-svg:')) {
-                    iconHtml = `<svg class="custom-v-icon"><use href="icons/vehicles-custom.svg${vt.icon.slice(11)}"></use></svg>`;
+                    iconHtml = `<svg class="custom-v-icon"><use href="icons/vehicles/${vt.icon.slice(12)}.svg${vt.icon.slice(11)}"></use></svg>`;
                 } else if (vt.icon.startsWith('svg:')) {
                     iconHtml = `<svg class="custom-v-icon"><use href="icons/vehicles.svg${vt.icon.slice(4)}"></use></svg>`;
                 }

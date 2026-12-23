@@ -2,6 +2,7 @@
 // when the API says so. The server decides everything; this page shows its answer,
 // refreshes it (Realtime signal plus polling) and sends the visitor's actions.
 import { PLATFORM } from '../config/platform.js';
+import { fetchStatic } from '../core/staticFiles.js';
 import { currentUser } from '../lib/currentUser.js';
 import { escHtml } from '../utils/escHtml.js';
 import { showToast } from '../utils/toast.js';
@@ -497,7 +498,7 @@ export async function initLiveAuction(id) {
     // ── Page parts around the bidding box ────────────────────────────────────
 
     async function sharedMarkup() {
-        const response = await fetch(`views/auction-listing.html?v=${__BUILD_HASH__}`);
+        const response = await fetchStatic('views/auction-listing.html');
         const holder = document.createElement('div');
         holder.innerHTML = await response.text();
         return holder.querySelector('.auction-detail-page');

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg"><symbol id="vc-farm-trailer" viewBox="0 0 512 512">
+<defs>
+    <style>
+      .cls-1-vc-farm-trailer {
+        fill: var(--bg-glass, #fcfcfc);
+      }
+
+      .cls-2-vc-farm-trailer {
+        fill: var(--icon-base, #020202);
+      }
+
+      .cls-3-vc-farm-trailer {
+        fill: var(--bg-glass, #fcfbfb);
+      }
+
+      .cls-4-vc-farm-trailer {
+        fill: var(--icon-base, #343e47);
+      }
+
+      .cls-5-vc-farm-trailer {
+        fill: var(--bg-glass, #fbfbfb);
+      }
+
+      .cls-6-vc-farm-trailer {
+        fill: var(--icon-accent, #1a47b8);
+      }
+    </style>
+  </defs>
+  <g transform="translate(512, 0) scale(-1, 1)">
+<path class="cls-2-vc-farm-trailer" d="M501.79,144.97h-18.04v15.23H77.51v-15.23h-21.61c-2.17,0-3.92,1.76-3.92,3.92v136.27H17.72c-6.31,0-11.42,5.11-11.42,11.42s5.11,11.42,11.42,11.42h34.31c.18,2,1.84,3.58,3.88,3.58h152.62c0-13.09,3.57-25.33,9.8-35.82,1.87-3.16,3.98-6.15,6.3-8.96,12.9-15.59,32.39-25.52,54.22-25.52s41.31,9.93,54.22,25.52c2.32,2.81,4.43,5.81,6.3,8.96,6.23,10.49,9.8,22.73,9.8,35.82h145.91c5.87,0,10.63-4.76,10.63-10.63v-152.06c0-2.16-1.76-3.92-3.92-3.92Z"/>
+  <rect class="cls-3-vc-farm-trailer" x="77.51" y="189.76" width="406.25" height="8.96"/>
+  <rect class="cls-3-vc-farm-trailer" x="77.51" y="228.28" width="406.25" height="8.96"/>
+  <path class="cls-3-vc-farm-trailer" d="M77.51,266.8h147.11c-2.32,2.81-4.43,5.81-6.3,8.96H77.51v-8.96Z"/>
+  <path class="cls-3-vc-farm-trailer" d="M483.75,266.8v8.96h-144.39c-1.87-3.16-3.98-6.15-6.3-8.96h150.68Z"/>
+  <rect class="cls-5-vc-farm-trailer" x="77.51" y="165.58" width="14.33" height="110.18"/>
+  <rect class="cls-1-vc-farm-trailer" x="469.42" y="165.58" width="14.33" height="110.18"/>
+  <g>
+    <circle class="cls-1-vc-farm-trailer" cx="280.63" cy="311.58" r="39.9"/>
+    <g>
+      <path class="cls-4-vc-farm-trailer" d="M280.64,256.14c-30.62,0-55.44,24.82-55.44,55.44s24.82,55.44,55.44,55.44,55.43-24.82,55.43-55.44-24.82-55.44-55.43-55.44ZM280.64,346.44c-19.27,0-34.86-15.61-34.86-34.86s15.59-34.86,34.86-34.86,34.84,15.61,34.84,34.86-15.59,34.86-34.84,34.86Z"/>
+      <circle class="cls-6-vc-farm-trailer" cx="280.63" cy="311.58" r="17.47"/>
+    </g>
+  </g>
+  </g>
+</symbol></svg>

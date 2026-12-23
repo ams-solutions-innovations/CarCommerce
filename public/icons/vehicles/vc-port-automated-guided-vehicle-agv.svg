@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg"><symbol id="vc-port-automated-guided-vehicle-agv" viewBox="0 0 512 512">
+<defs>
+    <style>
+      .cls-1-vc-port-automated-guided-vehicle-agv {
+        fill: var(--bg-glass, #fcfcfc);
+      }
+
+      .cls-2-vc-port-automated-guided-vehicle-agv {
+        fill: var(--icon-base, #343e47);
+      }
+
+      .cls-3-vc-port-automated-guided-vehicle-agv {
+        fill: var(--icon-accent, #1a47b8);
+      }
+
+      .cls-4-vc-port-automated-guided-vehicle-agv {
+        fill: var(--bg-glass, #fdfcfd);
+      }
+
+      .cls-5-vc-port-automated-guided-vehicle-agv {
+        fill: var(--bg-glass, #fdfcfc);
+      }
+    </style>
+  </defs>
+  <path d="M7.58,223.73v101.31c0,.15.13.28.28.28h78.81c.18,0,.31-.16.27-.34-.55-2.4-.92-4.87-1.1-7.38-2.01-27.66,18.77-52.45,46.39-55.03,30.68-2.86,56.46,21.18,56.46,51.25,0,3.83-.41,7.57-1.24,11.16-.04.17.09.34.27.34h134.83c.18,0,.31-.16.27-.34-.82-3.6-1.24-7.33-1.24-11.16,0-30.06,25.78-54.11,56.46-51.25,27.62,2.58,48.4,27.36,46.39,55.03-.18,2.51-.55,4.98-1.1,7.38-.04.17.09.34.27.34h80.58c.15,0,.28-.13.28-.28v-101.31c0-1.88-1.53-3.41-3.41-3.41H10.98c-1.88,0-3.41,1.53-3.41,3.41h0Z"/>
+  <polyline class="cls-4-vc-port-automated-guided-vehicle-agv" points="504.42 289.07 476.89 261.44 476.89 254.18 486.04 255.27 504.42 275.29"/>
+  <polyline class="cls-4-vc-port-automated-guided-vehicle-agv" points="504.42 315.54 476.89 290.52 476.89 276.79 504.42 302.46"/>
+  <polygon class="cls-1-vc-port-automated-guided-vehicle-agv" points="476.9 304.78 476.9 317.16 489.71 317.16 476.9 304.78"/>
+  <polyline class="cls-1-vc-port-automated-guided-vehicle-agv" points="7.58 275.29 25.96 255.27 35.11 254.18 35.11 261.44 7.58 289.07"/>
+  <polyline class="cls-5-vc-port-automated-guided-vehicle-agv" points="7.58 302.46 35.11 276.79 35.11 290.52 7.58 315.54"/>
+  <polygon class="cls-1-vc-port-automated-guided-vehicle-agv" points="35.1 304.78 35.1 317.16 22.29 317.16 35.1 304.78"/>
+  <rect class="cls-1-vc-port-automated-guided-vehicle-agv" x="22.29" y="240.51" width="468.37" height="5.09"/>
+  <g>
+    <path class="cls-2-vc-port-automated-guided-vehicle-agv" d="M137.74,271.63c-23.21,0-42.02,18.81-42.02,42.02s18.81,42.02,42.02,42.02,42.01-18.81,42.01-42.02-18.81-42.02-42.01-42.02ZM137.74,340.07c-14.6,0-26.42-11.83-26.42-26.42s11.82-26.42,26.42-26.42,26.41,11.83,26.41,26.42-11.82,26.42-26.41,26.42Z"/>
+    <circle class="cls-3-vc-port-automated-guided-vehicle-agv" cx="137.73" cy="313.65" r="13.24"/>
+  </g>
+  <g>
+    <path class="cls-2-vc-port-automated-guided-vehicle-agv" d="M373.27,271.63c-23.21,0-42.02,18.81-42.02,42.02s18.81,42.02,42.02,42.02,42.01-18.81,42.01-42.02-18.81-42.02-42.01-42.02ZM373.27,340.07c-14.6,0-26.42-11.83-26.42-26.42s11.82-26.42,26.42-26.42,26.41,11.83,26.41,26.42-11.82,26.42-26.41,26.42Z"/>
+    <circle class="cls-3-vc-port-automated-guided-vehicle-agv" cx="373.26" cy="313.65" r="13.24"/>
+  </g>
+  <rect x="461.07" y="178.54" width="12.66" height="33.53" rx="1.72" ry="1.72"/>
+  <rect x="456.78" y="210.63" width="21.98" height="15.18" rx="1.72" ry="1.72"/>
+  <rect x="455.86" y="156.33" width="22.9" height="28.1" rx="4.14" ry="4.14"/>
+  </symbol></svg>

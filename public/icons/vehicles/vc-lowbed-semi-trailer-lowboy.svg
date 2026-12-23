@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg"><symbol id="vc-lowbed-semi-trailer-lowboy" viewBox="0 0 512 512"><g data-flipped-right="1" transform="translate(512 0) scale(-1 1)">
+<defs>
+    <style>
+      .cls-1-vc-lowbed-semi-trailer-lowboy {
+        fill: var(--bg-glass, #fff);
+      }
+
+      .cls-2-vc-lowbed-semi-trailer-lowboy {
+        fill: var(--icon-base, #343e47);
+      }
+
+      .cls-3-vc-lowbed-semi-trailer-lowboy {
+        fill: var(--icon-accent, #1a47b8);
+      }
+
+      .cls-4-vc-lowbed-semi-trailer-lowboy {
+        fill: var(--bg-glass, #fdfcfc);
+      }
+    </style>
+  </defs>
+<g transform="translate(512, 0) scale(-1, 1)">
+  <g>
+    <path class="cls-2-vc-lowbed-semi-trailer-lowboy" d="M185.15,291.37c0,12.22,9.9,22.12,22.11,22.12s22.12-9.9,22.12-22.12c0-12.22-9.9-22.12-22.12-22.12s-22.11,9.9-22.11,22.12ZM193.36,291.37c0-7.68,6.22-13.91,13.9-13.91,7.69,0,13.91,6.23,13.91,13.91,0,7.68-6.22,13.91-13.91,13.91-7.68,0-13.9-6.23-13.9-13.91Z"/>
+    <circle class="cls-3-vc-lowbed-semi-trailer-lowboy" cx="207.26" cy="291.37" r="6.97"/>
+  </g>
+  <g>
+    <path class="cls-2-vc-lowbed-semi-trailer-lowboy" d="M121.83,291.37c0,12.22,9.9,22.12,22.11,22.12s22.12-9.9,22.12-22.12-9.9-22.12-22.12-22.12-22.11,9.9-22.11,22.12ZM130.04,291.37c0-7.68,6.22-13.91,13.9-13.91,7.69,0,13.91,6.23,13.91,13.91,0,7.68-6.22,13.91-13.91,13.91-7.68,0-13.9-6.23-13.9-13.91Z"/>
+    <circle class="cls-3-vc-lowbed-semi-trailer-lowboy" cx="143.95" cy="291.37" r="6.97"/>
+  </g>
+  <g>
+    <path class="cls-2-vc-lowbed-semi-trailer-lowboy" d="M58.51,291.37c0,12.22,9.9,22.12,22.11,22.12,12.22,0,22.12-9.9,22.12-22.12,0-12.22-9.9-22.12-22.12-22.12-12.21,0-22.11,9.9-22.11,22.12ZM66.73,291.37c0-7.68,6.22-13.91,13.9-13.91,7.69,0,13.91,6.23,13.91,13.91,0,7.68-6.22,13.91-13.91,13.91-7.68,0-13.9-6.23-13.9-13.91Z"/>
+    <circle class="cls-3-vc-lowbed-semi-trailer-lowboy" cx="80.63" cy="291.37" r="6.97"/>
+  </g>
+  <g>
+    <rect x="1.02" y="174.1" width="27.13" height="86.43" transform="translate(29.16 434.63) rotate(-180)"/>
+    <path d="M512.28,219.27v17.81h-81.07s-6.05,10.38-6.05,10.38v34.33c0,.72-.58,1.3-1.3,1.3h0c-.72,0-1.3.58-1.3,1.3v18.62c0,1.35,1.1,2.45,2.45,2.45h3.1c1.35,0,2.45,1.1,2.45,2.45v1.16c0,1.35-1.1,2.45-2.45,2.45h-15.94c-1.35,0-2.45-1.1-2.45-2.45h0c0-1.35,1.1-2.45,2.45-2.45h1.92c1.35,0,2.45-1.1,2.45-2.45v-21.06s-1.88,0-1.88,0c-1.7,0-3.08-1.38-3.08-3.08v-38.97s-26.9,46.28-26.9,46.28l-149.31,1.76c-.22-2.26-1.49-13.13-10.89-20.78-6.18-5.03-12.77-6.15-15.68-6.46-1.92-.14-11.12-.62-19.18,6.11-8.97,7.49-9.52,18.04-9.58,19.71h-9.85c-.02-1.69-.3-11.38-8.23-18.77-6.96-6.49-15.17-6.89-17.2-6.94-1.64-.01-12.29.07-20.06,8.77-6.55,7.34-6.68,15.9-6.66,17.95h-10c-.02-2.07-.36-11.19-7.6-18.92-7.24-7.73-16.3-8.67-18.37-8.83-1.35.03-16.08.59-23.56,12.56-3.71,5.94-3.93,11.96-3.83,14.84h-27.55v-18.21S0,282.27,0,282.27v-36.01s369.19-6.23,369.19-6.23c2.54-.04,4.89-1.31,6.33-3.41l13.82-20.19c.81-1.18,2.15-1.89,3.58-1.89h119.37v4.72Z"/>
+    <rect class="cls-4-vc-lowbed-semi-trailer-lowboy" x="6.42" y="186.57" width="16.42" height="3.98" transform="translate(29.26 377.11) rotate(-180)"/>
+    <rect class="cls-4-vc-lowbed-semi-trailer-lowboy" x="6.42" y="201.35" width="16.42" height="3.98" transform="translate(29.26 406.67) rotate(-180)"/>
+    <rect class="cls-4-vc-lowbed-semi-trailer-lowboy" x="6.42" y="216.13" width="16.42" height="3.98" transform="translate(29.26 436.23) rotate(-180)"/>
+    <rect class="cls-4-vc-lowbed-semi-trailer-lowboy" x="6.42" y="230.91" width="16.42" height="3.98" transform="translate(29.26 465.79) rotate(-180)"/>
+    <rect x="66.45" y="174.1" width="27.13" height="86.43" transform="translate(160.02 434.63) rotate(-180)"/>
+    <rect class="cls-4-vc-lowbed-semi-trailer-lowboy" x="71.85" y="186.57" width="16.42" height="3.98" transform="translate(160.11 377.11) rotate(-180)"/>
+    <rect class="cls-4-vc-lowbed-semi-trailer-lowboy" x="71.85" y="201.35" width="16.42" height="3.98" transform="translate(160.11 406.67) rotate(-180)"/>
+    <rect class="cls-4-vc-lowbed-semi-trailer-lowboy" x="71.85" y="216.13" width="16.42" height="3.98" transform="translate(160.11 436.23) rotate(-180)"/>
+    <rect class="cls-4-vc-lowbed-semi-trailer-lowboy" x="71.85" y="230.91" width="16.42" height="3.98" transform="translate(160.11 465.79) rotate(-180)"/>
+    <polygon class="cls-1-vc-lowbed-semi-trailer-lowboy" points="243.28 269.25 378.4 269.25 404.5 229.77 502.47 227.36 502.38 223.78 402.54 226.24 376.47 265.67 243.28 265.67 243.28 269.25"/>
+  </g>
+  </g></g></symbol></svg>

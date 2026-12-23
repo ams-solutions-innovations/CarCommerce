@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg"><symbol id="vc-articulated-city-bus" viewBox="0 0 512 512">
+<defs>
+    <style>
+      .cls-1-vc-articulated-city-bus {
+        fill: var(--bg-glass, #fcfcfc);
+      }
+
+      .cls-2-vc-articulated-city-bus {
+        fill: var(--icon-base, #343e47);
+      }
+
+      .cls-3-vc-articulated-city-bus {
+        fill: var(--icon-accent, #1a47b8);
+      }
+    </style>
+  </defs>
+  <path d="M492.23,311.21c0,.28,0,.55-.09.82v.02c-.39,1.14-1.54,1.85-2.73,1.83-.6,0-1.28-.01-2.05-.02-10.22-.11-35.47-.41-69.08-.81.26-1.51.4-3.06.4-4.64,0-15.17-12.29-27.45-27.45-27.45s-27.44,12.28-27.44,27.45c0,1.36.1,2.7.3,4.01-12.46-.14-26.93-.3-42.56-.45.31-1.59.46-3.24.46-4.93,0-14.89-12.07-26.97-26.95-26.97s-26.97,12.08-26.97,26.97c0,1.51.12,2.99.37,4.43-46.91-.44-95.95-.88-130.31-1.27.04-.59.06-1.18.06-1.78,0-15.17-12.29-27.45-27.45-27.45s-27.44,12.28-27.44,27.45c0,.39.01.76.02,1.14-46.66-.55-78.39-.92-78.39-.92v-117.92c0-.9.36-1.7.94-2.29.59-.59,1.4-.95,2.29-.95h467.73c7.1,0,12.9,5.64,13.12,12.73l3.19,109.98.02,1.04Z"/>
+  <rect class="cls-1-vc-articulated-city-bus" x="17.27" y="213.42" width="52.56" height="84.75" rx="1.94" ry="1.94"/>
+  <rect x="41.46" y="213.42" width="5.47" height="84.75"/>
+  <rect class="cls-1-vc-articulated-city-bus" x="77.33" y="206.79" width="69.86" height="54.99" rx="1.86" ry="1.86"/>
+  <rect class="cls-1-vc-articulated-city-bus" x="158.97" y="213.42" width="41.32" height="88.9" rx="1.94" ry="1.94"/>
+  <rect class="cls-1-vc-articulated-city-bus" x="323.46" y="206.79" width="44.19" height="53.72" rx="1.94" ry="1.94"/>
+  <rect class="cls-1-vc-articulated-city-bus" x="375.3" y="206.79" width="43.37" height="53.72" rx="1.37" ry="1.37"/>
+  <rect class="cls-1-vc-articulated-city-bus" x="430.14" y="214.9" width="21.45" height="87.42" rx="1.94" ry="1.94"/>
+  <rect class="cls-1-vc-articulated-city-bus" x="456.15" y="214.9" width="21.45" height="87.42" rx="1.94" ry="1.94"/>
+  <path d="M104.29,180.1h99.7c5.48,0,9.93,4.45,9.93,9.93v3.59h-119.57v-3.59c0-5.48,4.45-9.93,9.93-9.93Z"/>
+  <path d="M269.91,180.7h92.92c5.28,0,9.56,4.29,9.56,9.56v3.96h-112.05v-3.96c0-5.28,4.29-9.56,9.56-9.56Z"/>
+  <path d="M488.07,206.79s19.01-1.43,18.99,10.23c-.01,8.78,0,15.36,0,18.07,0,.75-.61,1.37-1.37,1.37h-6.05c-.75,0-1.37-.61-1.37-1.37v-15.43c0-.75.61-1.37,1.37-1.37h0c.75,0,1.37-.61,1.37-1.37v-2.04s-4.74-3.18-13.38-2.12c-8.64,1.07.44-5.99.44-5.99Z"/>
+  <g>
+    <path class="cls-2-vc-articulated-city-bus" d="M110.32,282.17c-13.73,0-24.86,11.13-24.86,24.86s11.13,24.86,24.86,24.86,24.86-11.13,24.86-24.86-11.13-24.86-24.86-24.86ZM110.32,322.67c-8.64,0-15.63-7-15.63-15.63s6.99-15.63,15.63-15.63,15.62,7,15.62,15.63-6.99,15.63-15.62,15.63Z"/>
+    <circle class="cls-3-vc-articulated-city-bus" cx="110.31" cy="307.04" r="7.83"/>
+  </g>
+  <g>
+    <path class="cls-2-vc-articulated-city-bus" d="M391.21,282.17c-13.73,0-24.86,11.13-24.86,24.86s11.13,24.86,24.86,24.86,24.86-11.13,24.86-24.86-11.13-24.86-24.86-24.86ZM391.21,322.67c-8.64,0-15.63-7-15.63-15.63s6.99-15.63,15.63-15.63,15.62,7,15.62,15.63-6.99,15.63-15.62,15.63Z"/>
+    <circle class="cls-3-vc-articulated-city-bus" cx="391.21" cy="307.04" r="7.83"/>
+  </g>
+  <g>
+    <path class="cls-2-vc-articulated-city-bus" d="M295.03,282.17c-13.73,0-24.86,11.13-24.86,24.86s11.13,24.86,24.86,24.86,24.86-11.13,24.86-24.86-11.13-24.86-24.86-24.86ZM295.03,322.67c-8.64,0-15.63-7-15.63-15.63s6.99-15.63,15.63-15.63,15.62,7,15.62,15.63-6.99,15.63-15.62,15.63Z"/>
+    <circle class="cls-3-vc-articulated-city-bus" cx="295.03" cy="307.04" r="7.83"/>
+  </g>
+  <rect x="179.63" y="213.42" width="4.32" height="93.62"/>
+  <rect class="cls-1-vc-articulated-city-bus" x="215.38" y="187.46" width="2.71" height="123.7"/>
+  <rect class="cls-1-vc-articulated-city-bus" x="220.99" y="187.46" width="2.71" height="123.7"/>
+  <rect class="cls-1-vc-articulated-city-bus" x="226.61" y="187.46" width="2.71" height="123.7"/>
+  <rect class="cls-1-vc-articulated-city-bus" x="232.23" y="187.46" width="2.71" height="123.7"/>
+  <rect class="cls-1-vc-articulated-city-bus" x="237.84" y="187.46" width="2.71" height="123.7"/>
+  <rect class="cls-1-vc-articulated-city-bus" x="243.46" y="187.46" width="2.71" height="123.7"/>
+  <rect class="cls-1-vc-articulated-city-bus" x="249.08" y="187.46" width="2.71" height="123.7"/>
+  <rect class="cls-1-vc-articulated-city-bus" x="254.7" y="187.46" width="2.71" height="123.7"/>
+  </symbol></svg>

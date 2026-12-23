@@ -1,6 +1,5 @@
 import ReactDOM from 'react-dom/client';
-
-const activeRoots = new Map();
+import { activeRoots } from './reactRoots.js';
 
 /**
  * Mounts a React component into a DOM element and tracks its root.
@@ -30,19 +29,4 @@ export function mountReactComponent(containerId, reactElement) {
     root.render(reactElement);
     activeRoots.set(containerId, root);
     return root;
-}
-
-/**
- * Unmounts all currently active tracked React roots.
- * Safe to call before replacing the DOM container contents.
- */
-export function unmountAllReactRoots() {
-    activeRoots.forEach((root, id) => {
-        try {
-            root.unmount();
-        } catch (err) {
-            console.warn(`[ReactRootTracker] Error unmounting root ${id}:`, err);
-        }
-    });
-    activeRoots.clear();
 }
