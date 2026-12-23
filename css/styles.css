@@ -12137,7 +12137,7 @@ body.dark-mode .ah-legend-card .legend-item-checkable:hover,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 42px;
+  min-height: 44px;
   padding: 10px 18px;
   border-radius: 10px;
   font-family: inherit;
@@ -12524,3 +12524,11 @@ body.dark-mode .legal-table th {
 body.dark-mode .legal-note-box {
   background: rgba(37, 99, 235, 0.14);
 }
+
+/* Legal pages: links and dark theme. */
+.legal-container { --text-color: #374151; --text-muted: #4b5563; }
+.legal-doc a,
+.cookie-banner-link { color: #1d4ed8; }
+body.dark-mode .legal-container { --text-color: #cbd5e1; --text-muted: #a7b9d1; }
+body.dark-mode .legal-doc a,
+body.dark-mode .cookie-banner-link { color: #93bbff; }

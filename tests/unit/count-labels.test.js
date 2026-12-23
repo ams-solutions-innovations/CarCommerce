@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { countLabel } from '../../src/utils/countLabels.js';
+import { countLabel, decimalLabel } from '../../src/utils/countLabels.js';
 
 test('Slovenian counters use the final two digits for singular, dual and plural', () => {
     const expected = new Map([
@@ -29,4 +29,11 @@ test('English counters use singular only for one', () => {
     assert.equal(countLabel(2, 'listings', 'en'), '2 listings');
     assert.equal(countLabel(1, 'folders', 'en'), '1 folder');
     assert.equal(countLabel(0, 'folders', 'en'), '0 folders');
+});
+
+test('reviews, results and decimals follow the language', () => {
+    assert.deepEqual([1, 2, 3, 5].map(n => countLabel(n, 'reviews', 'sl')), ['1 ocena', '2 oceni', '3 ocene', '5 ocen']);
+    assert.deepEqual([1, 2, 4, 5, 101].map(n => countLabel(n, 'results', 'sl')), ['1 rezultat', '2 rezultata', '4 rezultati', '5 rezultatov', '101 rezultat']);
+    assert.equal(decimalLabel(4.7, 1, 'sl'), '4,7');
+    assert.equal(decimalLabel(5, 1, 'en'), '5.0');
 });

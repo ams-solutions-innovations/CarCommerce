@@ -97,7 +97,7 @@ test('directory filters show verified businesses and only offer booking where se
     const count=await page.locator('.ah-business-card').count();await page.locator('[data-type="service"]').click();expect(await page.locator('.ah-business-card').count()).toBeLessThan(count);
     await expect(page.getByRole('note').filter({hasText:'potrjena podjetja'})).toBeVisible();
     await expect(page.locator('.ah-directory a[href^="/booking"]')).toHaveCount(1);
-    await expect(page.locator('.ah-business-card').first()).toContainText('4.7');
+    await expect(page.locator('.ah-business-card').first()).toContainText('4,7');
     await page.locator('[data-reset]').first().click();await page.locator('.custom-select-container:has(+ #ah-dir-brand) .custom-select-trigger').click();await page.locator('.custom-select-container:has(+ #ah-dir-brand) .custom-select-option[data-value="BMW"]').click();await page.locator('.ah-directory-search button[type="submit"]').click();
     for(const card of await page.locator('.ah-business-card').all())await expect(card.locator('.ah-authorized-brands')).toContainText('BMW');
     await page.locator('[data-select-business]').first().click();await expect(page.locator('.ah-business-card.is-selected')).toHaveCount(1);

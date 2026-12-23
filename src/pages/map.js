@@ -38,7 +38,7 @@ function getTypeBadgesHtml(business) {
         return `<span class="biz-type-badge multi">⭐ Večnamenski</span>`;
     }
     const type = business.businessTypes[0];
-    // Platform-aware label (avto: Avto hiša/Servis/Vulkanizer, navtika: vessel roles)
+    // Platform-aware label (avto: Avtohiša/Servis/Vulkanizer, navtika: vessel roles)
     const label = getTypeLabels(business)[0] || type;
     return `<span class="biz-type-badge ${type}">${label}</span>`;
 }

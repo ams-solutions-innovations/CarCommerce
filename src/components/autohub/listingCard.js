@@ -1,3 +1,4 @@
+import { decimalLabel } from '../../utils/countLabels.js';
 import { escHtml } from '../../utils/escHtml.js';
 import { getBrandLogo } from '../../data/brandLogos.js';
 import { getBrandRgb } from '../../data/brandColors.js';
@@ -9,6 +10,7 @@ import {
     isElectrifiedVehicle,
     isPlugInHybrid,
     kwToHp,
+    fuelLabel,
     formatDisplacement,
     getCardDisplayPrefs,
     deriveCarEngineLayout,
@@ -46,7 +48,7 @@ export function renderAutoHubListingCard(car, { images: allImages, inCompare, fa
     const displayPrice = discounted ? salePrice : originalPrice;
     const mileage = car.mileageKm ?? car.mileage;
     const mileageText = typeof mileage === 'number' ? `${fmt(mileage)} km` : (mileage || '—');
-    const fuel = ({Petrol: t('fuel_petrol','Bencin'), Diesel: t('fuel_diesel','Dizel'), Electric: t('fuel_electric','Elektrika'), Hybrid: t('fuel_hybrid','Hibrid')})[car.fuel] || car.fuel || '';
+    const fuel = fuelLabel(car.fuel);
     const logo = getBrandLogo(car.make || car.brand);
     const location = typeof car.location === 'object' ? car.location?.city || car.location?.region || '' : car.location || '';
     const seller = typeof car.seller === 'object' ? car.seller?.name || car.seller?.companyName || '' : car.seller || '';
@@ -113,11 +115,11 @@ export function renderAutoHubListingCard(car, { images: allImages, inCompare, fa
             }${
                 electrified && charging.timeMinutes ? `<span class="ah-spec">${icon('timer')}${escHtml(`${charging.timeMinutes} min`)}</span>` : ''
             }${
-                hasComb ? spec('drop', `${consCombRaw.toFixed(1)} L/100 km`, prefs, 'consumptionCombined') : ''
+                hasComb ? spec('drop', `${decimalLabel(consCombRaw)} L/100 km`, prefs, 'consumptionCombined') : ''
             }${
-                hasComb && consCityRaw > 0 ? spec('drop', `Mesto ${consCityRaw.toFixed(1)} L`, prefs, 'consumptionCity') : ''
+                hasComb && consCityRaw > 0 ? spec('drop', `Mesto ${decimalLabel(consCityRaw)} L`, prefs, 'consumptionCity') : ''
             }${
-                hasComb && consHwyRaw > 0 ? spec('drop', `AC ${consHwyRaw.toFixed(1)} L`, prefs, 'consumptionHighway') : ''
+                hasComb && consHwyRaw > 0 ? spec('drop', `AC ${decimalLabel(consHwyRaw)} L`, prefs, 'consumptionHighway') : ''
             }${
                 ownersText ? spec('user', ownersText, prefs, 'owners') : ''
             }${

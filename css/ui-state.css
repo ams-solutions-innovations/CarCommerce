@@ -18,7 +18,7 @@
 }
 .ui-state__icon { font-size: 2rem; line-height: 1; opacity: 0.85; }
 .ui-state__title { margin: 0; font-weight: 700; font-size: 1rem; color: #334155; }
-.ui-state__msg { margin: 0; font-size: 0.9rem; color: #64748b; max-width: 32rem; }
+.ui-state__msg { margin: 0; font-size: 0.9rem; color: #52627a; max-width: 32rem; }
 
 /* ── Loading: spinner ────────────────────────────────────────────────────── */
 .ui-state__spinner {

@@ -19,7 +19,7 @@
 .platform-avto .ah-account-car{display:block;width:100%;max-width:100%;height:auto;object-fit:contain;margin:24px 0 0;border-radius:22px}
 .platform-avto .ah-account-panel{padding:36px 44px;background:#fff;border-radius:36px;border:1px solid #e8ebef;box-shadow:0 14px 40px #15233705;animation:ah-account-enter 280ms ease-out both;min-width:0}
 .platform-avto :is(.ah-account-panel,.ah-onboarding-card) h1{font-family:Manrope,Inter,sans-serif;font-size:30px;font-weight:800;letter-spacing:-.9px;line-height:1.25;margin:18px 0 12px}
-.platform-avto :is(.ah-account-panel,.ah-onboarding-card)>p{color:#6d7888;line-height:1.65;font-size:13px}
+.platform-avto :is(.ah-account-panel,.ah-onboarding-card)>p{color:var(--ah-muted);line-height:1.65;font-size:13px}
 .platform-avto .ah-account-types{position:relative;display:flex;gap:6px;background:#eef3fb;border:1px solid #dae6f6;border-radius:30px;padding:6px;margin-bottom:22px}
 .platform-avto .ah-account-types .ah-tab-glider--blue-pill{position:absolute;left:0;top:0;width:var(--glider-w,0px);height:var(--glider-h,0px);transform:translate3d(var(--glider-x,0px),var(--glider-y,0px),0);border-radius:24px;background:#2563eb;pointer-events:none;z-index:0;opacity:0;transition:transform 260ms cubic-bezier(.22,1,.36,1),width 260ms cubic-bezier(.22,1,.36,1),height 260ms cubic-bezier(.22,1,.36,1),opacity 180ms ease;will-change:transform,width,height}
 .platform-avto .ah-account-types button{position:relative;z-index:1;flex:1;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:24px;background:transparent;color:#6b7686;cursor:pointer;font-size:13px;font-weight:700;transition:color 180ms ease}
@@ -28,7 +28,7 @@
 .platform-avto .ah-account-google{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border:1px solid #e0e5eb;border-radius:24px;background:#fff;min-height:48px;font-size:13px;font-weight:650;cursor:pointer;margin-top:24px;transition:background 160ms,transform 160ms}
 .platform-avto .ah-account-google:hover{background:#f7f9fb;transform:translateY(-1px)}
 .platform-avto .ah-google-mark{width:20px;height:20px;flex-shrink:0}
-.platform-avto .ah-account-divider{display:flex;align-items:center;gap:14px;color:#99a1ad;font-size:11px;margin:21px 0}
+.platform-avto .ah-account-divider{display:flex;align-items:center;gap:14px;color:var(--ah-muted);font-size:11px;margin:21px 0}
 .platform-avto .ah-account-divider:before,.platform-avto .ah-account-divider:after{content:'';height:1px;background:#e8ecf0;flex:1}
 .platform-avto .ah-account-field{display:flex;flex-direction:column;gap:8px;font-size:12px;font-weight:650;color:#485465;margin:16px 0}
 .platform-avto .ah-account-panel .ah-account-field{margin:22px 0}
@@ -39,9 +39,9 @@
 .platform-avto .ah-account-field>span>svg{width:18px;height:18px;color:#8793a3;flex-shrink:0}
 .platform-avto .ah-account-field input,.platform-avto .ah-account-field select,.platform-avto .ah-account-field textarea{width:100%;min-width:0;min-height:46px;background:#f8f9fb;border:1px solid #e1e6ed;border-radius:24px;padding:12px 16px;color:#1e2a3c;font:400 13px Inter,sans-serif;box-shadow:none}
 .platform-avto .ah-account-field>span>input{background:transparent!important;border:0!important;padding:12px 0;outline:0;box-shadow:none!important;border-radius:0!important}
-.platform-avto .ah-account-field>span>button{display:grid;place-items:center;border:0;background:transparent;width:32px;height:42px;color:#8a94a3;cursor:pointer;flex-shrink:0}
+.platform-avto .ah-account-field>span>button{display:grid;place-items:center;border:0;background:transparent;width:44px;height:44px;color:var(--ah-muted);cursor:pointer;flex-shrink:0}
 .platform-avto .ah-account-field textarea{border-radius:18px;resize:vertical}
-.platform-avto .ah-account-strength{display:flex;align-items:center;gap:14px;margin-top:-4px;font-size:11px;color:#8190a2}
+.platform-avto .ah-account-strength{display:flex;align-items:center;gap:14px;margin-top:-4px;font-size:11px;color:var(--ah-muted)}
 .platform-avto .ah-account-strength>div{display:flex;gap:4px;flex:1}
 .platform-avto .ah-account-strength i{flex:1;height:4px;border-radius:4px;background:#e8ecf0;transition:background 180ms}
 .platform-avto .ah-account-strength i.is-filled{background:#f3af47}
@@ -55,7 +55,7 @@
 .platform-avto .ah-account-switch input:checked:before{transform:translateX(16px)}
 .platform-avto .ah-account-panel .ah-orange-button{width:100%;display:flex;justify-content:center;min-height:52px;border:0;border-radius:26px;color:#102039;background:linear-gradient(#ff943a,#ff7918);box-shadow:0 7px 16px #ff84182b;font-weight:750;font-size:13px;cursor:pointer;margin-top:20px}
 .platform-avto .ah-account-forgot{display:block;text-align:right;font-size:11px;color:#1761c4;margin-top:-5px}
-.platform-avto .ah-account-bottom{display:block;font-size:11px;text-align:center;color:#7d8897;margin-top:22px;line-height:1.6}
+.platform-avto .ah-account-bottom{display:block;font-size:11px;text-align:center;color:var(--ah-muted);margin-top:22px;line-height:1.6}
 .platform-avto .ah-account-bottom a{font-weight:700}
 .platform-avto .ah-account-magic,.platform-avto .ah-account-business-link{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;font-size:11px;color:#68788c;margin-top:16px;border:0;background:none;cursor:pointer;min-height:40px;text-decoration:none}
 .platform-avto .ah-account-error,.platform-avto [data-intro-error],.platform-avto [data-business-error]{background:#fff1ef;color:#a52a20!important;border:1px solid #f4d1cc;padding:12px 14px;border-radius:14px;font-size:12px;line-height:1.5}
@@ -68,7 +68,7 @@
 .platform-avto .ah-onboarding-progress{margin:0 0 26px;font-size:11px;color:#718092;position:relative}
 .platform-avto .ah-onboarding-progress>[data-intro-skip]{float:right}
 .platform-avto .ah-onboarding-progress>div{display:flex;margin-top:22px;gap:12px}
-.platform-avto .ah-onboarding-progress>div>span{flex:1;font-size:11px;color:#8a95a4;min-width:0}
+.platform-avto .ah-onboarding-progress>div>span{flex:1;font-size:11px;color:var(--ah-muted);min-width:0}
 .platform-avto .ah-onboarding-progress i{display:block;height:4px;border-radius:4px;background:#e1e6ed;margin-bottom:9px}
 .platform-avto .ah-onboarding-progress .is-complete{color:#315b93}
 .platform-avto .ah-onboarding-progress .is-complete i{background:#1761c4}

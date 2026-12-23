@@ -51,9 +51,9 @@
   .platform-avto .ah-category-sheet-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
   .platform-avto .ah-category-sheet-heading h2 { margin: 0; color: var(--ah-ink); font-size: 18px; }
   .platform-avto .ah-category-choice { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 54px; margin-top: 8px; padding: 10px 14px; border: 1px solid var(--ah-line); border-radius: 16px; background: var(--ah-surface); color: var(--ah-ink); text-align: left; font: inherit; font-weight: 650; cursor: pointer; }
-  .platform-avto .ah-category-choice > .ah-icon:first-child { width: 21px; height: 21px; color: #2563eb; }
+  .platform-avto .ah-category-choice > .ah-icon:first-child { width: 21px; height: 21px; color: var(--ah-link); }
   .platform-avto .ah-category-choice > span { flex: 1; }
-  .platform-avto .ah-category-choice > .ah-icon:last-child { width: 19px; height: 19px; color: #2563eb; opacity: 0; }
+  .platform-avto .ah-category-choice > .ah-icon:last-child { width: 19px; height: 19px; color: var(--ah-link); opacity: 0; }
   .platform-avto .ah-category-choice.active { border-color: #93b4eb; background: var(--ah-soft); }
   .platform-avto .ah-category-choice.active > .ah-icon:last-child { opacity: 1; }
   body.platform-avto { -webkit-text-size-adjust: 100%; }
@@ -371,15 +371,17 @@
   .platform-avto .adv-accordion { scroll-margin-top: 80px; }
   .platform-avto .ah-account-layout { max-width: 520px; margin-inline: auto; }
   .platform-avto .booking-nav { position: sticky; bottom: 0; z-index: 20; padding: 12px 16px max(12px,env(safe-area-inset-bottom)); border-top: 1px solid var(--ah-line); background: var(--ah-surface); gap: 12px; flex-wrap: wrap; }
-  .platform-avto .ah-booking-total { display: flex; flex-direction: column; margin-right: auto; color: var(--ah-ink); font-size: 14px; }
+  .platform-avto .ah-booking-total { display: flex; flex: 1 1 100%; color: var(--ah-ink); font-size: 14px; font-weight: 700; }
+  .platform-avto .ah-booking-total:empty { display: none; }
+  .platform-avto .booking-nav :is(.booking-btn-primary,.booking-btn-secondary) { flex: 1; min-height: 48px; padding-inline: 14px; }
   .platform-avto .ah-booking-total small { font-size: 11px; color: var(--ah-muted); }
   .platform-avto .booking-nav-spacer { display: none; }
-  .platform-avto .services-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .platform-avto .booking-progress-track { gap: 6px; }
   .platform-avto .booking-step-pill,
-  .platform-avto .booking-step-pill.step-out-of-range { display: flex; flex: 1; min-width: 0; }
+  .platform-avto .booking-step-pill.step-out-of-range { display: flex !important; flex: 1; min-width: 0; }
   .platform-avto .booking-step-pill-label { display: none; }
   .platform-avto .booking-step-pill-btn { width: 100%; height: 5px; font-size: 0; border: 0; border-radius: 99px; }
+  .platform-avto .booking-step-pill-btn.done { background: #16a34a; }
   .platform-avto .booking-step-pill-btn svg,
   .platform-avto .booking-step-connector { display: none; }
   .platform-avto .ah-booking-step { margin: 10px 0; color: var(--ah-ink); font-weight: 700; }
@@ -419,7 +421,7 @@
   }
   .platform-avto .ah-bottom-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; color: var(--ah-muted); text-decoration: none; font-size: 11px; font-weight: 650; line-height: 1.2; min-height: 48px; }
   .platform-avto .ah-bottom-nav .ah-icon { width: 22px; height: 22px; }
-  .platform-avto .ah-bottom-nav a[aria-current=page] { color: #2563eb; }
+  .platform-avto .ah-bottom-nav a[aria-current=page] { color: var(--ah-link); }
   .platform-avto .ah-bottom-nav [data-bottom-tab=publish] { gap: 2px; }
   .platform-avto .ah-bottom-nav [data-bottom-tab=publish] > svg {
     box-sizing: content-box;
@@ -637,7 +639,7 @@
   .platform-avto .ah-mobile-tile .ah-icon {
     width: 20px;
     height: 20px;
-    color: #2563eb;
+    color: var(--ah-link);
     flex-shrink: 0;
   }
   .platform-avto .ah-mobile-tile[aria-current=page] {
@@ -675,7 +677,7 @@
   .platform-avto .ah-mobile-row > .ah-icon:first-child {
     width: 19px;
     height: 19px;
-    color: #2563eb;
+    color: var(--ah-link);
     flex-shrink: 0;
   }
   .platform-avto .ah-mobile-row-label {
@@ -855,7 +857,7 @@
   }
   .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-icon svg,
   .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-icon .ah-icon {
-    color: var(--ah-blue) !important;
+    color: var(--ah-link) !important;
   }
   body.dark-mode .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-icon svg,
   .platform-avto.dark-mode :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger .custom-select-trigger-icon svg,
@@ -900,7 +902,7 @@
   .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.is-icon-only .custom-select-trigger-icon svg {
     width: 22px !important;
     height: 22px !important;
-    color: var(--ah-blue) !important;
+    color: var(--ah-link) !important;
     stroke-width: 2px !important;
   }
   body.dark-mode .platform-avto :is(.ah-mobile-search-mode-wrap, .ah-mobile-category-wrap) .custom-select-trigger.is-icon-only .custom-select-trigger-icon svg,
@@ -915,9 +917,9 @@
   .platform-avto #carListingsContainer:is(.grid-layout,.list-layout) { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; }
   .platform-avto .ah-search-layout { padding-bottom: 24px; }
   .platform-avto #footer .footer-grid { display: block; }
-  .platform-avto #footer .footer-col { padding: 0; border-bottom: 1px solid var(--ah-line); }
+  .platform-avto #footer .footer-col { padding: 0; border-bottom: 1px solid rgba(255,255,255,.16); }
   .platform-avto #footer .footer-col-title { display: none; }
-  .platform-avto #footer .ah-footer-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 12px 0; border: 0; background: transparent; color: var(--ah-ink); font: inherit; font-weight: 700; text-align: left; }
+  .platform-avto #footer .ah-footer-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 12px 0; border: 0; background: transparent; color: #fff; font: inherit; font-weight: 700; text-align: left; }
   .platform-avto #footer .ah-footer-toggle::after { content: '+'; font-size: 22px; }
   .platform-avto #footer .ah-footer-toggle[aria-expanded=true]::after { content: '−'; }
   .platform-avto #footer .ah-footer-toggle[aria-expanded=false] ~ :is(ul,address) { display: none; }
@@ -2274,7 +2276,7 @@
   .platform-avto .ah-listing-detail .lp-key-grid .fact .ic { width: 38px; height: 38px; border-radius: 12px; }
   .platform-avto .ah-listing-detail .lp-key-grid .fact > div { min-width: 0; }
   .platform-avto .ah-listing-detail .lp-key-grid .fact .k { font-size: 11.5px; line-height: 1.25; }
-  .platform-avto .ah-listing-detail .lp-key-grid .fact .v { font-size: 14.5px; line-height: 1.25; word-break: break-word; }
+  .platform-avto .ah-listing-detail .lp-key-grid .fact .v { font-size: 14.5px; line-height: 1.25; overflow-wrap: break-word; }
   .platform-avto .ah-listing-detail .lp-all-specs-direct {
     margin-top: 8px;
     padding-top: 8px;
@@ -2466,7 +2468,7 @@
   .platform-avto .ah-advanced-search .acc-h { min-height: 60px; gap: 8px; padding: 10px 12px 10px 14px; }
   .platform-avto .ah-advanced-search .acc-t { gap: 10px; }
   .platform-avto .ah-advanced-search .acc-t .fi { width: 36px; height: 36px; border-radius: 11px; }
-  .platform-avto .ah-advanced-search .acc-t h2 { font-size: 16px; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .platform-avto .ah-advanced-search .acc-t h2 { font-size: 16px; line-height: 1.25; white-space: normal; min-width: 0; }
   .platform-avto .ah-advanced-search .acc-t .sm { display: none; }
   .platform-avto .ah-advanced-search .acc-h .rem { min-width: 44px; min-height: 44px; justify-content: center; }
   .platform-avto .ah-advanced-search .acc-h .rem .tl { display: none; }
@@ -3255,4 +3257,45 @@ body.platform-avto.dark-mode .active-filter-clear-all,
   .platform-avto.dark-mode .ah-search-layout .oglasi-sidebar .mobile-sheet-handle {
     background: rgba(255, 255, 255, 0.24) !important;
   }
+}
+
+/* Finger-sized controls on phones: at least 44px high. */
+@media (max-width: 767px) {
+  .platform-avto :is(.ah-pill, .ah-blue-button, .ah-orange-button, .booking-back, .ui-state__action),
+  .platform-avto .ah-business-card-actions :is(.ah-pill, .ah-blue-button),
+  .platform-avto .ah-segment button,
+  .platform-avto .ah-folder-nav,
+  .platform-avto .ah-sort-control select,
+  .platform-avto :is(.ah-filter-sections, .ah-eval-categories, .ah-garage-tire-tabs, .lp-view-toggle) button,
+  .platform-avto .ah-advanced-search :is(.acc-t, .seg button),
+  .platform-avto .ah-advanced-search .fld .fld-raw,
+  .platform-avto .ah-estimate-precision > summary,
+  .platform-avto .ah-intro-options > summary,
+  .platform-avto .ah-garage-editor :is(input:not([type="checkbox"]), select),
+  .platform-avto .ah-tire-copy-btn,
+  .platform-avto .ah-profile-settings-card button,
+  .platform-avto fieldset > button,
+  .platform-avto .tco-prefs-btn-save,
+  .platform-avto :is(.ah-account-magic, .ah-account-switch, .ah-account-consent, .ah-product-switch) { min-height: 44px; }
+  .platform-avto .ah-icon-button,
+  .platform-avto .ah-business-card-actions .ah-icon-button,
+  .platform-avto .ah-recommend-arrows .ah-icon-button { min-width: 44px; min-height: 44px; }
+
+  .platform-avto .ah-nav .ah-logo { display: flex; min-height: 44px; align-items: center; }
+  .platform-avto .ah-account-panel > .ah-pill + .ah-pill { margin-top: 10px; }
+  .platform-avto .ah-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; column-gap: 5px; }
+  .platform-avto :is(.ah-breadcrumb, .ah-search-breadcrumb, .crumb) a,
+  .platform-avto :is(.footer-sibling, .ah-account-top > a, .ah-account-business-link) { display: inline-flex; align-items: center; min-height: 44px; }
+  .platform-avto .ah-account-forgot { display: flex; align-items: center; justify-content: flex-end; min-height: 44px; margin-top: -10px; }
+}
+
+/* The narrowest phones: keep words such as "Avtomatski" on one line. */
+@media (max-width: 359px) {
+  .platform-avto .ah-listing-detail .lp-key-grid .fact { padding: 10px 8px; gap: 8px; }
+  .platform-avto .ah-listing-detail .lp-key-grid .fact .ic { width: 30px; height: 30px; }
+}
+
+/* Range labels: four of them do not fit next to each other on a narrow slider. */
+@media (max-width: 479px) {
+  .platform-avto .ah-advanced-search .tk span:nth-child(3):nth-last-child(2) { display: none; }
 }

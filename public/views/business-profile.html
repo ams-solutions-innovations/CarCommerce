@@ -3,7 +3,7 @@
 
 <div class="biz-profile-page" id="bizProfilePage">
     <!-- Loading state -->
-    <div id="bizProfileLoading" style="text-align:center; padding:4rem 2rem; color:#94a3b8;">
+    <div id="bizProfileLoading" style="text-align:center; padding:4rem 2rem; color:var(--biz-muted);">
         <div style="font-size:2rem; margin-bottom:0.75rem;">⏳</div>
         <div style="font-size:0.9rem; font-weight:600;"><span data-i18n-key="biz_loading">Nalaganje profila...</span></div>
     </div>
@@ -11,8 +11,8 @@
     <!-- Error state -->
     <div id="bizProfileError" style="display:none; text-align:center; padding:4rem 2rem;">
         <div style="font-size:2rem; margin-bottom:0.75rem;">😕</div>
-        <div style="font-size:1.1rem; font-weight:700; color:#1e293b; margin-bottom:0.5rem;"><span data-i18n-key="biz_not_found">Podjetje ni najdeno</span></div>
-        <div style="font-size:0.88rem; color:#94a3b8; margin-bottom:1.5rem;"><span data-i18n-key="biz_not_found_desc">Ta profil podjetja ne obstaja ali pa je bil odstranjen.</span></div>
+        <div style="font-size:1.1rem; font-weight:700; color:var(--biz-ink); margin-bottom:0.5rem;"><span data-i18n-key="biz_not_found">Podjetje ni najdeno</span></div>
+        <div style="font-size:0.88rem; color:var(--biz-muted); margin-bottom:1.5rem;"><span data-i18n-key="biz_not_found_desc">Ta profil podjetja ne obstaja ali pa je bil odstranjen.</span></div>
         <a href="/avtohise" class="biz-cta-btn primary" style="display:inline-flex;"><i data-lucide="arrow-left"></i> <span data-i18n-key="biz_back_to_map">Nazaj na ponudnike</span></a>
     </div>
 
@@ -27,10 +27,10 @@
 
         <!-- HERO -->
         <div class="biz-hero" id="bizHero">
-            <img class="biz-hero-cover" id="bizCoverImg" src="" alt="Cover" />
+            <img class="biz-hero-cover" id="bizCoverImg" src="" alt="" />
             <div class="biz-hero-overlay"></div>
             <div class="biz-hero-content">
-                <img class="biz-hero-logo" id="bizLogoImg" src="" alt="Logo" />
+                <img class="biz-hero-logo" id="bizLogoImg" src="" alt="" />
                 <div class="biz-hero-info">
                     <h1 class="biz-hero-name" id="bizName"></h1>
                     <div class="biz-hero-rating">
@@ -372,12 +372,12 @@
 
                                             <div class="form-group" style="display:flex; flex-direction:column; gap:0.4rem;">
                                                 <label style="font-size:0.85rem; font-weight:600; color:var(--text-dark);">Cena od (€)</label>
-                                                <input type="text" id="sidebarPriceFrom" name="priceFrom" placeholder="npr. 5.000 €" class="pill-input js-format-number" style="width:100%; box-sizing:border-box;" inputmode="numeric">
+                                                <input type="text" id="sidebarPriceFrom" aria-label="Cena od" name="priceFrom" placeholder="npr. 5.000 €" class="pill-input js-format-number" style="width:100%; box-sizing:border-box;" inputmode="numeric">
                                             </div>
 
                                             <div class="form-group" style="display:flex; flex-direction:column; gap:0.4rem;">
                                                 <label style="font-size:0.85rem; font-weight:600; color:var(--text-dark);">Cena do (€)</label>
-                                                <input type="text" id="sidebarPriceTo" name="priceTo" placeholder="npr. 20.000 €" class="pill-input js-format-number" style="width:100%; box-sizing:border-box;" inputmode="numeric">
+                                                <input type="text" id="sidebarPriceTo" aria-label="Cena do" name="priceTo" placeholder="npr. 20.000 €" class="pill-input js-format-number" style="width:100%; box-sizing:border-box;" inputmode="numeric">
                                                 <div class="sidebar-active-pills" id="activeCenaLetnik"></div>
                                             </div>
                                         </div>

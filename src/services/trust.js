@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase.js';
 
 function panel(parent) {
   const box = document.createElement('section');
-  box.style.cssText = 'background:#f1f6fa;color:#18344c;padding:16px;border-radius:12px;margin:12px 0;line-height:1.6;overflow-wrap:anywhere';
+  box.style.cssText = 'background:var(--ah-soft,#f1f6fa);color:var(--ah-ink,#18344c);padding:16px;border-radius:12px;margin:12px 0;line-height:1.6;overflow-wrap:anywhere';
   parent.append(box);
   return box;
 }
