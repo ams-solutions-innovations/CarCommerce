@@ -1,3 +1,4 @@
+import { authCallbackReason } from '../lib/authCallback.js';
 import { carPilot } from '../carPilot.js';
 import { supabase } from '../lib/supabase.js';
 import { withTurnstile } from '../lib/turnstile.js';
@@ -52,5 +53,5 @@ export async function initAutoHubAccountsPage(initial='login'){
   }
  }
  if(initial==='login'&&query.get('mode')==='mfa'){try{factor=await accountMfa();if(signal.aborted)return;if(factor){mode='mfa';draw();}}catch(failure){if(!signal.aborted)error(failure.message);}}
- const callbackError=new URLSearchParams(location.hash.slice(1)).get('error')||query.get('error');if(callbackError)error(callbackError==='access_denied'?text('ac_google_cancelled','Prijava z Googlom je bila preklicana. Poskusite znova.'):callbackError==='oauth_failed'?text('ac_google_failed','Prijava z Googlom ni uspela. Poskusite znova ali uporabite e-pošto.'):text('ac_expired','Povezava ni veljavna oziroma je potekla. Zahtevajte novo povezavo.'));
+ const callback=authCallbackReason(location.search,location.hash);const callbackError=callback&&!['login','register'].includes(initial)?'link_expired':callback;if(callbackError)error(callbackError==='access_denied'?text('ac_google_cancelled','Prijava z Googlom je bila preklicana. Poskusite znova.'):callbackError==='oauth_failed'?text('ac_google_failed','Prijava z Googlom ni uspela. Poskusite znova ali uporabite e-pošto.'):text('ac_expired','Povezava ni veljavna oziroma je potekla. Zahtevajte novo povezavo.'));
 }

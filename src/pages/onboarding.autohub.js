@@ -3,6 +3,7 @@ import {
     safeAccountReturn, savePrivateIntro, takeOAuthKind,
 } from '../services/accountFlowService.js';
 import { navigateTo } from '../router.js';
+import { authCallbackPath } from '../lib/authCallback.js';
 import { REGIONS } from '../data/locationData.js';
 import { text, icon, escHtml } from '../components/autohub/vehicleUi.js';
 import { brandAsset, AUTOHUB_LOGO } from '../components/autohub/icons.js';
@@ -167,9 +168,9 @@ export async function initAutoHubOnboardingPage() {
     }, { once: true, signal });
 
     const params = new URLSearchParams(location.search);
-    const oauthError = params.get('error') || new URLSearchParams(location.hash.slice(1)).get('error');
-    if (oauthError) {
-        await navigateTo(`/prijava?error=${oauthError === 'access_denied' ? 'access_denied' : 'oauth_failed'}`);
+    const failedCallback = authCallbackPath(location.search, location.hash);
+    if (failedCallback) {
+        await navigateTo(failedCallback);
         return;
     }
     host.innerHTML = `<div class="ah-container ah-workspace" role="status">${text('ah_loading', 'Nalaganje …')}</div>`;

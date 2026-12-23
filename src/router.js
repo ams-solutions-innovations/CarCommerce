@@ -5,6 +5,7 @@ import { supabase } from './lib/supabase.js';
 import { fetchB2BProfile } from './core/b2bContext.js';
 import { t, translatePage, i18nReady } from './core/i18n.js';
 import { PLATFORM } from './config/platform.js';
+import { authCallbackPath } from './lib/authCallback.js';
 
 // ── Route definitions ─────────────────────────────────────────────────────────
 const routes = {
@@ -306,7 +307,7 @@ async function router(guardApproved=false) {
         const { data: { session } } = await supabase.auth.getSession();
         const user = session?.user ?? null;
         if (!user) {
-            navigateTo(PROTECTED_REDIRECT);
+            navigateTo(authCallbackPath(window.location.search, window.location.hash) || PROTECTED_REDIRECT);
         } else if (route.adminOnly) {
             // Only a trusted, time-limited invitation for this exact user can be redeemed.
             if (user.email_confirmed_at) {

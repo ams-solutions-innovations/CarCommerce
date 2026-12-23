@@ -5,6 +5,7 @@ import { t } from '../core/i18n.js';
 import { PLATFORM } from '../config/platform.js';
 import { withTurnstile } from '../lib/turnstile.js';
 import { initPasswordToggles } from '../utils/passwordToggle.js';
+import { authCallbackReason } from '../lib/authCallback.js';
 
 export function initLoginPage() {
     if (PLATFORM.id === 'avto') return import('../pages/accounts.autohub.js').then(m => m.initAutoHubAccountsPage('login'));
@@ -13,6 +14,12 @@ export function initLoginPage() {
     const googleBtn = document.getElementById('googleLoginBtn');
 
     initPasswordToggles();
+    const callback = {
+        access_denied: t('ac_google_cancelled', 'Prijava z Googlom je bila preklicana. Poskusite znova.'),
+        oauth_failed: t('ac_google_failed', 'Prijava z Googlom ni uspela. Poskusite znova ali uporabite e-pošto.'),
+        link_expired: t('ac_expired', 'Povezava ni veljavna oziroma je potekla. Zahtevajte novo povezavo.'),
+    }[authCallbackReason(window.location.search, window.location.hash)];
+    if (callback && errorEl) errorEl.textContent = callback;
 
     // ── Google ────────────────────────────────────────────────────────────────
     googleBtn?.addEventListener('click', async () => {
