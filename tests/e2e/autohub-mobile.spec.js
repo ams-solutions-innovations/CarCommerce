@@ -165,8 +165,7 @@ test('listing gallery, contact and tablet summary remain usable',async ({page}) 
     await page.goto('/oglas?id=mobile-car');
     const image = page.locator('#galleryMainImg');
     await expect(image).toBeVisible();
-    await expect(page.locator('.lp-title-meta')).toContainText('2023'); // real year only, no invented date
-    await expect(page.locator('.lp-title-meta')).not.toContainText('Invalid Date');
+    await expect(page.locator('.lp-title-meta')).toHaveText('2023 · Objavljeno 13. okt. 2026');
     const exterior = page.getByRole('button', {name: 'Zunanjost'});
     const interior = page.getByRole('button', {name: 'Notranjost'});
     await expect(exterior).toHaveAttribute('aria-pressed', 'true');

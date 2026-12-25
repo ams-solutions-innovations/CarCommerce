@@ -8,9 +8,9 @@ async function fixture(page,{signed=true,failWrite=false,failFeed=false,failBook
  let rows=[{id:'33333333-2222-4333-a444-555555555555',owner_id:foreign?other:uid,brand:'Toyota',model:'RAV4',title:'Toyota RAV4',price:25000,year:2020,platform:'avto',status:'active',item_type:'vehicle',created_at:'2026-10-13T00:00:00Z',data:{category:'avto',bodyType:'Terensko',mileageKm:110000,fuel:'Bencin',transmission:'Avtomatski',engineCc:2000,powerKw:120,fuelL100kmCombined:7,firstRegistration:'2020-05',contact:{name:'Prodajalec',phone:'041123456',showPhone:false},location:{country:'SI',region:'Osrednjeslovenska'},images:{exterior:['https://assets.example.test/existing.png'],interior:[]},viewCount:99999,favoriteCount:10,contactCount:3}},{id:'44444444-2222-4333-a444-555555555555',owner_id:uid,brand:'Tesla',model:'Model Y',title:'Tesla Model Y',price:35000,year:2022,platform:'avto',status:'sold',item_type:'vehicle',created_at:'2026-10-12T00:00:00Z',data:{category:'avto',images:{exterior:[],interior:[]}}}];
  let bookings=[{id:'booking-1',customer_id:uid,provider_id:other,date:'2026-10-17',time:'09:00',status:'confirmed',total_price:49,data:{businessName:'Testni servis',services:['Menjava pnevmatik']}}],uploads=0,posts=0;const requests=[];
  await page.setViewportSize({width:1440,height:1100});await page.addInitScript(({signed,session})=>{if(!localStorage.getItem('avto_lang'))localStorage.setItem('avto_lang','sl');localStorage.removeItem('theme');if(signed)localStorage.setItem('sb-placeholder-auth-token',JSON.stringify(session));},{signed,session});
- await page.route(/supabase\.co/,async route=>{const req=route.request(),url=new URL(req.url());let body=[];if(url.pathname==='/auth/v1/user')body=user;if(url.pathname==='/rest/v1/profiles')body={id:uid,email:user.email,display_name:'Testni prodajalec',prefs:{sellerType:'private'},updated_at:'2026-10-13T00:00:00Z'};if(url.pathname==='/rest/v1/rpc/my_listing_views')body=[{listing_id:'33333333-2222-4333-a444-555555555555',total:120,daily:{'2026-10-13':8}}];if(url.pathname==='/rest/v1/listings'){if(failFeed)return route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({message:'Feed zavrnjen'})});const id=url.searchParams.get('id')?.slice(3);body=id?rows.find(row=>row.id===id&&(!url.searchParams.has('owner_id')||row.owner_id===uid))||null:rows;}if(url.pathname==='/rest/v1/bookings'){if(failBooks)return route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({message:'Rezervacije zavrnjene'})});if(req.method()==='PATCH')bookings=bookings.map(row=>row.id===url.searchParams.get('id')?.slice(3)?{...row,status:'cancelled'}:row);body=bookings;}return route.fulfill({contentType:'application/json',body:JSON.stringify(body)});});
+ await page.route(/supabase\.co/,async route=>{const req=route.request(),url=new URL(req.url());let body=[];if(url.pathname==='/auth/v1/user')body=user;if(url.pathname==='/rest/v1/profiles')body={id:uid,email:user.email,display_name:'Testni prodajalec',prefs:{sellerType:'private'},updated_at:'2026-10-13T00:00:00Z'};if(url.pathname==='/rest/v1/rpc/my_listing_views')body=[{listing_id:'33333333-2222-4333-a444-555555555555',total:120,daily:{'2026-10-13':8}}];if(url.pathname==='/rest/v1/listings'){if(failFeed)return route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({message:'Feed zavrnjen'})});const wanted=url.searchParams.get('id')||'',id=wanted.startsWith('eq.')&&wanted.slice(3);body=id?rows.find(row=>row.id===id&&(!url.searchParams.has('owner_id')||row.owner_id===uid))||null:rows.filter(row=>!wanted||wanted.includes(row.id));}if(url.pathname==='/rest/v1/bookings'){if(failBooks)return route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({message:'Rezervacije zavrnjene'})});if(req.method()==='PATCH')bookings=bookings.map(row=>row.id===url.searchParams.get('id')?.slice(3)?{...row,status:'cancelled'}:row);body=bookings;}return route.fulfill({contentType:'application/json',body:JSON.stringify(body)});});
  await page.route(/assets\.example\.test/,route=>route.fulfill({contentType:'image/png',body:png}));
- await page.route(/\/api\/(listings|uploads)/,async route=>{const req=route.request(),url=new URL(req.url()),body=req.postData()?req.postDataJSON():null;requests.push({method:req.method(),path:url.pathname,body});if(url.pathname==='/api/uploads/image'){uploads++;return route.fulfill({contentType:'application/json',body:JSON.stringify({uploadUrl:`https://assets.example.test/upload-${uploads}`,publicUrl:`https://assets.example.test/photo-${uploads}.png`})});}if(failWrite&&['POST','PUT','DELETE'].includes(req.method()))return route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({error:'Shranjevanje zavrnjeno'})});if(req.method()==='POST'){posts++;const row={...body,id:body.requestId||'created-1',owner_id:uid,brand:body.brand,item_type:body.itemType,status:'active',created_at:'2026-10-13T00:00:00Z'};rows.push(row);return route.fulfill({status:201,contentType:'application/json',body:JSON.stringify(row)});}const id=url.pathname.split('/').at(-1);if(req.method()==='DELETE'){rows=rows.filter(row=>row.id!==id);return route.fulfill({status:204});}const row=rows.find(row=>row.id===id);if(req.method()==='PUT'&&row){Object.assign(row,Object.fromEntries(Object.entries(body).filter(([key])=>key!=='data')));row.data={...row.data,...body.data};}return route.fulfill({contentType:'application/json',body:JSON.stringify(row||{})});});
+ await page.route(/\/api\/(listings|uploads)/,async route=>{const req=route.request(),url=new URL(req.url()),body=req.postData()?req.postDataJSON():null;requests.push({method:req.method(),path:url.pathname,body});if(url.pathname.endsWith('/view'))return route.fulfill({contentType:'application/json',body:JSON.stringify({today:1,week:1,total:1})});if(url.pathname==='/api/uploads/image'){uploads++;return route.fulfill({contentType:'application/json',body:JSON.stringify({uploadUrl:`https://assets.example.test/upload-${uploads}`,publicUrl:`https://assets.example.test/photo-${uploads}.png`})});}if(failWrite&&['POST','PUT','DELETE'].includes(req.method()))return route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({error:'Shranjevanje zavrnjeno'})});if(req.method()==='POST'){posts++;const row={...body,id:body.requestId||'created-1',owner_id:uid,brand:body.brand,item_type:body.itemType,status:'active',created_at:'2026-10-13T00:00:00Z'};rows.push(row);return route.fulfill({status:201,contentType:'application/json',body:JSON.stringify(row)});}const id=url.pathname.split('/').at(-1);if(req.method()==='DELETE'){rows=rows.filter(row=>row.id!==id);return route.fulfill({status:204});}const row=rows.find(row=>row.id===id);if(req.method()==='PUT'&&row){Object.assign(row,Object.fromEntries(Object.entries(body).filter(([key])=>key!=='data')));row.data={...row.data,...body.data};}return route.fulfill({contentType:'application/json',body:JSON.stringify(row||{})});});
  return {requests,rows:()=>rows,uploads:()=>uploads,posts:()=>posts};
 }
 async function select(page,id,value){const wrapper=page.locator(`.custom-select-container:has(+ #${id})`);if(await wrapper.count()){await wrapper.locator('.custom-select-trigger').click();const search=wrapper.locator('.custom-select-search');if(await search.count()){const label=await page.locator('#'+id).evaluate((element,value)=>[...element.options].find(option=>option.value===value)?.text||value,value);await search.fill(label);}await wrapper.locator(`.custom-select-option[data-value="${value}"]:visible`).first().click();}else await page.locator('#'+id).selectOption(value);}
@@ -32,6 +32,67 @@ test('normal motion is measurable and the seller workflow is captured on video',
 test('dashboard lists actual metrics and unknown values with sold filtering',async({page})=>{await fixture(page);await page.goto('/dashboard');await expect(page.locator('.ah-seller-stat-card strong').first()).toHaveText('1');await page.locator('[data-seller-tab="listings"]').first().click();await expect(page.locator('.ah-seller-listing')).toHaveCount(2);await expect(page.locator('.ah-seller-listing').filter({hasText:'Tesla'})).toContainText('—');await page.locator('[data-seller-filter="sold"]').click();await expect(page.locator('.ah-seller-listing')).toHaveCount(1);await page.screenshot({path:'scratch/autohub-qa/seller-dashboard-listings.png',fullPage:true});});
 test('dashboard price and sold writes need successful owner API responses',async({page})=>{const f=await fixture(page);await page.goto('/dashboard?tab=listings');await page.locator('[data-seller-price]').first().click();await page.locator('dialog [name="price"]').fill('23000');await page.locator('dialog [type="submit"]').click();await expect(page.locator('dialog')).toHaveCount(0);expect(f.rows()[0].price).toBe(23000);await page.locator('[data-seller-sold]').click();await page.locator('dialog [type="submit"]').click();await expect(page.locator('.ah-seller-listing.is-sold')).toHaveCount(2);});
 test('failed dashboard delete leaves listing and modal error',async({page})=>{const f=await fixture(page,{failWrite:true});await page.goto('/dashboard?tab=listings');await page.locator('[data-seller-delete]').first().click();await page.locator('dialog [type="submit"]').click();await expect(page.locator('.ah-dialog-error')).toContainText('zavrnjeno');expect(f.rows()).toHaveLength(2);await page.keyboard.press('Escape');await expect(page.locator('dialog')).toHaveCount(0);});
+test('a quick price change reaches buyers also when the price is reduced', async ({ page }) => {
+    const seller = await fixture(page);
+    const [car] = seller.rows();
+    car.data.salePriceEur = 22900;
+    const shown = page.locator('.ah-seller-listing').filter({ hasText: 'Toyota' }).locator('.ah-seller-price');
+    const regular = page.locator('dialog [name="price"]');
+    const reduced = page.locator('dialog [name="salePrice"]');
+    const change = async (price, salePrice) => {
+        await page.goto('/dashboard?tab=listings');
+        await page.locator('[data-seller-price]').first().click();
+        await regular.fill(price);
+        await reduced.fill(salePrice);
+        await page.locator('dialog [type="submit"]').click();
+    };
+    const buyerSees = async price => {
+        await page.goto(`/oglas?id=${car.id}`);
+        await expect(page.locator('.lp-price')).toHaveText(price);
+    };
+
+    await page.goto('/dashboard?tab=listings');
+    await expect(shown).toHaveText(/^22\.900\s€25\.000\s€$/);
+    await page.locator('[data-seller-price]').first().click();
+    await expect(regular).toHaveValue('25000');
+    await expect(reduced).toHaveValue('22900');
+
+    // The reduced price stays below the regular one, as in the listing form.
+    await change('22000', '22900');
+    await expect(page.locator('.ah-dialog-error')).toHaveText('Znižana cena mora biti nižja od redne.');
+    expect(car).toMatchObject({ price: 25000, data: { salePriceEur: 22900 } });
+
+    await change('24000', '21500');
+    await expect(page.locator('dialog')).toHaveCount(0);
+    await expect(shown).toHaveText(/^21\.500\s€24\.000\s€$/);
+    await buyerSees(/^21\.500\s€$/);
+
+    // An emptied field ends the reduction.
+    await change('23000', '');
+    await expect(page.locator('dialog')).toHaveCount(0);
+    await expect(shown).toHaveText(/^23\.000\s€$/);
+    await buyerSees(/^23\.000\s€$/);
+    expect(car).toMatchObject({ price: 23000, data: { salePriceEur: null } });
+});
+test('a price entered for a listing that gives it on request is shown to buyers', async ({ page }) => {
+    const seller = await fixture(page);
+    const [car] = seller.rows();
+    car.price = 0;
+    Object.assign(car.data, { callForPrice: true, priceEur: 0 });
+    await page.goto('/dashboard?tab=listings');
+    const shown = page.locator('.ah-seller-listing').filter({ hasText: 'Toyota' }).locator('.ah-seller-price');
+    await expect(shown).toHaveText('Cena na vpogled');
+    await page.locator('[data-seller-price]').first().click();
+    await expect(page.locator('dialog')).toContainText('»Cena na vpogled«');
+    await expect(page.locator('dialog [name="price"]')).toHaveValue('');
+    await expect(page.locator('dialog [name="salePrice"]')).toHaveCount(0);
+    await page.locator('dialog [name="price"]').fill('24000');
+    await page.locator('dialog [type="submit"]').click();
+    await expect(page.locator('dialog')).toHaveCount(0);
+    await expect(shown).toHaveText(/^24\.000\s€$/);
+    await page.goto(`/oglas?id=${car.id}`);
+    await expect(page.locator('.lp-price')).toHaveText(/^24\.000\s€$/);
+});
 test('a lost connection while changing the price is told in words', async ({ page }) => {
     const seller = await fixture(page);
     await page.route(/\/api\/listings\//, route => route.request().method() === 'PUT' ? route.abort() : route.fallback());

@@ -466,8 +466,8 @@ test('the board states the facts as other cards do and offers only brands of the
         return view({ id, listing_id: id, listing: listing({ id, title, brand, model, data: { ...listing().data, ...data } }) });
     };
     const api = await mock(page, { items: [
-        auctioned(1, 'Audi A6 RS 6', 'Audi', 'A6', { variant: 'RS 6', fuel: 'Petrol', powerKw: 441, power: 441 }),
-        auctioned(2, 'Tesla Model S Plaid', 'Tesla', 'Model S', { variant: 'Plaid', fuel: 'Elektrika', powerKw: 750, power: 750, rangeKm: 600 }),
+        auctioned(1, 'Audi A6 RS 6', 'Audi', 'A6', { variant: 'RS 6', fuel: 'Petrol', powerKw: 441, power: 441, sellerType: 'business' }),
+        auctioned(2, 'Tesla Model S Plaid', 'Tesla', 'Model S', { variant: 'Plaid', fuel: 'Elektrika', powerKw: 750, power: 750, rangeKm: 600, sellerVerified: true }),
         auctioned(4, 'Honda CB 500 F', 'Honda', 'CB 500 F', { category: 'moto', fuel: 'Petrol', powerKw: 35, power: 35 }),
     ] }, { signed: false });
     await page.goto('/drazbe');
@@ -476,6 +476,11 @@ test('the board states the facts as other cards do and offers only brands of the
     await expect(card('Tesla').locator('.az-spec-pill')).toHaveText(['2021', '64.000 km', '750 kW (1020 KM)', 'Elektrika', 'Avtomatski', /Domet\s+600 km/]);
     // The title already names the variant.
     await expect(page.locator('.az-c .sb2')).toHaveCount(0);
+    // A company is marked apart from a person, and nobody is marked as verified on their own word.
+    const sellerIcon = name => card(name).locator('.lc-f .dl use');
+    await expect(sellerIcon('Audi')).toHaveAttribute('href', '#i-building');
+    await expect(sellerIcon('Tesla')).toHaveAttribute('href', '#i-user');
+    for (const symbol of ['building', 'user']) await expect(page.locator(`symbol#i-${symbol}`)).toHaveCount(1);
 
     const brands = page.locator('#brandChipsWrapper .bchip');
     await expect(brands).toHaveText(['Audi', 'Tesla']);

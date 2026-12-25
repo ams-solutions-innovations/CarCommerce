@@ -124,7 +124,7 @@
 .platform-avto .ah-dialog-heading h2 { margin:0; font-size:23px; }
 .platform-avto .ah-dialog-body p { color:var(--ah-muted); font-size:13px; line-height:1.7; }
 .platform-avto .ah-dialog-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
-.platform-avto :is(.ah-dialog-error,.ah-inline-error) { color:#be123c; font-size:13px; }
+.platform-avto :is(.ah-dialog-error,.ah-inline-error) { color:var(--ah-danger); font-size:13px; }
 .platform-avto .ah-refresh-warning { font-size:12px; color:#92400e; background:#fffbeb; border-radius:12px; padding:12px; }
 .platform-avto .ah-colors { padding:0; border:0; display:flex; gap:12px; }
 .platform-avto .ah-colors legend { color:var(--ah-muted); font-size:11px; margin-bottom:12px; }

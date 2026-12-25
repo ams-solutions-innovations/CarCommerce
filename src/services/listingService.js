@@ -43,6 +43,8 @@ export function normalizeListingRow(row) {
         viewCount: undefined,
         viewDaily: undefined,
         promotion: row.promotion ?? d.promotion ?? { tier: 'free' },
+        // Only an administrator confirms a seller; a listing cannot vouch for its own.
+        sellerVerified: undefined,
         createdAt: { toMillis: () => ts },
         updatedAt: { toMillis: () => updTs },
     };

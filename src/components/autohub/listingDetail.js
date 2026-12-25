@@ -9,7 +9,7 @@ import { attachTabGlider } from '../../utils/tabGlider.js';
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { escHtml } from '../../utils/escHtml.js';
-import { t } from '../../core/i18n.js';
+import { getCurrentLang, t } from '../../core/i18n.js';
 import { openSellerContact } from './contact.js';
 import { formatPrice } from '../../services/listingService.js';
 import { getBrandRgb } from '../../data/brandColors.js';
@@ -214,13 +214,11 @@ export function renderAutoHubListing(page, listing, allListings = [], extraFacts
     const terms = priceTerms(l);
     const origPriceFormatted = fmtNum(originalPrice) + ' €';
 
-    // Dates for metadata (only real values — no invented fallbacks)
-    const createdRaw = l.created_at || l.createdAt;
-    const createdDate = createdRaw ? new Date(createdRaw) : null;
-    const dateFormatted = createdDate && !isNaN(createdDate.getTime())
-        ? createdDate.toLocaleDateString('sl-SI', { useGrouping: 'always', day: 'numeric', month: 'numeric', year: 'numeric' })
-        : '';
-    const metaText = [l.year ? String(l.year) : '', dateFormatted].filter(Boolean).join(' · ');
+    // Rows without a publishing date carry 0; sample listings carry none.
+    const postedAt = l.createdAt?.toMillis?.() || Date.parse(l.createdAt) || 0;
+    const posted = postedAt ? t('lp_posted_on', 'Objavljeno {date}').replace('{date}',
+        new Date(postedAt).toLocaleDateString(getCurrentLang() === 'en' ? 'en-GB' : 'sl-SI', { day: 'numeric', month: 'short', year: 'numeric' })) : '';
+    const metaText = [l.year ? String(l.year) : '', posted].filter(Boolean).join(' · ');
 
     // Condition
     const condition = conditionLabel(l);
@@ -315,7 +313,7 @@ export function renderAutoHubListing(page, listing, allListings = [], extraFacts
     const sellerAddress = dealer?.address || [area, country].filter(Boolean).join(', ');
     const sellerHours = dealer?.hours || formatWorkingHours(dealer?.workingHours) || formatWorkingHours(l.businessHours);
     const sellerServices = Array.isArray(dealer?.services) ? dealer.services.filter(Boolean) : [];
-    const sellerTag = isBusinessListing(l) ? t('dealer', 'Avtohiša') : '';
+    const sellerTag = isBusinessListing(l) ? t('company', 'Podjetje') : '';
 
     // TCO breakdown (estimate derived from price; shown only with a price and never for rentals)
     const isRental = l.listingType === 'rental' || Boolean(l.isRental);

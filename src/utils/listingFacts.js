@@ -35,7 +35,7 @@ export function bodyTypeLabel(value) {
 export function sellerLabel(listing) {
     if (!isBusinessListing(listing)) return t('private_seller', 'Zasebni prodajalec');
     const named = typeof listing.seller === 'object' ? listing.seller?.name || listing.seller?.companyName : listing.seller;
-    return listing.dealerDetails?.companyName || named || listing.contact?.name || t('dealer', 'Avtohiša');
+    return listing.dealerDetails?.companyName || named || listing.contact?.name || t('company', 'Podjetje');
 }
 
 /** The seller chooses 1 to 5, where 5 stands for five or more. */

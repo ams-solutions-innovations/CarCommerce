@@ -183,6 +183,25 @@ for (const [portal, base] of Object.entries(PORTAL)) {
     });
 }
 
+test('a listing page states when it was published and that a company sells', async ({ page }) => {
+    const car = { category: 'avto', bodyType: 'Karavan', make: 'Škoda', model: 'Octavia', priceEur: 12900 };
+    const rows = [listing('avto', 1, { ...car, sellerType: 'business', contact: { name: 'Vulkanizer Vzorec' } }), listing('avto', 2, car, { created_at: null })];
+    await mockListings(page, { rows });
+    const open = row => page.goto(`${PORTAL.avto}/oglas?id=${row.id}`);
+    const line = page.locator('.lp-title-meta');
+    const company = page.locator('#prodajalec');
+    await open(rows[0]);
+    await expect(line).toHaveText('2020 · Objavljeno 20. dec. 2026');
+    await expect(company).toContainText(/Vulkanizer Vzorec\s*Podjetje/);
+    await open(rows[1]);
+    await expect(line).toHaveText('2020');
+    await expect(company).not.toContainText('Podjetje');
+    await page.evaluate(() => localStorage.setItem('avto_lang', 'en'));
+    await open(rows[0]);
+    await expect(line).toHaveText('2020 · Posted 20 Dec 2026');
+    await expect(company).toContainText(/Vulkanizer Vzorec\s*Company/);
+});
+
 test('a rental card shows what the owner entered and a failed request can be repeated', async ({ page }) => {
     const rental = { ...kinds.avto.car, isRental: true, listingType: 'rental', priceEur: 45, rentalPricing: { perDay: 45, perWeek: 280, deposit: null, minDays: null } };
     const server = await mockListings(page, { rows: [listing('avto', 1, rental)] });

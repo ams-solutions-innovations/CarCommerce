@@ -38,7 +38,7 @@ test('a card names a company, but not a private person', () => {
     const contact = { name: 'Avto Center' };
     assert.equal(sellerLabel({ sellerType: 'business', contact }), 'Avto Center');
     assert.equal(sellerLabel({ sellerType: 'dealer', dealerDetails: { companyName: 'Avtohiša d.o.o.' }, contact }), 'Avtohiša d.o.o.');
-    assert.equal(sellerLabel({ sellerType: 'business' }), 'Avtohiša');
+    assert.equal(sellerLabel({ sellerType: 'business' }), 'Podjetje');
     for (const sellerType of ['private', undefined]) assert.equal(sellerLabel({ sellerType, contact: { name: 'Ime Priimek' }, seller: 'Ime Priimek' }), 'Zasebni prodajalec');
 });
 

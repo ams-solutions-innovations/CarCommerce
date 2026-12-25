@@ -5,7 +5,7 @@ import { getAuctionConfig } from '../services/auctionService.js';
 import {
     bidsOf, defaultFilters, endOf, filtersFromAddress, isMoto, loadAuctions, matchesAuction, priceOf, STATUS_LABELS, TIME_LIMITS, typeOf,
 } from '../services/auctionSearch.js';
-import { isMarineListing, vehicleName } from '../lib/listingDisplay.js';
+import { isBusinessListing, isMarineListing, vehicleName } from '../lib/listingDisplay.js';
 import { bidsLabel } from '../utils/auctionView.js';
 import { enginePowerLabel } from '../utils/boatUi.js';
 import { endsAtMillis } from '../utils/countdown.js';
@@ -151,7 +151,7 @@ export function renderAutoHubAuctionCard(listing, auction) {
     // Seller & tags
     const sellerName = listing.seller?.name || (typeof listing.seller === 'string' && listing.seller) || 'Prodajalec';
     const sellerCity = listing.sellerCity || listing.location?.region || '';
-    const sellerVerified = listing.sellerVerified === true;
+    const sellerIcon = listing.sellerVerified === true ? 'verified' : isBusinessListing(listing) ? 'building' : 'user';
     const tags = Array.isArray(listing.tags) ? listing.tags : [];
 
     // Prices & CTA
@@ -231,7 +231,7 @@ export function renderAutoHubAuctionCard(listing, auction) {
             <!-- FOOTER: SELLER & TAGS -->
             <div class="lc-f">
                 <span class="dl">
-                    <svg class="i"><use href="${sellerVerified ? '#i-verified' : '#i-user'}"></use></svg>
+                    <svg class="i"><use href="#i-${sellerIcon}"></use></svg>
                     <b>${escapeHtml(sellerName)}</b>${sellerCity ? `<span>· ${escapeHtml(sellerCity)}</span>` : ''}
                 </span>
                 ${tags.map(t => `<span class="t2"><svg class="i"><use href="#i-check"></use></svg>${escapeHtml(t)}</span>`).join('')}

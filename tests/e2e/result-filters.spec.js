@@ -82,7 +82,7 @@ test('a card names the company that sells, and only says that a person does', as
     await expect(sellers).toHaveText(['Avtohiša Vzorec']);
     await cards(page).first().getByRole('link', { name: 'BMW X3' }).first().click();
     await expect(page.locator('#listingPage h1').first()).toHaveText('BMW X3');
-    await expect(page.locator('#prodajalec')).toContainText(/Avtohiša Vzorec\s*Avtohiša/);
+    await expect(page.locator('#prodajalec')).toContainText(/Avtohiša Vzorec\s*Podjetje/);
 });
 
 test('a tyre goes by its size and is compared with tyres, a car with cars', async ({ page }) => {
