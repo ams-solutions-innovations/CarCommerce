@@ -2060,7 +2060,7 @@
   "ap_listing": "Listing",
   "ap_no_price": "Price not listed",
   "ap_per_piece": "/ piece",
-  "ap_set_four": "Set of 4",
+  "ap_set_count": "Set of {count}",
   "ap_share_product": "Share product",
   "ap_link": "Link",
   "ap_question_intro": "Hello, I am interested in",

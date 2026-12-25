@@ -7,12 +7,12 @@ const seller = '11111111-1111-4111-8111-111111111111';
 const when = '2026-10-13T08:00:00Z';
 
 const attack = '"><img src=x onerror="window.__xss=1">';
-async function fixture(page, platform, role, aal='aal2', hostile=false) {
+async function fixture(page, platform, role, aal='aal2', hostile=false, own={}) {
   const user = {id:uid,aud:'authenticated',role:'authenticated',email:'qa@example.invalid',
     email_confirmed_at:when,user_metadata:{display_name:'QA',terms_accepted_at:when}};
   const row = {id:listingId,owner_id:seller,platform,status:'active',title:'Primer oglasa',
     brand:'Test',model:'ABC',year:2021,price:20000,item_type:'vehicle',created_at:when,
-    data:{category:platform==='avto'?'avto':'colni',contact:{name:'Prodajalec'},images:{exterior:[],interior:[]}}};
+    data:{category:platform==='avto'?'avto':'colni',contact:{name:'Prodajalec'},images:{exterior:[],interior:[]},...own}};
   if (hostile) {
     Object.assign(row,{title:'Oglas'+attack,brand:'Znamka'+attack,images:['https://x.test/a.webp?'+attack]});
     Object.assign(row.data,{condition:attack,fuel:attack,variant:attack,engineStroke:attack,engineType:attack,batteryKwh:attack,
@@ -130,6 +130,21 @@ for(const [platform,base] of [['avto','http://localhost:4173'],['navtika','http:
     page.once('dialog',d=>d.accept());
     await page.getByRole('button',{name:'Oceni stik'}).click();
     await expect.poll(()=>writes).toEqual([{listing:listingId,score:4}]);
+  });
+  test(platform+' only a confirmed company is named as such',async({page})=>{
+    await fixture(page,platform,'user','aal2',false,{sellerType:'business'});
+    const asked=[];let confirmed=[];
+    await page.route(/rest\/v1\/businesses/,r=>{asked.push(Object.fromEntries(new URL(r.request().url()).searchParams));return r.fulfill({json:confirmed});});
+    await page.goto(base+'/oglas?id='+listingId);
+    await expect(page.getByText('Identiteta ni preverjena')).toBeVisible();
+    await expect(page.getByText('Potrjeno podjetje')).toHaveCount(0);
+    confirmed=[{id:uid,name:'Avtohiša '+attack}];
+    await page.reload();
+    await expect(page.getByText('Potrjeno podjetje')).toBeVisible();
+    await expect(page.getByText('Identiteta ni preverjena')).toHaveCount(0);
+    await expect(page.locator('a[href="/poslovni-profil?id='+uid+'"]').filter({hasText:'Avtohiša '+attack}).last()).toBeVisible();
+    expect(asked.at(-1)).toMatchObject({owner_id:'eq.'+seller,platform:'eq.'+platform,tier:'eq.verified'});
+    expect(await page.evaluate(()=>window.__xss)).toBeUndefined();
   });
   test(platform+' seller report goes through the source listing', async({page})=>{
     const writes=await fixture(page,platform,'user');

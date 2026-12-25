@@ -5,6 +5,7 @@
 import { ALL_EQUIPMENT_VALUES } from '../data/equipment.js';
 import { isUnpoweredTrailer } from '../data/listingCategories.js';
 import { normalizeBodyType } from '../utils/bodyType.js';
+import { vehicleName } from './listingDisplay.js';
 import { checkedText } from './validation.js';
 
 /** Value of the form's "not in the list" choices; the seller types the name instead. */
@@ -94,15 +95,13 @@ const list = value => Array.isArray(value) ? value : [];
 /** The title buyers see. The API wants at least ten characters, so short names get context. */
 export function listingTitle(draft) {
     const itemType = draft.itemType || 'vehicle';
-    // Some catalogues repeat the model name as its only variant.
-    const variant = draft.variant === draft.model ? '' : draft.variant;
     let title = itemType === 'tire'
         ? `${draft.brand || ''} ${draft.tireSize || ''}`.trim() || 'Pnevmatike'
         : itemType === 'part'
             ? `${draft.brand || ''} ${draft.partTypeLabel || draft.partType || ''}`.trim() || 'Avtodel'
             : itemType === 'oprema'
                 ? `${draft.brand || ''} ${draft.equipmentTypeLabel || draft.equipmentType || ''}`.trim() || 'Moto oprema'
-                : `${draft.make || ''} ${draft.model || ''} ${variant || ''}`.trim();
+                : vehicleName(draft);
 
     // Short real model names (e.g. VW ID.3) need context, not arbitrary padding.
     if (title.length < 10 && draft.year) title += ' ' + draft.year;
@@ -156,7 +155,7 @@ export function listingBody(draft, images, sellerName) {
         description: draft.description || '',
         brand: draft.make || draft.brand || undefined,
         model: draft.model || undefined,
-        year: Number(draft.year) || new Date().getFullYear(),
+        year: Number(draft.year) || (details.itemType === 'vehicle' ? new Date().getFullYear() : undefined),
         price: details.priceEur,
         images: [...images.exterior, ...images.interior],
         data: { ...details, images },

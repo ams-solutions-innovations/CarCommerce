@@ -31,7 +31,8 @@ export function normalizeListingRow(row) {
         make: row.brand ?? d.make ?? '',
         brand: row.brand ?? d.brand ?? d.make ?? '',
         model: row.model ?? d.model ?? '',
-        year: row.year ?? d.year,
+        // Older parts and tyres carry the year in which they were published.
+        year: ['parts', 'oprema'].includes(row.item_type) ? undefined : row.year ?? d.year,
         priceEur: row.price ?? d.priceEur ?? 0,
         price: row.price ?? d.price ?? d.priceEur ?? 0,
         priceRaw: row.price ?? d.priceRaw ?? d.priceEur ?? 0,

@@ -8,7 +8,7 @@ import { AUCTION_TYPES, bidsLabel, countdown, eur } from '../utils/auctionView.j
 import { cabinsAndBerths, engineMountLabel, enginePowerLabel, formatMetres, hullMaterialLabel } from '../utils/boatUi.js';
 import { monthLabel, ownersLabel, usageLabel } from '../utils/listingFacts.js';
 import { formatHp, fuelLabel } from '../utils/listingUtils.js';
-import { isMarineListing } from '../lib/listingDisplay.js';
+import { isMarineListing, vehicleName } from '../lib/listingDisplay.js';
 import { COUNTRIES } from '../data/locationData.js';
 import { getListingById } from '../services/listingService.js';
 import { calcBuyerPremium, getAuction, getAuctionConfig, getBids } from '../services/auctionService.js';
@@ -98,7 +98,7 @@ export function hydrateHeaderAndBreadcrumbs(listing) {
     const makeEl = document.getElementById('aucBreadcrumbMake');
     const modelEl = document.getElementById('aucBreadcrumbModel');
     if (makeEl) makeEl.textContent = listing.make || 'Vozilo';
-    if (modelEl) modelEl.textContent = [listing.make, listing.model].filter(Boolean).join(' ') || listing.title || '';
+    if (modelEl) modelEl.textContent = vehicleName({ make: listing.make, model: listing.model }) || listing.title || '';
 
     const backBtn = document.getElementById('aucBackToBoardBtn');
     if (backBtn) {
@@ -112,7 +112,7 @@ export function hydrateHeaderAndBreadcrumbs(listing) {
     const subEl = document.getElementById('aucHeaderSubtitle');
     const logoEl = document.getElementById('aucHeaderBrandLogo');
 
-    const fullTitle = [listing.make, listing.model, listing.variant].filter(Boolean).join(' ') || listing.title || 'Dražba';
+    const fullTitle = vehicleName(listing) || listing.title || 'Dražba';
     if (titleEl) titleEl.textContent = fullTitle;
     if (subEl) subEl.textContent = listing.subtitle || listing.trim || [listing.year, listing.engine, listing.transmission].filter(Boolean).join(' · ');
     if (logoEl && listing.brandLogo) {

@@ -1,5 +1,5 @@
 import { showTrust } from '../services/trust.js';
-import { askingPrice, coverFirst } from '../lib/listingDisplay.js';
+import { askingPrice, coverFirst, isBusinessListing, vehicleName } from '../lib/listingDisplay.js';
 import { PLATFORM } from '../config/platform.js';
 // ═══════════════════════════════════════════════════════════════════════════════
 // Listing Detail Page — Carcommerce
@@ -9,7 +9,7 @@ import { escHtml, webUrl } from '../utils/escHtml.js';
 import { showListingViews } from '../utils/viewStats.js';
 import { getListingById, recordListingView, getListings } from '../services/listingService.js';
 import { NO_PHOTO, fuelLabel, showCompareLimitToast } from '../utils/listingUtils.js';
-import { conditionLabel, formatPrice, itemFacts, monthLabel, ownersLabel, priceLabel, priceTerms, rentalFacts, usageLabel } from '../utils/listingFacts.js';
+import { conditionLabel, formatPrice, itemFacts, monthLabel, ownersLabel, priceLabel, priceTerms, rentalFacts, sameKind, usageLabel } from '../utils/listingFacts.js';
 import { getVehicleRating } from '../utils/valuationScore.js';
 import { renderRatingBlockDetail } from '../utils/priceRatingUi.js';
 import { EQUIPMENT_GROUPS } from '../data/equipment.js';
@@ -315,8 +315,8 @@ function renderTitleCardHtml(l) {
 
     // Equipment has a title of its own; a boat is named by make and model.
     const make = escHtml(isItem(l) ? '' : l.make || '');
-    const model = escHtml(isItem(l) ? l.title : l.model || '');
-    const fullName = isItem(l) ? l.title : `${l.make || ''} ${l.model || ''}`.trim();
+    const fullName = isItem(l) ? l.title : vehicleName({ make: l.make, model: l.model });
+    const model = escHtml(isItem(l) ? l.title : fullName.slice((l.make || '').length).trim());
     // If combined brand + model exceeds 12 chars or either make/model is long, stack model under brand to prevent logo overlap
     const isLong = fullName.length > 12 || (l.make && l.make.length > 9) || (l.model && l.model.length > 9);
 
@@ -518,7 +518,7 @@ function renderListing(l, preloadedAll = []) {
     initCompareBtn(l);
 
     // Report listing button (DSA Notice & Action)
-    void showTrust(l.id);
+    void showTrust(l);
     document.getElementById('lpReportBtn')?.addEventListener('click', () => showReportModal(l.id));
     page.querySelectorAll('[data-seller-message]').forEach(button => button.addEventListener('click', () => openSellerContact(l)));
 
@@ -951,7 +951,7 @@ const BH_DAY_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 function renderSellerCardHtml(l) {
     const contact = l.contact || {};
     const dd = l.dealerDetails || {};
-    const isBusiness = l.sellerType === 'business' || l.sellerType === 'dealer' || Boolean(l.dealerDetails);
+    const isBusiness = isBusinessListing(l);
     const name = contact.name || l.authorName || l.seller || dd.companyName || (isBusiness ? t('dealer', 'Navtični trgovec') : t('private_seller', 'Zasebni prodajalec'));
     const initial = name.charAt(0).toUpperCase();
     const phone = contact.showPhone === true && (contact.phone || dd.phone || l.phone);
@@ -1178,7 +1178,7 @@ async function loadSimilar(current, preloadedAll = []) {
         const similar = all
             .filter(l =>
                 l.id !== current.id &&
-                (!l.status || l.status === 'active') &&
+                (!l.status || l.status === 'active') && sameKind(l, current) &&
                 (l.make === current.make || l.category === current.category)
             )
             .slice(0, 4);
@@ -1220,7 +1220,7 @@ function renderSimilarCard(l) {
 const isItem = l => ['part', 'tire', 'oprema'].includes(l.itemType);
 
 function buildTitle(l) {
-    return isItem(l) ? l.title : [l.make, l.model, l.variant].filter(Boolean).join(' ');
+    return isItem(l) ? l.title : vehicleName(l);
 }
 
 function catLabel(cat) {

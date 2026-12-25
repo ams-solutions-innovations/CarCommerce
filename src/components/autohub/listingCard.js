@@ -14,7 +14,8 @@ import {
     formatDisplacement,
     getCardDisplayPrefs
 } from '../../utils/listingUtils.js';
-import { isVehicle, itemFacts, ownersLabel, usageLabel } from '../../utils/listingFacts.js';
+import { isVehicle, itemFacts, ownersLabel, priceUnit, sellerLabel, usageLabel } from '../../utils/listingFacts.js';
+import { isBusinessListing, vehicleName } from '../../lib/listingDisplay.js';
 import { isUnpoweredTrailer } from '../../data/listingCategories.js';
 import { icon } from './icons.js';
 import { cardPhotos } from '../../utils/cardPhotos.js';
@@ -50,10 +51,9 @@ export function renderAutoHubListingCard(car, { images: allImages, inCompare, fa
     const fuel = fuelLabel(car.fuel);
     const logo = getBrandLogo(car.make || car.brand);
     const location = typeof car.location === 'object' ? car.location?.city || car.location?.region || '' : car.location || '';
-    const seller = typeof car.seller === 'object' ? car.seller?.name || car.seller?.companyName || '' : car.seller || '';
     const ratingColor = rating?.stars >= 4 ? '#0f766e' : rating?.stars <= 2 ? '#c2410c' : '#475569';
     const marker = rating?.stars >= 4 ? '22%' : rating?.stars <= 2 ? '78%' : '49%';
-    const title = (!isVehicle(car) && car.title) || [car.make || car.brand, car.model].filter(Boolean).join(' ') || car.title;
+    const title = (!isVehicle(car) && car.title) || vehicleName({ make: car.make || car.brand, model: car.model }) || car.title;
     const isAuction = !!auction || car.entryType === 'auction';
     const isRental = car.listingType === 'rental' || Boolean(car.isRental);
     const electrified = isElectrifiedVehicle(car);
@@ -88,7 +88,7 @@ export function renderAutoHubListingCard(car, { images: allImages, inCompare, fa
         </div>
         <div class="ah-card-content">
             <div class="ah-card-heading"><div><h2><a href="${detailHref}">${escHtml(title)}</a></h2><p class="ah-card-subtitle">${escHtml(car.variant || car.subtitle || (car.powerKw ? `${car.powerKw} kW` : ''))}</p></div>${logo ? `<img class="ah-card-brand" src="${escHtml(logo)}" alt="">` : ''}</div>
-            <div class="ah-card-price"><strong>${displayPrice ? price(displayPrice) : escHtml(t('cl_label_call_for_price','Cena na vpogled'))}</strong>${discounted ? `<del>${price(originalPrice)}</del>` : ''}</div>
+            <div class="ah-card-price"><strong>${displayPrice ? escHtml(`${price(displayPrice)} ${priceUnit(car)}`.trim()) : escHtml(t('cl_label_call_for_price','Cena na vpogled'))}</strong>${discounted ? `<del>${price(originalPrice)}</del>` : ''}</div>
             ${rating ? `<div class="ah-card-rating" ${visAttr(prefs, 'fairPrice')} style="--ah-rating-color:${ratingColor};--ah-rating-position:${marker}${prefs.fairPrice ? '' : ';display:none'}"><span>${escHtml(rating.label)}</span><div class="ah-rating-track"><i></i></div></div>` : ''}
             ${auctionBadges}
             <div class="ah-card-specs">${
@@ -126,7 +126,7 @@ export function renderAutoHubListingCard(car, { images: allImages, inCompare, fa
             }${
                 driveText ? spec('drive', driveText, prefs, 'driveType') : ''
             }</div>
-            <div class="ah-card-seller"><span class="ah-seller-name">${icon('building')}${escHtml(seller || t('private_seller','Zasebni prodajalec'))}</span>${location ? `<span class="ah-seller-location">${icon('pin')}${escHtml(location)}</span>` : ''}</div>
+            <div class="ah-card-seller"><span class="ah-seller-name">${icon(isBusinessListing(car) ? 'building' : 'user')}${escHtml(sellerLabel(car))}</span>${location ? `<span class="ah-seller-location">${icon('pin')}${escHtml(location)}</span>` : ''}</div>
             <div class="ah-card-quick-actions"><button type="button" class="listing-fav-btn ah-list-heart ${favourite ? 'active' : ''}" data-car-id="${id}" aria-label="${t('save_favorite','Shrani med priljubljene')}">${icon('heart')}<span class="ah-qa-label">${t('ah_save_short','Shrani')}</span></button><button type="button" class="listing-compare-btn ${inCompare ? 'active' : ''}" data-car-id="${id}" aria-label="${t('compare_btn','Primerjaj')}">${icon('scale')}<span class="ah-qa-label">${t('compare_btn','Primerjaj')}</span></button><button type="button" class="contact-btn ah-contact-button" data-car-id="${id}" aria-label="${t('contact_seller','Kontaktiraj prodajalca')}">${icon('phone')}<span class="ah-qa-label">${t('ah_contact_short','Kontakt')}</span></button></div>
         </div>
     </article>`;

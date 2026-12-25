@@ -24,7 +24,7 @@ import { getCurrentUserDoc } from '../auth/auth.js';
 import { t, getCurrentLang } from '../core/i18n.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
 import { getModelBodyType } from '../utils/bodyType.js';
-import { bodyTypeLabel, conditionLabel } from '../utils/listingFacts.js';
+import { bodyTypeLabel, conditionLabel, setOf } from '../utils/listingFacts.js';
 import { VEHICLE_CATEGORIES, getPartGroups, getPartTypes, getPartTypeLabel } from '../data/partTypes.js';
 import { getEquipmentGroups, getEquipmentTypes, getEquipmentTypeLabel, getEquipmentGroupLabel, EQUIPMENT_SIZES } from '../data/equipmentTypes.js';
 import { PLATFORM } from '../config/platform.js';
@@ -404,7 +404,7 @@ export async function initCreateListingPage() {
         let ownerProfile=null;if(currentUser()){try{ownerProfile=await getCurrentUserDoc();state.sellerType=ownerProfile?.sellerType||'private';}catch{}}if(signal.aborted)return;
         const editId=new URLSearchParams(location.search).get('edit');
         let hadSavedDraft=false;
-        if(editId){try{const listing=await getOwnedListingById(editId);if(signal.aborted)return;editListingId=editId;hydrateStateFromListing(listing);state.currentStep=getActiveSteps().findIndex(step=>step.id==='basic');}catch(error){if(!signal.aborted)setHtml(`<div class="cl-card"><h1>${t('sw_edit_error','Oglasa ni mogoče urediti')}</h1><p role="alert">${escHtml(failureText(error))}</p><a class="cl-btn cl-btn--primary" href="${state.sellerType==='business'?'/dashboard?tab=listings':'/dashboard'}">${t('sw_dashboard','Moji oglasi')}</a></div>`);return;}}
+        if(editId){try{const listing=await getOwnedListingById(editId);if(signal.aborted)return;editListingId=editId;hydrateStateFromListing(listing);state.currentStep=getActiveSteps().findIndex(step=>['basic','partDetails','tireDetails','opremaDetails'].includes(step.id));}catch(error){if(!signal.aborted)setHtml(`<div class="cl-card"><h1>${t('sw_edit_error','Oglasa ni mogoče urediti')}</h1><p role="alert">${escHtml(failureText(error))}</p><a class="cl-btn cl-btn--primary" href="${state.sellerType==='business'?'/dashboard?tab=listings':'/dashboard'}">${t('sw_dashboard','Moji oglasi')}</a></div>`);return;}}
         else{try{const saved=await readSellerDraft();if(saved){hadSavedDraft=true;Object.assign(state,saved);const rawStep=saved._stepId==='auth'&&currentUser()?'review':saved._stepId;const savedStep=resolveStepId(rawStep);const index=getActiveSteps().findIndex(step=>step.id===savedStep);state.currentStep=index>=0?index:0;}}catch{state._photoLostNotice=true;}}
         if(ownerProfile?.sellerType)state.sellerType=ownerProfile.sellerType;
         state._profileHidesPhone = ownerProfile?.hidePhone === true || ownerProfile?.hidePhone === 'true';
@@ -3762,6 +3762,12 @@ function renderAuctionSetupStep() {
 }
 
 // ── Step 8: Price ─────────────────────────────────────────────────────────────
+/** What the buyer pays for all the tyres, ["Komplet 4×", "160 €"]; empty for a single tyre and for everything else. */
+function tireSetPrice(piecePrice) {
+    const count = isTireItem(state) ? Number(state.tireCount) : 0;
+    return count > 1 && piecePrice > 0 ? [setOf(count), `${(piecePrice * count).toLocaleString('sl-SI', { useGrouping: 'always' })} €`] : [];
+}
+
 function renderPriceStep() {
     const callForPrice = !!state.callForPrice;
     const showRental = PLATFORM.hasGlobalRentalToggle;
@@ -3823,12 +3829,13 @@ function renderPriceStep() {
             </div>
 
             <div class="cl-field" id="priceFieldWrap" style="${callForPrice ? 'display:none;' : ''}">
-                <label class="cl-label">${t('cl_label_price')} <span class="req">*</span></label>
+                <label class="cl-label" for="fPrice">${isTireItem(state) ? t('ap_piece_price', 'Cena za kos') : t('cl_label_price')} <span class="req">*</span></label>
                 <div class="cl-price-wrap">
                     <input class="cl-input" id="fPrice" type="text"
                         value="${formatNumberWithCommas(state.priceEur)}" placeholder="0" autocomplete="off" />
                     <span class="cl-price-currency">€</span>
                 </div>
+                <div id="fSetPriceHint" class="cl-hint" style="margin-top:0.35rem;" hidden></div>
                 <div id="fVatNetHint" class="cl-hint" style="margin-top:0.35rem;font-weight:600;color:#2563eb;display:none;"></div>
             </div>
 
@@ -3843,6 +3850,7 @@ function renderPriceStep() {
                             value="${formatNumberWithCommas(state.salePriceEur || '')}" placeholder="0" autocomplete="off" />
                         <span class="cl-price-currency">€</span>
                     </div>
+                    <div id="fSetSalePriceHint" class="cl-hint" hidden></div>
                     <span style="font-size:0.75rem;color:var(--text-muted,#64748b);">Znižana cena je prikazana na oglasu. Originalna cena je vidna samo pri podrobnem ogledu.</span>
                 </div>
             </div>
@@ -4056,6 +4064,17 @@ function renderPriceStep() {
     const salePriceInput = document.getElementById('fSalePrice');
     if (salePriceInput) {
         setupNumericFormatter(salePriceInput,{appendUnit:PLATFORM.id!=='avto'});
+    }
+
+    // Tyres are priced by the piece, so the seller sees what the buyer pays for all of them.
+    for (const [input, hintId] of [[priceInput, 'fSetPriceHint'], [salePriceInput, 'fSetSalePriceHint']]) {
+        const hint = document.getElementById(hintId);
+        const showSetPrice = () => {
+            hint.textContent = tireSetPrice(parseFormattedNumber(input.value)).join(': ');
+            hint.hidden = !hint.textContent;
+        };
+        input.addEventListener('input', showSetPrice);
+        showSetPrice();
     }
 
     const vatCheckbox = document.getElementById('fVat');
@@ -4827,8 +4846,9 @@ function renderReviewStep() {
         ...(state.auctionType === 'silent' ? [[t('cl_auction_reserve_toggle', 'Minimalna cena'), state.reservePriceEur ? fmt(state.reservePriceEur) + ' €' : '—']] : []),
         [t('cl_auction_seller_contract_title', 'Zaveza k prodaji'), state.sellerContract ? (state.sellerContract.type === 'sign' ? '✓ Podpisano' : '✓ PDF potrjen') : '—'],
     ]) : section(t('cl_section_price'), 'price', [
-        [t('cl_section_price'), state.callForPrice ? t('cl_label_call_for_price') : (state.priceEur ? fmt(state.priceEur) + ' €' : '')],
+        [isTireItem(state) ? t('ap_piece_price', 'Cena za kos') : t('cl_section_price'), state.callForPrice ? t('cl_label_call_for_price') : (state.priceEur ? fmt(state.priceEur) + ' €' : '')],
         ...(!state.callForPrice && state.salePriceEur ? [['Znižana cena (popust)', fmt(state.salePriceEur) + ' €']] : []),
+        ...(state.callForPrice ? [] : [tireSetPrice(Number(state.salePriceEur || state.priceEur))]),
         ...(!state.callForPrice && state.priceInclVat && Number(state.priceEur) > 0 ? [['DDV izkazan (neto)', `${Math.round(Number(state.priceEur) / 1.22).toLocaleString('sl-SI', { useGrouping: 'always' })} € + 22 % DDV`]] : []),
         ...(!state.callForPrice && state.priceNegotiable ? [[t('cl_label_negotiable'), t('cl_val_yes')]] : []),
         ...(!state.callForPrice && state.priceIsFinal ? [[t('cl_label_final_price', 'Cena je fiksna'), t('cl_val_yes')]] : []),

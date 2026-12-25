@@ -5,7 +5,7 @@ const MAX_COMPARE = 3;
 
 import { escHtml } from '../utils/escHtml.js';
 import { SAMPLE_LISTINGS } from '../data/sampleListings.js';
-import { askingPrice, coverFirst, isMarineListing } from '../lib/listingDisplay.js';
+import { askingPrice, coverFirst, isMarineListing, vehicleName } from '../lib/listingDisplay.js';
 import { openSellerContact } from '../components/autohub/contact.js';
 import { CATEGORIES_NAVTIKA } from '../data/listingCategories.js';
 import { currentUser } from '../lib/currentUser.js';
@@ -327,7 +327,7 @@ function renderCarCard(car) {
             <div class="listing-card-header">
                 <div class="car-info">
                     <h2 class="listing-card-title vehicle-title">
-                        <a class="vehicle-title-make-model nv-card-link" href="/oglas?id=${encodeURIComponent(car.id)}">${escHtml(isVehicle(car) && car.make ? `${car.make} ${car.model || ''}` : car.title)}</a>
+                        <a class="vehicle-title-make-model nv-card-link" href="/oglas?id=${encodeURIComponent(car.id)}">${escHtml(isVehicle(car) && car.make ? vehicleName({ make: car.make, model: car.model }) : car.title)}</a>
                         ${(car.make && car.variant) ? `<span class="vehicle-title-variant">${escHtml(car.variant)}</span>` : ''}
                     </h2>
                 </div>

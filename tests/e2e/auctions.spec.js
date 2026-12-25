@@ -460,6 +460,37 @@ for (const [portal, width] of [['avto', 1440], ['avto', 390], ['navtika', 1440],
     });
 }
 
+test('the board states the facts as other cards do and offers only brands of the chosen vehicles', async ({ page }) => {
+    const auctioned = (number, title, brand, model, data) => {
+        const id = `${number}${ID.slice(1)}`;
+        return view({ id, listing_id: id, listing: listing({ id, title, brand, model, data: { ...listing().data, ...data } }) });
+    };
+    const api = await mock(page, { items: [
+        auctioned(1, 'Audi A6 RS 6', 'Audi', 'A6', { variant: 'RS 6', fuel: 'Petrol', powerKw: 441, power: 441 }),
+        auctioned(2, 'Tesla Model S Plaid', 'Tesla', 'Model S', { variant: 'Plaid', fuel: 'Elektrika', powerKw: 750, power: 750, rangeKm: 600 }),
+        auctioned(4, 'Honda CB 500 F', 'Honda', 'CB 500 F', { category: 'moto', fuel: 'Petrol', powerKw: 35, power: 35 }),
+    ] }, { signed: false });
+    await page.goto('/drazbe');
+    const card = name => page.locator('.az-c').filter({ hasText: name });
+    await expect(card('Audi').locator('.az-spec-pill')).toHaveText(['2021', '64.000 km', '441 kW (600 KM)', 'Bencin', 'Avtomatski']);
+    await expect(card('Tesla').locator('.az-spec-pill')).toHaveText(['2021', '64.000 km', '750 kW (1020 KM)', 'Elektrika', 'Avtomatski', /Domet\s+600 km/]);
+    // The title already names the variant.
+    await expect(page.locator('.az-c .sb2')).toHaveCount(0);
+
+    const brands = page.locator('#brandChipsWrapper .bchip');
+    await expect(brands).toHaveText(['Audi', 'Tesla']);
+    await brands.first().click();
+    await expect(brands.first()).toBeFocused();
+    await expect(page.locator('.az-c')).toHaveCount(1);
+    await page.locator('#vehicleTypeSegment [data-vtype="moto"]').click();
+    await expect(brands).toHaveText(['Honda']);
+    await expect(page.locator('.az-c')).toHaveCount(1);
+    await expect(page.locator('.az-c')).toContainText('35 kW (48 KM)');
+    await page.goto('/drazbe?make=Volvo');
+    await expect(page.locator('#brandChipsWrapper .bchip:not(.off)')).toHaveText(['Volvo']);
+    expect(api.errors).toEqual([]);
+});
+
 test('the boats portal shows the same auction page', async ({ page, baseURL }) => {
     for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });

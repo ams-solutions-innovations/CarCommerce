@@ -3,7 +3,7 @@
 // The form, the search and older rows each have their own words for the same thing
 // ("Stern Drive" and "krmni"), so both sides are compared after `plain` or a function
 // below. A listing that does not state a value passes an upper limit, never a lower one.
-import { askingPrice, isMarineListing } from '../lib/listingDisplay.js';
+import { askingPrice, isMarineListing, vehicleName } from '../lib/listingDisplay.js';
 import { vesselGroup } from '../data/listingCategories.js';
 import { getEquipmentLabel } from '../data/equipment.js';
 import { KW_TO_KM } from '../utils/listingUtils.js';
@@ -176,7 +176,7 @@ export function extraFilters(params) {
         const values = json ? vehicleList(params, name) : listed(params.get(name));
         return values.map((value, index) => {
             const others = values.filter((_, i) => i !== index);
-            const text = json ? [value.make, value.model, value.variant].filter(Boolean).join(' ') : filterValueLabel(name, value);
+            const text = json ? vehicleName(value) : filterValueLabel(name, value);
             return {
                 name,
                 rest: !others.length ? '' : json ? JSON.stringify(others) : others.join(','),

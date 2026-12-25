@@ -1,7 +1,7 @@
 import { NO_PHOTO, fuelLabel, getChargingDetails } from '../../utils/listingUtils.js';
-import { bodyTypeLabel, conditionLabel, itemFacts, monthLabel, ownersLabel, priceTerms, usageLabel } from '../../utils/listingFacts.js';
+import { bodyTypeLabel, conditionLabel, isVehicle, itemFacts, monthLabel, ownersLabel, priceLabel, priceTerms, priceUnit, sameKind, sellerLabel, usageLabel } from '../../utils/listingFacts.js';
 import { countLabel, decimalLabel } from '../../utils/countLabels.js';
-import { askingPrice, coverFirst } from '../../lib/listingDisplay.js';
+import { askingPrice, coverFirst, isBusinessListing, vehicleName } from '../../lib/listingDisplay.js';
 import { isPhone } from '../../utils/viewport.js';
 import { attachTabGlider } from '../../utils/tabGlider.js';
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -201,7 +201,7 @@ export function renderAutoHubListing(page, listing, allListings = [], extraFacts
     const make = l.make || l.brand || '';
     const model = l.model || '';
     const variant = l.variant || l.data?.variant || '';
-    const brandTitle = `${make} ${model}`.trim() || t('vehicle', 'Vozilo');
+    const brandTitle = (!isVehicle(l) && l.title) || vehicleName({ make, model }) || t('vehicle', 'Vozilo');
     const brandRgb = getBrandRgb(make);
     const brandLogo = getBrandLogo(make);
 
@@ -249,9 +249,8 @@ export function renderAutoHubListing(page, listing, allListings = [], extraFacts
     const hpVal = Math.round(kwVal * 1.35962);
     const dispCc = Number(l.engineCc || l.displacement || 0);
     const usage = usageLabel(l);
-    const isVehicle = !['part', 'tire', 'oprema'].includes(l.itemType);
     const stated = ([, , value]) => value !== '' && value !== 0 && value != null;
-    const facts = (isVehicle ? [
+    const facts = (isVehicle(l) ? [
         ['i-gauge', usage.endsWith(' h') ? 'Obratovalne ure' : 'Prevoženi km', usage],
         ['i-zap', 'Moč motorja', kwVal ? `${kwVal} kW (${hpVal}\u00a0KM)` : ''],
         ['i-fuel', 'Gorivo', fuelLabel(l.fuel)],
@@ -272,7 +271,7 @@ export function renderAutoHubListing(page, listing, allListings = [], extraFacts
     const charging = getChargingDetails(l);
     const chargePower = [charging.acKw && `AC ${fmtNum(charging.acKw)} kW`, charging.dcKw && `DC ${fmtNum(charging.dcKw)} kW`].filter(Boolean).join(', ');
     const detailSpecs = [
-        ['i-folder', isVehicle ? 'Kategorija' : 'Za vozilo', l.category ? (specCatMap[String(l.category).toLowerCase()] || fmtSpecVal(l.category)) : ''],
+        ['i-folder', isVehicle(l) ? 'Kategorija' : 'Za vozilo', l.category ? (specCatMap[String(l.category).toLowerCase()] || fmtSpecVal(l.category)) : ''],
         ['i-car', 'Karoserija', bodyTypeLabel(l.bodyType)],
         ['i-car', 'Linija opreme', l.linija],
         ['i-palette', 'Barva', l.color ? [fmtSpecVal(l.color), paint?.toLowerCase()].filter(Boolean).join(', ') : ''],
@@ -308,7 +307,7 @@ export function renderAutoHubListing(page, listing, allListings = [], extraFacts
     // Seller (real data only)
     const dealer = l.dealerDetails || null;
     const sellerRaw = typeof l.seller === 'object' ? (l.seller?.name || l.seller?.companyName) : l.seller;
-    const sellerName = dealer?.companyName || dealer?.name || sellerRaw || l.contact?.name || t('private_seller', 'Zasebni prodajalec');
+    const sellerName = dealer?.companyName || dealer?.name || sellerRaw || l.contact?.name || sellerLabel(l);
     const sellerMonogram = sellerName.split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase() || 'AH';
     const location = l.location;
     const area = typeof location === 'string' ? location : location?.city || location?.region;
@@ -316,7 +315,7 @@ export function renderAutoHubListing(page, listing, allListings = [], extraFacts
     const sellerAddress = dealer?.address || [area, country].filter(Boolean).join(', ');
     const sellerHours = dealer?.hours || formatWorkingHours(dealer?.workingHours) || formatWorkingHours(l.businessHours);
     const sellerServices = Array.isArray(dealer?.services) ? dealer.services.filter(Boolean) : [];
-    const sellerTag = dealer ? 'Avtohiša' : '';
+    const sellerTag = isBusinessListing(l) ? t('dealer', 'Avtohiša') : '';
 
     // TCO breakdown (estimate derived from price; shown only with a price and never for rentals)
     const isRental = l.listingType === 'rental' || Boolean(l.isRental);
@@ -375,7 +374,7 @@ export function renderAutoHubListing(page, listing, allListings = [], extraFacts
                 ` : ''}
                 ${model ? `
                     <svg class="i" style="width:14px;height:14px"><use href="#i-right"></use></svg>
-                    <span class="lp-bc-current">${escHtml(model)} ${escHtml(variant)}</span>
+                    <span class="lp-bc-current">${escHtml(vehicleName({ model, variant }))}</span>
                 ` : ''}
                 <a class="pill ah-back-to-results" href="${escHtml(searchHref)}">
                     <svg class="i" style="width:15px;height:15px"><use href="#i-left"></use></svg>Nazaj na rezultate
@@ -530,7 +529,7 @@ export function renderAutoHubListing(page, listing, allListings = [], extraFacts
                             <div>
                                 <div class="d" style="font-weight:800;font-size:17px;line-height:1.2">${escHtml(sellerName)}</div>
                                 ${sellerTag ? `<span style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;font-weight:700;color:var(--ah-link)">
-                                    ${sellerTag}
+                                    ${escHtml(sellerTag)}
                                 </span>` : ''}
                             </div>
                         </div>
@@ -609,6 +608,7 @@ export function renderAutoHubListing(page, listing, allListings = [], extraFacts
                             <div>
                                 <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
                                     <span class="d num lp-price">${priceFormatted}</span>
+                                    ${priceUnit(l) ? `<span style="font-size:15px;font-weight:600;color:var(--ah-muted)">${escHtml(priceUnit(l))}</span>` : ''}
                                     ${hasDiscount ? `<span class="num lp-original-price">${origPriceFormatted}</span>` : ''}
                                 </div>
                                 ${priceNote ? `<span class="lp-discount-pct" style="margin-top:12px">
@@ -886,7 +886,7 @@ export async function loadAutoHubSimilar(current, allListings = []) {
         const currentIsRental = current.listingType === 'rental' || Boolean(current.isRental);
         const similar = all.filter(l =>
             l.id !== current.id &&
-            (!l.status || l.status === 'active') &&
+            (!l.status || l.status === 'active') && sameKind(l, current) &&
             (l.listingType === 'rental' || Boolean(l.isRental)) === currentIsRental &&
             (l.make === current.make || l.category === current.category)
         ).slice(0, 3);
@@ -899,12 +899,11 @@ export async function loadAutoHubSimilar(current, allListings = []) {
         grid.innerHTML = similar.map(l => {
             const img = l.images?.exterior?.[0] || (Array.isArray(l.images) ? l.images[0] : null) || NO_PHOTO;
             const priceVal = askingPrice(l);
-            const priceFormatted = formatPrice(priceVal, l.callForPrice);
             const diff = priceVal - currentPrice;
             const diffSign = diff < 0 ? '−' : '+';
             const diffColor = diff < 0 ? 'var(--ah-positive)' : 'var(--ah-muted)';
             const diffText = !priceVal || !currentPrice ? '' : diff === 0 ? 'Enaka cena' : `${diffSign}${new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.abs(diff))} € od tega oglasa`;
-            const title = `${l.make || ''} ${l.model || ''} ${l.variant || ''}`.trim();
+            const title = (!isVehicle(l) && l.title) || vehicleName(l);
             const power = l.powerKw ? `${l.powerKw} kW` : (l.power ? `${l.power} kW` : '');
             const meta = [l.year, usageLabel(l), power].filter(Boolean).join(' · ');
 
@@ -919,7 +918,7 @@ export async function loadAutoHubSimilar(current, allListings = []) {
                         <div class="lp-similar-meta">${escHtml(meta)}</div>
                     </div>
                     <div class="lp-similar-price-col">
-                        <span class="lp-similar-price">${priceFormatted}</span>
+                        <span class="lp-similar-price">${escHtml(priceLabel(l))}</span>
                         <span class="lp-similar-diff" style="color:${diffColor}">${diffText}</span>
                     </div>
                 </a>

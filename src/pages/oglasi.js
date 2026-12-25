@@ -1,5 +1,5 @@
 import { showBrandInventory } from '../services/brandInventory.js';
-import { coverFirst } from '../lib/listingDisplay.js';
+import { coverFirst, isBusinessListing } from '../lib/listingDisplay.js';
 // Oglasi (Listings Board) page — Carcommerce
 // Renders car listing cards + comparison tray logic
 
@@ -467,7 +467,7 @@ window.showContactPopup = function (carId, sourceCar = null) {
             <div class="contact-popup-header">
                 ${car.sellerImage ? `<img src="${escHtml(car.sellerImage)}" class="seller-avatar" alt="">` : ''}
                 <h3 class="seller-name">${escHtml(sellerName)}</h3>
-                <p class="seller-type-label">${car.sellerType === 'dealer' ? t('nav_dealers', 'Avtohiša') : t('seller_private', 'Zasebni prodajalec')}</p>
+                <p class="seller-type-label">${isBusinessListing(car) ? t('dealer', 'Avtohiša') : t('private_seller', 'Zasebni prodajalec')}</p>
             </div>
             <div class="contact-popup-info-box">
                 <div class="contact-row">
@@ -483,7 +483,7 @@ window.showContactPopup = function (carId, sourceCar = null) {
                     <span class="row-text">${escHtml(email || t('not_available','Ni podatka'))}</span>
                 </div>
 
-                ${car.sellerType === 'dealer' && car.openingHours ? `
+                ${isBusinessListing(car) && car.openingHours ? `
                 <div class="contact-popup-footer-row">
                     <i data-lucide="clock" class="footer-row-icon"></i>
                     <div>

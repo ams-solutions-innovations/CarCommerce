@@ -3,11 +3,14 @@
 // gives '' (or no row) and the page leaves it out.
 import { t } from '../core/i18n.js';
 import { CONDITIONS, bodyTypeKey, isUnpoweredTrailer } from '../data/listingCategories.js';
-import { askingPrice, isMarineListing, previousOwnersOf } from '../lib/listingDisplay.js';
+import { askingPrice, isBusinessListing, isMarineListing, previousOwnersOf } from '../lib/listingDisplay.js';
 
 const number = value => Number(value).toLocaleString('sl-SI', { useGrouping: 'always', maximumFractionDigits: 2 });
 /** False for tyres, parts and gear, which have facts of their own (see itemFacts). */
 export const isVehicle = listing => !['part', 'tire', 'oprema'].includes(listing.itemType);
+
+/** Vehicles are compared with vehicles, tyres with tyres. */
+export const sameKind = (one, other) => isVehicle(one) ? isVehicle(other) : one.itemType === other.itemType;
 
 // Rows from before the current form.
 const OLD_CONDITIONS = { Used: 'Rabljeno', New: 'Novo', new: 'Novo', 'Novo vozilo': 'Novo' };
@@ -28,6 +31,13 @@ export function bodyTypeLabel(value) {
     return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** The company's name on cards. A person's name is shown only on the listing itself. */
+export function sellerLabel(listing) {
+    if (!isBusinessListing(listing)) return t('private_seller', 'Zasebni prodajalec');
+    const named = typeof listing.seller === 'object' ? listing.seller?.name || listing.seller?.companyName : listing.seller;
+    return listing.dealerDetails?.companyName || named || listing.contact?.name || t('dealer', 'Avtohiša');
+}
+
 /** The seller chooses 1 to 5, where 5 stands for five or more. */
 export function ownersLabel(listing) {
     const count = previousOwnersOf(listing);
@@ -42,6 +52,12 @@ export function formatPrice(value, callForPrice) {
     return new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(amount);
 }
 
+/** "/ kos" for tyres, which are priced by the piece; '' for everything else. */
+export const priceUnit = listing => listing.itemType === 'tire' && askingPrice(listing) ? t('ap_per_piece', '/ kos') : '';
+
+/** "Komplet 4×", what the price of several tyres together is called. */
+export const setOf = count => t('ap_set_count', 'Komplet {count}×').replace('{count}', count);
+
 const rentalPrices = listing => listing.isRental && listing.rentalPricing || {};
 
 /** The price on cards and at the top of a listing; a rental is priced by the week or day. */
@@ -49,7 +65,7 @@ export function priceLabel(listing) {
     const { perWeek, perDay } = rentalPrices(listing);
     if (perWeek) return `${formatPrice(perWeek)} / ${t('navtika_week', 'teden')}`;
     if (perDay) return `${formatPrice(perDay)} / ${t('navtika_day', 'dan')}`;
-    return formatPrice(askingPrice(listing), listing.callForPrice);
+    return [formatPrice(askingPrice(listing), listing.callForPrice), priceUnit(listing)].filter(Boolean).join(' ');
 }
 
 /** [label, value] rows with everything the owner entered about the rental. */
@@ -76,10 +92,12 @@ export function usageLabel(listing) {
 /** "2020-05" → "05/2020" */
 export const monthLabel = value => String(value || '').replace(/^(\d{4})-(\d{2})$/, '$2/$1');
 
-/** The terms the seller ticked next to the price. */
+/** The price of all the tyres together and the terms the seller ticked next to the price. */
 export function priceTerms(listing) {
     const priced = !listing.callForPrice;
+    const pieces = priceUnit(listing) ? Number(listing.tireCount) : 0;
     return [
+        pieces > 1 && `${setOf(pieces)}: ${formatPrice(askingPrice(listing) * pieces)}`,
         priced && listing.priceNegotiable && t('cl_label_negotiable', 'Cena po dogovoru'),
         priced && listing.priceIsFinal && t('cl_label_final_price', 'Cena je fiksna'),
         priced && listing.priceInclVat && t('cl_label_vat', 'Cena vključuje DDV (za podjetja)'),

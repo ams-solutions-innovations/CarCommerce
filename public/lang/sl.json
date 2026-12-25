@@ -2112,7 +2112,7 @@
   "ap_change_vehicle": "Zamenjaj vozilo",
   "ap_no_price": "Cena ni objavljena",
   "ap_per_piece": "/ kos",
-  "ap_set_four": "Komplet 4×",
+  "ap_set_count": "Komplet {count}×",
   "ap_listing": "Oglas",
   "ap_sold": "Ta izdelek trenutno ni na voljo",
   "ap_sold_copy": "Oglejte si podobne izdelke ali vprašajte prodajalca za druge možnosti.",

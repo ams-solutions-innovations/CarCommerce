@@ -110,6 +110,12 @@ test('listings and drafts saved before the change still open', () => {
     assert.equal(publish({ ...draftOf('car'), linija: NOT_LISTED }).linija, '');
 });
 
+test('a tyre without a year is not published with the current one', () => {
+    const nothing = { exterior: [], interior: [] };
+    assert.equal(listingBody({ itemType: 'tire', brand: 'Michelin', tireSize: '205/55 R16' }, nothing).year, undefined);
+    assert.equal(listingBody({ itemType: 'vehicle', make: 'Audi', model: 'A4', year: '2019' }, nothing).year, 2019);
+});
+
 test('a hidden phone number is not part of a published listing', () => {
     const hidden = publish({ ...draftOf('car'), contact: { name: 'Oseba', phone: '+386 40 000 000', showPhone: false } });
     assert.ok(!JSON.stringify(hidden).includes('000 000'));
@@ -117,6 +123,7 @@ test('a hidden phone number is not part of a published listing', () => {
 
 test('a title has at least ten characters and does not repeat the model', () => {
     assert.equal(listingTitle({ make: 'VW', model: 'ID.3', variant: 'ID.3', year: '2022', category: 'avto' }), 'VW ID.3 2022');
+    assert.equal(listingTitle({ make: 'Mercedes-Benz', model: 'GLC', variant: 'GLC 220 d', category: 'avto' }), 'Mercedes-Benz GLC 220 d');
     assert.equal(listingTitle({ make: 'VW', model: 'Up', year: '2022', category: 'avto' }), 'VW Up 2022');
     assert.equal(listingTitle({ make: 'VW', model: 'Up', category: 'avto' }), 'VW Up · avto');
     assert.equal(listingTitle({ itemType: 'tire', brand: 'Michelin', tireSize: '205/55 R16' }), 'Michelin 205/55 R16');

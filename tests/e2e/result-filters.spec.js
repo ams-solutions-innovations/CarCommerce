@@ -69,6 +69,38 @@ test('one change in the sidebar keeps the choices of the advanced search', async
     await expect(page.locator('#sidebarColor option:checked')).toHaveText('Vijolična');
 });
 
+test('a card names the company that sells, and only says that a person does', async ({ page }) => {
+    await mockListings(page, { rows: [
+        car(1, 'X3', { variant: 'X3 M40i', sellerType: 'business', contact: { name: 'Avtohiša Vzorec' } }),
+        car(2, 'X5', { sellerType: 'private', contact: { name: 'Janez Novak' } }),
+    ] });
+    await page.goto('/oglasi');
+    const sellers = page.locator('#carListingsContainer .ah-seller-name');
+    await expect(sellers).toHaveCount(2);
+    expect((await sellers.allTextContents()).sort()).toEqual(['Avtohiša Vzorec', 'Zasebni prodajalec']);
+    await choose(page, 'sidebarSellerType', 'dealer');
+    await expect(sellers).toHaveText(['Avtohiša Vzorec']);
+    await cards(page).first().getByRole('link', { name: 'BMW X3' }).first().click();
+    await expect(page.locator('#listingPage h1').first()).toHaveText('BMW X3');
+    await expect(page.locator('#prodajalec')).toContainText(/Avtohiša Vzorec\s*Avtohiša/);
+});
+
+test('a tyre goes by its size and is compared with tyres, a car with cars', async ({ page }) => {
+    const tyre = (number, brand, tireSize, priceEur) => listing('avto', number, { itemType: 'tire', category: 'avto', make: '', brand, tireSize, tireSeason: 'zimske', tireCount: 4, priceEur },
+        { item_type: 'parts', title: `${brand} ${tireSize}`, model: null, year: 2024 });
+    const rows = [car(1, 'X3', {}), car(2, 'X5', {}), tyre(3, 'Michelin', '205/55 R16', 40), tyre(4, 'Goodyear', '225/45 R17', 35)];
+    await mockListings(page, { rows });
+    const similar = page.locator('#similarGrid .lp-similar-title');
+    await page.goto('/oglas?id=' + rows[2].id);
+    await expect(page.locator('#listingPage h1').first()).toHaveText('Michelin 205/55 R16');
+    // The year in the row is the year of publishing: the form does not ask for one.
+    await expect(page.locator('.lp-title-card')).not.toContainText('2024');
+    await expect(similar).toHaveText(['Goodyear 225/45 R17']);
+    await expect(page.locator('#similarGrid')).toContainText(/35\s€ \/ kos/);
+    await page.goto('/oglas?id=' + rows[0].id);
+    await expect(similar).toHaveText(['BMW X5']);
+});
+
 test('the sidebar shows a chosen kind of hybrid and lets go of it together with the hybrids', async ({ page }) => {
     await mockListings(page, { rows: cars });
     await page.goto('/oglasi?cat=avto&fuel=Plug-in+hibrid');

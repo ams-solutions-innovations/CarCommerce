@@ -5,6 +5,7 @@ import { mountB2BShell } from '../layouts/b2b-layout.js';
 import { getB2BProfile, isVerifiedBusiness } from '../core/b2bContext.js';
 import { getMyBusiness } from '../services/b2bService.js';
 import { createListing } from '../services/listingService.js';
+import { vehicleName } from '../lib/listingDisplay.js';
 import { BOAT_CATEGORIES, draftProblems } from '../lib/listingDraft.js';
 import { ALL_EQUIPMENT_VALUES } from '../data/equipment.js';
 import { currentUser } from '../lib/currentUser.js';
@@ -12,6 +13,7 @@ import { getCurrentLang, t } from '../core/i18n.js';
 import { PLATFORM } from '../config/platform.js';
 import { notifyError, plural } from '../utils/b2bUi.js';
 import { failureText } from '../utils/errorMap.js';
+import { fuelLabel } from '../utils/listingUtils.js';
 
 const REQUIRED_FORMAT = 'mojavto-bulk-v1';
 
@@ -245,17 +247,17 @@ function renderTableRows(rows) {
     if (!tbody) return;
     tbody.innerHTML = rows.map(r => {
         const { valid } = r;
-        const vehicleName = [r.draft.make, r.draft.model, r.draft.variant].filter(Boolean).join(' ') || '—';
+        const name = vehicleName(r.draft) || '—';
         const price = r.draft.priceEur ? `${Number(r.draft.priceEur).toLocaleString('sl-SI', { useGrouping: 'always' })} €` : '—';
         return `
             <tr class="bi-row ${!valid ? 'bi-row-invalid' : ''} ${r.selected ? 'bi-row-selected' : ''}" data-idx="${r.idx}">
                 <td class="bi-col-check">
-                    <input type="checkbox" class="bi-row-check" aria-label="${esc(vehicleName)}" data-idx="${r.idx}"
+                    <input type="checkbox" class="bi-row-check" aria-label="${esc(name)}" data-idx="${r.idx}"
                         ${r.selected ? 'checked' : ''} ${!valid ? 'disabled' : ''}>
                 </td>
-                <td class="bi-col-vehicle">${esc(vehicleName)}</td>
+                <td class="bi-col-vehicle">${esc(name)}</td>
                 <td>${esc(String(r.draft.year || '—'))}</td>
-                <td>${esc(r.draft.fuel || '—')}</td>
+                <td>${esc(fuelLabel(r.draft.fuel) || '—')}</td>
                 <td>${esc(price)}</td>
                 <td>
                     <span class="bi-badge ${valid ? 'bi-badge-ok' : 'bi-badge-err'}">${valid ? t('bi_valid', 'Veljavno') : t('bi_invalid', 'Neveljavno')}</span>
@@ -347,14 +349,14 @@ async function runImport(main, drafts) {
 
         // Render row as we go
         if (listEl) {
-            const vehicleName = [draft.make, draft.model, draft.variant].filter(Boolean).join(' ') || '—';
+            const name = vehicleName(draft) || '—';
             const row = document.createElement('div');
             row.className = `bi-result-row ${err ? 'bi-result-err' : 'bi-result-ok'}`;
             if (err) {
-                row.innerHTML = `<i data-lucide="x-circle"></i> <span class="bi-result-name">${esc(vehicleName)}</span> <span class="bi-result-msg">${esc(err)}</span>`;
+                row.innerHTML = `<i data-lucide="x-circle"></i> <span class="bi-result-name">${esc(name)}</span> <span class="bi-result-msg">${esc(err)}</span>`;
             } else {
                 const editUrl = editListingUrl(id);
-                row.innerHTML = `<i data-lucide="check-circle"></i> <span class="bi-result-name">${esc(vehicleName)}</span> <a href="${editUrl}" target="_blank" class="bi-result-link">${t('bi_add_photos', 'Dodaj fotografije →')}</a>`;
+                row.innerHTML = `<i data-lucide="check-circle"></i> <span class="bi-result-name">${esc(name)}</span> <a href="${editUrl}" target="_blank" class="bi-result-link">${t('bi_add_photos', 'Dodaj fotografije →')}</a>`;
             }
             listEl.appendChild(row);
             if (window.lucide) window.lucide.createIcons();
@@ -371,7 +373,7 @@ function renderResultsStep(main, results) {
     const failed = results.filter(r => r.err);
 
     const linksText = ok.map(r => {
-        const name = [r.draft.make, r.draft.model, r.draft.variant].filter(Boolean).join(' ') || r.id;
+        const name = vehicleName(r.draft) || r.id;
         return `${name}: ${window.location.origin}${editListingUrl(r.id)}`;
     }).join('\n');
 
@@ -394,7 +396,7 @@ function renderResultsStep(main, results) {
                     </div>
                     <div class="bi-links-list">
                         ${ok.map(r => {
-                            const name = [r.draft.make, r.draft.model, r.draft.variant].filter(Boolean).join(' ') || r.id;
+                            const name = vehicleName(r.draft) || r.id;
                             const editUrl = editListingUrl(r.id);
                             return `<div class="bi-link-row">
                                 <span class="bi-link-name">${esc(name)}</span>
@@ -408,7 +410,7 @@ function renderResultsStep(main, results) {
                 <div class="bi-errors-section">
                     <h3>${t('bi_failed_title', 'Neuspeli oglasi')}</h3>
                     ${failed.map(r => {
-                        const name = [r.draft.make, r.draft.model, r.draft.variant].filter(Boolean).join(' ') || '—';
+                        const name = vehicleName(r.draft) || '—';
                         return `<div class="bi-result-row bi-result-err"><i data-lucide="x-circle"></i> ${esc(name)} — ${esc(r.err)}</div>`;
                     }).join('')}
                 </div>` : ''}

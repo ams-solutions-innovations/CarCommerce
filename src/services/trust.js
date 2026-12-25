@@ -1,4 +1,6 @@
 import { supabase } from '../lib/supabase.js';
+import { PLATFORM } from '../config/platform.js';
+import { isBusinessListing } from '../lib/listingDisplay.js';
 
 function panel(parent) {
   const box = document.createElement('section');
@@ -28,17 +30,33 @@ async function save(name,params) {
   if (error) throw error;
 }
 
+/** The company behind a listing, when an administrator has confirmed it. */
+async function confirmedBusiness(listing) {
+  if (!isBusinessListing(listing) || !listing.ownerId) return null;
+  const {data} = await supabase.from('businesses').select('id,name')
+    .eq('owner_id',listing.ownerId).eq('platform',PLATFORM.id).eq('tier','verified').maybeSingle();
+  return data;
+}
+
 export async function showTrust(listing) {
   const anchor = document.querySelector('.lp-seller-pill-info')?.parentElement?.parentElement || document.querySelector('#lpReportBtn');
-  if (!anchor || !listing) return;
-  const {data,error} = await supabase.rpc('seller_summary',{listing});
+  if (!anchor || !listing?.id) return;
+  const [{data,error},business] = await Promise.all([supabase.rpc('seller_summary',{listing:listing.id}),confirmedBusiness(listing)]);
   if (error || !data || !Number.isInteger(data.count) || !anchor.isConnected) return;
   const box = panel(document.createDocumentFragment());
   anchor.after(box);
-  box.onclick = e => e.stopPropagation();
+  box.onclick = e => { if (!e.target.closest('a')) e.stopPropagation(); };
   const heading = document.createElement('strong');
-  heading.textContent = data.identity ? '✓ Identiteto je preveril skrbnik' : 'Identiteta ni preverjena';
-  box.append(heading,document.createElement('br'));
+  heading.textContent = business ? '✓ Potrjeno podjetje' : data.identity ? '✓ Identiteto je preveril skrbnik' : 'Identiteta ni preverjena';
+  box.append(heading);
+  if (business) {
+    const profile = document.createElement('a');
+    profile.href = '/poslovni-profil?id='+encodeURIComponent(business.id);
+    profile.textContent = business.name;
+    profile.style.cssText = 'color:inherit;text-decoration:underline';
+    box.append(' · ',profile);
+  }
+  box.append(document.createElement('br'));
   if (data.email) box.append('Potrjen e-poštni naslov · ');
   box.append(data.count ? 'Ocena stika '+data.average+' / 5 ('+data.count+')' : 'Še brez ocen');
   const help = document.createElement('small');
@@ -53,7 +71,7 @@ export async function showTrust(listing) {
     box.append(field);
     action(box,'Oceni stik',async () => {
       if (!field.value || !confirm('Oddam enkratno oceno '+field.value+' / 5?')) return;
-      await save('rate_seller',{listing,score:Number(field.value)});
+      await save('rate_seller',{listing:listing.id,score:Number(field.value)});
       box.remove();
       await showTrust(listing);
     });

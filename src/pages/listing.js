@@ -15,6 +15,7 @@ import { getListingById, recordListingView, formatPrice, getListings } from '../
 import { kmToMiles, kwToHp, l100kmToMpg, formatDisplacement, showCompareLimitToast } from '../utils/listingUtils.js';
 import { getVehicleRating } from '../utils/valuationScore.js';
 import { categoryFacts } from '../utils/listingFacts.js';
+import { isBusinessListing, vehicleName } from '../lib/listingDisplay.js';
 import { renderRatingBlockDetail } from '../utils/priceRatingUi.js';
 import { getEquipmentLabel, EQUIPMENT_GROUPS } from '../data/equipment.js';
 import { currentUser } from '../lib/currentUser.js';
@@ -405,7 +406,7 @@ function renderListing(l, preloadedAll = [], extraFacts = []) {
         initCompareBtn(l);
 
         // Report listing
-        void showTrust(l.id);
+        void showTrust(l);
         document.getElementById('lpReportBtn')?.addEventListener('click', (e) => {
             e.preventDefault();
             showReportModal(l.id);
@@ -437,7 +438,7 @@ function renderListing(l, preloadedAll = [], extraFacts = []) {
                 <a href="/iskanje?cat=${encodeURIComponent(l.category || '')}">
                     ${escHtml(catLabel(l.category))}
                 </a>
-                ${l.make ? `<span class="lp-bc-sep">›</span><span class="lp-bc-current">${escHtml(l.make)} ${escHtml(l.model || '')} ${escHtml(l.variant || '')}</span>` : ''}
+                ${l.make ? `<span class="lp-bc-sep">›</span><span class="lp-bc-current">${escHtml(buildTitle(l))}</span>` : ''}
             </nav>
 
             <!-- Sponsored tag (subtle) -->
@@ -610,7 +611,7 @@ function renderListing(l, preloadedAll = [], extraFacts = []) {
     initCompareBtn(l);
 
     // Report listing
-    void showTrust(l.id);
+    void showTrust(l);
     document.getElementById('lpReportBtn')?.addEventListener('click', () => showReportModal(l.id));
 
     // Phone reveal
@@ -1308,7 +1309,7 @@ const BH_DAY_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 function renderSellerCardHtml(l) {
     const contact = l.contact || {};
     const dd = l.dealerDetails || {};
-    const isBusiness = l.sellerType === 'business' || l.sellerType === 'dealer' || Boolean(l.dealerDetails);
+    const isBusiness = isBusinessListing(l);
     const name = l.authorName || contact.name || l.seller || dd.companyName || (isBusiness ? t('dealer', 'Avtohiša') : t('private_seller', 'Zasebni prodajalec'));
     const initial = name.charAt(0).toUpperCase();
     const phone = contact.showPhone === true && (contact.phone || dd.phone || l.phone);
@@ -1582,7 +1583,7 @@ function renderSimilarCard(l) {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function buildTitle(l) {
-    return [l.make, l.model, l.variant].filter(Boolean).join(' ');
+    return vehicleName(l);
 }
 
 function catLabel(cat) {

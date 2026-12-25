@@ -3817,7 +3817,7 @@ body.dark-mode :is(.az-contact, .az-amount, .az-msg) { background: rgba(148, 163
 body.dark-mode .az-msg.err { background: rgba(220, 38, 38, .22); color: #fecaca; }
 body.dark-mode .az-msg.ok { background: rgba(15, 118, 110, .25); color: #99f6e4; }
 body.dark-mode :is(.az-contact a, .az-contract summary, .az-amount b) { color: #93c5fd; }
-body.dark-mode .az-mine-row { background: #1e293b; border-color: rgba(255, 255, 255, .1); color: #f1f5f9; }
+body.dark-mode :is(.az-mine-row, .az-alert select) { background: #1e293b; border-color: rgba(255, 255, 255, .1); color: #f1f5f9; }
 body.dark-mode .az-contract div { border-color: rgba(255, 255, 255, .14); }
 /* On a phone the bid box follows the photos instead of the whole description. */
 @media (max-width: 1130px) {

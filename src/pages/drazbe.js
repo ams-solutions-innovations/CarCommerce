@@ -5,8 +5,13 @@ import { getAuctionConfig } from '../services/auctionService.js';
 import {
     bidsOf, defaultFilters, endOf, filtersFromAddress, isMoto, loadAuctions, matchesAuction, priceOf, STATUS_LABELS, TIME_LIMITS, typeOf,
 } from '../services/auctionSearch.js';
+import { isMarineListing, vehicleName } from '../lib/listingDisplay.js';
 import { bidsLabel } from '../utils/auctionView.js';
+import { enginePowerLabel } from '../utils/boatUi.js';
 import { endsAtMillis } from '../utils/countdown.js';
+import { decimalLabel } from '../utils/countLabels.js';
+import { usageLabel } from '../utils/listingFacts.js';
+import { formatHp, FUEL_MAP, fuelLabel, getChargingDetails, isElectricVehicle, isPlugInHybrid } from '../utils/listingUtils.js';
 import { attachTabGlider } from '../utils/tabGlider.js';
 import { setupDualSlider } from '../utils/dualSlider.js';
 import { openAutoHubDialog } from '../components/autohub/dialog.js';
@@ -25,20 +30,13 @@ function fmtEur(n) {
     return (Number(n) || 0).toLocaleString('sl-SI', { useGrouping: 'always' }) + ' €';
 }
 
-function fmtMileage(km) {
-    if (typeof km === 'string' && km.includes('km')) return km;
-    if (km == null || km === '' || !Number.isFinite(Number(km))) return '';
-    const num = Number(km);
-    return num.toLocaleString('sl-SI', { useGrouping: 'always' }) + ' km';
+function fmtPower(listing) {
+    if (isMarineListing(listing)) return enginePowerLabel(listing);
+    const kw = Number(listing.powerKw);
+    return kw > 0 ? `${kw} kW (${formatHp(kw)})` : '';
 }
 
-function fmtPower(listing) {
-    if (listing.power) return listing.power;
-    const kw = Number(listing.powerKw);
-    if (!kw) return '';
-    const hp = Number(listing.powerHp) || Math.round(kw * 1.36);
-    return `${kw} kW (${hp} KM)`;
-}
+const FUEL_PILLS = { P: 'petrol', D: 'diesel', H: 'hybrid', PH: 'hybrid', E: 'ev' };
 
 function escapeHtml(str) {
     if (!str) return '';
@@ -109,31 +107,22 @@ export function renderAutoHubAuctionCard(listing, auction) {
 
     // Title & subtitle
     const brandLogo = listing.brandLogo || '';
-    const title = listing.title || `${listing.make || ''} ${listing.model || ''}`;
-    const subtitle = listing.subtitle || [listing.variant, listing.transmission].filter(Boolean).join(' · ');
+    const title = listing.title || vehicleName(listing);
+    // The title of most auctions already names the variant.
+    const subtitle = listing.subtitle || (title.includes(listing.variant || '') ? '' : listing.variant);
 
     // Vehicle specifications (CRITICAL: MUST BE RENDERED AS PILLS)
     const year = listing.year || '';
-    const mileage = fmtMileage(listing.mileage || listing.mileageKm);
+    const mileage = usageLabel(listing);
     const power = fmtPower(listing);
-    const fuel = listing.fuel || '';
+    const fuel = fuelLabel(listing.fuel);
     const transmission = listing.transmission || '';
-    const evRange = listing.evRange || null;
-    const phevRange = listing.phevRange || null;
-    const consumption = listing.consumptionCombined || null;
-
-    let fuelPillClass = '';
-    let fuelIcon = '#i-fuel';
-    if (fuel.toLowerCase().includes('elektri')) {
-        fuelPillClass = 'ev';
-        fuelIcon = '#i-zap';
-    } else if (fuel.toLowerCase().includes('hibrid')) {
-        fuelPillClass = 'hybrid';
-    } else if (fuel.toLowerCase().includes('dizel')) {
-        fuelPillClass = 'diesel';
-    } else if (fuel.toLowerCase().includes('bencin')) {
-        fuelPillClass = 'petrol';
-    }
+    const { rangeKm } = getChargingDetails(listing);
+    const evRange = isElectricVehicle(listing) && rangeKm;
+    const phevRange = isPlugInHybrid(listing) && rangeKm;
+    const consumption = Number(listing.fuelL100kmCombined) > 0 && `${decimalLabel(listing.fuelL100kmCombined)} L/100 km`;
+    const fuelPillClass = FUEL_PILLS[FUEL_MAP[String(listing.fuel || '').toLowerCase().trim()]?.code] || '';
+    const fuelIcon = fuelPillClass === 'ev' ? '#i-zap' : '#i-fuel';
 
     // Auction Badges
     let typeBadgeHtml = '';
@@ -205,7 +194,7 @@ export function renderAutoHubAuctionCard(listing, auction) {
                 ${brandLogo ? `<img src="${escapeHtml(brandLogo)}" alt="" class="lg">` : ''}
                 <div style="min-width:0">
                     <a href="/drazba?id=${listing.id}" class="d ttl" style="display:block;text-decoration:none;color:inherit">${escapeHtml(title)}</a>
-                    <div class="sb2">${escapeHtml(subtitle)}</div>
+                    ${subtitle ? `<div class="sb2">${escapeHtml(subtitle)}</div>` : ''}
                 </div>
             </div>
 
@@ -320,8 +309,11 @@ function auctionsLabel(count) {
     return `${count} ${rest === 1 ? 'dražba' : rest === 2 ? 'dražbi' : rest === 3 || rest === 4 ? 'dražbe' : 'dražb'}`;
 }
 
+/** Auctions of the chosen kind of vehicle: motorcycles or everything else. */
+const rowsOfKind = () => _auctionRows.filter(row => isMoto(row) === (_filters.vehicleType === 'moto'));
+
 function updateTypeCardCounts() {
-    const rows = _auctionRows.filter(row => isMoto(row) === (_filters.vehicleType === 'moto'));
+    const rows = rowsOfKind();
     for (const [id, type] of [['badgeCntAll', ''], ['badgeCntLiv', 'live'], ['badgeCntPre', 'prebid'], ['badgeCntSil', 'silent']]) {
         const badge = document.getElementById(id);
         if (badge) badge.textContent = rows.filter(row => !type || typeOf(row) === type).length;
@@ -388,6 +380,7 @@ function syncControls() {
     }
     document.querySelectorAll('#vehicleTypeSegment button').forEach(button => press(button, button.dataset.vtype === _filters.vehicleType));
     document.querySelectorAll('#timeRemainingChipsGroup .chip').forEach(chip => press(chip, chip.dataset.time === _filters.timeRemaining));
+    renderBrandChips();
     document.querySelectorAll('#brandChipsWrapper .bchip').forEach(chip => {
         const on = _filters.selectedBrands.has(chip.dataset.brand);
         chip.classList.toggle('off', !on);
@@ -477,7 +470,6 @@ export async function initDrazbePage() {
     if (!_live) _auctionRows = await loadAuctions(false);
     if (!document.getElementById('carListingsContainer')) return;
 
-    renderBrandChips();
     bindControls();
     change({ sortBy: 'ending-soon', visibleLimit: PAGE, ...filtersFromAddress(new URLSearchParams(window.location.search)) });
     startLiveCountdowns();
@@ -535,7 +527,7 @@ function bindControls() {
         segment.querySelectorAll('button').forEach(button => button.addEventListener('click', () => {
             const more = new URLSearchParams(_filters.more);
             more.delete('cat');
-            change({ vehicleType: button.dataset.vtype, selectedModel: '', more });
+            change({ vehicleType: button.dataset.vtype, selectedBrands: new Set(), selectedModel: '', more });
         }));
     }
 
@@ -581,18 +573,21 @@ function bindControls() {
     });
 }
 
-/** Only brands that are up for auction. */
+/** Only brands that are up for auction, and those already chosen. */
 function renderBrandChips() {
-    const brands = [...new Set(_auctionRows.map(row => row.listing.make).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sl'));
-    document.getElementById('brandChipsWrapper').innerHTML = brands.map(brand =>
+    const wrapper = document.getElementById('brandChipsWrapper');
+    const brands = [...new Set([...rowsOfKind().map(row => row.listing.make).filter(Boolean), ..._filters.selectedBrands])].sort((a, b) => a.localeCompare(b, 'sl'));
+    // The chip that was just pressed stays, so it keeps the keyboard focus.
+    if (brands.join() === [...wrapper.children].map(chip => chip.dataset.brand).join()) return;
+    wrapper.innerHTML = brands.map(brand =>
         `<button type="button" class="bchip off" data-brand="${escapeHtml(brand)}" style="--rgb:37,99,235;cursor:pointer">${escapeHtml(brand)}</button>`).join('');
 }
 
 function populateModelOptions() {
     const select = document.getElementById('sidebarModelSelect');
     if (!select) return;
-    const models = new Set(_auctionRows
-        .filter(row => isMoto(row) === (_filters.vehicleType === 'moto') && (!_filters.selectedBrands.size || _filters.selectedBrands.has(row.listing.make)))
+    const models = new Set(rowsOfKind()
+        .filter(row => !_filters.selectedBrands.size || _filters.selectedBrands.has(row.listing.make))
         .map(row => row.listing.model).filter(Boolean));
     if (_filters.selectedModel) models.add(_filters.selectedModel);
     select.innerHTML = '<option value="">Vsi modeli</option>' + [...models].sort((a, b) => a.localeCompare(b, 'sl'))

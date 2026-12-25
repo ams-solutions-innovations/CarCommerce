@@ -7,7 +7,7 @@ const catalog=[
  {id:'part-1',itemType:'part',vehicleCategory:'avto',status:'active',title:'Bosch zavorne ploščice',brand:'Bosch',attributes:{partGroup:'zavore',partType:'ploscice',oemNumber:'0986494104',compatibility:[{make:'Toyota',model:'RAV4',yearFrom:2019,yearTo:2023}]},offers:[{shop:'Trgovina',price:45,url:'https://shop.example/brakes',inStock:true}]},
 ];
 const part={id:'headlight-1',platform:'avto',item_type:'part',status:'active',title:'Žaromet LED, levi',brand:'Toyota',price:189,created_at:'2026-10-13T08:00:00Z',data:{vehicleCategory:'avto',partGroup:'razsvetljava',partType:'zarometi',condition:'Rabljeno',oemNumber:'81150-42M30',seller:'Avtodeli Rudnik',contact:{showPhone:true,phone:'+386 41 123 456',email:'seller@example.com'},compatibility:[{make:'Toyota',model:'RAV4',yearFrom:2019,yearTo:2023,verified:true}],images:{exterior:['/brand/autohub/headlight-illustration.svg','/brand/autohub/headlight-illustration.svg']}}};
-const peerTire={...part,id:'peer-tire',item_type:'tire',title:'Michelin rabljene gume',price:60,data:{vehicleCategory:'avto',tireWidth:225,tireAspect:65,tireRim:17,tireSeason:'zimske',tireSize:'225/65 R17',brand:'Michelin',condition:'Rabljeno'}};
+const peerTire={...part,id:'peer-tire',item_type:'tire',title:'Michelin rabljene gume',price:60,data:{vehicleCategory:'avto',tireWidth:225,tireAspect:65,tireRim:17,tireSeason:'zimske',tireSize:'225/65 R17',brand:'Michelin',condition:'Rabljeno',tireCount:2,treadDepthMm:6.5,contact:{name:'Prodajalec gum'}}};
 async function fixtures(page,{signed=false,sold=false,error=false,extra=[]}={}){
  await page.addInitScript(({user,signed})=>{
   if(!localStorage.getItem('avto_lang'))localStorage.setItem('avto_lang','sl');localStorage.removeItem('theme');
@@ -25,7 +25,7 @@ async function fixtures(page,{signed=false,sold=false,error=false,extra=[]}={}){
   }
   return route.fulfill({contentType:'application/json',body:JSON.stringify(body)});
  });
- await page.route(/\/api\/listings\//,route=>route.fulfill({contentType:'application/json',body:JSON.stringify({...part,status:sold?'sold':'active'})}));
+ await page.route(/\/api\/listings\//,route=>route.fulfill({contentType:'application/json',body:JSON.stringify({...(route.request().url().includes(peerTire.id)?peerTire:part),status:sold?'sold':'active'})}));
 }
 test('parts filters merge normalized catalog and peer listings and persist the URL',async({page})=>{
  await fixtures(page);await page.goto('/gume-in-deli');await expect(page.locator('.ah-product-card')).toHaveCount(3);
@@ -52,6 +52,19 @@ test('catalog tyre has correct cheapest available price, safe shop links and a w
  await fixtures(page);await page.goto('/katalog?id=tire-1');await expect(page.locator('.ah-catalog-price-heading strong')).toContainText('139');await expect(page.locator('.ah-offer-row')).toHaveCount(4);await expect(page.locator('a[href^="javascript:"]')).toHaveCount(0);await expect(page.locator('.ah-offer-row').filter({hasText:'Razprodano'}).locator('a')).toHaveCount(0);
  await page.locator('[data-label-panel]').click();await expect(page.locator('.ah-product-label')).toContainText('70 dB');await page.locator('[data-product-photo="0"]').click();await expect(page.locator('.ah-catalog-photo>img')).toBeVisible();
  await page.locator('[data-offer-sort]').selectOption('stock');await expect(page.locator('.ah-offer-row').first()).not.toContainText('Razprodano');await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:'scratch/autohub-qa/catalog-tire-desktop.png',fullPage:true});
+});
+test('a tyre has the price of one piece and of the set that is on offer',async({page})=>{
+ await fixtures(page);await page.goto('/gume-in-deli');
+ const card=title=>page.locator('.ah-product-card').filter({hasText:title});
+ await expect(card('Michelin Alpin 6').locator('.ah-product-set')).toHaveText(/^Komplet 4×: 556\s€$/);
+ await expect(card('Michelin rabljene gume').locator('.ah-product-price')).toHaveText(/60\s€\s*\/ kos/);
+ await expect(card('Michelin rabljene gume').locator('.ah-product-set')).toHaveText(/^Komplet 2×: 120\s€$/);
+ await expect(card('Michelin rabljene gume').locator('.ah-product-source')).toHaveText('Zasebni prodajalec');
+ await page.goto('/katalog?id=peer-tire&source=peer');
+ const price=page.locator('.ah-catalog-price-heading');
+ await expect(price.locator('strong')).toHaveText(/60\s€\s*\/ kos/);await expect(price.locator('b')).toHaveText(/^Komplet 2×: 120\s€$/);
+ await expect(page.locator('.ah-catalog-seller strong')).toHaveText('Prodajalec gum');
+ await expect(page.locator('#catalog-root')).toContainText(/Število kosov\s*2/);await expect(page.locator('#catalog-root')).toContainText(/Globina profila \(mm\)\s*6,5/);
 });
 test('part compatibility, VIN question and sold state do not fake verification or checkout',async({page,context})=>{
  await fixtures(page,{signed:true,sold:true});await context.grantPermissions(['clipboard-read','clipboard-write']);await page.goto('/katalog?id=headlight-1&source=peer&vehicle=rav4');await expect(page.locator('.ah-product-sold')).toBeVisible();await expect(page.locator('[data-compare-product]')).toHaveCount(0);

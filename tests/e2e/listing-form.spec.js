@@ -65,7 +65,9 @@ for (const [portal, types] of Object.entries(kinds)) {
             const { data, ...columns } = writes[0];
             // An equipment row keeps the family it belongs to under `category`.
             expect(data).toMatchObject(part ? { ...row.data, category: data.category } : row.data);
-            expect(columns).toMatchObject({ title: row.title, description: row.description, brand: row.brand, year: row.year, price: row.price, images: [picture] });
+            expect(columns).toMatchObject({ title: row.title, description: row.description, brand: row.brand, price: row.price, images: [picture] });
+            // The form does not ask for the year of equipment, so it leaves the stored one alone.
+            expect(columns.year).toBe(part ? undefined : row.year);
         });
     }
 }
@@ -97,6 +99,35 @@ test('boat equipment is published with what the seller entered', async ({ page }
         platform: 'navtika', itemType: 'parts', brand: 'Lewmar', price: 240, title: 'Lewmar Sidra',
         data: { itemType: 'part', vehicleCategory: 'colni', partGroup: 'sidrna_oprema', partType: 'sidra', partTypeLabel: 'Sidra', oemNumber: '0057916', location: { country: 'SI', region: 'Obalno-kraška' } },
     });
+});
+
+test('tyres are priced by the piece and the form adds up the set', async ({ page }) => {
+    const tyres = { itemType: 'tire', category: 'avto', vehicleCategory: 'avto', make: '', model: '', year: null, brand: 'Michelin', tireSize: '205/55 R16', tireWidth: 205, tireAspect: 55, tireRim: 16, tireSeason: 'zimske', tireCount: 4, priceEur: 40 };
+    const row = listing('avto', 1, { ...tyres, images }, { images: [picture], item_type: 'parts', title: 'Michelin 205/55 R16' });
+    const { writes } = await mockListings(page, { rows: [row], signedIn: true });
+    await page.goto(`${PORTAL.avto}/novi-oglas?edit=${row.id}`);
+    await expect(heading(page)).toHaveText('Podatki o pnevmatiki');
+    while (!await page.locator('#fPrice').isVisible()) {
+        const title = await heading(page).textContent();
+        await forward(page).click();
+        await expect(heading(page)).not.toHaveText(title);
+    }
+    const set = page.locator('#fSetPriceHint');
+    await expect(page.getByLabel('Cena za kos')).toHaveValue('40');
+    await expect(set).toHaveText('Komplet 4×: 160 €');
+    await page.getByLabel('Cena za kos').fill('1250');
+    await expect(set).toHaveText('Komplet 4×: 5.000 €');
+    await page.locator('#fHasSalePrice').check();
+    await page.fill('#fSalePrice', '1000');
+    await expect(page.locator('#fSetSalePriceHint')).toHaveText('Komplet 4×: 4.000 €');
+    await expect(set).toHaveText('Komplet 4×: 5.000 €');
+    await page.locator('#fHasSalePrice').uncheck();
+    await expect(page.locator('#fSetSalePriceHint')).toBeHidden();
+    await toReview(page);
+    await expect(page.locator('#clStepContainer')).toContainText(/Cena za kos\s*1\.250 €\s*Komplet 4×\s*5\.000 €/);
+    await page.locator('#btnRevNext').click();
+    await expect.poll(() => writes.length).toBe(1);
+    expect(writes[0]).toMatchObject({ price: 1250, data: { priceEur: 1250, tireCount: 4 } });
 });
 
 test('a refused change leads back to the review with everything the seller typed', async ({ page }) => {
