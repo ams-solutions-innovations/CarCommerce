@@ -52,3 +52,27 @@ begin
  then raise exception 'Incorrect public brand inventory'; end if;
 end $$;
 reset role;
+-- The price buyers see decides the order and the limits; machinery is found among commercial vehicles.
+truncate listings;
+insert into listings(platform,brand,model,price,data)
+ select p,'Test',model,price,data::jsonb from unnest(enum_range(null::platform_t)) p,
+  (values ('full',20000,'{}'),('sale',30000,'{"salePriceEur":15000}'),('request',0,'{"callForPrice":true}'),('draft',9000,'{"callForPrice":true}')) v(model,price,data);
+insert into listings(platform,brand,data) values ('avto','JCB','{"category":"mehanizacija"}'),('avto','MAN','{"category":"gospodarska"}');
+set role anon;
+do $$
+declare
+  portal platform_t;
+  models text;
+begin
+ foreach portal in array enum_range(null::platform_t) loop
+   select string_agg(item->>'model',',' order by place) into models
+     from jsonb_array_elements(marketplace_page(portal,'{"sort":"price-asc","make":["test","Test"]}')->'items') with ordinality as x(item,place);
+   if models not in ('sale,full,request,draft','sale,full,draft,request') then raise exception 'Wrong price order on %: %',portal,models; end if;
+   select string_agg(item->>'model',',') into models from jsonb_array_elements(marketplace_page(portal,'{"priceTo":16000}')->'items') as item;
+   if models is distinct from 'sale' then raise exception 'Wrong price limit on %: %',portal,models; end if;
+ end loop;
+ if marketplace_page('avto','{"cat":"gospodarska"}',null,0)->>'total' <> '2' or marketplace_page('avto','{"cat":"mehanizacija"}',null,0)->>'total' <> '1'
+    or avto_brand_inventory('gospodarska') is distinct from '{"JCB":1,"MAN":1}'::jsonb
+ then raise exception 'Machinery is missing among commercial vehicles'; end if;
+end $$;
+reset role;

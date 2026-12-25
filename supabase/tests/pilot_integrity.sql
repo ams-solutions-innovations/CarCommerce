@@ -33,6 +33,19 @@ do $$ begin
       where id = current_setting('qa.listing')::uuid) then raise exception 'listing date'; end if;
 end $$;
 
+-- Everyone can read an active listing with all its columns, so none of them holds payment details.
+set local role anon;
+do $$ begin
+  if (select to_jsonb(l) ?| array['paid_amount','payment_ref'] from public.listings l where id = current_setting('qa.listing')::uuid) is not false then
+    raise exception 'payment details in a public row';
+  end if;
+end $$;
+set local role authenticated;
+create function pg_temp.promote(change text) returns text language sql as $$
+  select format('update public.listings set %s where id = %L', change, current_setting('qa.listing')) $$;
+select pg_temp.denied(pg_temp.promote(change)) from unnest(array['promotion = ''{"tier":"sponsored"}''',
+  'data = data || ''{"promotion":{"tier":"sponsored"}}''', 'data = data || ''{"isPremium":true}''']) change;
+
 -- Clients cannot call the trusted functions.
 select pg_temp.denied('select public.write_audit(null, ''x'')');
 select pg_temp.denied('select public.record_listing_view(gen_random_uuid(), null, true)');
