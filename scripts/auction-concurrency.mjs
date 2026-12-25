@@ -23,9 +23,11 @@ const auction = n => `'00000000-0000-4000-9000-${String(n).padStart(12, '0')}'`;
 const bid = (n, who, amount) => `select 'bid ' || (public.place_auction_bid(${user(who)}, ${auction(n)}, ${amount}, true) #>> '{viewer,own_bid}')`;
 
 export default async function auctionConcurrency(container) {
+  const connect = () => spawn('docker', ['exec', '-i', '-e', 'PGPASSWORD=local',
+    '-e', 'PGOPTIONS=-c client_min_messages=warning -c lock_timeout=30s', container,
+    'psql', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'postgres', '-XqAt', '-v', 'ON_ERROR_STOP=1']);
   const run = sql => new Promise((resolve, reject) => {
-    const child = spawn('docker', ['exec', '-i', '-e', 'PGPASSWORD=local', '-e', 'PGOPTIONS=-c client_min_messages=warning', container,
-      'psql', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'postgres', '-XqAt', '-v', 'ON_ERROR_STOP=1']);
+    const child = connect();
     let out = '';
     child.stdout.on('data', d => { out += d; });
     child.stderr.on('data', d => { out += d; });
@@ -33,27 +35,49 @@ export default async function auctionConcurrency(container) {
     child.on('close', () => resolve(out.trim()));
     child.stdin.end(sql);
   });
+  // Stays connected between statements: starting a program on a busy computer
+  // must not use up the time before a deadline. An SQL error ends the session.
+  const session = () => {
+    const child = connect();
+    let out = '';
+    let done;
+    const read = d => { out += d; if (out.endsWith('~\n')) done(out.slice(0, -2).trim()); };
+    child.stdout.on('data', read);
+    child.stderr.on('data', read);
+    child.on('close', () => done(out.trim()));
+    return sql => new Promise((resolve, reject) => {
+      if (child.exitCode !== null) return reject(new Error('The session has ended: ' + out));
+      out = '';
+      done = resolve;
+      child.stdin.write(sql + ';\n\\echo ~\n');
+    });
+  };
   const jobs = () => run(`select public.run_auction_jobs()->>'closed'`);
   assert.equal(await run(setup), '');
 
+  const [first, second] = [session(), session()];
+  assert.equal(await first('select 1') + await second('select 2'), '12');
+
   // A bid taken before the deadline is counted even if it commits after it.
-  await run(`select public.qa_auction(1, 'silent', interval '2 seconds')`);
-  const [placed, early] = await Promise.all([
-    run(`begin; ${bid(1, 2, 1500)}; select pg_sleep(4); commit;`),
-    run(`select pg_sleep(3); select public.run_auction_jobs()->>'closed'`),
-  ]);
-  assert.match(placed, /bid 1500/);
-  assert.equal(early, '0', 'closing must wait for the bid in progress');
+  assert.match(await first(`select public.qa_auction(1, 'silent', interval '3 seconds'); begin; ${bid(1, 2, 1500)}`), /bid 1500/);
+  await first('select pg_sleep(3)');
+  assert.equal(await jobs(), '0', 'closing must wait for the bid in progress');
+  await first('commit');
   assert.equal(await jobs(), '1');
   assert.equal(await run(`select sold || ' ' || final_price from public.auctions where id = ${auction(1)}`), 'true 1500.00');
 
   // A bid that waited past the deadline is refused.
-  await run(`select public.qa_auction(2, 'live', interval '2 seconds')`);
-  const [, late] = await Promise.all([
-    run(`begin; select id from public.auctions where id = ${auction(2)} for update; select pg_sleep(4); commit;`),
-    run(`select pg_sleep(1); ${bid(2, 2, 1500)}`),
-  ]);
-  assert.match(late, /Dražba je zaključena/);
+  await first(`select public.qa_auction(2, 'live', interval '3 seconds'); begin; select from public.auctions where id = ${auction(2)} for update`);
+  const late = second(bid(2, 2, 1500));
+  const waited = await first(`do $$ begin
+      for i in 1..1000 loop
+        exit when exists (select from pg_locks where not granted and pg_backend_pid() = any(pg_blocking_pids(pid)));
+        perform pg_sleep(0.01);
+      end loop;
+    end $$; select clock_timestamp() < ends_at from public.auctions where id = ${auction(2)}`);
+  assert.equal(waited, 't', 'the bid must be waiting before the deadline');
+  await first('select pg_sleep(3); commit');
+  assert.match(await late, /Dražba je zaključena/);
 
   // Several closers: every auction ends once.
   await run(`select public.qa_auction(n, 'live', interval '1 hour') from generate_series(10, 29) n`);

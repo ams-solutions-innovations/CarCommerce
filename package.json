@@ -12,6 +12,8 @@
     "build:all": "npm run build:avto && npm run build:navtika",
     "build:portals": "npm run build:all && node infra/portals/prepare.mjs",
     "release:portals": "node infra/portals/check-release.mjs && npm run build:portals && npm run test:portals && node infra/portals/check-release.mjs && npx wrangler@4 deploy --config infra/portals/avto.jsonc && npx wrangler@4 deploy --config infra/portals/navtika.jsonc",
+    "check:dev": "node scripts/release-dev.mjs --check",
+    "release:dev": "node scripts/release-dev.mjs",
     "preview": "vite preview --outDir dist-avto",
     "preview:navtika": "vite preview --outDir dist-navtika",
     "lint": "eslint src main.js",

@@ -28,6 +28,17 @@ jobs:
       - run: node --import tsx --test tests/*.test.ts
         working-directory: server
 
+  migrations:
+    name: Database migrations, rules and rollbacks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Needs only Node and Docker. The database is disposable, no hosted project is contacted.
+      - run: npm run test:migrations
+
   lint:
     name: Lint
     runs-on: ubuntu-latest
@@ -66,7 +77,7 @@ jobs:
             sleep 1
           done
           docker exec cc8-db pg_isready -h 127.0.0.1 -U postgres
-          cat tests/marketplace/setup.sql supabase/migrations/*_marketplace_search_page.sql supabase/migrations/*_avto_brand_inventory.sql tests/marketplace/verify.sql |
+          cat tests/marketplace/setup.sql supabase/migrations/*_marketplace_search_page.sql supabase/migrations/*_avto_brand_inventory.sql supabase/migrations/*_search_prices_and_machinery.sql tests/marketplace/verify.sql |
             docker exec -i cc8-db psql -U postgres -XqAt -v ON_ERROR_STOP=1
           node scripts/test-marketplace.mjs
       - run: npm run build
