@@ -27,7 +27,7 @@ Teh šest stvari čaka na vas. Prve tri so nujne.
 
 - Veja `main` zaostaja za `dev` za več kot 35 commitov, produkcijski bazi manjka šest migracij. Na obeh portalih je 0 oglasov.
 - Popravki iz nalog 0.7 in 1.1–1.11 so od 25. 12. na veji `dev`. Preizkusiti jih bo mogoče po objavi na dev (naloga 1.10).
-- Klepet ni začet. Pošta o povpraševanjih, rezervacijah in shranjenih iskanjih se ne pošilja.
+- Klepet ni začet. Sporočilo z oglasa prodajalec dobi po e-pošti, za povpraševanja podjetjem, rezervacije in shranjena iskanja pa se pošta ne pošilja.
 - Računov za plačila portal ne izdaja, plačila pa delujejo samo kot simulacija pri dražbah na dev.
 - MojaNavtika nima dev portala, lastne domene in kontaktnega obrazca.
 - Napak pri obiskovalcih ne spremlja nihče, ker Sentry na objavljenih portalih ni nastavljen.
@@ -72,7 +72,7 @@ Koledar bodo bolj kot koda določali odločitve, pravnik, računovodja, Stripe i
 Popravki iz tega pregleda (Claude)
 
 - [x] **1.1 Skriti plačilna podatka oglasa.** Stolpca `paid_amount` in `payment_ref` je lahko prebral vsak. Bila sta prazna in nihče ni pisal vanju, zato ju migracija `20261224110000` odstrani. Če bi v njima našla podatke, se ustavi. Faza 5 za plačila izpostavitve naredi zaščiteno tabelo, kot jo dražbe že imajo.
-- [x] **1.2 Skriti sponzoriranje v administraciji.** Baza od migracije `20261217142800` zavrne vsako spremembo sponzoriranja, tudi administratorjevo, zato gumbi niso delovali in so odstranjeni. Prvotni zapis, da tak oglas iz administracije izklopi iskanje v bazi, ni držal. To bi se zgodilo šele, ko bo izpostavitev nastavil strežnik (`src/services/marketplacePage.js:50`), zato jo naloga 5.4 najprej uredi v bazi.
+- [x] **1.2 Skriti sponzoriranje v administraciji.** Baza od migracije `20261217142800` zavrne vsako spremembo sponzoriranja, tudi administratorjevo, zato gumbi niso delovali in so odstranjeni. Prvotni zapis, da tak oglas iz administracije izklopi iskanje v bazi, ni držal. To bi se zgodilo šele, ko bo izpostavitev nastavil strežnik (`src/services/marketplacePage.js:51`), zato jo naloga 5.4 najprej uredi v bazi.
 - [x] **1.3 Popraviti besedila, ki ne držijo.** Domača stran je obljubljala oceno cene »pri vsakem oglasu« in zgodovino vozila. Ocena obstaja le ob dovolj primerljivih oglasih, servisna zgodovina le, če jo vnese servis. Pogoji MojaNavtike, politika zasebnosti in stran izklopljene dražbe so omenjali hrambo kupnine, ki je portal ne izvaja. Datum veljavnosti na pravnih straneh ostaja 14. 11. 2026, dokler besedil ne potrdi pravnik (2.2).
 - [x] **1.4 Pojasnilo ob preklicani prijavi z Googlom.** Google je človeka na MojaNavtiki vrnil na domačo stran, ki o preklicu ni povedala ničesar. Enako je bilo na obeh portalih pri prijavi v pojavnem oknu in pri oddaji oglasa. Zdaj se odpre stran za prijavo s pojasnilom.
 - [x] **1.5 Dopolniti izvoz osebnih podatkov.** Funkcija `my_data_export` (migracija `20261224120000`) doda dražbe, ponudbe, podpise, plačila, kontakte oglasov, servisne vnose, oddane prijave, ocene prodajalcev in omejitve objav, brskalnik pa storitve, zalogo in hrambo pnevmatik poslovnih računov. Izvoz ne vključi prijav drugih uporabnikov zoper prodajalca, števcev zlorab, čakajoče pošte, dnevnika administratorjev in tehničnih podatkov o prijavah v račun (naslov IP, brskalnik).
@@ -120,7 +120,7 @@ Postopek (Claude)
 - [ ] **2.2 Pravna besedila za pilot** (vi in pravnik, Claude vnese). Dopolniti sedež podjetja v pravnem obvestilu, pregledati pogoje, `zasebnost.html` in `pravno-obvestilo.html` ter na MojaNavtiki dodati potrditev pogojev pri registraciji z Googlom, kot je že na CarCommerce.
 - [ ] **2.3 Združitev `dev` v `main`** (vi potrdite) z zelenim CI. Na `main` sta dva commita, ki ju `dev` nima (naloga 0.8). Veja `dev` vse iz njiju že vsebuje, zato se v celoti obdrži `dev` (`git merge -s ours`). Navadna združitev bi sedem datotek pokvarila s podvojenimi uvozi, to je preverjeno s poskusom.
 - [ ] **2.4 Migracije** `20261223090000`, `20261224090000`, `20261224100000`, `20261224110000`, `20261224120000` in `20261224130000`. Produkcija jih še nima. Zadnjih treh ni niti na dev, tam jih je treba namestiti pred objavo portala. Brez zadnje portal deluje, vendar oglase s ceno po dogovoru na MojaNavtiki razvrsti med najcenejše, delovnih strojev pa ne najde med gospodarskimi vozili.
-- [ ] **2.5 Objava API, takoj zatem obeh portalov.** S tem se popravi tudi MojaNavtika, kjer sta logotip in naslov zdaj bela na svetlem ozadju. Strežnik pošto pošilja samo še prek Brevo in se brez njegovega ključa ne zažene, zato prej preveriti, da je ključ v produkciji.
+- [ ] **2.5 Objava API, takoj zatem obeh portalov.** S tem se popravi tudi MojaNavtika, ki ima zdaj v glavi logotip CarCommerce, glavni naslov pa bel na svetlem ozadju. Strežnik pošto pošilja samo še prek Brevo in se brez njegovega ključa ne zažene, zato prej preveriti, da je ključ v produkciji.
 - [ ] **2.6 Googlova stran za prijavo:** ime aplikacije ali lastna domena (vi in Claude).
 - [ ] **2.7 Preizkus v produkciji** s pravim uporabniškim računom: registracija, oglas s fotografijami, stik, prijava oglasa, izbris.
 - [ ] **2.8 Prvi oglasi** (vi). Predlog: vsaj 50 pravih oglasov, preden portal oglašujete. Pomaga uvoz »Že imate oglas?«, če ima produkcijski strežnik ključ Gemini (ni preverjeno).
@@ -144,7 +144,7 @@ Klepet
 Obvestila
 
 - [ ] **3.6 Povpraševanja in rezervacije.** Podjetje o novem povpraševanju ne dobi e-pošte, stranki pa ne o oddani, potrjeni ali odpovedani rezervaciji.
-- [ ] **3.7 Shranjena iskanja in padci cen.** Nastavitev obstaja, pošiljanja ni (`src/pages/onboarding.autohub.js:124`).
+- [ ] **3.7 Shranjena iskanja in padci cen.** Nastavitev obstaja, pošiljanja ni (`src/pages/onboarding.autohub.js:123`).
 - [ ] **3.8 Skupna čakalna vrsta za pošto** po vzoru tiste pri dražbah.
 
 Trajanje oglasa
