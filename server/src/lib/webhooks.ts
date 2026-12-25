@@ -1,9 +1,10 @@
-// Webhook signature verification (#15). External async events (Resend delivery
-// events, later Stripe payments) MUST be cryptographically verified before we
-// act on them — otherwise anyone who knows the URL can forge "payment succeeded".
+// Webhook signature verification (#15). External events (Supabase auth e-mail,
+// Stripe payments) MUST be cryptographically verified before we act on them.
+// Otherwise anyone who knows the URL can forge "payment succeeded".
 //
-// Resend uses Svix-style signatures: an HMAC-SHA256 over `${id}.${timestamp}.${body}`
-// keyed by the (base64) part of a `whsec_...` secret, compared in constant time.
+// Supabase signs like Svix (Standard Webhooks): an HMAC-SHA256 over
+// `${id}.${timestamp}.${body}` keyed by the (base64) part of a `whsec_...`
+// secret, compared in constant time.
 import crypto from 'node:crypto';
 
 function timingSafeEqual(a: string, b: string): boolean {
@@ -14,9 +15,9 @@ function timingSafeEqual(a: string, b: string): boolean {
 }
 
 /**
- * Verify a Svix/Resend webhook.
+ * Verify a Svix-style webhook (Supabase auth hook).
  * @param secret  the `whsec_...` signing secret
- * @param headers svix-id / svix-timestamp / svix-signature
+ * @param headers webhook-id / webhook-timestamp / webhook-signature
  * @param rawBody the EXACT received body bytes
  */
 export function verifySvixSignature(

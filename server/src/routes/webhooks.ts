@@ -2,34 +2,13 @@
 // (config.rawBody) so the signature verifies over exact bytes, and are anonymous
 // (no JWT) — trust comes from the cryptographic signature, nothing else.
 import type { FastifyPluginAsync } from 'fastify';
-import { verifySvixSignature, verifyStripeSignature } from '../lib/webhooks.js';
+import { verifyStripeSignature } from '../lib/webhooks.js';
 import { env } from '../config/env.js';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { authEmailHook } from './authEmail.js';
 
 export const webhookRoutes: FastifyPluginAsync = async (app) => {
   await app.register(authEmailHook);
-  // Resend delivery/bounce/complaint events.
-  app.post('/resend', { config: { rawBody: true } }, async (req, reply) => {
-    if (!env.RESEND_WEBHOOK_SECRET) {
-      return reply.code(503).send({ error: 'Webhook not configured', statusCode: 503 });
-    }
-    const ok = verifySvixSignature(
-      env.RESEND_WEBHOOK_SECRET,
-      {
-        id: req.headers['svix-id'] as string | undefined,
-        timestamp: req.headers['svix-timestamp'] as string | undefined,
-        signature: req.headers['svix-signature'] as string | undefined,
-      },
-      (req.rawBody as Buffer) ?? Buffer.from(''),
-    );
-    if (!ok) return reply.code(401).send({ error: 'Invalid signature', statusCode: 401 });
-
-    const event = JSON.parse((req.rawBody as Buffer).toString('utf8')) as { type?: string };
-    req.log.info({ type: event.type }, 'resend webhook');
-    // TODO: update delivery status (bounce → flag email, complaint → suppress).
-    return reply.code(200).send({ received: true });
-  });
 
   // Stripe payments — PATTERN ONLY (wire up when payments are integrated). The
   // webhook is the SINGLE source of truth that grants a paid boost: verify the

@@ -11,7 +11,7 @@ This is the backend that replaces the old direct-to-Firebase access.
 | Public images      | Cloudflare R2     | `src/lib/r2.ts`, `routes/uploads`     |
 | Search / filtering | Typesense         | `src/lib/typesense.ts`, `routes/search` |
 | Rate limiting      | Upstash Redis     | `src/lib/redis.ts`, `plugins/rateLimit` |
-| Email              | Resend            | `src/lib/resend.ts`, `routes/emails`  |
+| Email              | Brevo             | `src/lib/email.ts`, `routes/emails`   |
 | Error tracking     | Sentry            | `src/lib/sentry.ts`                   |
 | Analytics          | PostHog           | `src/lib/posthog.ts`                  |
 | Compute            | Docker container  | `Dockerfile`, `../infra/`             |
