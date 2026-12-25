@@ -72,7 +72,8 @@ function buildCsp() {
 
 export async function buildApp() {
   const app = Fastify({
-    logger: isProd
+    // The readable log is printed by a thread that at times kept a finished test from ending on Linux.
+    logger: env.NODE_ENV === 'test' ? false : isProd
       ? { level: 'info' }
       : { level: 'debug', transport: { target: 'pino-pretty' } },
     trustProxy: false,
