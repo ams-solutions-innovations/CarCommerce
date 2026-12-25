@@ -67,7 +67,7 @@ Najprej mora vse delovati na dev, šele nato sledi produkcija.
 - [ ] Plačilo dražbe na pravi testni strani Stripe (potrebna sta testna ključa)
 - [ ] Prvi zajem cen iz trgovine s pisnim dovoljenjem
 - [ ] MojaNavtika: dev portal in ročni preizkus
-- [ ] MojaNavtika: pojasnilo ob preklicu prijave z Googlom (uporabnik se zdaj vrne na domačo stran)
+- [x] MojaNavtika: pojasnilo ob preklicu prijave z Googlom
 
 ### Odločitve pred produkcijo
 - [ ] Kaj sledi, če zmagovalec dražbe ne plača premije
@@ -81,7 +81,7 @@ Najprej mora vse delovati na dev, šele nato sledi produkcija.
 - [ ] Izbrati plačljiv paket za gostovanje strežnika
 - [ ] Preveriti ključ Brevo na portalu in nastaviti spremljanje napak (Sentry)
 - [ ] Urediti ime aplikacije ali lastno domeno na Googlovi strani za prijavo
-- [ ] Namestiti preostale migracije: `20261223090000`, `20261224090000`, `20261224100000`
+- [ ] Namestiti preostale migracije: `20261223090000`, `20261224090000`, `20261224100000`, `20261224110000`, `20261224120000`, `20261224130000`
 - [ ] Objaviti API, takoj zatem portala
 
 Podrobnosti: [dražbe](../docs/AUCTIONS_HANDOFF.md), [zajem cen](../docs/WEBSCRAPING_HANDOFF.md), [varnost](../docs/SECURITY_ROADMAP.md).
