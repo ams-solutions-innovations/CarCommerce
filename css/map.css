@@ -356,6 +356,7 @@ body.dark-mode .brand-selected-pill .brand-pill-remove {
 /* Distance radio */
 .distance-radios {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.35rem;
 }
 
@@ -670,8 +671,12 @@ body.dark-mode .map-filter-actions .filter-reset-btn:hover {
 .map-no-results {
     text-align: center;
     padding: 2rem 1rem;
-    color: #94a3b8;
+    color: #475569;
     font-size: 0.85rem;
+}
+
+body.dark-mode .map-no-results {
+    color: #94a3b8;
 }
 
 .map-no-results i {
@@ -694,6 +699,11 @@ body.dark-mode .map-filter-actions .filter-reset-btn:hover {
 #businessMap {
     width: 100%;
     height: 100%;
+}
+
+/* The map did not load: its message stands under the location bar. */
+.map-page.no-map #businessMap {
+    padding-top: 4rem;
 }
 
 /* ── Custom Leaflet Markers ──────────────────────────────── */
@@ -1128,5 +1138,23 @@ body.dark-mode .map-overlay-loc {
 
     .map-locate-btn .btn-text {
         display: none;
+    }
+
+    /* Without the map the list takes its place. */
+    .map-page.no-map {
+        height: auto;
+        overflow: visible;
+    }
+
+    .map-page.no-map .map-right-panel {
+        flex: none;
+        order: -1;
+        min-height: 9rem;
+    }
+
+    .map-page.no-map .map-list {
+        display: flex;
+        margin: 0.75rem 0;
+        border-radius: 1.5rem;
     }
 }

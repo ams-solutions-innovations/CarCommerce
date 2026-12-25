@@ -7,7 +7,7 @@
 //
 // `key`        internal value stored in the body-type filter (kept compatible
 //              with previously used data-values where one existed).
-// `icon`       Font Awesome class for the card.
+// `icon`       drawing of the card (`custom-svg:#…` from the page).
 // `categories` ordered list of category labels (also used as their filter value).
 // ═══════════════════════════════════════════════════════════════════════════════
 

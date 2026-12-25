@@ -2,11 +2,8 @@
 // behind the unsubscribe link in alert e-mails (that one works either way).
 import { PLATFORM } from '../config/platform.js';
 import { fetchStatic } from '../core/staticFiles.js';
-import { escHtml } from '../utils/escHtml.js';
-import {
-    fetchAuctions, getAuctionAlert, normalizeAuctionRow, setAuctionAlert, stopAuctionAlert,
-} from '../services/auctionService.js';
-import { normalizeListingRow } from '../services/listingService.js';
+import { getAuctionAlert, setAuctionAlert, stopAuctionAlert } from '../services/auctionService.js';
+import { failureText } from '../utils/errorMap.js';
 
 const INTERESTS = [
     ['', 'Vsa vozila'], ['avto', 'Avtomobili'], ['moto', 'Motorji'], ['gospodarska', 'Gospodarska vozila'],
@@ -35,13 +32,6 @@ export function showUnsubscribe(host) {
     });
 }
 
-export async function loadLiveRows() {
-    return (await fetchAuctions(PLATFORM.id)).filter(item => item.listing).map(item => {
-        const listing = normalizeListingRow(item.listing);
-        return { listing: { ...listing, seller: listing.contact?.name || 'Prodajalec' }, auction: normalizeAuctionRow(item) };
-    });
-}
-
 /** The boats portal has only a notice of its own; it shares the board's markup. */
 export async function sharedBoard(notice) {
     const response = await fetchStatic('views/drazbe.html');
@@ -53,30 +43,19 @@ export async function sharedBoard(notice) {
     return board;
 }
 
-/** Removes controls without data behind them. Runs before the board is shown. */
+/** The note about publishing, and no car filters on the boats portal. Runs before the board is shown. */
 export function prepareLiveControls(board, { payments }) {
     const note = board.querySelector('p[role="note"]');
     note.style.flexBasis = '100%';
     note.innerHTML = `${payments === 'test' ? '<span class="az-bd az-test">TEST</span> Testno okolje, plačila se ne zaračunajo. ' : ''}<a class="pill" href="/novi-oglas?vrsta=drazba" style="text-decoration:none">Objavi dražbo</a>`;
-    for (const id of ['statusChipsGroup', 'priceHistogram', 'swReserveMet', 'swBinding']) {
-        const control = board.querySelector(`#${id}`);
-        (control?.closest('.az-tg') ?? (id === 'statusChipsGroup' ? control?.closest('.sec') : control))?.remove();
-    }
-    board.querySelectorAll('#timeRemainingChipsGroup .ct').forEach(count => count.remove());
-    board.querySelectorAll('#timeRemainingChipsGroup .chip').forEach(chip => chip.classList.remove('on'));
     if (PLATFORM.id === 'navtika') {
         board.querySelector('#vehicleTypeSegment').closest('.sec').remove();
         board.querySelector('a[href="/iskanje-drazbe"]').closest('.sec').remove();
     }
-    for (const [id, value] of [['sidebarPriceFrom', 0], ['sidebarPriceTo', 250000], ['sidebarYearFrom', 2000], ['sidebarYearTo', 2026]]) board.querySelector(`#${id}`).value = value;
-    board.querySelector('#brandChipsWrapper').textContent = '';
 }
 
-/** Offers the brands that exist and, to a signed-in visitor, e-mail alerts. */
-export async function prepareLiveBoard(board, rows) {
-    const brands = [...new Set(rows.map(row => row.listing.make).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sl'));
-    board.querySelector('#brandChipsWrapper').innerHTML = brands.map(brand =>
-        `<button type="button" class="bchip off" data-brand="${escHtml(brand)}" style="--rgb:37,99,235;cursor:pointer">${escHtml(brand)}</button>`).join('');
+/** Offers e-mail alerts to a signed-in visitor. */
+export async function offerAlerts(board) {
     await window.__authReady;
     if (!window.__currentUser || !board.isConnected) return;
     let alert;
@@ -97,7 +76,7 @@ export async function prepareLiveBoard(board, rows) {
             alert = await setAuctionAlert({ platform: PLATFORM.id, active, interest: form.elements.interest?.value ?? '' });
             status.textContent = active ? 'Obvestila so vključena.' : 'Obvestila so izklopljena.';
         } catch (error) {
-            status.textContent = error.message;
+            status.textContent = failureText(error);
         }
         button.disabled = false;
         label();

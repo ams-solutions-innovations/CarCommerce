@@ -132,19 +132,9 @@ test.describe('MojaNavtika category-aware search filters (port 4174)', () => {
         await expect(page.locator('#navOutboardGroup input[name="startType"]')).toHaveCount(2);
     });
 
-    test('Equipment (oprema) hides Motor in pogon and reveals boat-trailer specs when PrikoliceZaPlovila is selected', async ({ page }) => {
+    test('Equipment (oprema) opens the equipment search, where such listings are', async ({ page }) => {
         await page.goto('http://localhost:4174/iskanje?cat=oprema');
-        await page.waitForSelector('#advancedSearchForm[data-v="1-navtika"]', { timeout: 15000 });
-
-        await expect(page.locator('#navEngineAccordion')).toBeHidden();
-        await expect(page.locator('#navHullAccordion')).toBeHidden();
-        await expect(page.locator('#navTrailerGroup')).toBeHidden();
-
-        const trailerCard = page.locator('#boatTypeGrid .body-type-card[data-value="PrikoliceZaPlovila"]');
-        if (await trailerCard.count()) {
-            await trailerCard.click();
-            await expect(page.locator('#navTrailerGroup')).toBeVisible();
-            await expect(page.locator('#navTrailerGroup input[name="trailerGvwTo"]')).toBeVisible();
-        }
+        await expect(page).toHaveURL(/\/gume-in-deli$/);
+        await expect(page.locator('#navOpremaForm')).toBeVisible();
     });
 });

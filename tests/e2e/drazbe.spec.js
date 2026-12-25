@@ -156,4 +156,48 @@ test.describe('Auctions Board (/drazbe) — AutoHub Reference', () => {
         await expect(activeBar).toBeVisible();
         await expect(activeBar).toContainText('Gotovinsko plačilo');
     });
+
+    test('the sidebar counts and offers only real auctions, and its sliders filter', async ({ page }) => {
+        const cards = page.locator('#carListingsContainer article.az-c');
+        await expect(page.locator('aside[aria-label="Filtri"] .ct')).toHaveCount(0);
+        await expect(page.locator('#badgeCntAll')).toHaveText('3');
+        await expect(page.locator('#badgeCntSil')).toHaveText('1');
+        await expect(page.locator('#brandChipsWrapper .bchip')).toHaveText(['Porsche']);
+        for (const id of ['PriceFrom', 'PriceTo', 'YearFrom', 'YearTo']) await expect(page.locator(`#sidebar${id}`)).toHaveValue('');
+        await expect(cards.first()).toContainText('5 ponudb');
+        await expect(cards.first()).not.toContainText('spremlja');
+
+        await page.locator('#priceSliderTrack').scrollIntoViewIfNeeded();
+        const track = await page.locator('#priceSliderTrack').boundingBox();
+        const handle = await page.locator('#priceSliderTrack .handle').first().boundingBox();
+        await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(track.x + track.width * 0.9, handle.y + handle.height / 2, { steps: 5 });
+        await page.mouse.up();
+        expect(Number(await page.locator('#sidebarPriceFrom').inputValue())).toBeGreaterThan(200000);
+        await expect(cards).toHaveCount(0);
+        await page.locator('#resetPriceBtn').click();
+        await expect(page.locator('#sidebarPriceFrom')).toHaveValue('');
+        await expect(cards).toHaveCount(3);
+    });
+
+    test('filters from the address show in the sidebar and all of them can be cleared', async ({ page }) => {
+        await page.goto('/drazbe?aucType=live&aucTimeframe=24h&aucBinding=yes&make=Porsche&priceFrom=20000&priceTo=190000&yearFrom=2010&advanced=1&cat=avto');
+        const cards = page.locator('#carListingsContainer article.az-c');
+        await expect(cards).toHaveCount(1);
+        await expect(page.locator('.az-ty.liv')).toHaveClass(/on/);
+        await expect(page.locator('#timeRemainingChipsGroup [data-time="24h"]')).toHaveClass(/on/);
+        await expect(page.locator('#brandChipsWrapper [data-brand="Porsche"]')).not.toHaveClass(/off/);
+        await expect(page.locator('#sidebarPriceTo')).toHaveValue('190000');
+        await expect(page.locator('#sidebarYearFrom')).toHaveValue('2010');
+        await expect(page.locator('#activeFilterChipsBar')).toContainText('Obvezna prodaja');
+
+        await page.locator('#clearAllFiltersLink').click();
+        await expect(cards).toHaveCount(3);
+        await expect(page.locator('.az-ty.all')).toHaveClass(/on/);
+        await expect(page.locator('#timeRemainingChipsGroup .on')).toHaveCount(0);
+        await expect(page.locator('#brandChipsWrapper .bchip:not(.off)')).toHaveCount(0);
+        await expect(page.locator('#sidebarPriceTo')).toHaveValue('');
+        await expect(page.locator('#activeFilterChipsBar [data-clear]')).toHaveText([/Aktivne dražbe/]);
+    });
 });

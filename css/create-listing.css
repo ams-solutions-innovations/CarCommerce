@@ -542,7 +542,7 @@ body.dark-mode .cl-btn-inline:hover {
     min-width: 1.4rem;
     height: 1.4rem;
     border-radius: 999px;
-    background: rgba(255,255,255,0.25);
+    background: rgba(8,47,73,0.55);
     font-size: 0.75rem;
     font-weight: 700;
     padding: 0 0.3rem;
@@ -652,7 +652,7 @@ body.dark-mode .cl-dropzone p { color: #94a3b8; }
 
 .cl-thumb-hint {
     font-size: 0.75rem;
-    color: #94a3b8;
+    color: var(--text-muted, #64748b);
     margin-top: 0.5rem;
 }
 
@@ -667,7 +667,7 @@ body.dark-mode .cl-dropzone p { color: #94a3b8; }
     right: 1.25rem;
     top: 50%;
     transform: translateY(-50%);
-    color: #94a3b8;
+    color: var(--text-muted, #64748b);
     font-weight: 700;
     font-size: 0.85rem;
     pointer-events: none;
@@ -873,7 +873,7 @@ body.dark-mode .cl-review-section-header { border-bottom-color: rgba(255,255,255
 .cl-review-edit-btn {
     font-size: 0.78rem;
     font-weight: 600;
-    color: var(--color-primary-start);
+    color: var(--ah-link, var(--color-primary-start));
     background: none;
     border: none;
     cursor: pointer;
@@ -921,7 +921,7 @@ body.dark-mode .cl-review-item-value { color: #f1f5f9; }
     font-size: 0.72rem;
     font-weight: 700;
     color: #fff;
-    background: #3b82f6;
+    background: #2563eb;
     border-radius: 999px;
     vertical-align: middle;
 }
@@ -1109,27 +1109,6 @@ body.dark-mode .cl-redit-check { color: #f1f5f9; }
 
 body.dark-mode .cl-review-eq-addcustom { color: #c4b5fd; }
 
-/* ── Auth step ─────────────────────────────────────────────────────────────── */
-.cl-auth-wrap {
-    max-width: 400px;
-    margin: 0 auto;
-    text-align: center;
-}
-
-.cl-auth-info {
-    padding: 0.75rem 2rem;
-    background: rgba(37,99,235,0.05);
-    border: 1px solid rgba(37,99,235,0.12);
-    border-radius: 999px;
-    font-size: 0.85rem;
-    color: #475569;
-    margin-bottom: 1.5rem;
-    display: inline-block;
-    width: 100%;
-}
-
-body.dark-mode .cl-auth-info { color: #94a3b8; }
-
 /* ── Navigation buttons ──────────────────────────────────────────────────────*/
 .cl-nav {
     display: flex;
@@ -1206,23 +1185,6 @@ body.dark-mode .cl-btn--ghost:hover {
     color: #fff;
 }
 
-.cl-btn--google {
-    background: #fff;
-    color: #374151;
-    border: 1px solid rgba(0,0,0,0.1);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-    width: 100%;
-    justify-content: center;
-    margin-bottom: 0.75rem;
-    font-size: 0.92rem;
-    border-radius: 999px;
-}
-
-.cl-btn--google:hover {
-    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
-    transform: translateY(-1px);
-}
-
 .cl-btn--submit {
     background: #16a34a;
     color: #fff;
@@ -1235,27 +1197,6 @@ body.dark-mode .cl-btn--ghost:hover {
     box-shadow: 0 6px 22px rgba(22,163,74,0.4);
     transform: translateY(-1px);
 }
-
-/* ── Divider ─────────────────────────────────────────────────────────────────*/
-.cl-or {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    color: #94a3b8;
-    font-size: 0.8rem;
-    margin: 0.75rem 0;
-}
-
-.cl-or::before,
-.cl-or::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: rgba(0,0,0,0.08);
-}
-
-body.dark-mode .cl-or::before,
-body.dark-mode .cl-or::after { background: rgba(255,255,255,0.08); }
 
 /* ── Conditional section (e.g. electric fields) ───────────────────────────── */
 .cl-conditional {
@@ -1291,14 +1232,14 @@ body.dark-mode .cl-unit-toggle {
     font-weight: 700;
     padding: 0.2rem 0.6rem;
     border-radius: 999px;
-    color: #64748b;
+    color: #475569;
     cursor: pointer;
     transition: all 0.2s;
     font-family: inherit;
 }
 
 body.dark-mode .cl-unit-btn {
-    color: #94a3b8;
+    color: #cbd5e1;
 }
 
 .cl-unit-btn.active {
@@ -1460,7 +1401,7 @@ body.dark-mode .ac-contract { background: rgba(37,99,235,0.08); border-color: rg
 .ac-contract-icon { font-size: 1.4rem; }
 .ac-contract-title { font-weight: 700; margin: 0; color: #0f172a; }
 body.dark-mode .ac-contract-title { color: #f1f5f9; }
-.ac-contract-sub { font-size: 0.82rem; color: #64748b; margin: 0.2rem 0 0; line-height: 1.5; }
+.ac-contract-sub { font-size: 0.82rem; color: #475569; margin: 0.2rem 0 0; line-height: 1.5; }
 .ac-contract-modes { display: flex; gap: 0.5rem; margin-bottom: 0.85rem; flex-wrap: wrap; }
 .ac-mode-btn {
     border: 1px solid rgba(0,0,0,0.12);
@@ -1473,7 +1414,7 @@ body.dark-mode .ac-contract-title { color: #f1f5f9; }
     color: #475569;
 }
 body.dark-mode .ac-mode-btn { background: rgba(30,41,59,0.6); border-color: rgba(255,255,255,0.12); color: #cbd5e1; }
-.ac-mode-btn.active { background: var(--color-primary-start); color: #fff; border-color: var(--color-primary-start); }
+body .ac-mode-btn.active { background: var(--color-primary-start); color: #fff; border-color: var(--color-primary-start); }
 .ac-sign-canvas {
     width: 100%;
     height: 180px;
@@ -1485,11 +1426,11 @@ body.dark-mode .ac-mode-btn { background: rgba(30,41,59,0.6); border-color: rgba
 }
 .ac-sign-actions { display: flex; align-items: center; gap: 1rem; margin-top: 0.5rem; }
 .ac-sign-clear {
-    border: none; background: transparent; color: #ef4444;
+    border: none; background: transparent; color: #b91c1c;
     font-size: 0.82rem; font-weight: 600; cursor: pointer; padding: 0;
 }
-.ac-sign-status { font-size: 0.82rem; font-weight: 700; color: #16a34a; }
-.ac-print-note { font-size: 0.82rem; color: #64748b; line-height: 1.5; margin: 0 0 0.75rem; }
+.ac-sign-status { font-size: 0.82rem; font-weight: 700; color: #166534; }
+.ac-print-note { font-size: 0.82rem; color: #475569; line-height: 1.5; margin: 0 0 0.75rem; }
 .ac-print-btn {
     border: 1px solid var(--color-primary-start);
     background: #fff; color: var(--color-primary-start);
@@ -1497,6 +1438,9 @@ body.dark-mode .ac-mode-btn { background: rgba(30,41,59,0.6); border-color: rgba
     font-weight: 700; font-size: 0.85rem; cursor: pointer;
 }
 body.dark-mode .ac-print-btn { background: transparent; }
+body.dark-mode :is(.ac-contract-sub, .ac-print-note) { color: #cbd5e1; }
+body.dark-mode .ac-sign-clear { color: #fca5a5; }
+body.dark-mode .ac-sign-status { color: #4ade80; }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    AI listing import ("Že imate oglas?") — experimental

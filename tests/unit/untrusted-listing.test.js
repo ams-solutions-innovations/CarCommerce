@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { imageUrls } from '../../src/lib/imageUrls.js';
 import { showListingViews } from '../../src/utils/viewStats.js';
+import { webUrl } from '../../src/utils/escHtml.js';
 
 test('listing image addresses cannot leave an attribute or run code', () => {
   const [quoted] = imageUrls(['https://cdn.carcommerce.net/a.webp?x" onerror="alert(1)']);
@@ -11,6 +12,13 @@ test('listing image addresses cannot leave an attribute or run code', () => {
   assert.deepEqual(imageUrls('https://cdn.carcommerce.net/a.webp'), []);
   assert.deepEqual(imageUrls(['https://cdn.carcommerce.net/a%20b.webp']), ['https://cdn.carcommerce.net/a%20b.webp']);
   assert.deepEqual(imageUrls(['brand/a.jpg']), ['brand/a.jpg']);
+});
+
+test('the web page of a seller is linked only when it is a web address', () => {
+  for (const address of ['javascript:alert(1)', ' JavaScript:alert(1)', 'java\nscript:alert(1)', 'data:text/html,x', 'vbscript:x', 'file:///c:/x', 'https://', 'podjetje', null, undefined, {}, 0])
+    assert.equal(webUrl(address), '', String(address));
+  assert.equal(webUrl('vasepodjetje.si'), 'https://vasepodjetje.si/');
+  assert.equal(webUrl('http://www.vasepodjetje.si/o-nas?x="1"'), 'http://www.vasepodjetje.si/o-nas?x=%221%22');
 });
 
 function card(id) {

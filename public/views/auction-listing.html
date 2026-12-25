@@ -51,14 +51,14 @@
     </svg>
 
     <!-- Breadcrumb bar -->
-    <nav aria-label="Pot" style="display:flex;align-items:center;gap:8px;font-size:13px;color:#4a5b73;font-weight:500;flex-wrap:wrap">
-        <a href="/" style="color:#1d4ed8">Domov</a>
+    <nav aria-label="Pot" style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--az-muted);font-weight:500;flex-wrap:wrap">
+        <a href="/" style="color:var(--az-link)">Domov</a>
         <svg class="i" style="width:14px;height:14px"><use href="#i-right"></use></svg>
-        <a href="/drazbe" style="color:#1d4ed8">Dražbe</a>
+        <a href="/drazbe" style="color:var(--az-link)">Dražbe</a>
         <svg class="i" style="width:14px;height:14px"><use href="#i-right"></use></svg>
-        <span id="aucBreadcrumbMake" style="color:#1d4ed8">Znamka</span>
+        <span id="aucBreadcrumbMake" style="color:var(--az-link)">Znamka</span>
         <svg class="i" style="width:14px;height:14px"><use href="#i-right"></use></svg>
-        <span id="aucBreadcrumbModel" style="font-weight:700;color:#0c1b30">Model</span>
+        <span id="aucBreadcrumbModel" style="font-weight:700;color:var(--az-ink)">Model</span>
         <span style="margin-left:auto;display:flex;gap:8px">
             <button type="button" class="pill" id="aucBackToBoardBtn" style="height:38px;font-size:13px">
                 <svg class="i"><use href="#i-left"></use></svg>Nazaj na dražbe
@@ -66,14 +66,8 @@
         </span>
     </nav>
 
-    <!-- Toast Notification for Sniper Extension -->
-    <div id="aucToastBanner" class="az-toast" style="display:none;margin-top:16px;">
-        <svg class="i" style="width:20px;height:20px"><use href="#i-timer"></use></svg>
-        <span>Ponudba oddana. <b style="color:#fbbf6a">Dražba je podaljšana za 2 minuti.</b></span>
-    </div>
-
     <!-- Main Content Grid -->
-    <div style="display:flex;flex-wrap:wrap;gap:28px;margin-top:20px;align-items:flex-start">
+    <div class="az-live-columns" style="display:flex;flex-wrap:wrap;gap:28px;margin-top:20px;align-items:flex-start">
 
         <!-- Left Column: Gallery, Specs, Chart, History, Terms -->
         <div style="flex:999 1 640px;min-width:0;display:flex;flex-direction:column;gap:24px">
@@ -82,25 +76,17 @@
             <section aria-label="Galerija" class="auc-gallery-section">
                 <div style="position:relative;border-radius:32px;overflow:hidden;aspect-ratio:16/10;background:#0c1b30;box-shadow:0 2px 4px rgba(12,27,48,.06),0 28px 56px -26px rgba(11,31,63,.5)">
                     <img id="aucMainImg" src="" alt="Vozilo" style="width:100%;height:100%;object-fit:cover;display:block;object-position:50% 50%">
-                    <span style="position:absolute;left:20px;top:20px;display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:9999px;background:#0b1f3f;color:#fff;font-size:13px;font-weight:700">Dražba · rabljeno</span>
                     <button type="button" class="ibtn" id="aucPrevPhotoBtn" aria-label="Prejšnja fotografija" style="position:absolute;left:20px;top:50%;margin-top:-22px;background:rgba(255,255,255,.92);border-color:transparent">
                         <svg class="i"><use href="#i-left"></use></svg>
                     </button>
                     <button type="button" class="ibtn" id="aucNextPhotoBtn" aria-label="Naslednja fotografija" style="position:absolute;right:20px;top:50%;margin-top:-22px;background:rgba(255,255,255,.92);border-color:transparent">
                         <svg class="i"><use href="#i-right"></use></svg>
                     </button>
-                    <div style="position:absolute;left:20px;bottom:20px" class="seg" id="aucViewSeg">
-                        <button type="button" class="on" data-view="exterior">Zunanjost</button>
-                        <button type="button" data-view="interior">Notranjost</button>
-                    </div>
                     <div style="position:absolute;right:20px;bottom:20px;display:flex;align-items:center;gap:10px">
                         <span class="num" id="aucPhotoCounter" style="display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:9999px;background:rgba(8,22,45,.72);color:#fff;font-size:13px;font-weight:600">
                             <svg class="i" style="width:15px;height:15px"><use href="#i-camera"></use></svg>
                             <span id="aucCurrentPhotoIdx">1</span> / <span id="aucTotalPhotos">1</span>
                         </span>
-                        <button type="button" class="ibtn" id="aucFullscreenBtn" aria-label="Celozaslonski prikaz" style="width:36px;height:36px;background:rgba(255,255,255,.92);border-color:transparent">
-                            <svg class="i" style="width:16px;height:16px"><use href="#i-expand"></use></svg>
-                        </button>
                     </div>
                 </div>
 
@@ -111,25 +97,22 @@
             </section>
 
             <!-- Quick Jump Tab Bar -->
-            <div class="glass" style="display:flex;gap:4px;padding:6px;border-radius:9999px;flex-wrap:wrap;align-self:flex-start">
-                <a href="#sec-pregled" class="tab on">Pregled</a>
+            <div class="glass az-jump">
+                <a href="#aucTitleCard" class="tab on">Pregled</a>
                 <a href="#sec-podatki" class="tab">Podatki</a>
                 <a href="#sec-potek" class="tab">Potek cene</a>
-                <a href="#sec-ponudbe" class="tab">Ponudbe <span class="num" id="aucTabBidsCount" style="opacity:.7;margin-left:6px">0</span></a>
+                <a href="#sec-ponudbe" class="tab">Ponudbe <span class="num" id="aucTabBidsCount" style="margin-left:6px">0</span></a>
                 <a href="#sec-pogoji" class="tab">Pogoji dražbe</a>
-                <a href="#sec-prodajalec" class="tab">Prodajalec</a>
+                <a href="#aucDealerCard" class="tab">Prodajalec</a>
             </div>
 
             <!-- Key Technical Data Card (Fact Grid) -->
             <section class="card" id="sec-podatki" style="padding:8px" aria-label="Tehnični podatki">
                 <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 20px 6px">
                     <h2 class="h3">Ključni podatki</h2>
-                    <span style="font-size:13px;font-weight:700;color:#1d4ed8;display:inline-flex;align-items:center;gap:6px">
-                        Preverjeno vozilo <svg class="i" style="width:15px;height:15px"><use href="#i-check2"></use></svg>
-                    </span>
                 </div>
                 <div class="fact-grid" id="aucFactsContainer" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));">
-                    <!-- Injected dynamically with 9 factual specs -->
+                    <!-- What the seller stated, from auction-listing.js -->
                 </div>
             </section>
 
@@ -138,18 +121,13 @@
                 <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
                     <div>
                         <h2 class="h3">Potek cene</h2>
-                        <p id="aucChartSubtitle" style="font-size:13px;color:#5a6b83;margin-top:4px">Vsaka pika je oddana ponudba. Posodablja se v realnem času.</p>
+                        <p id="aucChartSubtitle" style="font-size:13px;color:var(--az-muted);margin-top:4px">Zadnje oddane ponudbe od izklicne cene naprej.</p>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap">
                         <span class="az-ch b" id="aucDeltaPill"><svg class="i"><use href="#i-trend"></use></svg> +0 € od izklicne</span>
-                        <span class="az-ch g" id="aucReserveBadge"><svg class="i"><use href="#i-check2"></use></svg> Minimalna cena dosežena</span>
                     </div>
                 </div>
-                <div style="margin-top:14px;overflow-x:auto;">
-                    <div id="aucPriceChartSvgWrap" style="min-width:600px;">
-                        <!-- SVG Chart Rendered dynamically via JS -->
-                    </div>
-                </div>
+                <div id="aucPriceChartSvgWrap" style="margin-top:14px"></div>
             </section>
 
             <!-- Live Bid History Section -->
@@ -157,17 +135,12 @@
                 <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
                     <div>
                         <h2 class="h3">Zgodovina ponudb</h2>
-                        <p style="font-size:13px;color:#5a6b83;margin-top:4px">Imena ponudnikov so delno skrita zaradi zasebnosti. Posodablja se v živo.</p>
+                        <p style="font-size:13px;color:var(--az-muted);margin-top:4px">Ponudniki so označeni s številkami, najvišja ponudba je na vrhu.</p>
                     </div>
                     <span class="az-ch b" id="aucHistoryHeaderStats"><svg class="i"><use href="#i-gavel"></use></svg> 0 ponudb</span>
                 </div>
-                <div id="aucBidHistoryList" style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+                <div id="aucBidHistoryList" class="az-hist" style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
                     <!-- Injected dynamically via JS -->
-                </div>
-                <div style="display:flex;justify-content:center;margin-top:16px">
-                    <button type="button" class="pill" id="aucExpandBidsBtn" style="height:46px;display:none;">
-                        Prikaži vse ponudbe <svg class="i"><use href="#i-down"></use></svg>
-                    </button>
                 </div>
             </section>
 
@@ -179,43 +152,43 @@
                         <span class="ic"><svg class="i"><use href="#i-signature"></use></svg></span>
                         <div>
                             <b>Obvezna prodaja</b>
-                            <p>Ponudba in prodaja sta pravno zavezujoči. Pogodbo med kupcem in prodajalcem ustvarimo samodejno.</p>
+                            <p>Ponudba in prodaja sta zavezujoči. Pogodbo potrdita prodajalec ob objavi in ponudnik ob ponudbi.</p>
                         </div>
-                        <span class="rt" id="condBindingVal" style="color:#0f766e">Da</span>
+                        <span class="rt" style="color:var(--az-good)">Da</span>
                     </div>
                     <div class="az-cd">
-                        <span class="ic" id="condCashIcon"><svg class="i"><use href="#i-wallet"></use></svg></span>
+                        <span class="ic"><svg class="i"><use href="#i-wallet"></use></svg></span>
                         <div>
                             <b>Gotovinsko plačilo ob prevzemu</b>
-                            <p id="condCashDesc">Plačilo z gotovino ob prevzemu vozila.</p>
+                            <p id="condCashDesc"></p>
                         </div>
-                        <span class="rt" id="condCashVal">Da</span>
+                        <span class="rt" id="condCashVal"></span>
                     </div>
                     <div class="az-cd">
                         <span class="ic"><svg class="i"><use href="#i-shieldck"></use></svg></span>
                         <div>
-                            <b>Plačilo prek platforme</b>
-                            <p>Kupec plača končno ceno in 3 % premijo. Znesek se zadrži v zaščiti 48 ur po prevzemu vozila.</p>
+                            <b>Kupčeva premija</b>
+                            <p>Zmagovalec plača platformi 3 % končne cene. Kupnino vozila uredi neposredno s prodajalcem, platforma je ne prejme in ne hrani.</p>
                         </div>
-                        <span class="rt" style="color:#0f766e">48 ur</span>
+                        <span class="rt" style="color:var(--az-good)">3 %</span>
                     </div>
                     <div class="az-cd">
                         <span class="ic"><svg class="i"><use href="#i-cal"></use></svg></span>
                         <div>
-                            <b>Ogled vozila pred ponudbo</b>
-                            <p>Termin ogleda dogovorite neposredno s prodajalcem pred oddajo ponudbe.</p>
+                            <b>Kontakt in prevzem</b>
+                            <p>Prodajalec in zmagovalec si kontakta izmenjata po prodaji. Pred ponudbo preverite opis in fotografije.</p>
                         </div>
-                        <span class="rt" style="color:#0f766e">Možen</span>
+                        <span class="rt" style="color:var(--az-good)">Po prodaji</span>
                     </div>
                 </div>
             </section>
 
 
             <!-- Similar Ending Soon Auctions Grid -->
-            <section aria-label="Podobne dražbe">
+            <section aria-label="Podobne dražbe" hidden>
                 <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px">
                     <h2 class="h3">Dražbe, ki se kmalu iztečejo</h2>
-                    <a href="/drazbe" style="font-size:13px;font-weight:700;color:#1d4ed8;display:inline-flex;align-items:center;gap:6px">
+                    <a href="/drazbe" style="font-size:13px;font-weight:700;color:var(--az-link);display:inline-flex;align-items:center;gap:6px">
                         Vse dražbe <svg class="i"><use href="#i-right"></use></svg>
                     </a>
                 </div>
@@ -225,31 +198,23 @@
             </section>
         </div>
 
-        <!-- Right Sticky Sidebar Column: Bidding Box, Stats, FAQ, Dealer -->
+        <!-- Right column: state and price, questions, seller -->
         <aside style="flex:1 1 360px;max-width:420px;display:flex;flex-direction:column;gap:20px" aria-label="Dražba in prodajalec">
 
             <!-- Vehicle Title Card -->
-            <div id="aucTitleCard" style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px 20px 28px;border-radius:28px;background:linear-gradient(90deg,rgba(37,99,235,.14) 0%,rgba(37,99,235,.02) 100%);border:1px solid rgba(37,99,235,.25);box-shadow:0 12px 32px -18px rgba(37,99,235,.25)">
+            <div id="aucTitleCard" class="az-first" style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px 20px 28px;border-radius:28px;background:linear-gradient(90deg,rgba(37,99,235,.14) 0%,rgba(37,99,235,.02) 100%);border:1px solid rgba(37,99,235,.25);box-shadow:0 12px 32px -18px rgba(37,99,235,.25)">
                 <div>
                     <h1 class="d" id="aucHeaderTitle" style="font-size:28px;font-weight:800;letter-spacing:-.025em;line-height:1.1">Vozilo</h1>
-                    <div id="aucHeaderSubtitle" style="font-size:16px;font-weight:600;color:#4a5b73;margin-top:4px">Podmodel</div>
+                    <div id="aucHeaderSubtitle" style="font-size:16px;font-weight:600;color:var(--az-muted);margin-top:4px">Podmodel</div>
                 </div>
                 <img id="aucHeaderBrandLogo" src="" alt="" style="width:58px;height:58px;object-fit:contain;display:none;">
             </div>
 
-            <!-- Dynamic Bidding State Box (Controlled by State Machine) -->
-            <div class="card" id="aucBiddingBox" style="padding:24px 24px 22px;display:flex;flex-direction:column;gap:16px">
-                <!-- Auction Badges Row -->
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                    <span class="az-bd liv" id="aucTypeBadge"><svg class="i"><use href="#i-eye"></use></svg> Živa dražba</span>
-                    <span class="az-bd bi" id="aucBindingBadge"><svg class="i"><use href="#i-check"></use></svg> Obvezna prodaja</span>
-                    <span class="az-lv" id="aucLiveStatusBadge" style="position:static;margin-left:auto;background:#fee2e2">V ŽIVO</span>
-                </div>
+            <!-- The state while auctions are off. While they are on, auction-live.js fills this box. -->
+            <div class="card az-first" id="aucBiddingBox" style="padding:24px 24px 22px;display:flex;flex-direction:column;gap:16px">
+                <div id="aucBadges" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"></div>
+                <div id="aucStateBannerContainer" style="display:none"></div>
 
-                <!-- Dynamic State Container (States 1, 2, 3, 4, 5, 7, 8, 9) -->
-                <div id="aucStateBannerContainer" style="display:none;"></div>
-
-                <!-- Big 4-Tile Countdown -->
                 <div id="aucTilesSection">
                     <div class="az-tiles" id="aucCountdownTiles">
                         <div><b id="tileDays">00</b><span>DAN</span></div>
@@ -257,200 +222,81 @@
                         <div><b id="tileMins">00</b><span>MIN</span></div>
                         <div><b id="tileSecs">00</b><span>SEK</span></div>
                     </div>
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px;font-size:12.5px;color:#5a6b83;font-weight:600">
-                        <span>do zaključka dražbe</span>
-                        <span id="aucEndFullDate">Zaključek kmalu</span>
-                    </div>
+                    <p class="az-small az-split"><span>do zaključka dražbe</span><span id="aucEndFullDate"></span></p>
                 </div>
 
-                <div style="height:1px;background:#e8eef6"></div>
-
-                <!-- Current Price & Market Value Meter -->
                 <div>
-                    <div style="font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#6b7b93">Trenutna ponudba</div>
-                    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:6px">
-                        <span class="az-bg" id="aucCurrentPriceText">0 €</span>
-                        <span class="az-ch g" id="aucMarketDiffPill"><svg class="i"><use href="#i-trend"></use></svg> Ugodna ponudba</span>
-                    </div>
-                    <div class="az-s" style="margin-top:12px">
-                        <span><svg class="i"><use href="#i-gavel"></use></svg><b id="aucBidsCountStat">0</b> ponudb</span>
-                        <span><svg class="i"><use href="#i-users"></use></svg><b id="aucBiddersCountStat">0</b> ponudnikov</span>
-                        <span style="color:#5a6b83">Izklicna: <b id="aucStartPriceStat">0 €</b></span>
-                    </div>
-                    <div style="margin-top:10px" id="aucReserveStatusWrap">
-                        <span class="az-rs ok" id="aucReserveMetStatus"><svg class="i"><use href="#i-check2"></use></svg> Minimalna cena dosežena</span>
+                    <div class="az-lbl" id="aucPriceLabel">Trenutna ponudba</div>
+                    <div class="az-bg" id="aucCurrentPriceText"></div>
+                    <div class="az-s">
+                        <span id="aucBidsCount"><svg class="i"><use href="#i-gavel"></use></svg><b id="aucBidsCountStat"></b></span>
+                        <span>Izklicna: <b id="aucStartPriceStat"></b></span>
                     </div>
                 </div>
 
-                <!-- Market Value Track -->
-                <div style="display:flex;flex-direction:column;gap:8px">
-                    <div class="az-mt"><span id="aucMarketMeterPin" style="left:35%"></span></div>
-                    <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:#4a5b73">
-                        <span>Ugodno</span>
-                        <span id="aucMarketEstimateText">Ocenjena tržna cena</span>
-                        <span>Visoko</span>
-                    </div>
-                </div>
-
-                <div style="height:1px;background:#e8eef6"></div>
-
-                <!-- Bid Submission Form -->
-                <div id="aucBidFormWrap" style="display:flex;flex-direction:column;gap:10px">
-                    <div style="display:flex;align-items:baseline;justify-content:space-between">
-                        <b style="font-size:14px">Vaša ponudba</b>
-                        <span style="font-size:12px;color:#5a6b83;font-weight:600" id="aucMinStepText">korak 50 €</span>
-                    </div>
-
-                    <div class="az-in" id="aucBidInputContainer">
-                        <b id="aucBidInputDisplay">0 €</b>
-                        <small id="aucBidMinBadge">najmanj</small>
-                    </div>
-
-                    <!-- Quick Increment Steps -->
-                    <div class="az-qs" id="aucQuickSteps">
-                        <button type="button" class="on" data-step="0">Najmanj</button>
-                        <button type="button" data-step="100">+100 €</button>
-                        <button type="button" data-step="500">+500 €</button>
-                        <button type="button" data-step="1000">+1.000 €</button>
-                    </div>
-                </div>
-
-                <!-- Proxy Auto-Bidding Box -->
-                <div class="az-pro" id="aucProxyBox">
-                    <div class="h">
-                        <svg class="i"><use href="#i-bolt"></use></svg>
-                        <span>Predponudba (avtomatsko licitiranje)</span>
-                        <button disabled type="button" class="tsw" id="aucProxySwitch" role="switch" aria-checked="false"></button>
-                    </div>
-                    <p>Sistem bo samodejno licitiral za vas do izbranega zneska, ko vas nekdo prehiti.</p>
-                    <div id="aucProxyInputRow" style="display:none;margin-top:10px;">
-                        <input type="text" id="aucProxyInput" class="fld num" placeholder="Maksimalni znesek v €" style="height:44px;" />
-                    </div>
-                </div>
-
-                <!-- Notification Options -->
-                <div style="display:flex;flex-direction:column;gap:12px">
-                    <div class="az-nt">
-                        <span>Obvesti me po e-pošti, ko me nekdo prehiti</span>
-                        <button disabled type="button" class="tsw on" id="aucNotifyOutbidSwitch" role="switch" aria-checked="false"></button>
-                    </div>
-                    <div class="az-nt">
-                        <span>Obvesti me, ko cena preseže</span>
-                        <div class="fld" style="margin-left:auto;width:120px;height:38px;padding:0 12px;">
-                            <input type="number" id="aucThresholdInput" placeholder="Znesek" style="border:0;width:100%;font:inherit;outline:none;background:transparent;" />
-                            <span style="color:#5a6b83">€</span>
+                <div id="aucOffer" style="display:flex;flex-direction:column;gap:16px">
+                    <div style="display:flex;flex-direction:column;gap:10px">
+                        <div class="az-split"><b>Vaša ponudba</b><small class="az-small">korak 50 €</small></div>
+                        <div class="az-in"><b id="aucBidInputDisplay"></b></div>
+                        <div class="az-qs" id="aucQuickSteps">
+                            <button type="button" class="on" data-step="0">Najmanj</button>
+                            <button type="button" data-step="100">+100 €</button>
+                            <button type="button" data-step="500">+500 €</button>
+                            <button type="button" data-step="1000">+1.000 €</button>
                         </div>
                     </div>
-                </div>
-
-                <!-- Primary CTA Button -->
-                <div>
-                    <button disabled type="button" class="btn-cta" id="aucSubmitBidBtn" style="width:100%">
-                        <svg class="i" style="width:20px;height:20px"><use href="#i-gavel"></use></svg>
-                        <span id="aucSubmitBtnText">Oddaj ponudbo</span>
-                    </button>
-                    <p style="font-size:12px;color:#5a6b83;margin-top:10px;line-height:1.5;text-align:center">
-                        Pred oddajo podpišete zavezo k nakupu. Zmagovalec plača končno ceno in kupčevo premijo.
-                    </p>
-                </div>
-
-                <!-- Sniper Protection Notice -->
-                <div class="az-snip">
-                    <svg class="i"><use href="#i-shieldck"></use></svg>
-                    <span>Zaščita pred sniperji: ponudba v zadnjih 2 minutah podaljša dražbo za 2 minuti.</span>
-                </div>
-
-                <!-- Fee Transparency Breakdown -->
-                <div class="az-fee" id="aucFeeCard">
-                    <div>
-                        <span>Trenutna ponudba</span>
-                        <b id="aucFeePrice">0 €</b>
+                    <button disabled type="button" class="btn-cta" id="aucSubmitBidBtn" style="width:100%">Oddaja ponudb trenutno ni na voljo</button>
+                    <div class="az-snip" id="aucSnip">
+                        <svg class="i"><use href="#i-shieldck"></use></svg>
+                        <span>Ponudba v zadnjih 2 minutah podaljša dražbo za 2 minuti.</span>
                     </div>
-                    <div>
-                        <span>Kupčeva premija <small>(3 %)</small></span>
-                        <b id="aucFeePremium">0 €</b>
+                    <div class="az-fee">
+                        <div><span>Vaša ponudba</span><b id="aucFeePrice"></b></div>
+                        <div><span>Kupčeva premija <small>(3 %)</small></span><b id="aucFeePremium"></b></div>
+                        <div class="t"><span>Skupaj ob zmagi</span><b id="aucFeeTotal"></b></div>
+                        <small>Kupnino plačate neposredno prodajalcu, premijo pa platformi po zmagi.</small>
                     </div>
-                    <div class="t">
-                        <span>Skupaj ob zmagi</span>
-                        <b id="aucFeeTotal">0 €</b>
-                    </div>
-                    <small>Premija je plačilo za varno uporabo platforme. Prodajalec ne plača provizije.</small>
-                </div>
-            </div>
-
-            <!-- Interest Stats Card -->
-            <div class="card" style="padding:22px 24px;display:flex;flex-direction:column;gap:14px">
-                <div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#5a6b83">
-                    <svg class="i"><use href="#i-eye"></use></svg> ZANIMANJE ZA DRAŽBO
-                </div>
-                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
-                    <div style="background:#f1f6fd;border-radius:16px;padding:12px 8px;text-align:center">
-                        <div class="d num" id="aucStatWatchers" style="font-weight:800;font-size:22px;color:#1d4ed8">158</div>
-                        <div style="font-size:12px;color:#4a5b73">Spremlja</div>
-                    </div>
-                    <div style="background:#f1f6fd;border-radius:16px;padding:12px 8px;text-align:center">
-                        <div class="d num" id="aucStatViews" style="font-weight:800;font-size:22px;color:#1d4ed8">1.284</div>
-                        <div style="font-size:12px;color:#4a5b73">Ogledov</div>
-                    </div>
-                    <div style="background:#f1f6fd;border-radius:16px;padding:12px 8px;text-align:center">
-                        <div class="d num" id="aucStatBidders" style="font-weight:800;font-size:22px;color:#1d4ed8">8</div>
-                        <div style="font-size:12px;color:#4a5b73">Ponudnikov</div>
-                    </div>
-                </div>
-                <button disabled type="button" class="pill" id="aucBookViewingBtn" style="height:50px;justify-content:center">
-                    <svg class="i"><use href="#i-cal"></use></svg> Rezerviraj ogled vozila
-                </button>
-                <div style="display:flex;gap:8px">
-                    <button disabled type="button" class="pill btn-save" id="aucSaveToBoardBtn" style="flex:1.4;padding:0 12px">
-                        <svg class="i"><use href="#i-heart"></use></svg> Shrani v mapo <svg class="i"><use href="#i-down"></use></svg>
-                    </button>
-                    <button disabled type="button" class="pill" id="aucCompareBtn" style="flex:1;padding:0 12px">
-                        <svg class="i"><use href="#i-scale"></use></svg> Primerjaj
-                    </button>
-                    <button disabled type="button" class="ibtn" id="aucShareBtn" aria-label="Deli dražbo">
-                        <svg class="i"><use href="#i-share"></use></svg>
-                    </button>
                 </div>
             </div>
 
             <!-- FAQ Accordion Card -->
             <div class="card" style="padding:22px 26px 8px">
-                <div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#5a6b83;display:flex;align-items:center;gap:8px">
+                <div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--az-muted);display:flex;align-items:center;gap:8px">
                     <svg class="i"><use href="#i-help"></use></svg> POGOSTA VPRAŠANJA
                 </div>
                 <div style="margin-top:6px">
-                    <details style="padding:14px 0;border-bottom:1px solid #eef3fa;cursor:pointer;">
+                    <details style="padding:14px 0;border-bottom:1px solid var(--az-line);cursor:pointer;">
                         <summary style="font-weight:700;font-size:14px;list-style:none;display:flex;align-items:center;justify-content:space-between;">
                             Kaj se zgodi, če me nekdo prehiti?
-                            <svg class="i" style="width:16px;height:16px;color:#5a6b83;"><use href="#i-down"></use></svg>
+                            <svg class="i" style="width:16px;height:16px;color:var(--az-muted);"><use href="#i-down"></use></svg>
                         </summary>
-                        <p style="font-size:13px;color:#5a6b83;margin-top:8px;line-height:1.45;">Takoj prejmete e-poštno obvestilo in možnost hitre oddaje nove ponudbe z enim klikom.</p>
+                        <p style="font-size:13px;color:var(--az-muted);margin-top:8px;line-height:1.45;">Če imate vključeno obvestilo, prejmete e-pošto. Oddate lahko novo, višjo ponudbo.</p>
                     </details>
-                    <details style="padding:14px 0;border-bottom:1px solid #eef3fa;cursor:pointer;">
+                    <details style="padding:14px 0;border-bottom:1px solid var(--az-line);cursor:pointer;">
                         <summary style="font-weight:700;font-size:14px;list-style:none;display:flex;align-items:center;justify-content:space-between;">
-                            Kaj je predponudba?
-                            <svg class="i" style="width:16px;height:16px;color:#5a6b83;"><use href="#i-down"></use></svg>
+                            Kaj je pred-dražba?
+                            <svg class="i" style="width:16px;height:16px;color:var(--az-muted);"><use href="#i-down"></use></svg>
                         </summary>
-                        <p style="font-size:13px;color:#5a6b83;margin-top:8px;line-height:1.45;">Avtomatski sistem, ki licitira namesto vas do vašega maksimalnega zneska z minimalnim korakom.</p>
+                        <p style="font-size:13px;color:var(--az-muted);margin-top:8px;line-height:1.45;">Pri pred-dražbi najprej zbiramo javne ponudbe, zadnji 2 uri pa poteka živa faza z zaščito pred ponudbami v zadnjem trenutku.</p>
                     </details>
-                    <details style="padding:14px 0;border-bottom:1px solid #eef3fa;cursor:pointer;">
+                    <details style="padding:14px 0;border-bottom:1px solid var(--az-line);cursor:pointer;">
                         <summary style="font-weight:700;font-size:14px;list-style:none;display:flex;align-items:center;justify-content:space-between;">
                             Kdaj in kako plačam?
-                            <svg class="i" style="width:16px;height:16px;color:#5a6b83;"><use href="#i-down"></use></svg>
+                            <svg class="i" style="width:16px;height:16px;color:var(--az-muted);"><use href="#i-down"></use></svg>
                         </summary>
-                        <p style="font-size:13px;color:#5a6b83;margin-top:8px;line-height:1.45;">Zmagovalec plača v 48 urah po zaključku. Denar se zadrži v zaščiti do varnega prevzema vozila.</p>
+                        <p style="font-size:13px;color:var(--az-muted);margin-top:8px;line-height:1.45;">Kupnino in prevzem uredita s prodajalcem neposredno po pogodbi. Premijo 3 % plačate platformi na spletu po zmagi.</p>
                     </details>
-                    <details style="padding:14px 0;border-bottom:1px solid #eef3fa;cursor:pointer;">
+                    <details style="padding:14px 0;border-bottom:1px solid var(--az-line);cursor:pointer;">
                         <summary style="font-weight:700;font-size:14px;list-style:none;display:flex;align-items:center;justify-content:space-between;">
                             Kaj, če oddam v zadnjih minutah?
-                            <svg class="i" style="width:16px;height:16px;color:#5a6b83;"><use href="#i-down"></use></svg>
+                            <svg class="i" style="width:16px;height:16px;color:var(--az-muted);"><use href="#i-down"></use></svg>
                         </summary>
-                        <p style="font-size:13px;color:#5a6b83;margin-top:8px;line-height:1.45;">Vsaka ponudba v zadnjih 2 minutah samodejno podaljša dražbo še za 2 minuti (zaščita pred sniperji).</p>
+                        <p style="font-size:13px;color:var(--az-muted);margin-top:8px;line-height:1.45;">Vsaka ponudba v zadnjih 2 minutah podaljša dražbo za 2 minuti. Pri tihi dražbi podaljšanja ni.</p>
                     </details>
                 </div>
             </div>
 
-            <!-- Verified Dealer Card -->
+            <!-- Seller -->
             <div class="card" id="aucDealerCard" style="padding:24px 26px;display:flex;flex-direction:column;gap:16px">
                 <div style="display:flex;align-items:center;gap:14px">
                     <span class="d" id="aucDealerInitials" style="width:56px;height:56px;border-radius:9999px;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;flex:none">AH</span>
@@ -458,20 +304,13 @@
                         <div class="d" id="aucDealerName" style="font-weight:800;font-size:17px;line-height:1.2">Prodajalec</div>
                     </div>
                 </div>
-                <div style="display:flex;flex-direction:column;gap:10px;font-size:14px;color:#33445c">
+                <div style="display:flex;flex-direction:column;gap:10px;font-size:14px;color:var(--az-text)">
                     <div style="display:flex;gap:10px;align-items:flex-start">
                         <svg class="i" style="width:17px;height:17px;"><use href="#i-pin"></use></svg>
-                        <span id="aucDealerAddress">Ljubljana, Slovenija</span>
-                    </div>
-                    <div style="display:flex;gap:10px;align-items:flex-start">
-                        <svg class="i" style="width:17px;height:17px;"><use href="#i-clock"></use></svg>
-                        <span>Pon–pet 08:00–18:00<br>Sobota 08:00–13:00</span>
+                        <span id="aucDealerAddress"></span>
                     </div>
                 </div>
-                <a href="/oglasi" class="pill" style="height:46px;justify-content:center;">
-                    Vsi oglasi prodajalca <svg class="i"><use href="#i-right"></use></svg>
-                </a>
-                <a href="#" style="display:inline-flex;align-items:center;gap:6px;align-self:center;font-size:13px;color:#4a5b73">
+                <a href="/kontakt" style="display:inline-flex;align-items:center;gap:6px;align-self:center;font-size:13px;color:var(--az-muted)">
                     <svg class="i"><use href="#i-flag"></use></svg> Prijavi dražbo
                 </a>
             </div>

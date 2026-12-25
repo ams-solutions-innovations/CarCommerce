@@ -315,9 +315,9 @@
                                             <div class="form-group" style="display:flex; flex-direction:column; gap:0.4rem;">
                                                 <label style="font-size:0.85rem; font-weight:600; color:var(--text-dark);">Stanje vozila</label>
                                                 <div class="adv-chip-group" style="display:flex; flex-wrap:wrap; gap:0.4rem; justify-content:center;">
-                                                    <label class="adv-chip" style="font-size:0.75rem; padding:0.35rem 0.75rem;"><input type="checkbox" name="condition" value="Novo vozilo"> Novo vozilo</label>
+                                                    <label class="adv-chip" style="font-size:0.75rem; padding:0.35rem 0.75rem;"><input type="checkbox" name="condition" value="Novo"> Novo vozilo</label>
                                                     <label class="adv-chip" style="font-size:0.75rem; padding:0.35rem 0.75rem;"><input type="checkbox" name="condition" value="Rabljeno"> Rabljeno</label>
-                                                    <label class="adv-chip" style="font-size:0.75rem; padding:0.35rem 0.75rem;"><input type="checkbox" name="condition" value="Testno vozilo"> Testno vozilo</label>
+                                                    <label class="adv-chip" style="font-size:0.75rem; padding:0.35rem 0.75rem;"><input type="checkbox" name="condition" value="Razstavno"> Razstavno / testno</label>
                                                 </div>
                                             </div>
 
@@ -507,7 +507,7 @@
                             <i data-lucide="rotate-ccw"></i> Počisti
                         </button>
                         <button type="button" class="mobile-filter-footer-apply" id="mobileFilterApplyBtn">
-                            Prikaži (<span id="mobileFilterCountBadge">0</span>)
+                            Prikaži <span id="mobileFilterCountBadge"></span>
                         </button>
                     </div>
                 </aside>
@@ -545,10 +545,7 @@
                     <div id="activeFiltersTopbar" class="active-filters-topbar"></div>
 
                     <div id="carListingsContainer" class="grid-layout">
-                        <div class="biz-empty">
-                            <i data-lucide="car"></i>
-                            <div><span data-i18n-key="biz_no_listings">Ta avtohiša nima aktivnih oglasov.</span></div>
-                        </div>
+                        <p class="biz-empty" role="status" data-i18n-key="loading">Nalagam…</p>
                     </div>
                 </div>
             </div>

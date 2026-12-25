@@ -1,5 +1,12 @@
 // Pure helpers for the auction pages (no DOM, no network).
 
+/** auction_type → [badge class, icon, label] */
+export const AUCTION_TYPES = {
+    live: ['liv', 'eye', 'Živa dražba'],
+    prebid: ['pre', 'clock', 'Pred-dražba'],
+    silent: ['sil', 'lockk', 'Tiha dražba'],
+};
+
 export const eur = value => (Number(value) || 0).toLocaleString('sl-SI', {
     useGrouping: 'always', minimumFractionDigits: Number(value) % 1 ? 2 : 0, maximumFractionDigits: 2,
 }) + ' €';

@@ -122,3 +122,64 @@ test('vehicle results distinguish a failed request, empty inventory and no match
  await page.goto('/oglasi?cat=avto&priceTo=1');
  await expect(page.getByRole('heading', {name:'Ni zadetkov za izbrane filtre'})).toBeVisible();
 });
+
+test('a town finds listings that state only their region, and an unknown town says so', async ({ page }) => {
+    const place = (id, region) => ({ ...rows[0], id, data: { ...rows[0].data, location: { country: 'SI', region } } });
+    await page.route(/\/rest\/v1\/listings/, route => route.fulfill({ json: [place('same-region', 'Osrednjeslovenska'), place('next-region', 'Gorenjska'), place('far-region', 'Pomurska')] }));
+    await page.goto('/iskanje?cat=avto');
+    await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 3');
+    await openSection(page, 'acc-location');
+    await page.locator('#cityInput').fill('Ljubljana');
+    await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 2');
+    await page.locator('#searchBtn').click();
+    await expect(page.locator('.listing-card')).toHaveCount(2);
+    await expect(page.locator('.listing-card[data-car-id="far-region"]')).toHaveCount(0);
+    await page.goBack();
+    await openSection(page, 'acc-location');
+    await expect(page.locator('#unknownTown')).toBeHidden();
+    await page.locator('#cityInput').fill('Neznani kraj');
+    await page.locator('#cityInput').blur();
+    await expect(page.locator('#unknownTown')).toBeVisible();
+    await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 0');
+});
+
+test('the search button names no number of results before they are counted', async ({ page }) => {
+    let answer;
+    const waiting = new Promise(resolve => { answer = resolve; });
+    await page.route(/\/rest\/v1\/listings/, async route => { await waiting; await route.fallback(); });
+    await page.goto('/iskanje?cat=avto');
+    await expect(page.locator('#advancedSearchForm[data-ready="true"]')).toBeVisible();
+    await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate');
+    answer();
+    await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 2');
+});
+
+test('a menu link works on the page it leads to, and Back returns the previous choices', async ({ page }) => {
+    const follow = href => page.locator(`#header a[href="${href}"]`).first().evaluate(link => link.click());
+    const price = page.locator('[name="priceTo"]');
+    await page.goto('/iskanje?cat=avto');
+    await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 2');
+    await price.fill('20000');
+    await follow('/iskanje?cat=avto'); // already open: what was entered stays
+    await expect(price).toHaveValue('20.000');
+    await follow('/iskanje?cat=moto');
+    await expect(page.locator('#motoMainGrid')).toBeVisible();
+    await expect(price).toHaveValue('');
+    await page.goBack();
+    await expect(page.locator('#grid-cars')).toBeVisible();
+    await expect(page.locator('#motoMainGrid')).toBeHidden();
+
+    await page.goto('/oglasi?cat=moto&priceTo=7000&country=SI');
+    await expect(page.locator('.listing-card')).toHaveCount(1);
+    await expect(page.locator('#sidebarMake option[value="Ducati"]')).toHaveCount(1);
+    await follow('/oglasi');
+    await expect(page.locator('.listing-card')).toHaveCount(4);
+    await expect(page.locator('#sidebarPriceTo')).toHaveValue('');
+    await expect(page.locator('#sidebarCountry')).toHaveValue('');
+    await expect(page.locator('#sidebarMake option[value="Škoda"]')).toHaveCount(1);
+    await expect(page.locator('#sidebarMake option[value="Ducati"]')).toHaveCount(0);
+
+    await page.goto('/drazbe');
+    await follow('/drazbe?aucType=silent');
+    await expect(page.locator('#auctionTypeCardsGroup [data-type="silent"]')).toHaveAttribute('aria-pressed', 'true');
+});

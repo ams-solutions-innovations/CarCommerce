@@ -60,7 +60,7 @@
     <div class="ah-advanced-heading" style="display:flex;flex-direction:column;gap:10px;margin:8px 0 14px;">
         <h1 class="d" style="font-size:clamp(26px,7vw,36px);font-weight:800;letter-spacing:-.025em;line-height:1.15;margin:0;">Napredno iskanje dražb</h1>
         <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;">
-            <span id="auctionCountBadge" class="ah-count-badge" style="display:inline-flex;align-items:center;min-height:36px;font-size:13px;font-weight:700;padding:0 14px;border-radius:9999px;background:rgba(37,99,235,.14);color:var(--ah-link,#1d4ed8);border:1px solid rgba(37,99,235,.32);">Aktivne dražbe</span>
+            <span id="auctionCountBadge" class="ah-count-badge" style="display:inline-flex;align-items:center;min-height:36px;font-size:13px;font-weight:700;padding:0 14px;border-radius:9999px;background:rgba(37,99,235,.08);color:var(--ah-link,#1d4ed8);border:1px solid rgba(37,99,235,.32);">Aktivne dražbe</span>
             <a href="/drazbe" class="pill" style="display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 16px;font-size:13px;text-decoration:none;font-weight:600;margin:0;"><span>Vse aktivne dražbe</span><svg class="i" style="width:14px;height:14px"><use href="#i-right"></use></svg></a>
         </div>
     </div>
@@ -133,23 +133,6 @@
                     <div class="chips">
                         <label class="chip on active"><input type="radio" name="aucStatus" value="active" checked>Aktivne dražbe</label>
                         <label class="chip"><input type="radio" name="aucStatus" value="endingSoon">Kmalu se zaključi (&lt; 24h)</label>
-                        <label class="chip"><input type="radio" name="aucStatus" value="upcoming">Prihajajoče</label>
-                        <label class="chip"><input type="radio" name="aucStatus" value="ended">Zaključene</label>
-                        <label class="chip"><input type="radio" name="aucStatus" value="">Vse faze</label>
-                    </div>
-                </div>
-
-                <!-- Rezervna cena -->
-                <div class="fg">
-                    <div class="fl">
-                        <svg class="i"><use href="#i-tag"></use></svg>
-                        <span>Rezervna cena</span>
-                    </div>
-                    <div class="chips">
-                        <label class="chip on active"><input type="radio" name="aucReserve" value="" checked>Vse</label>
-                        <label class="chip"><input type="radio" name="aucReserve" value="noReserve">Brez rezervne cene</label>
-                        <label class="chip"><input type="radio" name="aucReserve" value="hasReserve">Z rezervno ceno</label>
-                        <label class="chip"><input type="radio" name="aucReserve" value="met">Rezervna cena dosežena</label>
                     </div>
                 </div>
 
@@ -164,14 +147,14 @@
                             <div style="flex:1">
                                 <div class="lbl">Od</div>
                                 <div class="fld num sm">
-                                    <input type="text" name="startPriceFrom" class="fld-raw js-format-number" placeholder="0" value="" inputmode="numeric">
+                                    <input type="text" name="startPriceFrom" aria-label="Izklicna cena od" class="fld-raw js-format-number" placeholder="0" value="" inputmode="numeric">
                                     <span style="margin-left:auto;color:#5a6b83">€</span>
                                 </div>
                             </div>
                             <div style="flex:1">
                                 <div class="lbl">Do</div>
                                 <div class="fld num sm">
-                                    <input type="text" name="startPriceTo" class="fld-raw js-format-number" placeholder="Brez omejitve" value="" inputmode="numeric">
+                                    <input type="text" name="startPriceTo" aria-label="Izklicna cena do" class="fld-raw js-format-number" placeholder="Brez omejitve" value="" inputmode="numeric">
                                     <span style="margin-left:auto;color:#5a6b83">€</span>
                                 </div>
                             </div>
@@ -187,14 +170,14 @@
                             <div style="flex:1">
                                 <div class="lbl">Od</div>
                                 <div class="fld num sm">
-                                    <input type="text" name="bidPriceFrom" class="fld-raw js-format-number" placeholder="0" value="" inputmode="numeric">
+                                    <input type="text" name="bidPriceFrom" aria-label="Trenutna ponudba od" class="fld-raw js-format-number" placeholder="0" value="" inputmode="numeric">
                                     <span style="margin-left:auto;color:#5a6b83">€</span>
                                 </div>
                             </div>
                             <div style="flex:1">
                                 <div class="lbl">Do</div>
                                 <div class="fld num sm">
-                                    <input type="text" name="bidPriceTo" class="fld-raw js-format-number" placeholder="Brez omejitve" value="" inputmode="numeric">
+                                    <input type="text" name="bidPriceTo" aria-label="Trenutna ponudba do" class="fld-raw js-format-number" placeholder="Brez omejitve" value="" inputmode="numeric">
                                     <span style="margin-left:auto;color:#5a6b83">€</span>
                                 </div>
                             </div>
@@ -553,14 +536,14 @@
                             <div style="flex:1">
                                 <div class="lbl">Od</div>
                                 <div class="fld num sm">
-                                    <input type="text" name="priceFrom" id="priceFromInput" class="fld-raw js-format-number" placeholder="0 €" value="" inputmode="numeric">
+                                    <input type="text" name="priceFrom" id="priceFromInput" aria-label="Cena od" class="fld-raw js-format-number" placeholder="0 €" value="" inputmode="numeric">
                                     <span style="margin-left:auto;color:#5a6b83">€</span>
                                 </div>
                             </div>
                             <div style="flex:1">
                                 <div class="lbl">Do</div>
                                 <div class="fld num sm">
-                                    <input type="text" name="priceTo" id="priceToInput" class="fld-raw js-format-number" placeholder="Brez omejitve" value="" inputmode="numeric">
+                                    <input type="text" name="priceTo" id="priceToInput" aria-label="Cena do" class="fld-raw js-format-number" placeholder="Brez omejitve" value="" inputmode="numeric">
                                     <span style="margin-left:auto;color:#5a6b83">€</span>
                                 </div>
                             </div>
@@ -621,14 +604,14 @@
                             <div style="flex:1">
                                 <div class="lbl">Od</div>
                                 <div class="fld num sm">
-                                    <input type="text" name="mileageFrom" id="mileageFromInput" placeholder="0" value="" class="fld-raw js-format-number" inputmode="numeric">
+                                    <input type="text" name="mileageFrom" id="mileageFromInput" aria-label="Kilometri od" placeholder="0" value="" class="fld-raw js-format-number" inputmode="numeric">
                                     <span style="margin-left:auto;color:#5a6b83">km</span>
                                 </div>
                             </div>
                             <div style="flex:1">
                                 <div class="lbl">Do</div>
                                 <div class="fld num sm">
-                                    <input type="text" name="mileageTo" id="mileage-to" placeholder="Brez omejitve" value="" class="fld-raw js-format-number" inputmode="numeric">
+                                    <input type="text" name="mileageTo" id="mileage-to" aria-label="Kilometri do" placeholder="Brez omejitve" value="" class="fld-raw js-format-number" inputmode="numeric">
                                     <span style="margin-left:auto;color:#5a6b83">km</span>
                                 </div>
                             </div>
@@ -705,7 +688,6 @@
 
                 <!-- Price options checkboxes -->
                 <div class="chips">
-                    <label class="chip"><input type="checkbox" name="hideVAT" value="1" >Prikaži cene brez DDV</label>
                     <label class="chip"><input type="checkbox" name="includeCallForPrice" value="1" >Prikaži tudi oglase brez cene</label>
                 </div>
             </div>
@@ -1720,13 +1702,15 @@
                         <div class="fg">
                             <div class="fl">
                                 <svg class="i"><use href="/icons/filter-custom.svg#mesto-postna-stevilka"></use></svg>
-                                <span>Mesto / Poštna številka</span>
+                                <span>Mesto</span>
                             </div>
                             <div class="fld sm location-city-input-wrap">
                                 <svg class="i location-city-search-icon" style="width:16px;height:16px;margin-right:2px;flex-shrink:0;"><use href="#i-search"></use></svg>
-                                <input type="text" name="city" id="cityInput" value="" placeholder="npr. Ljubljana, Zagreb, Beograd, Milano..." class="fld-raw">
+                                <input type="text" name="city" id="cityInput" value="" list="townList" autocomplete="off" aria-label="Mesto" placeholder="npr. Ljubljana, Zagreb, Beograd, Milano..." class="fld-raw">
+                                <datalist id="townList"></datalist>
                                 <button type="button" id="clearCityBtn" class="clear-city-btn" title="Počisti mesto" style="display:none;">&times;</button>
                             </div>
+                            <p id="unknownTown" class="unknown-town" role="status" hidden>Tega kraja ne poznamo. Izberite bližnje večje mesto ali regijo.</p>
                         </div>
 
                         <div class="fg">
@@ -1788,7 +1772,7 @@
                         </div>
                         <div class="map-hint-text">
                             <svg class="i" style="width:13px;height:13px;"><use href="#i-pin"></use></svg>
-                            <span>Tapnite na regijo za izbiro ali izberite mesto za prikaz radija</span>
+                            <span>Tapnite na regijo za izbiro ali izberite mesto za prikaz radija. Oglasi navajajo regijo, zato razdaljo merimo do njenega središča.</span>
                             <span class="map-attribution-note" title="Vir meja: GURS, Eurostat GISCO, geoBoundaries, openpolis · Podlaga: OpenStreetMap">© GURS · GISCO · OSM</span>
                         </div>
                     </div>
@@ -1860,7 +1844,7 @@
             </button>
             <button type="submit" id="searchBtn" class="btn-cta filter-search-btn">
                 <svg class="i" style="width:20px;height:20px"><use href="#i-search"></use></svg>
-                <span id="searchBtnText">Prikaži dražbe · 0</span>
+                <span id="searchBtnText">Prikaži dražbe</span>
             </button>
         </div>
     </form>

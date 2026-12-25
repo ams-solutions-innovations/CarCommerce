@@ -4,6 +4,7 @@ import { getListings } from '../services/listingService.js';
 import { COUNTRIES, getRegions } from '../data/locationData.js';
 import { key as lsKey } from '../config/storageKeys.js';
 import { 
+    NO_PHOTO,
     getFuelPill, 
     getPowerPill, 
     getConsumptionPill, 
@@ -126,7 +127,7 @@ function setupRotatingAds() {
     if (sponsored.length === 0) return;
 
     function renderAdCard(car) {
-        const img = car.images?.exterior?.[0] || 'https://via.placeholder.com/120x80?text=Ni+slike';
+        const img = car.images?.exterior?.[0] || NO_PHOTO;
         const isMoto = car.category === 'motor' || car.category === 'moto';
         const price = typeof car.price === 'number'
             ? new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(car.price)
@@ -258,7 +259,7 @@ function renderListingsSection(containerId, sectionId, listings, hideIfEmpty = f
 
     // Render as mini-cards matching the sponsored carousel style
     const html = listings.map(listing => {
-        const imgUrl = listing.images?.exterior?.[0] || 'https://via.placeholder.com/300x200?text=Ni+slike';
+        const imgUrl = listing.images?.exterior?.[0] || NO_PHOTO;
         const price = typeof listing.price === 'number' ?
             new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(listing.price) :
             listing.price;

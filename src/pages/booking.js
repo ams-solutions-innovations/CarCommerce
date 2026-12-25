@@ -19,6 +19,7 @@ import { supabase } from '../lib/supabase.js';
 import QRCode from 'qrcode';
 import { buildGoogleCalendarUrl } from '../services/googleCalendarService.js';
 import { scrollToTopOnMobile } from '../utils/viewport.js';
+import { failureText } from '../utils/errorMap.js';
 
 const VEHICLE_CATALOG = PLATFORM.id === 'navtika' ? 'plovila' : 'avto';
 const MAX_SLOTS = 10;
@@ -809,7 +810,7 @@ async function confirmBooking() {
             window.store.addBooking(saved);
         }
     } catch (e) {
-        showStepError(e.message || 'Napaka pri shranjevanju rezervacije. Poskusite ponovno.');
+        showStepError(failureText(e, 'Napaka pri shranjevanju rezervacije. Poskusite ponovno.'));
         if (btn) {
             btn.disabled = false;
             btn.innerHTML = '<i data-lucide="check-circle"></i> Pošlji rezervacijo';
@@ -974,6 +975,7 @@ function showNotice(title, text, link) {
             <p>${escHtml(text)}</p>
             <a href="${escHtml(link[0])}">${escHtml(link[1])}</a>
         </div>`;
+    window.lucide?.createIcons();
 }
 
 export async function initBookingPage() {

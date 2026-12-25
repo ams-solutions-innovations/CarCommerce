@@ -4,7 +4,8 @@ import { listServices, saveService, deleteService } from '../services/b2bService
 import { SERVICE_ICONS, findIcon, groupedIcons } from '../data/serviceIcons.js';
 import { PLATFORM } from '../config/platform.js';
 import { toggleDialog } from '../utils/dialogFocus.js';
-import { errorText, notifyError, renderLoadError, servicePriceLabel as priceLabel } from '../utils/b2bUi.js';
+import { notifyError, renderLoadError, servicePriceLabel as priceLabel } from '../utils/b2bUi.js';
+import { failureText } from '../utils/errorMap.js';
 
 const CATEGORIES = ['Servis', 'Pnevmatike', 'Diagnostika', 'Avtoličarstvo', 'Pranje', 'Splošno', 'Drugo'];
 const CATEGORY_LABELS = { general: 'Splošno / Servis', GENERAL: 'Splošno / Servis' };
@@ -283,7 +284,7 @@ export async function initB2bServicesPage() {
             await load();
         } catch (err) {
             const errorEl = document.getElementById('svcError');
-            errorEl.textContent = errorText(err);
+            errorEl.textContent = failureText(err);
             errorEl.hidden = false;
         }
     });

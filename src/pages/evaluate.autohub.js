@@ -10,6 +10,7 @@ import { brandAsset, icon } from '../components/autohub/icons.js';
 import { text, money, escHtml, count, compactVehicleCard } from '../components/autohub/vehicleUi.js';
 import { createCustomSelect } from '../utils/customSelect.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
+import { failureText } from '../utils/errorMap.js';
 
 const CATEGORIES = [
     { id: 'avto', label: 'Avtomobili', icon: 'car', title: 'Koliko je vaš avto', accent: 'res vreden?' },
@@ -65,12 +66,10 @@ export async function initAutoHubEvaluatePage() {
     host.innerHTML = `<div class="ah-container ah-workspace" role="status">${text('ah_loading', 'Nalaganje …')}</div>`;
 
     async function loadBrandsFor(cat) {
-        try {
-            brands = await loadCatalog(brandsFileFor(cat));
-        } catch {
-            brands = {};
-            error = text('ve_brands_failed', 'Znamk ni mogoče naložiti. Vnesete jih lahko ročno.');
-        }
+        const list = await loadCatalog(brandsFileFor(cat)).catch(() => null);
+        if (cat !== selectedCategory) return; // another kind of vehicle was chosen in the meantime
+        brands = list || {};
+        if (!list) error = text('ve_brands_failed', 'Znamk ni mogoče naložiti. Vnesete jih lahko ročno.');
     }
 
     await loadBrandsFor(selectedCategory);
@@ -369,7 +368,7 @@ export async function initAutoHubEvaluatePage() {
                 const area = form.querySelector('[data-estimate-error]');
                 if (area) {
                     area.hidden = false;
-                    area.textContent = failure.message;
+                    area.textContent = failureText(failure);
                 }
                 submit.disabled = false;
             }
@@ -441,7 +440,7 @@ export async function initAutoHubEvaluatePage() {
             } catch (failure) {
                 if (!signal.aborted) {
                     const statusEl = host.querySelector('[data-estimate-status]');
-                    if (statusEl) statusEl.textContent = failure.message;
+                    if (statusEl) statusEl.textContent = failureText(failure);
                     button.disabled = false;
                 }
             } finally {

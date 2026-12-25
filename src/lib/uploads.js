@@ -1,4 +1,5 @@
 // Image bytes are verified and stripped of metadata by the API before publishing.
+import { t } from '../core/i18n.js';
 import { api } from './apiClient.js';
 import { createUploadQueue, createPresignGate } from './uploadQueue.js';
 
@@ -27,7 +28,7 @@ const EXT_BY_TYPE = {
 async function putImage(file, { scope, ownerId, requestId }) {
   if (!file.size || file.size > 10 * 1024 * 1024) throw new Error("Največ 10 MB na fotografijo.");
   const ext = EXT_BY_TYPE[file.type];
-  if (!ext) throw new Error(`Unsupported image type: ${file.type}`);
+  if (!ext) throw new Error(t('b2b_err_image_type', 'Ta vrsta slike ni podprta. Uporabite JPG, PNG ali WebP.'));
 
   const key = await receiptKey(file, ownerId, requestId);
   if (key) {

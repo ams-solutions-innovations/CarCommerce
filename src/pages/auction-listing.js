@@ -1,46 +1,34 @@
-// Auction (Dražba) detail page — Carcommerce / AutoHub
-// Fully aligned with AutoHub DrazbaOglas.dc.html & DrazbaStanja.dc.html specifications.
-//
-// Key Features:
-//   • 4-tile countdown timer (DNI, UR, MIN, SEK) with 1s interval & anti-sniper alert
-//   • Rich photo gallery with exterior/interior toggle, thumbnail strip, and full-screen view
-//   • 9 technical vehicle facts with dedicated SVG icons (.fact)
-//   • Interactive SVG price-over-time chart with reserve line & delta pill
-//   • Live bid history with colored avatar initials, masked names, and timestamps
-//   • Smart bidding calculator: min increment, quick-step buttons (+50 €, +100 €, +500 €, +1000 €)
-//   • Real-time 3% buyer premium calculation (.az-fee)
-//   • Purchase commitment modal (.az-bdp) with digital finger/mouse signature canvas (#signatureCanvas)
-//   • Support for all 9 auction states from DrazbaStanja (Leading, Outbid, Hot/Anti-sniper, Pre-bid, Silent, Signed, Submitted, Winner, Ended)
+// Auction page. While auctions are on, auction-live.js runs it; this module holds the
+// parts both share (title, photos, facts, bids, terms, seller) and the read-only page
+// shown while auctions are off.
 
 import { escHtml } from '../utils/escHtml.js';
 import { endsAtMillis } from '../utils/countdown.js';
-import { attachTabGlider } from '../utils/tabGlider.js';
+import { AUCTION_TYPES, bidsLabel, countdown, eur } from '../utils/auctionView.js';
+import { cabinsAndBerths, engineMountLabel, enginePowerLabel, formatMetres, hullMaterialLabel } from '../utils/boatUi.js';
+import { monthLabel, ownersLabel, usageLabel } from '../utils/listingFacts.js';
+import { formatHp, fuelLabel } from '../utils/listingUtils.js';
+import { isMarineListing } from '../lib/listingDisplay.js';
+import { COUNTRIES } from '../data/locationData.js';
 import { getListingById } from '../services/listingService.js';
-import {
-    getAuctionConfig, subscribeAuction, getAuction, getBids,
-    MIN_BID_INCREMENT, calcBuyerPremium, BUYER_PREMIUM_PCT, ANTI_SNIP_WINDOW_MS,
-} from '../services/auctionService.js';
+import { calcBuyerPremium, getAuction, getAuctionConfig, getBids } from '../services/auctionService.js';
 import { sampleAuctionCars, sampleAuctionState } from '../data/sampleAuctions.js';
 import { PLATFORM } from '../config/platform.js';
-import { t } from '../core/i18n.js';
 import { navigateTo } from '../router.js';
 
-let _unsubAuction = null;
 let _timerInterval = null;
-let _currentListing = null;
-let _currentAuction = null;
-let _currentBids = [];
 let _activePhotoIndex = 0;
 let _allPhotos = [];
 let _sigPadState = { isDrawing: false, hasSignature: false };
 
 function cleanup() {
-    if (_unsubAuction) { _unsubAuction(); _unsubAuction = null; }
     if (_timerInterval) { clearInterval(_timerInterval); _timerInterval = null; }
 }
 document.addEventListener('beforeRouteChange', cleanup);
 
-const fmtEur = n => (Number(n) || 0).toLocaleString('sl-SI', { useGrouping: 'always' }) + ' €';
+const byId = id => document.getElementById(id);
+const setText = (id, text) => { const el = byId(id); if (el) el.textContent = text; };
+const dateTime = value => new Date(value).toLocaleString('sl-SI', { dateStyle: 'medium', timeStyle: 'short' });
 
 export async function initAuctionListingPage() {
     cleanup();
@@ -86,21 +74,16 @@ export async function initAuctionListingPage() {
     }
     bidsData = await getBids(listing.id);
 
-    _currentListing = listing;
-    _currentAuction = auctionData;
-    _currentBids = bidsData;
-    for (const id of ['aucStatWatchers', 'aucStatViews', 'aucStatBidders']) {
-        const stat = document.getElementById(id);
-        if (stat) stat.textContent = '—';
-    }
-
     // 2. Hydrate UI elements
-    hydrateHeaderAndBreadcrumbs(listing, auctionData);
+    hydrateHeaderAndBreadcrumbs(listing);
     hydrateGallery(listing);
     hydrateFacts(listing);
-    hydratePriceChart(auctionData, bidsData);
-    hydrateBidHistory(bidsData, auctionData);
-    hydrateBiddingBox(auctionData, listing);
+    hydrateBids({
+        sealed: auctionData.auctionType === 'silent', count: auctionData.bidCount, bids: bidsData,
+        startPriceEur: auctionData.startPriceEur, currentBidEur: auctionData.currentBidEur,
+    });
+    hydrateTermsAndSeller(listing, auctionData.cashAllowed);
+    hydrateBiddingBox(auctionData);
     hydrateSignatureModal(auctionData);
     hydrateSimilarAndNewsletter(listing);
 
@@ -108,26 +91,14 @@ export async function initAuctionListingPage() {
     if (stateOverride && sampleAuctionState[listing.id]) {
         applyAuctionState(Number(stateOverride), auctionData, listing);
     }
-
-    // 4. Subscribe to live updates if available
-    try {
-        _unsubAuction = subscribeAuction(listing.id, (updated) => {
-            if (updated) {
-                _currentAuction = { ..._currentAuction, ...updated };
-                updateLiveBiddingInfo(_currentAuction);
-            }
-        });
-    } catch {
-        // Subscriptions are optional for static/mock environments
-    }
 }
 
 // ── Header & Breadcrumbs ──────────────────────────────────────────────────────
-export function hydrateHeaderAndBreadcrumbs(listing, auction) {
+export function hydrateHeaderAndBreadcrumbs(listing) {
     const makeEl = document.getElementById('aucBreadcrumbMake');
     const modelEl = document.getElementById('aucBreadcrumbModel');
     if (makeEl) makeEl.textContent = listing.make || 'Vozilo';
-    if (modelEl) modelEl.textContent = `${listing.make} ${listing.model || ''}`;
+    if (modelEl) modelEl.textContent = [listing.make, listing.model].filter(Boolean).join(' ') || listing.title || '';
 
     const backBtn = document.getElementById('aucBackToBoardBtn');
     if (backBtn) {
@@ -214,91 +185,110 @@ export function hydrateGallery(listing) {
             th.onclick = () => updatePhoto(i);
         });
     }
-
-    const seg = document.getElementById('aucViewSeg');
-    if (seg) {
-        attachTabGlider(seg, { activeSelector: 'button.on, button.active', variant: 'seg-pill', observe: true });
-        seg.querySelectorAll('button').forEach(btn => {
-            btn.onclick = () => {
-                seg.querySelectorAll('button').forEach(b => b.classList.remove('on'));
-                btn.classList.add('on');
-            };
-        });
-    }
 }
 
-// ── 9 Facts Grid ──────────────────────────────────────────────────────────────
-export function hydrateFacts(listing) {
-    const container = document.getElementById('aucFactsContainer');
-    if (!container) return;
-
-    const facts = [
-        { label: 'Prevoženi kilometri', value: (listing.mileageKm ?? listing.mileage) != null ? `${Number(listing.mileageKm ?? listing.mileage).toLocaleString('sl-SI', { useGrouping: 'always' })} km` : '—', icon: '#i-gauge' },
-        { label: 'Moč motorja', value: (listing.powerKw ?? listing.power) != null ? `${listing.powerKw ?? listing.power} kW` : '—', icon: '#i-zap' },
-        { label: 'Gorivo', value: listing.fuel || '—', icon: '#i-fuel' },
-        { label: 'Prva registracija', value: listing.firstRegistration || listing.year || '—', icon: '#i-cal' },
-        { label: 'Menjalnik', value: listing.transmission || '—', icon: '#i-gear' },
-        { label: 'Motor', value: listing.engineLayout || listing.engine || '—', icon: '#i-cog' },
-        { label: 'Število lastnikov', value: listing.previousOwnersCount ?? listing.ownersCount ?? '—', icon: '#i-usercheck' },
-        { label: 'Pogon', value: listing.driveType || listing.drivetrain || '—', icon: '#i-wheel' },
-        { label: 'Delovna prostornina', value: (listing.engineCc ?? listing.displacementCc ?? listing.displacement) != null ? `${Number(listing.engineCc ?? listing.displacementCc ?? listing.displacement).toLocaleString('sl-SI', { useGrouping: 'always' })} ccm` : '—', icon: '#i-box' },
+// ── Facts ────────────────────────────────────────────────────────────────────
+/** What a buyer looks for first, [icon, label, value]; a boat is described by other things than a car. */
+function factsOf(l) {
+    if (isMarineListing(l)) return [
+        ['expand', 'Dolžina', formatMetres(l.lengthM)],
+        ['expand', 'Širina', formatMetres(l.beamM)],
+        ['cal', 'Leto izdelave', l.year],
+        ['clock', 'Ure motorja', usageLabel(l)],
+        ['zap', 'Moč motorja', enginePowerLabel(l)],
+        ['fuel', 'Gorivo', fuelLabel(l.fuel)],
+        ['wheel', 'Pogon', engineMountLabel(l)],
+        ['users', 'Kabine in ležišča', l.cabins || l.berths ? cabinsAndBerths(l.cabins, l.berths) : ''],
+        ['box', 'Material trupa', hullMaterialLabel(l)],
     ];
+    const usage = usageLabel(l);
+    const registered = monthLabel(l.firstRegistration || l.registrationDate);
+    const displacement = Number(l.engineCc || l.displacement);
+    return [
+        ['gauge', usage.endsWith(' h') ? 'Obratovalne ure' : 'Prevoženi kilometri', usage],
+        ['zap', 'Moč motorja', l.powerKw ? `${l.powerKw} kW (${formatHp(l.powerKw)})` : ''],
+        ['fuel', 'Gorivo', fuelLabel(l.fuel)],
+        ['cal', registered ? 'Prva registracija' : 'Letnik', registered || l.year],
+        ['gear', 'Menjalnik', l.transmission],
+        ['cog', 'Oblika motorja', l.engineConfig || l.engineLayout || l.engineType],
+        ['usercheck', 'Prejšnji lastniki', ownersLabel(l)],
+        ['wheel', 'Pogon', l.driveType || l.drivetrain],
+        ['box', 'Delovna prostornina', displacement ? `${displacement.toLocaleString('sl-SI', { useGrouping: 'always' })} cm³` : ''],
+    ];
+}
 
-    container.innerHTML = facts.map(f => `
+export function hydrateFacts(listing) {
+    const container = byId('aucFactsContainer');
+    if (!container) return;
+    container.innerHTML = factsOf(listing).filter(([, , value]) => value).map(([icon, label, value]) => `
         <div class="fact">
-            <span class="ic"><svg class="i"><use href="${f.icon}"></use></svg></span>
+            <span class="ic"><svg class="i"><use href="#i-${icon}"></use></svg></span>
             <div>
-                <span class="l">${escHtml(f.label)}</span>
-                <b>${escHtml(String(f.value))}</b>
+                <span class="l">${escHtml(label)}</span>
+                <b>${escHtml(String(value))}</b>
             </div>
         </div>
     `).join('');
 }
 
-// ── Interactive SVG Price History Chart ───────────────────────────────────────
-export function hydratePriceChart(auction, bids, startLabel = 'Minimalna cena') {
-    const wrap = document.getElementById('aucPriceChartSvgWrap');
-    if (!wrap) return;
-
-    const series = (auction.priceSeries && auction.priceSeries.length > 0)
-        ? auction.priceSeries.map((s, idx) => ({
-            amountEur: Number(s.amountEur ?? s.amount ?? 0),
-            step: idx + 1,
-            time: s.t || s.time
-        }))
-        : (bids && bids.length > 0
-            ? bids.map((b, i) => ({
-                amountEur: Number(b.amountEur ?? b.amount ?? 0),
-                step: i + 1,
-                time: b.createdAt
-            }))
-            : [
-                { amountEur: Number(auction.startPriceEur ?? 0), step: 1 }
-            ]);
-
-    const startPrice = Number(auction.startPriceEur ?? 0);
-    const currentPrice = Number(auction.currentBidEur ?? series[series.length - 1].amountEur);
-    const delta = currentPrice - startPrice;
-    const deltaPct = ((delta / (startPrice || 1)) * 100).toFixed(1);
-
-    const deltaPill = document.getElementById('aucDeltaPill');
-    if (deltaPill) {
-        deltaPill.textContent = `+${delta.toLocaleString('sl-SI', { useGrouping: 'always' })} € (+${deltaPct} %)`;
+// ── Terms & seller ───────────────────────────────────────────────────────────
+export function hydrateTermsAndSeller(listing, cashAllowed) {
+    setText('condCashDesc', cashAllowed ? 'Kupnino lahko plačate z gotovino ob prevzemu vozila.' : 'Prodajalec gotovine ne sprejema.');
+    setText('condCashVal', cashAllowed ? 'Da' : 'Ne');
+    const name = listing.contact?.name || 'Prodajalec';
+    const { region, country } = listing.location ?? {};
+    setText('aucDealerInitials', name.charAt(0).toUpperCase());
+    setText('aucDealerName', name);
+    setText('aucDealerAddress', [region, COUNTRIES.find(({ code }) => code === country)?.label || country].filter(Boolean).join(', ') || 'Kraj ni naveden');
+    if (listing.description) {
+        byId('sec-podatki')?.insertAdjacentHTML('afterend', `<section class="card az-about" aria-label="Opis"><h2 class="h3">Opis</h2><p>${escHtml(listing.description)}</p></section>`);
     }
+}
 
-    const minVal = Math.min(startPrice, ...series.map(s => s.amountEur)) * 0.95;
-    const maxVal = Math.max(currentPrice, ...series.map(s => s.amountEur)) * 1.05;
+// ── Bids & price chart ───────────────────────────────────────────────────────
+/** A silent auction shows neither the amounts nor their number. */
+export function hydrateBids({ sealed, count, bids, startPriceEur, currentBidEur }) {
+    const list = byId('aucBidHistoryList');
+    if (!list) return;
+    setText('aucTabBidsCount', sealed ? '' : count);
+    setText('aucHistoryHeaderStats', sealed ? 'Skrito' : bidsLabel(count));
+    list.innerHTML = sealed
+        ? '<p class="az-empty">Pri tihi dražbi zneski in število ponudb niso javni.</p>'
+        : bids.map((bid, index) => {
+            const at = endsAtMillis(bid.createdAt);
+            return `
+            <div class="az-bh ${index ? '' : 'top'}">
+                <span class="av" aria-hidden="true">${escHtml(bid.bidderName.replace(/\D/g, '') || '–')}</span>
+                <div class="nm">${escHtml(bid.isMine ? 'Vi' : bid.bidderName)}${index ? '' : ' <span class="bgx lead">najvišja</span>'}<div class="tm">${at ? dateTime(at) : ''}</div></div>
+                <b class="am num">${eur(bid.amountEur)}</b>
+            </div>`;
+        }).join('') || '<p class="az-empty">Ni prikazanih ponudb.</p>';
+    const hidden = sealed || !bids.length;
+    byId('sec-potek').hidden = hidden;
+    document.querySelector('.tab[href="#sec-potek"]').hidden = hidden;
+    if (!hidden) drawPriceChart(startPriceEur, currentBidEur, [startPriceEur, ...bids.map(bid => bid.amountEur).reverse()]);
+}
+
+function drawPriceChart(startPrice, currentPrice, amounts) {
+    const wrap = byId('aucPriceChartSvgWrap');
+    if (!wrap) return;
+    const delta = currentPrice - startPrice;
+    const share = (delta / (startPrice || 1) * 100).toLocaleString('sl-SI', { useGrouping: 'always', maximumFractionDigits: 1 });
+    setText('aucDeltaPill', `+${eur(delta)} (+${share} %)`);
+
+    const minVal = Math.min(startPrice, ...amounts) * 0.95;
+    const maxVal = Math.max(currentPrice, ...amounts) * 1.05;
     const range = maxVal - minVal || 1;
 
-    const width = 640;
+    const width = Math.min(wrap.clientWidth || 640, 640);
     const height = 220;
-    const padX = 40;
+    const padX = width < 500 ? 10 : 40;
     const padY = 30;
 
-    const points = series.map((s, idx) => {
-        const x = padX + (idx / (series.length - 1 || 1)) * (width - 2 * padX);
-        const y = height - padY - ((s.amountEur - minVal) / range) * (height - 2 * padY);
-        return { x, y, amount: s.amountEur, step: idx + 1 };
+    const points = amounts.map((amount, idx) => {
+        const x = padX + (idx / (amounts.length - 1 || 1)) * (width - 2 * padX);
+        const y = height - padY - ((amount - minVal) / range) * (height - 2 * padY);
+        return { x, y, amount };
     });
 
     const dLine = points.reduce((acc, p, i) => `${acc} ${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`, '');
@@ -316,13 +306,13 @@ export function hydratePriceChart(auction, bids, startLabel = 'Minimalna cena') 
             </defs>
 
             <!-- Horizontal Grid lines -->
-            <line x1="${padX}" y1="${padY}" x2="${width - padX}" y2="${padY}" stroke="#e2e8f0" stroke-dasharray="3 3"></line>
-            <line x1="${padX}" y1="${(padY + height - padY) / 2}" x2="${width - padX}" y2="${(padY + height - padY) / 2}" stroke="#e2e8f0" stroke-dasharray="3 3"></line>
-            <line x1="${padX}" y1="${height - padY}" x2="${width - padX}" y2="${height - padY}" stroke="#cbd5e1"></line>
+            <line x1="${padX}" y1="${padY}" x2="${width - padX}" y2="${padY}" style="stroke:var(--az-line)" stroke-dasharray="3 3"></line>
+            <line x1="${padX}" y1="${(padY + height - padY) / 2}" x2="${width - padX}" y2="${(padY + height - padY) / 2}" style="stroke:var(--az-line)" stroke-dasharray="3 3"></line>
+            <line x1="${padX}" y1="${height - padY}" x2="${width - padX}" y2="${height - padY}" style="stroke:var(--az-line)"></line>
 
             <!-- Reserve Price Line -->
-            <line x1="${padX}" y1="${reserveY.toFixed(1)}" x2="${width - padX}" y2="${reserveY.toFixed(1)}" stroke="#059669" stroke-width="1.5" stroke-dasharray="4 4"></line>
-            <text x="${width - padX - 8}" y="${(reserveY - 6).toFixed(1)}" text-anchor="end" fill="#059669" font-size="11" font-weight="700">${startLabel}: ${startPrice.toLocaleString('sl-SI', { useGrouping: 'always' })} €</text>
+            <line x1="${padX}" y1="${reserveY.toFixed(1)}" x2="${width - padX}" y2="${reserveY.toFixed(1)}" style="stroke:var(--az-good)" stroke-width="1.5" stroke-dasharray="4 4"></line>
+            <text x="${width - padX - 8}" y="${(reserveY + 14).toFixed(1)}" text-anchor="end" style="fill:var(--az-good)" font-size="11" font-weight="700">Izklicna cena: ${startPrice.toLocaleString('sl-SI', { useGrouping: 'always' })} €</text>
 
             <!-- Area & Line -->
             <path d="${dArea}" fill="url(#azPriceGrad)"></path>
@@ -332,177 +322,70 @@ export function hydratePriceChart(auction, bids, startLabel = 'Minimalna cena') 
             ${points.map((p, i) => `
                 <g class="chart-pt" tabindex="0">
                     <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6" fill="#fff" stroke="#2563eb" stroke-width="3"></circle>
-                    <title>Ponudba #${p.step}: ${(p.amount || 0).toLocaleString('sl-SI', { useGrouping: 'always' })} €</title>
+                    <title>${i ? `Ponudba ${i}` : 'Izklicna cena'}: ${eur(p.amount)}</title>
                 </g>
             `).join('')}
         </svg>
     `;
 }
 
-// ── Live Bid History ──────────────────────────────────────────────────────────
-function hydrateBidHistory(bids) {
-    const list = document.getElementById('aucBidHistoryList');
-    const bidsCountBadge = document.getElementById('aucTabBidsCount');
-    const headerStats = document.getElementById('aucHistoryHeaderStats');
+// ── State and price while auctions are off ───────────────────────────────────
+function hydrateBiddingBox(auction) {
+    if (!byId('aucBiddingBox')) return; // MojaNavtika shows a short notice instead.
+    const icon = name => `<svg class="i"><use href="#i-${name}"></use></svg>`;
+    const sealed = auction.auctionType === 'silent';
+    const endsAt = endsAtMillis(auction.endsAt);
+    const ended = auction.status !== 'active' || endsAt <= Date.now();
+    const startPrice = auction.startPriceEur;
+    const bid = sealed ? 0 : auction.currentBidEur; // 0 = no bids yet
+    const [tone, symbol, label] = AUCTION_TYPES[auction.auctionType] ?? AUCTION_TYPES.live;
 
-    const totalBids = bids ? bids.length : 0;
-    if (bidsCountBadge) bidsCountBadge.textContent = totalBids;
-    if (headerStats) {
-        headerStats.textContent = `${totalBids} ponudb`;
-    }
+    byId('aucBadges').innerHTML = `<span class="az-bd ${tone}">${icon(symbol)} ${label}</span><span class="az-bd bi">${icon('check')} Obvezna prodaja</span>${
+        auction.cashAllowed ? `<span class="az-bd ca">${icon('wallet')} Gotovina</span>` : ''}`;
+    setText('aucPriceLabel', auction.finalPriceEur ? 'Končna cena' : sealed ? 'Ponudbe so skrite' : !bid ? 'Izklicna cena' : ended ? 'Najvišja ponudba' : 'Trenutna ponudba');
+    setText('aucCurrentPriceText', auction.finalPriceEur || !sealed ? eur(auction.finalPriceEur || bid || startPrice) : 'Skrito');
+    setText('aucBidsCountStat', sealed ? '' : bidsLabel(auction.bidCount));
+    byId('aucBidsCount').hidden = sealed;
+    setText('aucStartPriceStat', eur(startPrice));
 
-    if (!list) return;
-
-    if (!bids || bids.length === 0) {
-        list.innerHTML = `<p style="padding:16px;color:#64748b;font-size:14px;">Ni prikazanih ponudb.</p>`;
+    clearInterval(_timerInterval);
+    byId('aucTilesSection').hidden = ended;
+    byId('aucOffer').style.display = ended ? 'none' : 'flex';
+    if (ended) {
+        const banner = byId('aucStateBannerContainer');
+        banner.innerHTML = `<div class="az-st nt"><span class="ic">${icon('gavel')}</span><div><b>Dražba je zaključena</b>${auction.sold === false ? 'Vozilo ni bilo prodano.' : ''}</div></div>`;
+        banner.style.display = 'block';
         return;
     }
 
-    const avatarColors = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#dc2626'];
-
-    list.innerHTML = bids.map((b, idx) => {
-        const name = b.bidderName || 'Ponudnik';
-        const masked = name.length > 2 ? `${name.substring(0, 1)}***${name.slice(-1).toUpperCase()}.` : 'P***.';
-        const initial = name.charAt(0).toUpperCase();
-        const color = avatarColors[idx % avatarColors.length];
-        const time = b.createdAt?.toDate?.();
-        const timeAgo = time && Number.isFinite(time.getTime()) ? time.toLocaleString('sl-SI', { useGrouping: 'always' }) : '';
-
-        return `
-            <div class="az-bh">
-                <span class="az-bh-av" style="background:${color};color:#fff;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:none;">${initial}</span>
-                <div style="flex:1;min-width:0">
-                    <div style="display:flex;align-items:center;gap:6px">
-                        <b style="font-size:14px;font-weight:700;color:#0f172a">${escHtml(masked)}</b>
-                        ${idx === 0 ? '<span class="az-bd bi" style="font-size:10px;padding:2px 8px;">Vodilni</span>' : ''}
-                    </div>
-                    <span style="font-size:12px;color:#64748b;">${timeAgo}</span>
-                </div>
-                <b class="num" style="font-size:16px;font-weight:800;color:#0f172a;letter-spacing:-0.01em;">${fmtEur(b.amountEur || b.amount)}</b>
-            </div>
-        `;
-    }).join('');
-
-    const expandBtn = document.getElementById('aucExpandBidsBtn');
-    if (expandBtn) {
-        expandBtn.onclick = () => {
-            expandBtn.textContent = expandBtn.textContent.includes('Prikaži') ? 'Prikaži manj' : `Prikaži vseh ${totalBids} ponudb`;
-        };
-    }
-}
-
-// ── Bidding Block & Timer ─────────────────────────────────────────────────────
-function hydrateBiddingBox(auction, listing) {
-    // 1. Countdown timer setup
-    const endsAt = endsAtMillis(auction.endsAt) ?? Date.now() + 2 * 86400000;
-    
     const tick = () => {
-        const now = Date.now();
-        const diff = Math.max(0, endsAt - now);
-
-        const days = Math.floor(diff / 86400000);
-        const hours = Math.floor((diff % 86400000) / 3600000);
-        const mins = Math.floor((diff % 3600000) / 60000);
-        const secs = Math.floor((diff % 60000) / 1000);
-
-        const dEl = document.getElementById('tileDays');
-        const hEl = document.getElementById('tileHours');
-        const mEl = document.getElementById('tileMins');
-        const sEl = document.getElementById('tileSecs');
-
-        if (dEl) dEl.textContent = String(days).padStart(2, '0');
-        if (hEl) hEl.textContent = String(hours).padStart(2, '0');
-        if (mEl) mEl.textContent = String(mins).padStart(2, '0');
-        if (sEl) sEl.textContent = String(secs).padStart(2, '0');
-
-        const toast = document.getElementById('aucToastBanner');
-        if (toast && diff < ANTI_SNIP_WINDOW_MS && diff > 0) {
-            toast.style.display = 'flex';
+        const left = countdown(endsAt);
+        if (!left.left) { hydrateBiddingBox(auction); return; }
+        for (const [id, part] of [['tileDays', 'days'], ['tileHours', 'hours'], ['tileMins', 'mins'], ['tileSecs', 'secs']]) {
+            setText(id, String(left[part]).padStart(2, '0'));
         }
     };
-
-    tick();
-    if (_timerInterval) clearInterval(_timerInterval);
     _timerInterval = setInterval(tick, 1000);
+    tick();
+    setText('aucEndFullDate', dateTime(endsAt));
+    byId('aucSnip').hidden = sealed;
 
-    // 2. Price displays
-    const curPrice = Number(auction.currentBidEur ?? auction.startPriceEur ?? 0);
-    updateLiveBiddingInfo(auction);
-
-    // 3. Quick steps
-    const quickStepsContainer = document.getElementById('aucQuickSteps');
-    const inputDisplay = document.getElementById('aucBidInputDisplay');
-    const minStep = 50;
-
-    let targetBid = curPrice + minStep;
-    if (inputDisplay) {
-        if (inputDisplay.tagName === 'INPUT') inputDisplay.value = fmtEur(targetBid);
-        else inputDisplay.textContent = fmtEur(targetBid);
-    }
-    recalcFees(targetBid);
-
-    if (quickStepsContainer) {
-        quickStepsContainer.querySelectorAll('button').forEach(btn => {
-            btn.onclick = () => {
-                quickStepsContainer.querySelectorAll('button').forEach(b => b.classList.remove('on'));
-                btn.classList.add('on');
-
-                const add = Number(btn.dataset.step) || 0;
-                targetBid = curPrice + (add === 0 ? minStep : add);
-                if (inputDisplay) {
-                    if (inputDisplay.tagName === 'INPUT') inputDisplay.value = fmtEur(targetBid);
-                    else inputDisplay.textContent = fmtEur(targetBid);
-                }
-                recalcFees(targetBid);
-            };
-        });
-    }
-
-    // 4. Proxy Switch
-    const proxySwitch = document.getElementById('aucProxySwitch');
-    const proxyRow = document.getElementById('aucProxyInputRow');
-    if (proxySwitch && proxyRow) {
-        proxySwitch.disabled = true;
-        proxyRow.style.display = 'none';
-    }
-
-    // 5. Submit bid opens commitment modal
-    const submitBtn = document.getElementById('aucSubmitBidBtn');
-    if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Oddaja ponudb trenutno ni na voljo';
-    }
-}
-
-function updateLiveBiddingInfo(auction) {
-    const curPrice = Number(auction.currentBidEur ?? auction.startPriceEur ?? 0);
-    const curEl = document.getElementById('aucCurrentPriceText');
-    const bidsStat = document.getElementById('aucBidsCountStat');
-    const biddersStat = document.getElementById('aucBiddersCountStat');
-    const startStat = document.getElementById('aucStartPriceStat');
-
-    if (curEl) curEl.textContent = fmtEur(curPrice);
-    if (bidsStat) bidsStat.textContent = auction.bidCount ?? 0;
-    if (biddersStat) biddersStat.textContent = auction.bidderCount ?? '—';
-    if (startStat) startStat.textContent = fmtEur(auction.startPriceEur ?? 0);
-
-    const submitText = document.getElementById('aucSubmitBtnText');
-    if (submitText) submitText.textContent = `Oddaj ponudbo (${fmtEur(curPrice + 50)})`;
-}
-
-function recalcFees(amount) {
-    const feePriceEl = document.getElementById('aucFeePrice');
-    const feePremEl = document.getElementById('aucFeePremium');
-    const feeTotalEl = document.getElementById('aucFeeTotal');
-    const modalPremText = document.getElementById('modalPremiumText');
-
-    const premium = Math.round(amount * BUYER_PREMIUM_PCT);
-    const total = amount + premium;
-
-    if (feePriceEl) feePriceEl.textContent = fmtEur(amount);
-    if (feePremEl) feePremEl.textContent = fmtEur(premium);
-    if (feeTotalEl) feeTotalEl.textContent = fmtEur(total);
-    if (modalPremText) modalPremText.textContent = `${fmtEur(premium)}`;
+    // What a bid would cost in total; nothing can be sent from here.
+    const offer = step => {
+        const amount = (bid || startPrice) + (step || (bid ? 50 : 0));
+        setText('aucBidInputDisplay', eur(amount));
+        setText('aucFeePrice', eur(amount));
+        setText('aucFeePremium', eur(calcBuyerPremium(amount)));
+        setText('aucFeeTotal', eur(amount + calcBuyerPremium(amount)));
+    };
+    const steps = [...byId('aucQuickSteps').querySelectorAll('button')];
+    steps.forEach(button => {
+        button.onclick = () => {
+            steps.forEach(other => other.classList.toggle('on', other === button));
+            offer(Number(button.dataset.step));
+        };
+    });
+    offer(0);
 }
 
 // ── Digital Signature Modal (#signatureCanvas) ────────────────────────────────
@@ -631,7 +514,7 @@ export function applyAuctionState(stateNum, auction, listing) {
                     <span class="ic"><svg class="i"><use href="#i-check2"></use></svg></span>
                     <div>
                         <b>Vodite dražbo</b>
-                        Vaša ponudba (${fmtEur(auction.currentBidEur)}) je trenutno najvišja. Če vas nekdo prehiti, vas takoj obvestimo.
+                        Vaša ponudba (${eur(auction.currentBidEur)}) je trenutno najvišja. Če vas nekdo prehiti, vas takoj obvestimo.
                     </div>
                 </div>
             `;
@@ -644,7 +527,7 @@ export function applyAuctionState(stateNum, auction, listing) {
                     <span class="ic"><svg class="i"><use href="#i-info"></use></svg></span>
                     <div>
                         <b>Prehiteni ste!</b>
-                        Drug ponudnik je ponudil ${fmtEur(Number(auction.currentBidEur || 187500) + 500)}. Ponudite znova, da ohranite prednost.
+                        Drug ponudnik je ponudil ${eur(Number(auction.currentBidEur || 187500) + 500)}. Ponudite znova, da ohranite prednost.
                     </div>
                 </div>
             `;
@@ -719,7 +602,7 @@ export function applyAuctionState(stateNum, auction, listing) {
                         <span style="font-size:28px">🏆</span>
                         <div>
                             <b style="font-size:18px;color:#0b5c53;display:block">Čestitamo! Zmagali ste na dražbi!</b>
-                            <span style="font-size:13px;color:#047857">Končna cena: ${fmtEur(auction.currentBidEur)}. Za prevzem imate na voljo 48 ur.</span>
+                            <span style="font-size:13px;color:#047857">Končna cena: ${eur(auction.currentBidEur)}. Za prevzem imate na voljo 48 ur.</span>
                         </div>
                     </div>
                     <div style="margin-top:14px;display:flex;gap:10px">
@@ -737,7 +620,7 @@ export function applyAuctionState(stateNum, auction, listing) {
                     <span class="ic"><svg class="i"><use href="#i-gavel"></use></svg></span>
                     <div>
                         <b>Dražba je zaključena</b>
-                        Vozilo je bilo prodano za ${fmtEur(auction.currentBidEur)}.
+                        Vozilo je bilo prodano za ${eur(auction.currentBidEur)}.
                     </div>
                 </div>
             `;
@@ -753,7 +636,8 @@ export function applyAuctionState(stateNum, auction, listing) {
 // ── Similar Auctions & Newsletter ─────────────────────────────────────────────
 function hydrateSimilarAndNewsletter(listing) {
     const similarGrid = document.getElementById('aucSimilarGrid');
-    if (similarGrid) {
+    if (similarGrid && sampleAuctionCars.length) {
+        similarGrid.closest('section').hidden = false;
         const similars = sampleAuctionCars
             .filter(c => c.id !== listing.id)
             .slice(0, 3);
@@ -766,7 +650,7 @@ function hydrateSimilarAndNewsletter(listing) {
                         <b style="font-size:15px;color:#0f172a;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${sim.title}</b>
                         <span style="font-size:12.5px;color:#64748b;">${sim.year || 2022} · ${sim.mileage ? sim.mileage.toLocaleString('sl-SI', { useGrouping: 'always' }) : '25.000'} km</span>
                         <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
-                            <b class="num" style="color:#2563eb;font-size:15px;">${fmtEur(sim.price || 85000)}</b>
+                            <b class="num" style="color:#2563eb;font-size:15px;">${eur(sim.price || 85000)}</b>
                             <span class="az-bd liv" style="font-size:10px;padding:2px 8px;">V ŽIVO</span>
                         </div>
                     </div>

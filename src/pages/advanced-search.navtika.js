@@ -2,30 +2,36 @@
 // Advanced Search — MojaNavtika (vessels & outboard engines)
 // Self-contained controller for the boat search view (advanced-search.navtika.html).
 // Kept separate from the car search so neither platform's logic interferes.
+//
+// The form and the address of the results use the same names, so the choices are
+// kept as an address everywhere: searchParams() reads the form, fillForm() fills it.
 // ═══════════════════════════════════════════════════════════════════════════════
 import { escHtml as escapeHtml } from '../utils/escHtml.js';
-import { isMarineListing } from '../lib/listingDisplay.js';
-import { getListings } from '../services/listingService.js';
 import { navigateTo } from '../router.js';
 import { MAIN_CATEGORIES } from '../data/categories.js';
 import { brandsFileFor, loadCatalog } from '../data/brandFiles.js';
-import { popularBrandsFor } from '../data/popularBrands.js';
+import { appendBrandOptions } from '../data/popularBrands.js';
+import { appendModelOptions } from '../data/popularModels.js';
 import { t } from '../core/i18n.js';
-import { initCustomSelects, createCustomSelect } from '../utils/customSelect.js';
+import { initCustomSelects } from '../utils/customSelect.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
 import { getModelVariants } from '../utils/bodyType.js';
-import { getApprovedProposalsForBrand } from '../services/adminService.js';
 import { renderEquipmentChipsHtml } from '../data/equipment.js';
 import { resolveNavtikaFilterSpec } from '../data/categoryFilters.js';
+import { listed, vehicleList } from '../services/vesselSearch.js';
 
 const ENGINE_CAT = 'izvenkrmni-motorji';
+const MAX_VEHICLES = 3;
+const VEHICLE = ['make', 'model', 'variant'];
+// Equipment is not a kind of vessel; it is listed and searched on its own page.
+const SEARCH_CATS = Object.values(MAIN_CATEGORIES).filter(c => c.slug !== 'oprema');
 
 let vehicles = [];
 let excludedVehicles = [];
-const MAX_VEHICLES = 3;
+let showVehicles = () => {}; // draws both lists again; set by setupMultiVehicleSelector()
 
-// Per-category form state — saved when switching tabs, restored on return.
-const _catState = {};
+const byId = id => document.getElementById(id);
+const searchForm = () => byId('advancedSearchForm');
 
 export function initAdvancedSearchAuctionsPage() { initNavtikaSearchPage({ isAuctions: true }); }
 export function initAdvancedSearchPage() {
@@ -35,82 +41,130 @@ export function initAdvancedSearchPage() {
 // Search target: 'oglasi' (normal listings) | 'drazbe' (auctions).
 let searchMode = 'oglasi';
 
-function renderSearchModePills() {
-    const el = document.getElementById('searchTypePills');
-    if (!el) return;
-    el.style.display = 'flex';
-    el.innerHTML = `
-        <button type="button" class="search-type-pill ${searchMode === 'oglasi' ? 'active' : ''}" data-search-mode="oglasi">
-            ⛵ ${t('search_mode_listings', 'Išči oglase')}
-        </button>
-        <button type="button" class="search-type-pill ${searchMode === 'drazbe' ? 'active' : ''}" data-search-mode="drazbe">
-            🔨 ${t('search_mode_auctions', 'Išči dražbe')}
-        </button>`;
-    el.querySelectorAll('.search-type-pill').forEach(pill => {
-        pill.addEventListener('click', () => {
-            searchMode = pill.dataset.searchMode;
-            el.querySelectorAll('.search-type-pill').forEach(p => p.classList.toggle('active', p === pill));
-        });
-    });
-}
-
 export function initNavtikaSearchPage(options = {}) {
+    const params = new URLSearchParams(window.location.search);
+    // Older links to the equipment search still lead here.
+    if (params.get('cat') === 'oprema') return navigateTo('/gume-in-deli', { replace: true });
     initCustomSelects();
 
-    vehicles = [];
-    excludedVehicles = [];
+    const leaving = new AbortController();
+    document.addEventListener('beforeRouteChange', () => leaving.abort(), { once: true });
 
-    const params = parseHashParams();
     searchMode = (options.isAuctions || window.location.pathname.endsWith('/iskanje-drazbe') || params.get('mode') === 'drazbe') ? 'drazbe' : 'oglasi';
-    // Search mode is now determined by route (/iskanje vs /iskanje-drazbe)
     const ctx = {
-        cat: params.get('cat') || Object.values(MAIN_CATEGORIES)[0].slug,
+        cat: (SEARCH_CATS.find(c => c.slug === params.get('cat')) || SEARCH_CATS[0]).slug,
         sub: params.get('sub') || '',
         najem: params.get('najem') || '',
         prodaja: params.get('prodaja') || '',
-        vtype: params.get('vtype') || '',
+        chosen: new Map(), // kind of vessel → what was chosen for it during this visit
     };
-
-    // Initialize hidden inputs
-    const hiddenNajem = document.getElementById('hiddenNajem');
-    if (hiddenNajem) hiddenNajem.value = ctx.najem;
-    const hiddenProdaja = document.getElementById('hiddenProdaja');
-    if (hiddenProdaja) hiddenProdaja.value = ctx.prodaja;
 
     setupRentalToggle(ctx);
     renderCategoryTabs(ctx);
-    applyCategory(ctx);
+    setupMultiVehicleSelector(leaving.signal);
+    document.querySelectorAll('.js-format-number').forEach(i => setupNumericFormatter(i));
     bindAccordions();
-    setupMultiVehicleSelector();
     bindForm(ctx);
 
-    document.querySelectorAll('.js-format-number').forEach(i => setupNumericFormatter(i));
+    applyCategory(ctx);
+    // Choices in the address (from the home page, or the Back button) go before the remembered ones.
+    const start = withRemembered(ctx, new URLSearchParams());
+    if ([...VEHICLE, 'vehicles'].some(name => params.has(name))) [...VEHICLE, 'vehicles'].forEach(name => start.delete(name));
+    params.forEach((value, name) => start.set(name, value));
+    fillForm(ctx, start);
+
     if (window.lucide) window.lucide.createIcons();
-
-    // Prefill numeric filters carried from the homepage simple search and, if any
-    // were provided, run the search immediately so results show on arrival.
-    prefillFromParams(params);
+    searchForm().dataset.ready = 'true';
 }
 
-// Carry length/power (and any range) filters from the home simple search.
-function prefillFromParams(params) {
-    const map = { lengthFrom: 'lengthFrom', lengthTo: 'lengthTo', powerFrom: 'powerFrom', powerTo: 'powerTo', engineMake: 'engineMake' };
-    let any = false;
-    for (const [param, field] of Object.entries(map)) {
-        const val = params.get(param);
-        if (val) {
-            const input = document.querySelector(`#advancedSearchForm [name="${field}"]`);
-            if (input) { input.value = val; any = true; }
-        }
+// ── The form as an address ───────────────────────────────────────────────────────
+
+/** Choices in a part of the form. Fields that do not apply to the vessel are disabled and left out. */
+function readFields(root) {
+    const params = new URLSearchParams();
+    for (const field of root.querySelectorAll('input[name], select[name]')) {
+        if (field.disabled || VEHICLE.includes(field.name) || (field.type === 'checkbox' && !field.checked)) continue;
+        const value = field.classList.contains('js-format-number') ? String(parseFormattedNumber(field.value)) : field.value;
+        if (value && value !== '0') params.set(field.name, [params.get(field.name), value].filter(Boolean).join(','));
     }
-    if (any) {
-        document.getElementById('advancedSearchForm')
-            ?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    return params;
+}
+
+/** Everything the buyer has chosen, as the address of the results page. */
+function searchParams(ctx) {
+    const params = readFields(searchForm());
+    if (ctx.sub) params.set('sub', ctx.sub);
+    // A make that is chosen but not yet added to the list counts as well.
+    const chosen = Object.fromEntries(VEHICLE.map(name => [name, byId(name).value]));
+    const wanted = chosen.make && vehicles.length < MAX_VEHICLES ? [...vehicles, chosen] : vehicles;
+    // One vehicle is an ordinary filter, which the results page shows in its sidebar.
+    if (wanted.length > 1) params.set('vehicles', JSON.stringify(wanted));
+    else for (const name of VEHICLE) if (wanted[0]?.[name]) params.set(name, wanted[0][name]);
+    if (excludedVehicles.length) params.set('excludedVehicles', JSON.stringify(excludedVehicles));
+    // Engines are only sold; the switches for sale and rental are not shown for them.
+    if (byId('rentalModeToggle').style.display === 'none') ['prodaja', 'najem'].forEach(name => params.delete(name));
+    return params;
+}
+
+/** The reverse of searchParams(): what `params` does not name is emptied. */
+function fillForm(ctx, params) {
+    chooseTypes(ctx, listed(params.get('vtype'))); // first, because the types decide which fields there are
+    const single = Object.fromEntries(VEHICLE.map(name => [name, params.get(name) || '']));
+    vehicles = params.get('vehicles') ? vehicleList(params, 'vehicles') : single.make ? [single] : [];
+    excludedVehicles = vehicleList(params, 'excludedVehicles');
+    clearVehicleSelects();
+    showVehicles();
+
+    for (const field of searchForm().querySelectorAll('input[name]:not([type="hidden"]), select[name]')) {
+        if (VEHICLE.includes(field.name)) continue;
+        const value = params.get(field.name) || '';
+        if (field.type === 'checkbox') { field.checked = listed(value).includes(field.value); continue; }
+        // The makers of engines may still be loading; the chosen one is an option from the start.
+        if (field.tagName === 'SELECT' && ![...field.options].some(option => option.value === value)) field.add(new Option(value, value));
+        field.value = value;
+        if (field.classList.contains('js-format-number')) field.dispatchEvent(new Event('input')); // adds dots and €
+        field._syncCustomSelect?.();
+    }
+    // A closed section would hide filters that are in force.
+    document.querySelectorAll('#advancedSearchForm .adv-accordion').forEach(section => {
+        if (readFields(section).toString()) openSection(section, true);
+    });
+}
+
+// ── "Zapomni": sections whose choices stay on this device, for each kind of vessel ───
+
+const REMEMBERED = 'navtika_advanced_';
+const rememberChecks = () => [...document.querySelectorAll('#advancedSearchForm .remember-check[data-category]')];
+const rememberKey = (ctx, check) => `${REMEMBERED}${ctx.cat}_${check.dataset.category}`;
+
+/** Names of the choices in a section. The first one also has the types and the makes. */
+function namesIn(check) {
+    const names = new Set([...check.closest('.adv-accordion').querySelectorAll('[name]')].map(field => field.name));
+    return names.has('make') ? [...names, 'vtype', 'vehicles', 'excludedVehicles'] : [...names];
+}
+
+function saveRemembered(ctx) {
+    const all = searchParams(ctx);
+    for (const check of rememberChecks().filter(c => c.checked)) {
+        const own = new URLSearchParams(namesIn(check).filter(name => all.has(name)).map(name => [name, all.get(name)]));
+        localStorage.setItem(rememberKey(ctx, check), own.toString());
     }
 }
 
-function parseHashParams() {
-    return new URLSearchParams(window.location.search);
+/** Puts the remembered sections in place of the same choices in `params`. */
+function withRemembered(ctx, params) {
+    for (const check of rememberChecks()) {
+        const saved = localStorage.getItem(rememberKey(ctx, check));
+        check.checked = saved !== null;
+        if (saved === null) continue;
+        namesIn(check).forEach(name => params.delete(name));
+        new URLSearchParams(saved).forEach((value, name) => params.set(name, value));
+    }
+    return params;
+}
+
+function forgetRemembered() {
+    Object.keys(localStorage).filter(key => key.startsWith(REMEMBERED)).forEach(key => localStorage.removeItem(key));
 }
 
 // ── Equipment chips — dynamically tailored per nautical category (colni, jadrnice,
@@ -154,7 +208,6 @@ function applyNavtikaSpec(ctx) {
     setNavBlock('navLengthGroup', spec.showLength);
     setNavBlock('navBeamDraftGroup', spec.showBeamDraft);
     setNavBlock('navQuickChecksGroup', spec.showLength || spec.showJetSkiFields);
-    setNavBlock('navTrailerGroup', spec.showTrailerFields);
 
     setNavBlock('navEngineAccordion', spec.showEngineAccordion);
     if (spec.showEngineAccordion) {
@@ -183,72 +236,25 @@ function applyNavtikaSpec(ctx) {
 
 // ── Inline Prodaja / Najem toggle ───────────────────────────────────────────────
 function setupRentalToggle(ctx) {
-    const prodajaToggle = document.getElementById('searchProdajaToggle');
-    const najemToggle = document.getElementById('searchNajemToggle');
-    const hiddenNajem = document.getElementById('hiddenNajem');
-    const hiddenProdaja = document.getElementById('hiddenProdaja');
-
-    if (prodajaToggle && najemToggle) {
-        if (ctx.prodaja !== '' || ctx.najem !== '') {
-            prodajaToggle.checked = ctx.prodaja === '1';
-            najemToggle.checked = ctx.najem === '1';
-        } else {
-            ctx.prodaja = prodajaToggle.checked ? '1' : '';
-            ctx.najem = najemToggle.checked ? '1' : '';
-        }
-        if (hiddenNajem) hiddenNajem.value = ctx.najem;
-        if (hiddenProdaja) hiddenProdaja.value = ctx.prodaja;
-
-        const update = () => {
-            ctx.prodaja = prodajaToggle.checked ? '1' : '';
-            ctx.najem = najemToggle.checked ? '1' : '';
-            if (hiddenNajem) hiddenNajem.value = ctx.najem;
-            if (hiddenProdaja) hiddenProdaja.value = ctx.prodaja;
-        };
-        prodajaToggle.addEventListener('change', update);
-        najemToggle.addEventListener('change', update);
+    const sale = byId('searchProdajaToggle'), rental = byId('searchNajemToggle');
+    if (ctx.prodaja || ctx.najem) {
+        sale.checked = ctx.prodaja === '1';
+        rental.checked = ctx.najem === '1';
     }
-}
-
-// Capture all form field values (excluding category/hidden fields) for state memory.
-function snapshotForm() {
-    const form = document.getElementById('advancedSearchForm');
-    if (!form) return {};
-    const snap = {};
-    form.querySelectorAll('input:not([type=hidden]), select').forEach(el => {
-        if (!el.name || el.name === 'cat') return;
-        if (el.type === 'checkbox') snap[el.name] = el.checked;
-        else snap[el.name] = el.value;
-    });
-    snap._vehicles = [...vehicles];
-    snap._excludedVehicles = [...excludedVehicles];
-    return snap;
-}
-
-// Restore a previously snapshotted form state.
-function restoreForm(snap) {
-    const form = document.getElementById('advancedSearchForm');
-    if (!form || !snap) return;
-    form.querySelectorAll('input:not([type=hidden]), select').forEach(el => {
-        if (!el.name || el.name === 'cat' || !(el.name in snap)) return;
-        if (el.type === 'checkbox') el.checked = snap[el.name];
-        else el.value = snap[el.name];
-    });
-    if (snap._vehicles) { vehicles = snap._vehicles; }
-    if (snap._excludedVehicles) { excludedVehicles = snap._excludedVehicles; }
+    const update = () => {
+        byId('hiddenProdaja').value = sale.checked ? '1' : '';
+        byId('hiddenNajem').value = rental.checked ? '1' : '';
+    };
+    sale.addEventListener('change', update);
+    rental.addEventListener('change', update);
+    update();
+    ctx.resetOffers = () => { sale.checked = true; rental.checked = false; update(); };
 }
 
 // ── Category tabs (built from the platform taxonomy) ─────────────────────────────
 function renderCategoryTabs(ctx) {
     const tabs = document.getElementById('boatCategoryTabs');
     if (!tabs) return;
-    // When entering via "Oprema za plovila" pill, hide the boat-category nav entirely.
-    const wrapper = tabs.closest('.home-tabs-container') || tabs.parentElement;
-    if (ctx.cat === 'oprema') { if (wrapper) wrapper.style.display = 'none'; tabs.style.display = 'none'; return; }
-    if (wrapper) wrapper.style.display = '';
-    tabs.style.display = '';
-    // 'oprema' must not appear as a tab alongside boat categories.
-    const SEARCH_CATS = Object.values(MAIN_CATEGORIES).filter(c => c.slug !== 'oprema');
     tabs.innerHTML = SEARCH_CATS.map(cat => `
         <button type="button" class="tab-btn ${cat.slug === ctx.cat ? 'active' : ''}" data-cat="${cat.slug}" title="${t(cat.label)}" aria-label="${t(cat.label)}" aria-pressed="${cat.slug === ctx.cat}" style="flex:1; justify-content:center;">
             <i data-lucide="${cat.icon}"></i>
@@ -257,19 +263,23 @@ function renderCategoryTabs(ctx) {
 
     tabs.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-            if (btn.dataset.cat === ctx.cat) return;
-            // Save current form state for the outgoing category
-            _catState[ctx.cat] = snapshotForm();
+            const previous = ctx.cat;
+            if (btn.dataset.cat === previous) return;
+            const current = searchParams(ctx);
+            ctx.chosen.set(previous, new URLSearchParams(current));
             tabs.querySelectorAll('.tab-btn').forEach(b => {
                 b.classList.toggle('active', b === btn);
                 b.setAttribute('aria-pressed', String(b === btn));
             });
             ctx.cat = btn.dataset.cat;
             ctx.sub = '';
-            ctx.vtype = '';
             applyCategory(ctx);
-            // Restore saved state for the incoming category (after applyCategory populates the form)
-            if (_catState[ctx.cat]) restoreForm(_catState[ctx.cat]);
+
+            // The first time, what both kinds of vessel share (price, year ...) stays chosen.
+            const shared = current;
+            const otherMakes = brandsFileFor(previous) !== brandsFileFor(ctx.cat);
+            ['vtype', 'sub', ...(otherMakes ? [...VEHICLE, 'vehicles', 'excludedVehicles'] : [])].forEach(name => shared.delete(name));
+            fillForm(ctx, withRemembered(ctx, ctx.chosen.get(ctx.cat) || shared));
         });
     });
 }
@@ -285,19 +295,26 @@ function typesForCategory(catSlug) {
     return [];
 }
 
+/** Marks the chosen types and shows the fields that go with them. */
+function chooseTypes(ctx, types) {
+    const cards = [...document.querySelectorAll('#boatTypeGrid .body-type-card')];
+    cards.forEach(card => {
+        card.classList.toggle('active', types.includes(card.dataset.value));
+        card.setAttribute('aria-pressed', String(types.includes(card.dataset.value)));
+    });
+    byId('bodyTypeHidden').value = cards.map(card => card.dataset.value).filter(type => types.includes(type)).join(',');
+    applyNavtikaSpec(ctx);
+}
+
 function applyCategory(ctx) {
     document.getElementById('hiddenCat').value = ctx.cat;
-    document.getElementById('hiddenNajem').value = ctx.najem || '';
 
-    const isOprema = ctx.cat === 'oprema';
     const isEngine = ctx.cat === ENGINE_CAT;
 
     // Accordion title + icon
     const titleEl = document.getElementById('searchAccordionTitle');
-    const iconEl = document.getElementById('searchAccordionIcon');
     if (titleEl) {
-        if (isOprema) { titleEl.innerHTML = `<i data-lucide="package"></i> ${t('cat_boat_equipment', 'Oprema za plovila')}`; }
-        else if (isEngine) { titleEl.innerHTML = `<i data-lucide="cog"></i> ${t('cat_outboard_engines', 'Izvenkrmni motorji')}`; }
+        if (isEngine) { titleEl.innerHTML = `<i data-lucide="cog"></i> ${t('cat_outboard_engines', 'Izvenkrmni motorji')}`; }
         else { titleEl.innerHTML = `<i data-lucide="sailboat"></i> ${t('navtika_basic_info', 'Osnovni podatki')}`; }
     }
     // Grid type label
@@ -307,7 +324,6 @@ function applyCategory(ctx) {
         else if (ctx.cat === 'jadrnice') label.textContent = t('navtika_sailboat_types', 'Vrsta jadrnic');
         else if (ctx.cat === 'gumenjaki') label.textContent = t('navtika_inflatable_types', 'Vrsta gumenjakov');
         else if (ctx.cat === 'jet-ski') label.textContent = t('navtika_pwc_types', 'Vrsta vodnih skuterjev');
-        else if (isOprema) label.textContent = t('navtika_equipment_types', 'Vrsta opreme');
         else if (isEngine) label.textContent = t('navtika_engine_class', 'Razred motorja');
         else label.textContent = t('navtika_vessel_type', 'Vrsta plovila');
     }
@@ -316,7 +332,7 @@ function applyCategory(ctx) {
     const grid = document.getElementById('boatTypeGrid');
     if (grid) {
         const types = typesForCategory(ctx.cat);
-        const icon = isOprema ? 'package' : (isEngine ? 'cog' : 'sailboat');
+        const icon = isEngine ? 'cog' : 'sailboat';
         grid.innerHTML = types.map(vt => {
             let iconHtml = `<i data-lucide="${icon}"></i>`;
             if (vt.icon) {
@@ -327,490 +343,152 @@ function applyCategory(ctx) {
                 }
             }
             return `
-            <button type="button" class="body-type-card" data-value="${vt.value}">
+            <button type="button" class="body-type-card" data-value="${vt.value}" aria-pressed="false">
                 ${iconHtml}
                 <span>${t(vt.label)}</span>
             </button>`;
         }).join('');
-        const hidden = document.getElementById('bodyTypeHidden');
-        if (hidden) hidden.value = '';
         grid.querySelectorAll('.body-type-card').forEach(card => {
             card.addEventListener('click', () => {
-                card.classList.toggle('active');
-                const active = [...grid.querySelectorAll('.body-type-card.active')].map(c => c.dataset.value);
-                if (hidden) hidden.value = active.join(',');
-                applyNavtikaSpec(ctx);
+                const chosen = listed(byId('bodyTypeHidden').value), type = card.dataset.value;
+                chooseTypes(ctx, chosen.includes(type) ? chosen.filter(other => other !== type) : [...chosen, type]);
+                formChanged();
             });
         });
     }
 
-    applyNavtikaSpec(ctx);
-    loadBrands(ctx.cat);
-    loadEngineMakeDropdown();
+    loadMakes(ctx.cat);
+    loadEngineMakes();
     if (window.lucide) window.lucide.createIcons();
 }
 
-function loadEngineMakeDropdown() {
-    const sel = document.getElementById('advEngineMake');
-    if (!sel || sel.options.length > 1) return;
-    loadCatalog('izvenkrmni')
-        .then(data => {
-            const popular = popularBrandsFor('izvenkrmni').filter(b => data[b]);
-            if (popular.length) {
-                const lbl = document.createElement('option');
-                lbl.value = ''; lbl.textContent = '— Najbolj priljubljene —';
-                lbl.disabled = true; lbl.dataset.popularLabel = 'true';
-                sel.appendChild(lbl);
-                popular.forEach(brand => {
-                    const o = document.createElement('option');
-                    o.value = brand; o.textContent = brand;
-                    o.dataset.popular = 'true';
-                    sel.appendChild(o);
-                });
-                const sep = document.createElement('option');
-                sep.value = ''; sep.textContent = '──────────────';
-                sep.disabled = true; sep.dataset.popularLabel = 'true';
-                sel.appendChild(sep);
-            }
+// ── Makes, models and variants ──────────────────────────────────────────────────
+let catalog = {}; // makes and models for the chosen kind of vessel
 
-            Object.keys(data).sort((a, b) => a.localeCompare(b, 'sl')).forEach(brand => {
-                const o = document.createElement('option');
-                o.value = brand; o.textContent = brand;
-                sel.appendChild(o);
-            });
-            createCustomSelect(sel);
-        })
-        .catch(() => {});
+function fillSelect(select, placeholder, addOptions) {
+    select.replaceChildren(new Option(placeholder, ''));
+    addOptions(select);
+    select.disabled = select.options.length < 2;
+    select._syncCustomSelect?.();
 }
 
-// ── Brand/model options ─────────────────────────────────────────────────────────
-function loadBrands(catSlug) {
-    const makeSel = document.getElementById('make');
-    const modelSel = document.getElementById('model');
-    const variantSel = document.getElementById('variant');
-    if (!makeSel) return;
-    loadCatalog(brandsFileFor(catSlug))
-        .then(async data => {
-            window._boatBrandData = data;
-            makeSel.innerHTML = '<option value="">Znamka</option>';
+function showMakes(category) {
+    fillSelect(byId('make'), t('make', 'Znamka'), select => appendBrandOptions(select, Object.keys(catalog), category, { popularLabel: t('ah_popular_brands', 'Priljubljene znamke') }));
+    showModels();
+}
 
-            const popular = popularBrandsFor(catSlug).filter(b => data[b]);
-            if (popular.length) {
-                const lbl = document.createElement('option');
-                lbl.value = ''; lbl.textContent = '— Najbolj priljubljene —';
-                lbl.disabled = true; lbl.dataset.popularLabel = 'true';
-                makeSel.appendChild(lbl);
-                popular.forEach(brand => {
-                    const o = document.createElement('option');
-                    o.value = brand; o.textContent = brand;
-                    o.dataset.popular = 'true';
-                    makeSel.appendChild(o);
-                });
-                const sep = document.createElement('option');
-                sep.value = ''; sep.textContent = '──────────────';
-                sep.disabled = true; sep.dataset.popularLabel = 'true';
-                makeSel.appendChild(sep);
-            }
+function showModels() {
+    const make = byId('make').value;
+    fillSelect(byId('model'), t('model', 'Model'), select => appendModelOptions(select, make, catalog[make] || {}));
+    showVariants();
+}
 
-            Object.keys(data).sort((a, b) => a.localeCompare(b, 'sl')).forEach(b => {
-                const o = document.createElement('option'); o.value = b; o.textContent = b; makeSel.appendChild(o);
-            });
-
-            // Inject approved custom makes (proposals of type 'make' for this platform)
-            try {
-                const { supabase } = await import('../lib/supabase.js');
-                const { data: proposals } = await supabase
-                    .from('taxonomy_proposals')
-                    .select('payload')
-                    .eq('status', 'approved')
-                    .contains('payload', { type: 'make' });
-                (proposals || []).forEach(row => {
-                    const brand = row.payload?.value;
-                    if (brand && !data[brand]) {
-                        const o = document.createElement('option');
-                        o.value = brand; o.textContent = `${brand} ✦`;
-                        o.dataset.customBrand = '1';
-                        makeSel.appendChild(o);
-                    }
-                });
-            } catch { /* non-fatal */ }
-
-            if (modelSel) { modelSel.innerHTML = '<option value="">Model</option>'; modelSel.disabled = true; }
-            if (variantSel) { variantSel.innerHTML = '<option value="">Različica</option>'; variantSel.disabled = true; }
-            createCustomSelect(makeSel);
-            if (modelSel) createCustomSelect(modelSel);
-            if (variantSel) createCustomSelect(variantSel);
-        })
-        .catch(() => {});
-
-    makeSel.addEventListener('change', async () => {
-        const data = window._boatBrandData || {};
-        const brand = makeSel.value;
-        const models = data[brand] ? Object.keys(data[brand]) : [];
-        if (modelSel) {
-            modelSel.innerHTML = '<option value="">Model</option>';
-            models.sort().forEach(m => { const o = document.createElement('option'); o.value = m; o.textContent = m; modelSel.appendChild(o); });
-
-            // Inject approved custom models for this brand
-            if (brand) {
-                try {
-                    const proposals = await getApprovedProposalsForBrand(brand);
-                    proposals.filter(p => p.type === 'model').forEach(p => {
-                        if (!models.includes(p.value)) {
-                            const o = document.createElement('option');
-                            o.value = p.value; o.textContent = `${p.value} ✦`;
-                            modelSel.appendChild(o);
-                        }
-                    });
-                } catch { /* non-fatal */ }
-            }
-
-            modelSel.disabled = modelSel.options.length <= 1;
-            createCustomSelect(modelSel);
-        }
-        if (variantSel) {
-            variantSel.innerHTML = '<option value="">Različica</option>';
-            variantSel.disabled = true;
-            createCustomSelect(variantSel);
-        }
+function showVariants() {
+    const entry = catalog[byId('make').value]?.[byId('model').value];
+    const variants = [...new Set(getModelVariants(entry).map(v => (typeof v === 'object' ? v.trim : v)).filter(Boolean))].sort();
+    // Most boats have a single variant that repeats the name of the model.
+    fillSelect(byId('variant'), t('variant', 'Različica'), select => {
+        if (variants.length > 1) variants.forEach(variant => select.add(new Option(variant, variant)));
     });
+}
 
-    if (modelSel && variantSel) {
-        modelSel.addEventListener('change', () => {
-            const data = window._boatBrandData || {};
-            const make = makeSel.value;
-            const model = modelSel.value;
-            variantSel.innerHTML = `<option value="">${t('variant', 'Različica')}</option>`;
-            variantSel.closest('.form-group')?.classList.remove('adv-hidden');
+function clearVehicleSelects() {
+    byId('make').value = '';
+    byId('make')._syncCustomSelect?.();
+    showModels();
+}
 
-            const rawVariants = (make && model && data[make]?.[model]) ? getModelVariants(data[make][model]) : [];
-            const variants = rawVariants.map(v => typeof v === 'object' ? v.trim : v).filter(Boolean).sort();
+async function loadMakes(category) {
+    const select = byId('make'), file = brandsFileFor(category);
+    if (select.dataset.file === file) return;
+    select.dataset.file = file;
+    catalog = {}; // not the makes of the previous category while the list loads
+    showMakes(category);
+    try {
+        const list = await loadCatalog(file);
+        if (!select.isConnected || select.dataset.file !== file) return;
+        catalog = list;
+        showMakes(category);
+    } catch (err) {
+        delete select.dataset.file; // the next change of category tries again
+        console.error('[AdvancedSearch] brand list load failed:', category, err);
+    }
+}
 
-            if (variants.length === 1) {
-                // Only one variant — auto-select it and hide the dropdown
-                variantSel.innerHTML = `<option value="${variants[0]}">${variants[0]}</option>`;
-                variantSel.value = variants[0];
-                variantSel.disabled = false;
-                variantSel.closest('.form-group')?.classList.add('adv-hidden');
-                createCustomSelect(variantSel);
-                variantSel.dispatchEvent(new Event('change'));
-            } else {
-                variants.forEach(v => {
-                    const o = document.createElement('option');
-                    o.value = v;
-                    o.textContent = v;
-                    variantSel.appendChild(o);
-                });
-                variantSel.disabled = variants.length === 0;
-                createCustomSelect(variantSel);
-            }
-        });
+async function loadEngineMakes() {
+    const select = byId('advEngineMake');
+    if (!select || select.dataset.file) return;
+    select.dataset.file = 'izvenkrmni';
+    try {
+        const makes = Object.keys(await loadCatalog('izvenkrmni')), chosen = select.value;
+        select.length = 1; // "Vse znamke"
+        appendBrandOptions(select, makes, 'izvenkrmni', { selected: chosen, popularLabel: t('ah_popular_brands', 'Priljubljene znamke') });
+        if (select.value !== chosen) select.add(new Option(chosen, chosen, true, true));
+        select._syncCustomSelect?.();
+    } catch (err) {
+        delete select.dataset.file;
+        console.error('[AdvancedSearch] engine list load failed:', err);
     }
 }
 
 // ── Accordions (reuse the existing styling) ──────────────────────────────────────
+function openSection(section, open) {
+    const body = section.querySelector('.adv-acc-body');
+    section.setAttribute('aria-expanded', String(open));
+    section.querySelector('.adv-acc-trigger')?.setAttribute('aria-expanded', String(open));
+    if (body) body.style.display = open ? 'flex' : 'none';
+}
+
 function bindAccordions() {
-    const accordions = document.querySelectorAll('.adv-accordion');
-    accordions.forEach(acc => {
-        const trig = acc.querySelector('.adv-acc-trigger');
-        if (!trig) return;
-
-        if (trig.dataset.accordionBound) return;
-        trig.dataset.accordionBound = 'true';
-
-        const isPersistent = acc.classList.contains('persistent-open');
-        const body = acc.querySelector('.adv-acc-body');
-
-        // Only persistent accordions (Osnovni podatki) start open by default
-        if (isPersistent) {
-            trig.setAttribute('aria-expanded', 'true');
-            acc.setAttribute('aria-expanded', 'true');
-            if (body) body.style.display = 'flex';
-        } else {
-            trig.setAttribute('aria-expanded', 'false');
-            acc.setAttribute('aria-expanded', 'false');
-            if (body) body.style.display = 'none';
-        }
-
-        const toggleAccordion = () => {
-            if (isPersistent) return;
-            const open = trig.getAttribute('aria-expanded') === 'true';
-            const ns = !open;
-            trig.setAttribute('aria-expanded', String(ns));
-            acc.setAttribute('aria-expanded', String(ns));
-            if (body) body.style.display = ns ? 'flex' : 'none';
-        };
-
-        trig.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleAccordion();
-        });
-
-        const header = acc.querySelector('.adv-acc-header');
-        if (header && !isPersistent) {
-            header.style.cursor = 'pointer';
-            header.addEventListener('click', (e) => {
-                if (e.target.closest('.remember-toggle')) return;
-                if (e.target.closest('.adv-acc-trigger')) return;
-                toggleAccordion();
-            });
-        }
-    });
-
-    // Handle "Zapomni si" toggles
-    document.querySelectorAll('.remember-check').forEach(chk => {
-        if (chk.id === 'rentalToggleInput' || chk.id === 'searchProdajaToggle' || chk.id === 'searchNajemToggle') return; // skip rental/sale toggle
-        if (chk.dataset.rememberBound) return;
-        chk.dataset.rememberBound = 'true';
-        const cat = chk.getAttribute('data-category');
-        if (cat && localStorage.getItem(`remember_${cat}`) === 'true') chk.checked = true;
-        chk.addEventListener('change', () => {
-            if (cat) localStorage.setItem(`remember_${cat}`, chk.checked);
+    document.querySelectorAll('.adv-accordion').forEach(section => {
+        // Only persistent accordions (Osnovni podatki) start open and stay open.
+        const persistent = section.classList.contains('persistent-open');
+        openSection(section, persistent);
+        const header = section.querySelector('.adv-acc-header');
+        if (persistent || !header) return;
+        header.style.cursor = 'pointer';
+        header.addEventListener('click', e => {
+            if (!e.target.closest('.remember-toggle')) openSection(section, section.getAttribute('aria-expanded') !== 'true');
         });
     });
 }
 
 // ── Search ───────────────────────────────────────────────────────────────────────
+/** For choices that are not form fields: the types and the chosen makes. */
+const formChanged = () => searchForm()?.dispatchEvent(new Event('change'));
+
 function bindForm(ctx) {
-    const form = document.getElementById('advancedSearchForm');
-    if (!form) return;
-    form.addEventListener('submit', async e => {
+    const form = searchForm();
+    form.addEventListener('submit', e => {
         e.preventDefault();
-        
-        const fd = new FormData(form);
-        const params = new URLSearchParams();
-        
-        // Always include category if active
-        if (ctx.cat) params.set('cat', ctx.cat);
-        if (ctx.sub) params.set('sub', ctx.sub);
-        
-        if (vehicles.length > 0) {
-            params.set('vehicles', JSON.stringify(vehicles));
-        } else {
-            const make = fd.get('make');
-            const model = fd.get('model');
-            const variant = fd.get('variant');
-            if (make) params.set('make', make);
-            if (model) params.set('model', model);
-            if (variant) params.set('variant', variant);
-        }
-        if (excludedVehicles.length > 0) {
-            params.set('excludedVehicles', JSON.stringify(excludedVehicles));
-        }
+        const address = `?${searchParams(ctx)}`;
+        // Back from the results opens the form as it was submitted.
+        window.history.replaceState(window.history.state, '', `${window.location.pathname}${address}`);
+        navigateTo(`${searchMode === 'drazbe' ? '/drazbe' : '/oglasi'}${address}`);
+    });
 
-        // Include scalar fields if active (FormData automatically skips disabled fields)
-        const fieldsToMap = [
-            'priceFrom', 'priceTo', 'yearFrom', 'yearTo',
-            'lengthFrom', 'lengthTo', 'beamFrom', 'beamTo', 'draftTo',
-            'powerFrom', 'powerTo', 'engineHoursTo', 'berthsFrom', 'cabinsFrom', 'maxPersonsFrom',
-            'bodyType', 'najem', 'prodaja', 'engineMake',
-            'euVatPaid', 'withTrailer', 'trailerGvwTo', 'trailerBoatLenTo',
-        ];
-        for (const field of fieldsToMap) {
-            const val = fd.get(field);
-            if (val) {
-                const clean = ['priceFrom', 'priceTo'].includes(field) ? String(parseFormattedNumber(val) || val) : val;
-                if (clean && clean !== '0') params.set(field, clean);
-            }
-        }
+    form.addEventListener('input', () => saveRemembered(ctx));
+    form.addEventListener('change', e => {
+        if (e.target.matches('.remember-check') && !e.target.checked) localStorage.removeItem(rememberKey(ctx, e.target));
+        saveRemembered(ctx);
+    });
 
-        // Include multi-select chip fields
-        const arrayFields = [
-            'condition', 'hull', 'extraEquipment', 'fuel', 'engineMount', 'engineCount',
-            'stroke', 'shaft', 'startType', 'controlType', 'trimType',
-            'ce', 'keelType', 'mainsailType', 'tubeMaterial', 'floorType',
-            'jetSkiSeats', 'supercharged', 'trailerAxles', 'trailerBraked',
-        ];
-        for (const field of arrayFields) {
-            const vals = fd.getAll(field).filter(Boolean);
-            if (vals.length > 0) params.set(field, vals.join(','));
-        }
-
-        const paramStr = params.toString();
-        const target = searchMode === 'drazbe' ? '/drazbe' : '/oglasi';
-        navigateTo(`${target}${paramStr ? '?' + paramStr : ''}`);
+    // The browser empties the fields after this event; the rest follows.
+    form.addEventListener('reset', () => {
+        forgetRemembered();
+        ctx.chosen.clear();
+        ctx.sub = '';
+        setTimeout(() => {
+            ctx.resetOffers();
+            fillForm(ctx, new URLSearchParams());
+        });
     });
 }
 
-function multi(form, name) {
-    return [...form.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value);
-}
-
-function readFilters(ctx) {
-    const form = document.getElementById('advancedSearchForm');
-    const num = n => { const v = form.querySelector(`[name="${n}"]`)?.value; return v ? parseFormattedNumber(v) || Number(v) || null : null; };
-    const bodyTypes = (document.getElementById('bodyTypeHidden')?.value || '').split(',').filter(Boolean);
-    return {
-        cat: ctx.cat,
-        najem: document.getElementById('hiddenNajem')?.value || '',
-        prodaja: document.getElementById('hiddenProdaja')?.value || '',
-        vehicles,
-        excludedVehicles,
-        make: form.querySelector('[name="make"]')?.value || '',
-        model: form.querySelector('[name="model"]')?.value || '',
-        variant: form.querySelector('[name="variant"]')?.value || '',
-        bodyTypes,
-        priceFrom: num('priceFrom'), priceTo: num('priceTo'),
-        yearFrom: num('yearFrom'), yearTo: num('yearTo'),
-        lengthFrom: num('lengthFrom'), lengthTo: num('lengthTo'),
-        beamFrom: num('beamFrom'), beamTo: num('beamTo'), draftTo: num('draftTo'),
-        powerFrom: num('powerFrom'), powerTo: num('powerTo'),
-        engineHoursTo: num('engineHoursTo'),
-        berthsFrom: num('berthsFrom'), cabinsFrom: num('cabinsFrom'), maxPersonsFrom: num('maxPersonsFrom'),
-        condition: multi(form, 'condition'),
-        fuel: multi(form, 'fuel'),
-        engineMount: multi(form, 'engineMount'),
-        engineCount: multi(form, 'engineCount'),
-        hull: multi(form, 'hull'),
-        ce: multi(form, 'ce'),
-        stroke: multi(form, 'stroke'),
-        shaft: multi(form, 'shaft'),
-        startType: multi(form, 'startType'),
-        controlType: multi(form, 'controlType'),
-        trimType: multi(form, 'trimType'),
-        keelType: multi(form, 'keelType'),
-        mainsailType: multi(form, 'mainsailType'),
-        tubeMaterial: multi(form, 'tubeMaterial'),
-        floorType: multi(form, 'floorType'),
-        jetSkiSeats: multi(form, 'jetSkiSeats'),
-        supercharged: multi(form, 'supercharged'),
-        euVatPaid: Boolean(form.querySelector('[name="euVatPaid"]:checked')),
-        withTrailer: Boolean(form.querySelector('[name="withTrailer"]:checked')),
-        extraEquipment: multi(form, 'extraEquipment'),
-        engineMake: form.querySelector('[name="engineMake"]')?.value || '',
-    };
-}
-
-function powerHp(l) {
-    return l.powerHp || l.enginePowerHp || (l.enginePowerKw ? Math.round(l.enginePowerKw * 1.35962) : (l.powerKw ? Math.round(l.powerKw * 1.35962) : null));
-}
-
-function matchesBoat(l, f) {
-    // Only vessels/engines
-    if (!isMarineListing(l)) return false;
-    if (f.cat && l.category !== f.cat) return false;
-
-    // Sale / rental
-    const fNajem = f.najem === '1';
-    const fProdaja = f.prodaja === '1';
-    if (fNajem || fProdaja) {
-        if (fNajem && !fProdaja && !l.isRental) return false;
-        if (fProdaja && !fNajem && l.isRental) return false;
-    } else {
-        return false;
-    }
-
-    if (f.bodyTypes.length && !f.bodyTypes.includes(l.bodyType)) return false;
-
-    // Excluded vehicles (AND: listing must not match any excluded entry)
-    if (f.excludedVehicles && f.excludedVehicles.length > 0) {
-        const isExcluded = f.excludedVehicles.some(v => {
-            if (v.make && l.make !== v.make) return false;
-            if (v.model && l.model !== v.model) return false;
-            if (v.variant) {
-                const varLower = v.variant.toLowerCase();
-                const lVar = (l.variant || '').toLowerCase();
-                const lTitle = (l.title || '').toLowerCase();
-                const lSub = (l.subtitle || '').toLowerCase();
-                if (!lVar.includes(varLower) && !lTitle.includes(varLower) && !lSub.includes(varLower)) return false;
-            }
-            return true;
-        });
-        if (isExcluded) return false;
-    }
-
-    // Vehicle multi-match (OR between entries)
-    if (f.vehicles && f.vehicles.length > 0) {
-        const match = f.vehicles.some(v => {
-            if (v.make && l.make !== v.make) return false;
-            if (v.model && l.model !== v.model) return false;
-            if (v.variant) {
-                const varLower = v.variant.toLowerCase();
-                const lVar = (l.variant || '').toLowerCase();
-                const lTitle = (l.title || '').toLowerCase();
-                const lSub = (l.subtitle || '').toLowerCase();
-                if (!lVar.includes(varLower) && !lTitle.includes(varLower) && !lSub.includes(varLower)) return false;
-            }
-            return true;
-        });
-        if (!match) return false;
-    } else {
-        // Single vehicle matching
-        if (f.make && l.make !== f.make) return false;
-        if (f.model && l.model !== f.model) return false;
-        if (f.variant) {
-            const varLower = f.variant.toLowerCase();
-            const lVar = (l.variant || '').toLowerCase();
-            const lTitle = (l.title || '').toLowerCase();
-            const lSub = (l.subtitle || '').toLowerCase();
-            if (!lVar.includes(varLower) && !lTitle.includes(varLower) && !lSub.includes(varLower)) return false;
-        }
-    }
-
-    const price = l.priceRaw ?? l.priceEur ?? null;
-    if (f.priceFrom && price != null && price < f.priceFrom) return false;
-    if (f.priceTo && price != null && price > f.priceTo) return false;
-
-    const year = Number(l.year) || null;
-    if (f.yearFrom && year && year < f.yearFrom) return false;
-    if (f.yearTo && year && year > f.yearTo) return false;
-
-    if (f.lengthFrom && (l.lengthM || 0) < f.lengthFrom) return false;
-    if (f.lengthTo && l.lengthM && l.lengthM > f.lengthTo) return false;
-    if (f.beamFrom && (l.beamM || 0) < f.beamFrom) return false;
-    if (f.beamTo && l.beamM && l.beamM > f.beamTo) return false;
-    if (f.draftTo && l.draftM && l.draftM > f.draftTo) return false;
-
-    const hp = powerHp(l);
-    if (f.powerFrom && hp && hp < f.powerFrom) return false;
-    if (f.powerTo && hp && hp > f.powerTo) return false;
-
-    if (f.engineHoursTo && l.engineHours && l.engineHours > f.engineHoursTo) return false;
-    if (f.berthsFrom && (l.berths || 0) < f.berthsFrom) return false;
-    if (f.cabinsFrom && (l.cabins || 0) < f.cabinsFrom) return false;
-    if (f.maxPersonsFrom && (l.maxPersons || 0) < f.maxPersonsFrom) return false;
-    if (f.euVatPaid && !l.euVatPaid) return false;
-    if (f.withTrailer && !l.withTrailer) return false;
-    if (f.condition?.length && !f.condition.includes(l.condition)) return false;
-
-    if (f.engineMake) {
-        const query = f.engineMake.toLowerCase();
-        const titleMatch = l.title && l.title.toLowerCase().includes(query);
-        const subtitleMatch = l.subtitle && l.subtitle.toLowerCase().includes(query);
-        const makeMatch = l.itemType === 'motor' && l.make && l.make.toLowerCase().includes(query);
-        if (!titleMatch && !subtitleMatch && !makeMatch) return false;
-    }
-
-    if (f.fuel.length && !f.fuel.includes(l.fuel)) return false;
-    if (f.engineMount.length && !f.engineMount.includes(l.engineMountType)) return false;
-    if (f.engineCount?.length) {
-        const ec = Number(l.engineCount) || 1;
-        if (!f.engineCount.some(v => v === '3+' ? ec >= 3 : Number(v) === ec)) return false;
-    }
-    if (f.hull.length && !f.hull.includes(l.hullMaterial)) return false;
-    if (f.ce.length && !f.ce.includes(l.ceCategory)) return false;
-    if (f.stroke.length && !f.stroke.includes(l.stroke)) return false;
-    if (f.shaft.length && !f.shaft.includes(l.shaftLength)) return false;
-    if (f.startType?.length && !f.startType.includes(l.startType)) return false;
-    if (f.controlType?.length && !f.controlType.includes(l.controlType)) return false;
-    if (f.trimType?.length && !f.trimType.includes(l.trimType)) return false;
-    if (f.keelType?.length && !f.keelType.includes(l.keelType)) return false;
-    if (f.mainsailType?.length && !f.mainsailType.includes(l.mainsailType)) return false;
-    if (f.tubeMaterial?.length && !f.tubeMaterial.includes(l.tubeMaterial)) return false;
-    if (f.floorType?.length && !f.floorType.includes(l.floorType)) return false;
-    if (f.jetSkiSeats?.length && !f.jetSkiSeats.includes(String(l.seats || l.jetSkiSeats || ''))) return false;
-    if (f.supercharged?.length && !f.supercharged.includes(l.supercharged)) return false;
-    if (f.extraEquipment.length && (!l.equipment || !f.extraEquipment.every(eq => l.equipment.includes(eq)))) return false;
-
-    return true;
-}
-
-
-
-function setupMultiVehicleSelector() {
-    const makeSelect = document.getElementById("make");
-    const modelSelect = document.getElementById("model");
-    const variantSelect = document.getElementById("variant");
+function setupMultiVehicleSelector(signal) {
+    const makeSelect = byId('make');
+    const modelSelect = byId('model');
+    const variantSelect = byId('variant');
     const addVehicleBtn = document.getElementById("addVehicleBtn");
     const excludeVehicleBtn = document.getElementById("excludeVehicleBtn");
     const vehicleCardsEl = document.getElementById("vehicleCards");
@@ -818,68 +496,38 @@ function setupMultiVehicleSelector() {
     const excludedVehiclesSection = document.getElementById("excludedVehiclesSection");
     const brandLimitNote = document.getElementById("brandLimitNote");
 
-    function resetSelectors() {
-        if (!makeSelect) return;
-        makeSelect.value = '';
-        if (modelSelect) {
-            modelSelect.innerHTML = `<option value="">${t('model', 'Model')}</option>`;
-            modelSelect.disabled = true;
-        }
-        if (variantSelect) {
-            variantSelect.innerHTML = `<option value="">${t('variant', 'Različica')}</option>`;
-            variantSelect.disabled = true;
-        }
-        makeSelect.dispatchEvent(new Event('change'));
-        if (modelSelect) modelSelect.dispatchEvent(new Event('change'));
-        if (variantSelect) variantSelect.dispatchEvent(new Event('change'));
+    /** Moves the chosen make to the list of wanted or unwanted vessels. */
+    function addTo(list) {
+        const make = makeSelect.value;
+        if (!make || list.length >= MAX_VEHICLES) return;
+        list.push({ make, model: modelSelect.value, variant: variantSelect.value });
+        clearVehicleSelects();
+        showVehicles();
+        formChanged();
     }
 
-    if (variantSelect) {
-        variantSelect.addEventListener('change', () => {
-            const make = makeSelect?.value;
-            const model = modelSelect?.value;
-            const variant = variantSelect.value;
-            if (make && model && variant && addVehicleBtn) {
-                addVehicleBtn.click();
-            }
-        });
-    }
-
-    if (addVehicleBtn) {
-        addVehicleBtn.addEventListener('click', () => {
-            const make = makeSelect ? makeSelect.value : '';
-            if (!make) return;
-            if (vehicles.length >= MAX_VEHICLES) return;
-            const model = (modelSelect && modelSelect.value) || '';
-            const variant = (variantSelect && variantSelect.value) || '';
-            vehicles.push({ make, model, variant });
-            resetSelectors();
-            renderVehicleCards();
-        });
-    }
-
-    if (excludeVehicleBtn) {
-        excludeVehicleBtn.addEventListener('click', () => {
-            const make = makeSelect ? makeSelect.value : '';
-            if (!make) return;
-            if (excludedVehicles.length >= MAX_VEHICLES) return;
-            const model = (modelSelect && modelSelect.value) || '';
-            const variant = (variantSelect && variantSelect.value) || '';
-            excludedVehicles.push({ make, model, variant });
-            resetSelectors();
-            renderExcludedCards();
-        });
-    }
+    makeSelect.addEventListener('change', showModels);
+    modelSelect.addEventListener('change', showVariants);
+    variantSelect.addEventListener('change', () => { if (variantSelect.value) addTo(vehicles); });
+    addVehicleBtn?.addEventListener('click', () => addTo(vehicles));
+    excludeVehicleBtn?.addEventListener('click', () => addTo(excludedVehicles));
 
     function makeCardHTML(v, i, zone) {
-        const parts = [v.make];
-        if (v.model) parts.push(v.model);
-        if (v.variant && v.variant !== v.model) parts.push(v.variant);
+        const parts = [v.make, v.model, v.variant !== v.model && v.variant].filter(Boolean).map(escapeHtml);
         const cls = zone === 'exclude' ? 'vehicle-entry-card vec-excluded' : 'vehicle-entry-card';
         return `<div class="${cls}" draggable="true" data-idx="${i}" data-zone="${zone}">
             <div class="vec-info">${parts.map(p => `<span>${p}</span>`).join('<span class="vec-sep">›</span>')}</div>
-            <button type="button" class="vec-remove" data-idx="${i}" data-zone="${zone}">&times;</button>
+            <button type="button" class="vec-remove" data-idx="${i}" data-zone="${zone}" aria-label="${escapeHtml(t('remove', 'Odstrani'))}: ${parts.join(' ')}">&times;</button>
         </div>`;
+    }
+
+    /** A card dropped on the other list. */
+    function move(idx, fromZone, toZone) {
+        const [from, to] = fromZone === 'include' ? [vehicles, excludedVehicles] : [excludedVehicles, vehicles];
+        if (fromZone === toZone || to.length >= MAX_VEHICLES || !from[idx]) return;
+        to.push(...from.splice(idx, 1));
+        showVehicles();
+        formChanged();
     }
 
     // Touch-dragging variables
@@ -1009,17 +657,7 @@ function setupMultiVehicleSelector() {
             if (vehicleCardsEl) vehicleCardsEl.classList.remove('vec-drag-over');
             if (excludedVehicleCardsEl) excludedVehicleCardsEl.classList.remove('vec-drag-over');
 
-            if (targetZone && targetZone !== touchStartData.zone) {
-                const { idx, zone: fromZone } = touchStartData;
-                const srcArr = fromZone === 'include' ? vehicles : excludedVehicles;
-                const dstArr = targetZone === 'include' ? vehicles : excludedVehicles;
-                if (dstArr.length < MAX_VEHICLES) {
-                    const [item] = srcArr.splice(idx, 1);
-                    dstArr.push(item);
-                    renderVehicleCards();
-                    renderExcludedCards();
-                }
-            }
+            if (targetZone) move(touchStartData.idx, touchStartData.zone, targetZone);
         }
 
         touchDraggingCard = null;
@@ -1027,9 +665,9 @@ function setupMultiVehicleSelector() {
         touchStartData = null;
     }
 
-    document.addEventListener('touchmove', handleTouchMove, { passive: false });
-    document.addEventListener('touchend', handleTouchEnd, { passive: false });
-    document.addEventListener('touchcancel', handleTouchEnd, { passive: false });
+    document.addEventListener('touchmove', handleTouchMove, { passive: false, signal });
+    document.addEventListener('touchend', handleTouchEnd, { passive: false, signal });
+    document.addEventListener('touchcancel', handleTouchEnd, { passive: false, signal });
 
     function bindCardDrag(el) {
         el.querySelectorAll('[draggable]').forEach(card => {
@@ -1052,61 +690,33 @@ function setupMultiVehicleSelector() {
             el.classList.remove('vec-drag-over');
             let data;
             try { data = JSON.parse(e.dataTransfer.getData('text/plain')); } catch { return; }
-            const { idx, zone: fromZone } = data;
-            if (fromZone === zone) return;
-            const srcArr = fromZone === 'include' ? vehicles : excludedVehicles;
-            const dstArr = zone === 'include' ? vehicles : excludedVehicles;
-            if (dstArr.length >= MAX_VEHICLES) return;
-            const [item] = srcArr.splice(idx, 1);
-            dstArr.push(item);
-            renderVehicleCards();
-            renderExcludedCards();
+            move(data.idx, data.zone, zone);
         });
     }
 
-    if (vehicleCardsEl) setupDropZone(vehicleCardsEl, 'include');
-    if (excludedVehicleCardsEl) setupDropZone(excludedVehicleCardsEl, 'exclude');
-
-    function renderVehicleCards() {
-        if (!vehicleCardsEl) return;
-        vehicleCardsEl.innerHTML = vehicles.map((v, i) => makeCardHTML(v, i, 'include')).join('');
-        vehicleCardsEl.querySelectorAll('.vec-remove').forEach(btn => btn.addEventListener('click', () => {
-            vehicles.splice(+btn.dataset.idx, 1);
-            renderVehicleCards();
+    function drawCards(el, list, zone) {
+        if (!el) return;
+        el.innerHTML = list.map((v, i) => makeCardHTML(v, i, zone)).join('');
+        el.querySelectorAll('.vec-remove').forEach(btn => btn.addEventListener('click', () => {
+            list.splice(+btn.dataset.idx, 1);
+            showVehicles();
+            formChanged();
         }));
-        bindCardDrag(vehicleCardsEl);
+        bindCardDrag(el);
+    }
+
+    showVehicles = () => {
+        drawCards(vehicleCardsEl, vehicles, 'include');
+        drawCards(excludedVehicleCardsEl, excludedVehicles, 'exclude');
         const atLimit = vehicles.length >= MAX_VEHICLES;
         if (addVehicleBtn) addVehicleBtn.style.display = atLimit ? 'none' : 'flex';
         if (brandLimitNote) brandLimitNote.textContent = atLimit ? 'Omejitev dosežena (3).' : vehicles.length > 0 ? `Dodano: ${vehicles.length}/${MAX_VEHICLES}` : '';
-        updateExcludedSectionVisibility();
-    }
-
-    function updateExcludedSectionVisibility() {
         if (excludedVehiclesSection) {
             excludedVehiclesSection.style.display = (vehicles.length > 0 || excludedVehicles.length > 0) ? 'block' : 'none';
         }
-        if (vehicleCardsEl) {
-            vehicleCardsEl.classList.toggle('vec-drop-target-visible', vehicles.length === 0 && excludedVehicles.length > 0);
-        }
-    }
+        vehicleCardsEl?.classList.toggle('vec-drop-target-visible', vehicles.length === 0 && excludedVehicles.length > 0);
+    };
 
-    function renderExcludedCards() {
-        if (!excludedVehicleCardsEl) return;
-        excludedVehicleCardsEl.innerHTML = excludedVehicles.map((v, i) => makeCardHTML(v, i, 'exclude')).join('');
-        excludedVehicleCardsEl.querySelectorAll('.vec-remove').forEach(btn => btn.addEventListener('click', () => {
-            excludedVehicles.splice(+btn.dataset.idx, 1);
-            renderExcludedCards();
-        }));
-        bindCardDrag(excludedVehicleCardsEl);
-        updateExcludedSectionVisibility();
-        if (window.lucide) window.lucide.createIcons();
-    }
-
-    renderVehicleCards();
-    renderExcludedCards();
+    if (vehicleCardsEl) setupDropZone(vehicleCardsEl, 'include');
+    if (excludedVehicleCardsEl) setupDropZone(excludedVehicleCardsEl, 'exclude');
 }
-
-function fmt(n) {
-    return new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(n);
-}
-

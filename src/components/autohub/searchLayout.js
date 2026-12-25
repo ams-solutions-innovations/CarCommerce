@@ -1,6 +1,8 @@
 import { t } from '../../core/i18n.js';
 import { icon } from './icons.js';
 import { listingDisplayPrice } from './listingCard.js';
+import { CATEGORIES_AVTO } from '../../data/listingCategories.js';
+import { inCategory } from '../../services/advancedSearchFilters.js';
 
 // Reuse the original inputs and their identifiers so URL/filter handlers retain
 // one source of truth. Only the avto search page receives this layout.
@@ -84,7 +86,17 @@ export function enhanceSearchLayout(options = {}) {
     section(options.isAuctions ? t('ah_search_price_bid', 'Cena in ponudba') : t('ah_search_price','Cena'),['sidebarPriceFrom','sidebarPriceTo'],'tag', false);
     section(t('ah_search_year','Letnik in kilometri'),['sidebarYearFrom','sidebarYearTo','sidebarMileageTo'],'calendar', false);
     section(t('filter_fuel','Gorivo in pogon'),['sidebarFuelHibrid','sidebarFuel','sidebarDriveType','sidebarTransmission'],'fuel', false);
-    section(t('cl_label_body_type','Karoserija'),['sidebarBodyType'],'grid', false);
+    // Motorcycles, lorries, machines and campers have types of their own instead of the shapes of a car.
+    const bodySelect=document.getElementById('sidebarBodyType');
+    const cat=new URLSearchParams(window.location.search).get('cat');
+    const types=cat==='avto'?[]:CATEGORIES_AVTO.filter(({id})=>inCategory(id,cat)).flatMap(({subs=[]})=>subs);
+    if(bodySelect&&types.length){
+        bodySelect.replaceChildren(new Option(t('gd_all_types','Vse vrste'),''),...types.map(({name,value})=>new Option(t(name),value)));
+        bodySelect._syncCustomSelect?.();
+        const label=bodySelect.closest('.form-group').querySelector('label');
+        label.dataset.i18nKey='ah_vehicle_type';label.textContent=t('ah_vehicle_type','Vrsta vozila');
+    }
+    section(types.length?t('ah_vehicle_type','Vrsta vozila'):t('cl_label_body_type','Karoserija'),['sidebarBodyType'],'grid', false);
     section(t('location','Lokacija'),['sidebarCountry','sidebarRegion'],'pin', false);
 
     // Keep all category-specific engine fields and the original filter options.
@@ -119,8 +131,7 @@ export function enhanceSearchLayout(options = {}) {
         priceField.addEventListener('input',()=>{range.value=priceField.value.replace(/\D/g,'')||range.max;});
         priceBody.prepend(chart,range);
     }
-    const bodySelect=document.getElementById('sidebarBodyType');
-    if(bodySelect){
+    if(bodySelect&&!types.length){
         const tiles=document.createElement('div');tiles.className='ah-search-body-tiles';
         const shapes=[['Limuzina','dac15b24c64a4c96063768274c2416d1.svg'],['Karavan','f651b91c8ef360202df783be6b03eeb5.svg'],['SUV','a2007272c1633d9ea61164607b88d5de.svg'],['Kombilimuzina','9ce576494b3d76568df65f7beeb3c9e2.svg'],['Coupe','066a949bc40bb4da4ac61cfbaf7c6a78.svg'],['Kabriolet','b27642fd338841fdb35c6a672c5be70f.svg']];
         const resolveTarget=(val)=>{

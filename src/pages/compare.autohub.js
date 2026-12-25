@@ -1,6 +1,7 @@
 import { fuelLabel } from '../utils/listingUtils.js';
 import { getListingsByIds } from '../services/listingService.js';
 import { publicListingData } from '../lib/listingContacts.js';
+import { previousOwnersOf } from '../lib/listingDisplay.js';
 import { getFavourites } from '../services/garageService.js';
 import { readVehicleComparison,writeVehicleComparison,recentVehicles } from '../services/vehicleWorkspaceService.js';
 import { key as lsKey } from '../config/storageKeys.js';
@@ -11,14 +12,14 @@ const definitions=[
  ['price','vc_price','Cena','cost','min',car=>vehiclePrice(car),value=>money(value)],
  ['tco','vc_tco','Mesečni stroški (TCO)','cost','min',car=>car.tcoMonthly,value=>`${money(value)} / ${text('vp_month','mesec')}`],
  ['year','year','Letnik','basic','max',car=>car.year],
- ['mileage','mileage','Prevoženi km','basic','min',car=>car.mileageKm??car.mileage,value=>numeric(value)?`${count(Number(value))} km`:value],
+ ['mileage','mileage','Prevoženi km','basic','min',car=>car.category==='mehanizacija'?null:car.mileageKm??car.mileage,value=>numeric(value)?`${count(Number(value))} km`:value],
  ['fuel','fuel','Gorivo','basic',null,car=>fuelLabel(car.fuel)],
  ['transmission','transmission','Menjalnik','basic',null,car=>car.transmission],
  ['power','power','Moč','basic','max',car=>car.powerKw??car.power,value=>typeof value==='number'?`${value} kW`:value],
- ['consumption','consumption','Poraba','basic',null,car=>car.kwhPer100km||car.kWhPer100km?`${car.kwhPer100km||car.kWhPer100km} kWh / 100 km`:car.fuelL100km?`${car.fuelL100km} l / 100 km`:car.consumption],
- ['engineType','engine_type','Tip motorja','basic',null,car=>car.engineType],
+ ['consumption','consumption','Poraba','basic',null,car=>{const kwh=car.consumptionKwh100||car.kwhPer100km||car.kWhPer100km;return kwh?`${kwh} kWh / 100 km`:car.fuelL100km?`${car.fuelL100km} l / 100 km`:car.consumption;}],
+ ['engineType','engine_type','Tip motorja','basic',null,car=>car.engineConfig||car.engineType],
  ['engineStroke','engine_stroke','Takt motorja','basic',null,car=>car.engineStroke],
- ['owners','previous_owners','Število lastnikov','basic','min',car=>car.previousOwners??car.owners],
+ ['owners','previous_owners','Število lastnikov','basic','min',previousOwnersOf,value=>value>=5?text('cl_owner_5plus','5 ali več'):value],
  ['seller','seller','Prodajalec','seller',null,car=>typeof car.seller==='object'?car.seller.name:car.seller||car.contact?.name],
  ['location','location','Lokacija','seller',null,car=>typeof car.location==='object'?car.location.city||car.location.region:car.location],
  ['contact','contact','Kontakt','seller',null,car=>car.contact?.showPhone===true?car.contact.phone:null],

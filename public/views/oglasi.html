@@ -273,9 +273,9 @@
                         <div class="form-group" style="display:flex; flex-direction:column; gap:0.4rem;">
                             <label style="font-size:0.85rem; font-weight:600; color:var(--text-dark);">Stanje vozila</label>
                             <div class="adv-chip-group" style="display:flex; flex-wrap:wrap; gap:0.4rem; justify-content:center;">
-                                <label class="adv-chip" style="font-size:0.75rem; padding:0.35rem 0.75rem;"><input type="checkbox" name="condition" value="Novo vozilo"> Novo vozilo</label>
+                                <label class="adv-chip" style="font-size:0.75rem; padding:0.35rem 0.75rem;"><input type="checkbox" name="condition" value="Novo"> Novo vozilo</label>
                                 <label class="adv-chip" style="font-size:0.75rem; padding:0.35rem 0.75rem;"><input type="checkbox" name="condition" value="Rabljeno"> Rabljeno</label>
-                                <label class="adv-chip" style="font-size:0.75rem; padding:0.35rem 0.75rem;"><input type="checkbox" name="condition" value="Testno vozilo"> Testno vozilo</label>
+                                <label class="adv-chip" style="font-size:0.75rem; padding:0.35rem 0.75rem;"><input type="checkbox" name="condition" value="Razstavno"> Razstavno / testno</label>
                             </div>
                         </div>
 
@@ -416,7 +416,7 @@
                             <div class="form-group" style="display:flex; flex-direction:column; gap:0.4rem;">
                                 <label style="font-size:0.85rem; font-weight:600; color:var(--text-dark);">Konfiguracija motorja</label>
                                 <select id="sidebarEngineConfig" name="engineConfig" class="glass-select">
-                                    <option value="">Vsa konfiguracije</option>
+                                    <option value="">Vse konfiguracije</option>
                                     <optgroup label="Enovaljni">
                                         <option value="I1">I1 – Enovaljnik</option>
                                     </optgroup>
@@ -570,7 +570,7 @@
                 <i data-lucide="rotate-ccw"></i> Počisti
             </button>
             <button type="button" class="mobile-filter-footer-apply" id="mobileFilterApplyBtn">
-                Prikaži (<span id="mobileFilterCountBadge">0</span>)
+                Prikaži <span id="mobileFilterCountBadge"></span>
             </button>
         </div>
     </aside>
@@ -591,14 +591,14 @@
                         <option value="power-desc">Moč motorja: najvišja</option>
                     </select>
                 </div>
-                <button class="legend-btn" id="legendBtn" title="Icon legend">
+                <button class="legend-btn" id="legendBtn" title="Legenda oznak">
                     <i data-lucide="help-circle"></i>
                 </button>
                 <div class="view-toggle-group">
-                    <button class="view-toggle-btn" data-view="list" title="List view" aria-label="List view">
+                    <button class="view-toggle-btn" data-view="list" title="Seznam" data-i18n-key="list_view" data-i18n-target="title">
                         <i data-lucide="list"></i>
                     </button>
-                    <button class="view-toggle-btn" data-view="grid" title="Grid view" aria-label="Grid view">
+                    <button class="view-toggle-btn" data-view="grid" title="Mreža" data-i18n-key="grid_view" data-i18n-target="title">
                         <i data-lucide="layout-grid"></i>
                     </button>
                 </div>

@@ -10,18 +10,18 @@ import { weakPasswordMessage } from '../lib/authErrors.js';
 
 const pendingKey=lsKey('account_pending');
 export function pendingAccount(){try{return JSON.parse(sessionStorage.getItem(pendingKey)||'{}');}catch{return {};}}
-export function storePendingAccount(value){const data=Object.fromEntries(['email','name','region','kind','marketing','termsAt'].filter(key=>value[key]!=null).map(key=>[key,value[key]]));sessionStorage.setItem(pendingKey,JSON.stringify(data));return data;}
+export function storePendingAccount(value){const data=Object.fromEntries(['email','name','region','kind','marketing','termsAt','next'].filter(key=>value[key]!=null).map(key=>[key,value[key]]));sessionStorage.setItem(pendingKey,JSON.stringify(data));return data;}
 export function safeAccountReturn(value,fallback='/dashboard'){try{const url=new URL(value||fallback,location.origin);if(url.origin!==location.origin||!url.pathname.startsWith('/')||url.pathname.startsWith('//')||['/prijava','/login','/registracija','/register'].includes(url.pathname))return fallback;return url.pathname+url.search;}catch{return fallback;}}
 export function authFailure(error){const message=weakPasswordMessage(error)||(typeof error?.message==='string'?error.message.trim():'');const result=new Error(!message||message==='{}'?'Dejanje ni uspelo. Poskusite znova ali se obrnite na podporo.':message);result.code=error?.code;result.status=error?.status;return result;}
 const must=result=>{if(result.error)throw authFailure(result.error);return result.data;};
-export async function createAccount({name,email,password,region,kind='private',marketing=false,captchaToken}){
+export async function createAccount({name,email,password,region,kind='private',marketing=false,company,next,captchaToken}){
  name=checkedText(name,2,60,'Ime');
  if(email.trim().length<6||email.trim().length>254)throw new Error('Neveljaven e-poštni naslov.');
  const problem=validateSignupPassword(password);if(problem)throw new Error(problem);
- if(!String(name||'').trim())throw new Error('Vnesite ime in priimek.');
+ if(company)company={name:checkedText(company.name,2,120,'Podjetje'),taxId:checkedText(company.taxId,4,24,'Davčna številka'),address:checkedText(company.address,5,180,'Naslov'),roles:company.roles};
  setAuthPersistence(true);const normalized=email.trim().toLowerCase();const termsAt=new Date().toISOString();
- const data=must(await supabase.auth.signUp({email:normalized,password,options:{emailRedirectTo:authRedirect(`/zacetek?kind=${encodeURIComponent(kind)}`),data:{display_name:name.trim(),region,autohub_intro:kind,terms_accepted_at:termsAt,marketing_consent:marketing},...(captchaToken?{captchaToken}:{})}}));
- if(!data.user)throw new Error('Registracija ni uspela.');storePendingAccount({email:normalized,name:name.trim(),region,kind,marketing,termsAt});return data;
+ const data=must(await supabase.auth.signUp({email:normalized,password,options:{emailRedirectTo:authRedirect(`/zacetek?kind=${encodeURIComponent(kind)}`),data:{display_name:name.trim(),region,autohub_intro:kind,terms_accepted_at:termsAt,marketing_consent:marketing,...(company?{company}:{})},...(captchaToken?{captchaToken}:{})}}));
+ if(!data.user)throw new Error('Registracija ni uspela.');storePendingAccount({email:normalized,name:name.trim(),region,kind,marketing,termsAt,next});return data;
 }
 export async function signInAccount(email,password,remember=true,captchaToken){setAuthPersistence(remember);return must(await supabase.auth.signInWithPassword({email:email.trim().toLowerCase(),password,...(captchaToken?{options:{captchaToken}}:{})}));}
 export function takeOAuthKind(){try{const value=sessionStorage.getItem(lsKey('oauth_kind'));sessionStorage.removeItem(lsKey('oauth_kind'));return value==='business'||value==='private'?value:null;}catch{return null;}}
@@ -34,6 +34,11 @@ export async function verifyAccountMfa(factorId,code){return must(await supabase
 export async function saveAccountPassword(password){const problem=validateSignupPassword(password);if(problem)throw new Error(problem);return must(await supabase.auth.updateUser({password}));}
 export async function savePrivateIntro(uid,value){return mutateProfilePrefs(uid,prefs=>({...prefs,region:value.region||prefs.region||'',autohubOnboarding:{...prefs.autohubOnboarding,...value,updatedAt:new Date().toISOString()}}));}
 export async function readPrivateIntro(uid){const prefs=await readProfilePrefs(uid);return {prefs,intro:prefs.autohubOnboarding||{}};}
+/** Stores the company from registration as the business profile; only a signed-in person may write it. */
+export async function finishBusinessSignup(user) {
+    const company = user.user_metadata?.company;
+    if (company && !await getMyBusiness()) await saveBusinessIntro(user.id, { company, roles: company.roles, primaryRole: company.roles[0] });
+}
 export async function saveBusinessIntro(uid,{company,roles,primaryRole}){
  const allowed=['dealer','mechanic','vulcanizer','tuner','detailing','carwash'];const selected=roles.filter(role=>allowed.includes(role)).sort((a,b)=>a===primaryRole?-1:b===primaryRole?1:0);if(!selected.length)throw new Error('Izberite dejavnost.');
  const existing=await getMyBusiness();

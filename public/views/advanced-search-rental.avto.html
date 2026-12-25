@@ -5,7 +5,7 @@
             <span>🔑</span>
             <span>Napredno iskanje najema vozil</span>
         </h1>
-        <p style="font-size:1.05rem; color:#64748b; margin:0; max-width:600px; margin:0 auto;">
+        <p style="font-size:1.05rem; color:var(--ah-muted,#64748b); margin:0; max-width:600px; margin:0 auto;">
             Prilagojeno iskanje za najem osebnih vozil, potovalnih kombijev, dostavnikov in avtodomov. Brez nepotrebnih prodajnih polj.
         </p>
     </div>
@@ -54,15 +54,15 @@
             <div class="adv-acc-body" style="display:flex; flex-direction:column; gap:1.25rem; padding:0.5rem 1.25rem 1.5rem 1.25rem;">
                 <div class="adv-grid-2" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1rem;">
                     <div class="adv-field-group">
-                        <label class="adv-label" style="font-weight:700; font-size:0.85rem; margin-bottom:0.35rem; display:block;">Datum prevzema</label>
+                        <label for="advRentalDateFrom" class="adv-label" style="font-weight:700; font-size:0.85rem; margin-bottom:0.35rem; display:block;">Datum prevzema</label>
                         <input type="date" id="advRentalDateFrom" name="dateFrom" class="adv-input pill-input" style="width:100%; box-sizing:border-box;">
                     </div>
                     <div class="adv-field-group">
-                        <label class="adv-label" style="font-weight:700; font-size:0.85rem; margin-bottom:0.35rem; display:block;">Datum vračila</label>
+                        <label for="advRentalDateTo" class="adv-label" style="font-weight:700; font-size:0.85rem; margin-bottom:0.35rem; display:block;">Datum vračila</label>
                         <input type="date" id="advRentalDateTo" name="dateTo" class="adv-input pill-input" style="width:100%; box-sizing:border-box;">
                     </div>
                     <div class="adv-field-group">
-                        <label class="adv-label" style="font-weight:700; font-size:0.85rem; margin-bottom:0.35rem; display:block;">Prevzemno mesto</label>
+                        <label for="advRentalLocation" class="adv-label" style="font-weight:700; font-size:0.85rem; margin-bottom:0.35rem; display:block;">Prevzemno mesto</label>
                         <select id="advRentalLocation" name="location" class="glass-select pill-input" style="width:100%;">
                             <option value="">Vse lokacije po Sloveniji</option>
                             <option value="Ljubljana">Ljubljana (Center & okolica)</option>
@@ -286,7 +286,7 @@
 
         <!-- ══ SUBMIT / RESET ACTIONS ═══════════════════════════════════════════ -->
         <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; padding:1rem 0;">
-            <button type="reset" id="advRentalResetBtn" class="pill-btn" style="border-radius:999px; padding:0.8rem 1.8rem; font-weight:700; background:rgba(239,68,68,0.12); color:#ef4444; border:1px solid rgba(239,68,68,0.3); cursor:pointer;">
+            <button type="reset" id="advRentalResetBtn" class="pill-btn" style="border-radius:999px; padding:0.8rem 1.8rem; font-weight:700; background:rgba(239,68,68,0.05); color:var(--ah-danger,#b91c1c); border:1px solid rgba(239,68,68,0.3); cursor:pointer;">
                 <i data-lucide="x-circle" style="width:16px;height:16px;"></i> Počisti filtre
             </button>
             <button type="submit" id="advRentalSubmitBtn" class="pill-btn primary" style="border-radius:999px; padding:0.9rem 2.5rem; font-size:1.05rem; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:0.6rem;">

@@ -1,5 +1,6 @@
 // Vehicles and favourites share profiles.prefs with AutoHub collections.
 import { readProfilePrefs, mutateProfilePrefs } from './profilePrefsService.js';
+import { savedListing } from '../lib/listingDisplay.js';
 export async function addVehicle(uid,vehicle) {
  const id='v_'+crypto.randomUUID();
  await mutateProfilePrefs(uid,prefs=>({...prefs,vehicles:[{id,...vehicle,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()},...(Array.isArray(prefs.vehicles)?prefs.vehicles:[])]}));
@@ -12,7 +13,7 @@ export async function addToFavourites(uid,listing) {
  await mutateProfilePrefs(uid,prefs=>{
   const favourites=Array.isArray(prefs.favourites)?prefs.favourites:[];
   if(favourites.some(item=>item.listingId===listing.id))return prefs;
-  return {...prefs,favourites:[{listingId:listing.id,title:listing.title||'',price:listing.price||'',priceEur:Number(listing.salePriceEur||listing.priceEur||listing.priceRaw)||null,image:listing.images?.exterior?.[0]||listing.image||'',savedAt:new Date().toISOString()},...favourites]};
+  return {...prefs,favourites:[savedListing(listing),...favourites]};
  });
  document.dispatchEvent(new CustomEvent('autohubFavouritesChanged',{detail:{uid}}));
 }

@@ -152,7 +152,7 @@ body.dark-mode .platform-avto .card.adv-accordion:hover,
 .platform-avto .acc-t .cnt { min-width: 22px; height: 22px; border-radius: 9999px; background: #2563eb; color: #fff; font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; padding: 0 7px; }
 .platform-avto .acc-t .sm { font-size: 13px; color: var(--ah-muted); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .platform-avto .rem { display: inline-flex; align-items: center; gap: 9px; border: 0; background: transparent; padding: 4px 2px; cursor: pointer; }
-.platform-avto .rem .tl { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #64748b; }
+.platform-avto .rem .tl { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ah-muted); }
 .platform-avto .rem .ts { width: 38px; height: 22px; border-radius: 9999px; background: #cbd5e1; position: relative; flex: none; transition: background .2s; }
 .platform-avto .rem .ts::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(12,27,48,.3); transition: left .2s; }
 .platform-avto .rem.on .ts { background: #10b981; }
@@ -161,7 +161,7 @@ body.dark-mode .platform-avto .rem:not(.on) .ts,
 .platform-avto.dark-mode .rem:not(.on) .ts { background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
 body.dark-mode .platform-avto .rem:not(.on) .ts::after,
 .platform-avto.dark-mode .rem:not(.on) .ts::after { background: #cbd5e1; }
-.platform-avto .rem.on .tl { color: #0f766e; }
+.platform-avto .rem.on .tl { color: #0b5c53; }
 .platform-avto .chv { width: 36px; height: 36px; border-radius: 50%; background: #eef3fa; color: #4a5b73; display: flex; align-items: center; justify-content: center; flex: none; border: 0; cursor: pointer; transition: transform .25s ease; }
 .platform-avto .acc.open .chv svg { transform: rotate(180deg); }
 .platform-avto .acc-b { padding: 24px 24px 28px; display: flex; flex-direction: column; gap: 26px; }
@@ -476,7 +476,7 @@ body.platform-avto.dark-mode .ah-search-body-tiles img,
 .platform-avto.dark-mode .ah-search-body-tiles img{filter:invert(0.92) hue-rotate(180deg) brightness(1.1) contrast(1.05)}
 @media(min-width:1000px){
  .platform-avto #carListingsContainer.list-layout{gap:16px}
- .platform-avto #carListingsContainer.list-layout .ah-listing-card{grid-template-columns:240px minmax(0,1fr) 152px;grid-template-rows:auto auto auto 1fr;gap:10px 20px;padding:14px;border-radius:24px;align-items:start}
+ .platform-avto #carListingsContainer.list-layout .ah-listing-card{grid-template-columns:240px minmax(0,1fr) minmax(152px,max-content);grid-template-rows:auto auto auto 1fr;gap:10px 20px;padding:14px;border-radius:24px;align-items:start}
  .platform-avto #carListingsContainer.list-layout .ah-card-photo{grid-column:1;grid-row:1/5;min-height:180px;height:100%;aspect-ratio:4/3;border-radius:18px}
  .platform-avto #carListingsContainer.list-layout .ah-card-content{display:contents}
  .platform-avto #carListingsContainer.list-layout .ah-card-heading{grid-column:2;grid-row:1;justify-content:flex-start;align-items:center;gap:10px}
@@ -530,7 +530,7 @@ body.platform-avto.dark-mode .ah-search-body-tiles img,
  .platform-avto #carListingsContainer.grid-layout .ah-card-quick-actions button .ah-icon{width:17px;height:17px}
 }
 @media(max-width:1150px) and (min-width:1000px){
- .platform-avto #carListingsContainer.list-layout .ah-listing-card{grid-template-columns:190px minmax(0,1fr) 140px;gap:8px 12px;padding:12px}
+ .platform-avto #carListingsContainer.list-layout .ah-listing-card{grid-template-columns:190px minmax(0,1fr) minmax(140px,max-content);gap:8px 12px;padding:12px}
  .platform-avto #carListingsContainer.list-layout .ah-card-photo{min-height:142px}
  .platform-avto #carListingsContainer.list-layout .ah-card-price strong{font-size:22px}
  .platform-avto #carListingsContainer.list-layout .ah-card-heading h2{font-size:17px}
@@ -1552,6 +1552,7 @@ body.dark-mode .platform-avto #vehicleCards.vec-drop-target-visible:empty,
 .platform-avto .search-container .fld .pill-select-wrapper { flex: 1; min-width: 0; width: auto; }
 .platform-avto .search-container .fld .custom-select-trigger { justify-content: space-between !important; }
 .platform-avto .search-container .fld .fld-raw::placeholder { color: #8a99ae; font-weight: 500; }
+.platform-avto .search-container #mileage-to::placeholder { font-size: .92em; } /* fits next to "km" */
 .platform-avto .search-container .fld { overflow: hidden; }
 
 /* Equipment groups */
@@ -2175,6 +2176,12 @@ body.dark-mode .platform-avto .map-reset-btn {
 body.dark-mode .platform-avto .map-reset-btn:hover {
     background: #334155;
     border-color: #60a5fa;
+}
+
+.platform-avto .unknown-town {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--ah-danger);
 }
 
 .platform-avto .map-hint-text {

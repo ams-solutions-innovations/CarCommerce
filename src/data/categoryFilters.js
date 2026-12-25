@@ -1360,7 +1360,7 @@ export function resolveFilterSpec(activeTab, vrstaKey = '', selectedSubtypes = [
     return cloneSpec(CATEGORY_FILTER_SPEC.avto);
 }
 
-// ── MojaNavtika filter spec (all 6 categories!) ───────────────────────────────
+// ── MojaNavtika filter spec (all 5 kinds of vessel) ───────────────────────────────
 export function resolveNavtikaFilterSpec(catSlug, selectedSubtypes = []) {
     const subs = Array.isArray(selectedSubtypes)
         ? selectedSubtypes.filter(Boolean)
@@ -1377,7 +1377,7 @@ export function resolveNavtikaFilterSpec(catSlug, selectedSubtypes = []) {
                 showEngineMount: true, allowSailOption: false, showOutboardFields: false,
                 showHullAccordion: true, showCabinsBerths: true, hullMaterials: 'vessel',
                 showSailFields: false, showInflatableFields: false, showJetSkiFields: false,
-                showTrailerFields: false, showEquipmentAccordion: true,
+                showEquipmentAccordion: true,
                 equipmentCategories: ['colni'],
             };
         case 'jadrnice':
@@ -1391,7 +1391,7 @@ export function resolveNavtikaFilterSpec(catSlug, selectedSubtypes = []) {
                 showHullAccordion: true, showCabinsBerths: true, hullMaterials: 'vessel',
                 showSailFields: subs.length === 0 || !subs.every(s => s === 'MotorniKatamaran'),
                 showInflatableFields: false, showJetSkiFields: false,
-                showTrailerFields: false, showEquipmentAccordion: true,
+                showEquipmentAccordion: true,
                 equipmentCategories: ['jadrnice'],
             };
         case 'gumenjaki':
@@ -1403,7 +1403,7 @@ export function resolveNavtikaFilterSpec(catSlug, selectedSubtypes = []) {
                 showEngineMount: false, allowSailOption: false, showOutboardFields: false,
                 showHullAccordion: true, showCabinsBerths: !isSoftInflatable, hullMaterials: 'inflatable',
                 showSailFields: false, showInflatableFields: true, showJetSkiFields: false,
-                showTrailerFields: false, showEquipmentAccordion: true,
+                showEquipmentAccordion: true,
                 equipmentCategories: ['navtika_gumenjak'],
             };
         case 'jet-ski':
@@ -1415,7 +1415,7 @@ export function resolveNavtikaFilterSpec(catSlug, selectedSubtypes = []) {
                 showEngineMount: false, allowSailOption: false, showOutboardFields: false,
                 showHullAccordion: false, showCabinsBerths: false, hullMaterials: 'none',
                 showSailFields: false, showInflatableFields: false, showJetSkiFields: true,
-                showTrailerFields: false, showEquipmentAccordion: true,
+                showEquipmentAccordion: true,
                 equipmentCategories: ['navtika_jetski'],
             };
         case 'izvenkrmni-motorji':
@@ -1427,19 +1427,6 @@ export function resolveNavtikaFilterSpec(catSlug, selectedSubtypes = []) {
                 showEngineMount: false, allowSailOption: false, showOutboardFields: true,
                 showHullAccordion: false, showCabinsBerths: false, hullMaterials: 'none',
                 showSailFields: false, showInflatableFields: false, showJetSkiFields: false,
-                showTrailerFields: false, showEquipmentAccordion: false,
-                equipmentCategories: [],
-            };
-        case 'oprema':
-            return {
-                profileId: 'navtika_oprema',
-                showRentalToggle: false,
-                showLength: false, showBeamDraft: false,
-                showEngineAccordion: false, showEngineHours: false, showEngineMake: false,
-                showEngineMount: false, allowSailOption: false, showOutboardFields: false,
-                showHullAccordion: false, showCabinsBerths: false, hullMaterials: 'none',
-                showSailFields: false, showInflatableFields: false, showJetSkiFields: false,
-                showTrailerFields: subs.includes('PrikoliceZaPlovila'),
                 showEquipmentAccordion: false,
                 equipmentCategories: [],
             };
@@ -1508,43 +1495,43 @@ export function getCreateListingSpecFields(category, bodyType) {
         return ['motoLicense', 'seatHeightMaxMm', 'curbWeightKg'];
     }
     if (cat === 'gospodarska') {
-        if (bt === 'cl_sub_prikolice' || bt === 'TovornePrikolice') {
+        if (bt === 'TovornePrikolice') {
             return ['trailerCouplingClass', 'gvwKg', 'payloadKg', 'curbWeightKg', 'lengthM', 'widthM', 'heightM', 'axles', 'brakeType', 'suspensionType'];
         }
-        if (bt === 'cl_sub_dostavna' || bt === 'Dostavna') {
+        if (bt === 'Dostavna') {
             return ['vanLengthClass', 'vanHeightClass', 'gvwKg', 'payloadKg', 'cargoVolumeM3', 'lengthM', 'euroPallets', 'cargoDoors'];
         }
-        if (bt === 'cl_sub_tovorna' || bt === 'Tovorna') {
+        if (bt === 'Tovorna') {
             return ['gvwKg', 'payloadKg', 'axleConfig', 'axles', 'suspensionType', 'truckCabType', 'lengthM', 'cargoVolumeM3'];
         }
-        if (bt === 'cl_sub_avtobus' || bt === 'Avtobus') {
+        if (bt === 'Avtobus') {
             return ['standingCapacityFrom', 'lengthM', 'axles', 'busFeatures'];
         }
         return ['gvwKg', 'payloadKg', 'lengthM', 'widthM', 'heightM', 'axles'];
     }
     if (cat === 'mehanizacija') {
-        if (bt === 'cl_sub_forklifts' || bt === 'Vilicarji') {
+        if (bt === 'Vilicarji') {
             return ['liftCapacityKg', 'liftHeightM', 'collapsedHeightM', 'mastType', 'forkLengthMm', 'forkliftBattery'];
         }
-        if (bt === 'cl_sub_construction' || bt === 'Gradbena') {
+        if (bt === 'Gradbena') {
             return ['workingWeightT', 'undercarriage', 'liftCapacityKg', 'workingHeightM', 'digDepthM'];
         }
-        if (bt === 'cl_sub_agricultural' || bt === 'Kmetijska') {
+        if (bt === 'Kmetijska') {
             return ['tractorTransmission', 'maxSpeedKmh', 'workingWidthM', 'requiredPowerHp', 'hitchType', 'ptoDrive'];
         }
-        if (bt === 'cl_sub_municipal' || bt === 'Komunalna') {
+        if (bt === 'Komunalna') {
             return ['gvwKg', 'payloadKg', 'cargoVolumeM3', 'workingWidthM'];
         }
         return ['workingWeightT', 'workingWidthM', 'liftCapacityKg', 'workingHeightM'];
     }
     if (cat === 'prosti-cas') {
-        if (bt === 'cl_sub_pocitniska' || bt === 'PocitniiskaPrikolica') {
+        if (bt === 'PocitniiskaPrikolica') {
             return ['gvwKg', 'curbWeightKg', 'payloadKg', 'lengthM', 'widthM', 'axles', 'berths', 'bedLayout', 'heatingType', 'caravanUsage'];
         }
-        if (bt === 'cl_sub_mobilna' || bt === 'MobilnaHisica') {
+        if (bt === 'MobilnaHisica') {
             return ['lengthM', 'widthM', 'areaM2', 'bedrooms', 'berths', 'bathrooms', 'insulation'];
         }
-        if (bt === 'cl_sub_sotorska' || bt === 'SotorskaPrikolica') {
+        if (bt === 'SotorskaPrikolica') {
             return ['gvwKg', 'brakeType', 'berths', 'lengthM', 'areaM2', 'tentTrailerType'];
         }
         return ['camperBodyType', 'gvwKg', 'payloadKg', 'lengthM', 'heightM', 'berths', 'bedLayout', 'heatingType'];

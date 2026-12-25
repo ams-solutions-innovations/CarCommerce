@@ -9,7 +9,7 @@
   --b2b-card: #ffffff;
   --b2b-border: #e2e8f0;
   --b2b-text: #0f172a;
-  --b2b-text-sub: #5b6b81;
+  --b2b-text-sub: #4a5a70;
   --b2b-primary: #2563eb;
   --b2b-primary-dark: #1d4ed8;
   --b2b-danger: #dc2626;
@@ -1900,7 +1900,6 @@ body.dark-mode :is(.b2b-form, .b2b-main, .b2b-dialog) :is(input, select, textare
   .b2b-group .b2b-table { min-width: 760px; }
   .b2b-group-title { position: sticky; left: 0; }
   .b2b-inbox-items { max-height: 50vh; }
-  .b2b-inbox-detail { scroll-margin-top: 80px; }
 }
 
 @media (max-width: 768px) {

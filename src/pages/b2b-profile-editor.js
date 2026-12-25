@@ -5,7 +5,9 @@ import { getB2BProfile, getRoles } from '../core/b2bContext.js';
 import { navigateTo } from '../router.js';
 import { PLATFORM } from '../config/platform.js';
 import { openDialogFocus } from '../utils/dialogFocus.js';
-import { errorText, renderLoadError, servicePriceLabel as priceLabel } from '../utils/b2bUi.js';
+import { renderLoadError, servicePriceLabel as priceLabel } from '../utils/b2bUi.js';
+import { failureText } from '../utils/errorMap.js';
+import { webUrl } from '../utils/escHtml.js';
 
 const WEEK_DAYS = [
     { key: 'monday',    label: 'Ponedeljek' },
@@ -311,11 +313,11 @@ export async function initB2bProfileEditorPage() {
             ? `<div class="fp-certs">${data.certifications.split(',').map(c => `<span class="fp-cert"><i data-lucide="award"></i>${esc(c.trim())}</span>`).join('')}</div>`
             : '';
 
-        const socialHtml = (data.social.facebook || data.social.instagram || data.social.youtube) ? `
+        const socialLinks = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['youtube', 'YouTube']]
+            .map(([key, name]) => [key, name, webUrl(data.social[key])]).filter(([, , url]) => url);
+        const socialHtml = socialLinks.length ? `
             <div class="fp-socials">
-                ${data.social.facebook ? `<a href="${esc(data.social.facebook)}" target="_blank" rel="noopener" aria-label="Facebook"><i data-lucide="facebook"></i></a>` : ''}
-                ${data.social.instagram ? `<a href="${esc(data.social.instagram)}" target="_blank" rel="noopener" aria-label="Instagram"><i data-lucide="instagram"></i></a>` : ''}
-                ${data.social.youtube ? `<a href="${esc(data.social.youtube)}" target="_blank" rel="noopener" aria-label="YouTube"><i data-lucide="youtube"></i></a>` : ''}
+                ${socialLinks.map(([key, name, url]) => `<a href="${esc(url)}" target="_blank" rel="noopener" aria-label="${name}"><i data-lucide="${key}"></i></a>`).join('')}
             </div>` : '';
 
         const servicesByCat = {};
@@ -377,7 +379,7 @@ export async function initB2bProfileEditorPage() {
                     ${data.contact.address ? `<div class="fp-info-item"><i data-lucide="map-pin"></i> ${esc(data.contact.address)}</div>` : ''}
                     ${data.contact.phone ? `<div class="fp-info-item"><i data-lucide="phone"></i> ${esc(data.contact.phone)}</div>` : ''}
                     ${data.contact.email ? `<div class="fp-info-item"><i data-lucide="mail"></i> ${esc(data.contact.email)}</div>` : ''}
-                    ${data.contact.website ? `<div class="fp-info-item"><i data-lucide="globe"></i> <a href="${esc(data.contact.website)}" target="_blank" rel="noopener">${esc(data.contact.website.replace(/^https?:\/\//, ''))}</a></div>` : ''}
+                    ${webUrl(data.contact.website) ? `<div class="fp-info-item"><i data-lucide="globe"></i> <a href="${esc(webUrl(data.contact.website))}" target="_blank" rel="noopener">${esc(data.contact.website.replace(/^https?:\/\//, ''))}</a></div>` : ''}
                 </div>
 
                 <div class="fp-body">
@@ -491,7 +493,7 @@ export async function initB2bProfileEditorPage() {
                 renderMiniPreview();
                 status.textContent = 'Slika naložena. Ne pozabite klikniti Shrani.';
             } catch (err) {
-                status.textContent = 'Slike ni bilo mogoče naložiti. ' + errorText(err);
+                status.textContent = 'Slike ni bilo mogoče naložiti. ' + failureText(err);
             }
         });
     });
@@ -511,7 +513,7 @@ export async function initB2bProfileEditorPage() {
             renderMiniPreview();
             status.textContent = 'Dodano v galerijo. Ne pozabite klikniti Shrani.';
         } catch (err) {
-            status.textContent = 'Slike ni bilo mogoče naložiti. ' + errorText(err);
+            status.textContent = 'Slike ni bilo mogoče naložiti. ' + failureText(err);
         }
         e.target.value = '';
     });
@@ -577,7 +579,7 @@ export async function initB2bProfileEditorPage() {
             showProfileNotice('✓ Shranjeno — vaš profil je posodobljen.');
             return true;
         } catch (err) {
-            showProfileNotice('Ni shranjeno. ' + errorText(err), true);
+            showProfileNotice('Ni shranjeno. ' + failureText(err), true);
             return false;
         } finally {
             btn.disabled = false;

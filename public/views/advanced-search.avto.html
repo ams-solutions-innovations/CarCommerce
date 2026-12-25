@@ -557,7 +557,6 @@
 
                 <!-- Price options checkboxes -->
                 <div class="chips">
-                    <label class="chip"><input type="checkbox" name="hideVAT" value="1" >Prikaži cene brez DDV</label>
                     <label class="chip"><input type="checkbox" name="includeCallForPrice" value="1" >Prikaži tudi oglase brez cene</label>
                 </div>
             </div>
@@ -1572,13 +1571,15 @@
                         <div class="fg">
                             <div class="fl">
                                 <svg class="i"><use href="/icons/filter-custom.svg#mesto-postna-stevilka"></use></svg>
-                                <span>Mesto / Poštna številka</span>
+                                <span>Mesto</span>
                             </div>
                             <div class="fld sm location-city-input-wrap">
                                 <svg class="i location-city-search-icon" style="width:16px;height:16px;margin-right:2px;flex-shrink:0;"><use href="#i-search"></use></svg>
-                                <input type="text" name="city" id="cityInput" value="" placeholder="npr. Ljubljana, Zagreb, Beograd, Milano..." class="fld-raw">
+                                <input type="text" name="city" id="cityInput" value="" list="townList" autocomplete="off" aria-label="Mesto" placeholder="npr. Ljubljana, Zagreb, Beograd, Milano..." class="fld-raw">
+                                <datalist id="townList"></datalist>
                                 <button type="button" id="clearCityBtn" class="clear-city-btn" title="Počisti mesto" style="display:none;">&times;</button>
                             </div>
+                            <p id="unknownTown" class="unknown-town" role="status" hidden>Tega kraja ne poznamo. Izberite bližnje večje mesto ali regijo.</p>
                         </div>
 
                         <div class="fg">
@@ -1640,7 +1641,7 @@
                         </div>
                         <div class="map-hint-text">
                             <svg class="i" style="width:13px;height:13px;"><use href="#i-pin"></use></svg>
-                            <span>Tapnite na regijo za izbiro ali izberite mesto za prikaz radija</span>
+                            <span>Tapnite na regijo za izbiro ali izberite mesto za prikaz radija. Oglasi navajajo regijo, zato razdaljo merimo do njenega središča.</span>
                             <span class="map-attribution-note" title="Vir meja: GURS, Eurostat GISCO, geoBoundaries, openpolis · Podlaga: OpenStreetMap">© GURS · GISCO · OSM</span>
                         </div>
                     </div>
@@ -1712,7 +1713,7 @@
             </button>
             <button type="submit" id="searchBtn" class="btn-cta filter-search-btn">
                 <svg class="i" style="width:20px;height:20px"><use href="#i-search"></use></svg>
-                <span id="searchBtnText">Prikaži rezultate · 0</span>
+                <span id="searchBtnText">Prikaži rezultate</span>
             </button>
         </div>
     </form>

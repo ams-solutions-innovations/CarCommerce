@@ -126,14 +126,6 @@ export async function getFeaturedListings() {
         .order('updated_at', { ascending: false }).limit(200)).map(listingRow);
 }
 
-export async function adminSetFeatured(listingId, tier, durationDays) {
-    const row = must(await supabase.from('listings').select('promotion').eq('id', listingId).single());
-    const now = new Date();
-    const promotion = { ...(row.promotion || {}), tier, activatedAt: now.toISOString(),
-        expiresAt: tier === 'free' ? null : new Date(now.getTime() + durationDays * 86400000).toISOString() };
-    mustChange(await supabase.from('listings').update({ promotion }).eq('id', listingId).select('id'));
-}
-
 // ── Users management ──────────────────────────────────────────────────────────
 
 export async function getAllUsers(limitN = 100, search = '') {
@@ -347,16 +339,14 @@ export async function getListingsByDay(days = 14) {
 
 // ── Payments ──────────────────────────────────────────────────────────────────
 
-/** Everything the payment provider confirmed: listing fees and auction payments. */
+/** Listing fees and buyer premiums of auctions, the only payments so far. */
 export async function getPayments(limitN = 200) {
-    const [listings, auctions] = await Promise.all([
-        supabase.from('listings').select('id,title,paid_amount,payment_ref,updated_at').gt('paid_amount', 0).order('updated_at', { ascending: false }).limit(limitN),
-        supabase.from('auction_payments').select('id,auction_id,price_amount,premium_amount,currency,status,payment_intent_id,created_at,paid_at').order('created_at', { ascending: false }).limit(limitN),
-    ]);
-    return [
-        ...must(listings).map(r => ({ kind: 'Oglas', label: r.title, amount: Number(r.paid_amount), status: 'paid', ref: r.payment_ref, at: r.updated_at })),
-        ...must(auctions).map(r => ({ kind: 'Dražba', label: r.auction_id, amount: Number(r.price_amount || 0) + Number(r.premium_amount || 0), status: r.status, ref: r.payment_intent_id, at: r.paid_at || r.created_at })),
-    ].sort((a, b) => new Date(b.at) - new Date(a.at));
+    const rows = must(await supabase.from('auction_payments')
+        .select('id,auction_id,price_amount,premium_amount,currency,status,payment_intent_id,created_at,paid_at')
+        .order('created_at', { ascending: false }).limit(limitN));
+    return rows.map(r => ({ kind: 'Dražba', label: r.auction_id, amount: Number(r.price_amount || 0) + Number(r.premium_amount || 0),
+        status: r.status, ref: r.payment_intent_id, at: r.paid_at || r.created_at }))
+        .sort((a, b) => new Date(b.at) - new Date(a.at));
 }
 
 // ── Automatic price collection: approved shops ────────────────────────────────

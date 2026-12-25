@@ -2,46 +2,37 @@
 // Renders car listing cards + comparison tray logic
 
 const MAX_COMPARE = 3;
-const MAX_NOTE_CHARS = 110;
 
 import { escHtml } from '../utils/escHtml.js';
 import { SAMPLE_LISTINGS } from '../data/sampleListings.js';
-import { coverFirst, isMarineListing } from '../lib/listingDisplay.js';
+import { askingPrice, coverFirst, isMarineListing } from '../lib/listingDisplay.js';
 import { openSellerContact } from '../components/autohub/contact.js';
-import { MAIN_CATEGORIES } from '../data/categories.navtika.js';
+import { CATEGORIES_NAVTIKA } from '../data/listingCategories.js';
 import { currentUser } from '../lib/currentUser.js';
 import { navigateTo } from '../router.js';
 
 import { showAuthGate } from '../utils/authGate.js';
-import { addToFavourites, removeFromFavourites, isFavourite, getFavourites } from '../services/garageService.js';
+import { addToFavourites, removeFromFavourites, getFavourites } from '../services/garageService.js';
 import { createResultFeed } from '../services/marketplacePage.js';
+import { extraFilters, filterValueLabel, listed, matchesVessel, offersIn, sortVessels } from '../services/vesselSearch.js';
 import { initCustomSelects } from '../utils/customSelect.js';
 import { getCurrentLang, t } from '../core/i18n.js';
-import { showCompareLimitToast } from '../utils/listingUtils.js';
+import { NO_PHOTO, showCompareLimitToast } from '../utils/listingUtils.js';
 import { key as lsKey } from '../config/storageKeys.js';
 import { brandsFileFor, loadCatalog } from '../data/brandFiles.js';
-import { popularBrandsFor } from '../data/popularBrands.js';
-import { renderLoading } from '../utils/uiState.js';
-
-import {
-    getFuelPill,
-    getPowerPill,
-    getConsumptionPill,
-    getTransmissionPill,
-    getYearPill,
-    getKmPill,
-    getDisplacementPill,
-    formatDisplacement
-} from '../utils/listingUtils.js';
+import { appendBrandOptions } from '../data/popularBrands.js';
+import { appendModelOptions } from '../data/popularModels.js';
+import { getFuelPill, getPowerPill, getYearPill, formatDisplacement } from '../utils/listingUtils.js';
 
 import { getVehicleRating } from '../utils/valuationScore.js';
 import { renderRatingBadgeCard, ratingFallbackStars } from '../utils/priceRatingUi.js';
 import { getModelVariants } from '../utils/bodyType.js';
-import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
-import { formatMetres, engineHoursOf, cabinsAndBerths, formatCount } from '../utils/boatUi.js';
+import { formatMetres, engineHoursOf, engineMakeOf, cabinsAndBerths, formatCount, vesselTypeLabel, engineMountLabel, hullMaterialLabel } from '../utils/boatUi.js';
+import { conditionLabel, isVehicle, itemFacts, priceLabel } from '../utils/listingFacts.js';
 import { showToast } from '../utils/toast.js';
 import { openDialogFocus } from '../utils/dialogFocus.js';
-import { renderEmpty } from '../utils/uiState.js';
+import { filterPill, initFilterSheet } from '../utils/resultFilters.js';
+import { renderEmpty, renderLoading } from '../utils/uiState.js';
 
 // ── Power unit toggle ────────────────────────────────────────
 let currentPowerUnit = 'km'; // 'km' = KM/HP (default), 'kw' = kW
@@ -113,26 +104,8 @@ function addToCompare(car) {
         return false;
     }
     if (isInCompare(car.id)) return false;
-    const rating = getPriceRating(car, SAMPLE_LISTINGS);
-    compareList.push({
-        id: car.id,
-        title: car.title,
-        subtitle: car.subtitle,
-        image: coverFirst(car)[0] || car.image,
-        year: car.year,
-        price: car.price,
-        priceRaw: car.priceRaw,
-        mileage: car.mileage,
-        power: car.power,
-        fuel: car.fuel,
-        location: car.location,
-        seller: car.seller,
-        sellerType: car.sellerType,
-        category: car.category,
-        engineType: car.engineType,
-        engineStroke: car.engineStroke,
-        priceRating: rating
-    });
+    // The comparison reads the rest from the listing, so it never shows old details.
+    compareList.push({ id: car.id, title: car.title, image: coverFirst(car)[0] || car.image });
     saveCompareState();
     return true;
 }
@@ -144,6 +117,7 @@ function removeFromCompare(carId) {
 
 // ── Favourite toggle ─────────────────────────────────────────
 async function toggleFavourite(btn, carId, car) {
+    if (btn.getAttribute('aria-busy') === 'true') return;
     let user = currentUser();
 
     if (!user) {
@@ -169,7 +143,8 @@ async function toggleFavourite(btn, carId, car) {
         userFavouritesCache.add(carId);
     }
 
-    btn.disabled = true;
+    // A disabled button would lose the keyboard focus.
+    btn.setAttribute('aria-busy', 'true');
     try {
         if (liked) {
             await removeFromFavourites(user.id, carId);
@@ -188,7 +163,7 @@ async function toggleFavourite(btn, carId, car) {
         console.error('[toggleFavourite] Error:', err);
         showToast(t('navtika_fav_failed', 'Priljubljenih ni bilo mogoče posodobiti. Poskusite znova.'), 'alert-circle');
     } finally {
-        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
     }
 }
 
@@ -215,107 +190,6 @@ async function checkFavouriteStates() {
     }
 }
 
-function getCategoryLabel(cat, lang) {
-    if (!cat) return '';
-    const slMap = {
-        'colni': 'Čoln',
-        'jadrnice': 'Jadrnica',
-        'gumenjaki': 'Gumenjak',
-        'jet-ski': 'Jet-ski',
-        'izvenkrmni-motorji': 'Izvenkrmni motor',
-        'oprema': 'Oprema'
-    };
-    const enMap = {
-        'colni': 'Boat',
-        'jadrnice': 'Sailboat',
-        'gumenjaki': 'RIB / Inflatable',
-        'jet-ski': 'Jet-Ski',
-        'izvenkrmni-motorji': 'Outboard Engine',
-        'oprema': 'Equipment'
-    };
-    return lang === 'sl' ? (slMap[cat] || cat) : (enMap[cat] || cat);
-}
-
-function getSubcategoryLabel(sub, lang) {
-    if (!sub) return '';
-    const slMap = {
-        'motorni-coln': 'Motorni čoln',
-        'jahte': 'Jahta',
-        'jadrnica': 'Jadrnica',
-        'katamaran': 'Katamaran',
-        'rib': 'RIB',
-        'mehki-gumenjak': 'Mehki gumenjak',
-        'enotrupci': 'Enotrupna',
-        'sportni': 'Športni',
-        'dnevni-cruiser': 'Dnevni cruiser'
-    };
-    const enMap = {
-        'motorni-coln': 'Motorboat',
-        'jahte': 'Yacht',
-        'jadrnica': 'Sailboat',
-        'katamaran': 'Catamaran',
-        'rib': 'RIB',
-        'mehki-gumenjak': 'Inflatable',
-        'enotrupci': 'Monohull',
-        'sportni': 'Sport',
-        'dnevni-cruiser': 'Day Cruiser'
-    };
-    return lang === 'sl' ? (slMap[sub] || sub) : (enMap[sub] || sub);
-}
-
-function getEngineMountLabel(mount, lang) {
-    if (!mount) return '';
-    const slMap = {
-        'izvenkrmni': 'Izvenkrmni',
-        'krmni': 'Krmni',
-        'notranji': 'Notranji',
-        'jadrni': 'Jadrni'
-    };
-    const enMap = {
-        'izvenkrmni': 'Outboard',
-        'krmni': 'Sterndrive',
-        'notranji': 'Inboard',
-        'jadrni': 'Saildrive'
-    };
-    return lang === 'sl' ? (slMap[mount.toLowerCase()] || mount) : (enMap[mount.toLowerCase()] || mount);
-}
-
-function getHullMaterialLabel(material, lang) {
-    if (!material) return '';
-    const slMap = {
-        'stekloplastika': 'Stekloplastika',
-        'aluminij': 'Aluminij',
-        'jeklo': 'Jeklo',
-        'les': 'Les',
-        'pvc': 'PVC',
-        'politeh': 'Politeh'
-    };
-    const enMap = {
-        'stekloplastika': 'Fiberglass',
-        'aluminij': 'Aluminum',
-        'jeklo': 'Steel',
-        'les': 'Wood',
-        'pvc': 'PVC',
-        'politeh': 'Polytec'
-    };
-    return lang === 'sl' ? (slMap[material.toLowerCase()] || material) : (enMap[material.toLowerCase()] || material);
-}
-
-function getEngineMake(car) {
-    if (car.engineMake) return car.engineMake;
-    if (car.itemType === 'motor' && car.make) return car.make;
-    const text = `${car.title} ${car.subtitle}`.toLowerCase();
-    const makes = ['volvo penta', 'mercury', 'yamaha', 'yanmar', 'suzuki', 'honda', 'tohatsu', 'evinrude', 'rotax', 'man', 'mercruiser', 'caterpillar', 'cummins'];
-    for (const m of makes) {
-        if (text.includes(m)) {
-            if (m === 'volvo penta') return 'Volvo Penta';
-            if (m === 'mercruiser') return 'MerCruiser';
-            return m.charAt(0).toUpperCase() + m.slice(1);
-        }
-    }
-    return '';
-}
-
 // ── Render Car Card ──────────────────────────────────────────
 function renderCarCard(car) {
     const inCompare = isInCompare(car.id);
@@ -330,7 +204,7 @@ function renderCarCard(car) {
             displayImages.push(exterior[1]);
         }
     }
-    if (displayImages.length === 0) displayImages.push(car.image || 'images/car-placeholder.png');
+    if (displayImages.length === 0) displayImages.push(car.image || NO_PHOTO);
     
     // Ensure unique images and limit to 2 for the board view
     const images = [...new Set(displayImages)].slice(0, 2);
@@ -364,27 +238,16 @@ function renderCarCard(car) {
             ? `${vRating.label} · ${vRating.priceSignal}`
             : starRating?.label;
 
-        const note = car.sellerNote
-            ? (car.sellerNote.length > MAX_NOTE_CHARS
-                ? car.sellerNote.slice(0, MAX_NOTE_CHARS) + '…'
-                : car.sellerNote)
-            : null;
-
             // Build the vessel-specific secondary pills
             const lang = getCurrentLang();
             
             // 1. Boat Category / Type
             let boatTypePill = '';
-            const categoryLabel = getCategoryLabel(car.category, lang);
-            const subcategoryLabel = getSubcategoryLabel(car.subcategory, lang);
-            if (categoryLabel) {
-                let text = categoryLabel;
-                if (subcategoryLabel && subcategoryLabel !== categoryLabel) {
-                    text = `${categoryLabel} (${subcategoryLabel})`;
-                }
+            const vesselType = isVehicle(car) ? vesselTypeLabel(car) : '';
+            if (vesselType) {
                 boatTypePill = `<div class="spec-pill category-pill" title="${lang === 'sl' ? 'Tip plovila' : 'Boat Type'}">
                     <i data-lucide="ship"></i>
-                    <span>${escHtml(String(text))}</span>
+                    <span>${escHtml(vesselType)}</span>
                 </div>`;
             }
 
@@ -393,27 +256,27 @@ function renderCarCard(car) {
 
             // 3. Engine Mount Type
             let mountPill = '';
-            if (car.engineMountType) {
-                const mountLabel = getEngineMountLabel(car.engineMountType, lang);
+            const mountLabel = engineMountLabel(car);
+            if (mountLabel) {
                 mountPill = `<div class="spec-pill mount-pill" title="${lang === 'sl' ? 'Tip pogona' : 'Engine Mount'}">
                     <i data-lucide="cpu"></i>
-                    <span>${escHtml(String(mountLabel))}</span>
+                    <span>${escHtml(mountLabel)}</span>
                 </div>`;
             }
 
             // 4. Hull Material
             let hullPill = '';
-            if (car.hullMaterial) {
-                const hullLabel = getHullMaterialLabel(car.hullMaterial, lang);
+            const hullLabel = hullMaterialLabel(car);
+            if (hullLabel) {
                 hullPill = `<div class="spec-pill hull-pill" title="${lang === 'sl' ? 'Material trupa' : 'Hull Material'}">
                     <i data-lucide="anchor"></i>
-                    <span>${escHtml(String(hullLabel))}</span>
+                    <span>${escHtml(hullLabel)}</span>
                 </div>`;
             }
 
             // 5. Engine Manufacturer
             let engineMakePill = '';
-            const engineMake = getEngineMake(car);
+            const engineMake = engineMakeOf(car);
             if (engineMake) {
                 engineMakePill = `<div class="spec-pill engine-make-pill" title="${lang === 'sl' ? 'Znamka motorja' : 'Engine Make'}">
                     <i data-lucide="cog"></i>
@@ -444,7 +307,7 @@ function renderCarCard(car) {
             ${car.isNew ? `<span class="badge-new-pill overlay">${t('badge_new', 'NOVO')}</span>` : ''}
             ${car.isRental
                 ? `<span class="rental-overlay-badge">${lang === 'sl' ? 'Najem' : 'Rental'}${car.skipperOptional ? (lang === 'sl' ? ' · skipper opcijsko' : ' · skipper optional') : ''}</span>`
-                : (car.condition ? `<span class="condition-overlay-badge">${escHtml(car.condition)}</span>` : '')}
+                : (conditionLabel(car) ? `<span class="condition-overlay-badge">${escHtml(conditionLabel(car))}</span>` : '')}
 
             ${images.length > 1 ? `
                 <div class="listing-carousel-dots">
@@ -464,15 +327,15 @@ function renderCarCard(car) {
             <div class="listing-card-header">
                 <div class="car-info">
                     <h2 class="listing-card-title vehicle-title">
-                        <a class="vehicle-title-make-model nv-card-link" href="/oglas?id=${encodeURIComponent(car.id)}">${escHtml(car.make || car.title)} ${car.make ? escHtml(car.model || '') : ''}</a>
+                        <a class="vehicle-title-make-model nv-card-link" href="/oglas?id=${encodeURIComponent(car.id)}">${escHtml(isVehicle(car) && car.make ? `${car.make} ${car.model || ''}` : car.title)}</a>
                         ${(car.make && car.variant) ? `<span class="vehicle-title-variant">${escHtml(car.variant)}</span>` : ''}
                     </h2>
                 </div>
                 
                 <div class="car-price-box">
                     <div style="display:flex;align-items:center;gap:0.4rem;">
-                        <span class="price-value">${escHtml(typeof car.price === 'number' ? car.price.toLocaleString('sl-SI', { useGrouping: 'always' }) + ' €' : car.price || '—')}</span>
-                        ${car.salePriceEur ? `
+                        <span class="price-value">${escHtml(priceLabel(car))}</span>
+                        ${car.salePriceEur && askingPrice(car) && !car.isRental ? `
                         <span class="discount-tag-icon" title="${t('discount_reduced_price', 'Znižana cena')}">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
@@ -488,7 +351,7 @@ function renderCarCard(car) {
                 <div class="primary-specs">
                     ${getYearPill(car.year)}
                     ${car.lengthM ? `<div class="spec-pill length-pill" title="${lang === 'sl' ? 'Dolžina' : 'Length'}"><i data-lucide="arrow-right-left"></i><span>${escHtml(formatMetres(car.lengthM))}</span></div>` : ''}
-                    ${engineHoursOf(car) !== null ? `<div class="spec-pill hours-pill" title="${lang === 'sl' ? 'Ure motorja' : 'Engine Hours'}"><i data-lucide="clock"></i><span>${formatCount(engineHoursOf(car))} h</span></div>` : ''}
+                    ${isVehicle(car) && engineHoursOf(car) !== null ? `<div class="spec-pill hours-pill" title="${lang === 'sl' ? 'Ure motorja' : 'Engine Hours'}"><i data-lucide="clock"></i><span>${formatCount(engineHoursOf(car))} h</span></div>` : ''}
                     ${getPowerPill(kw)}
                 </div>
             </div>
@@ -496,6 +359,7 @@ function renderCarCard(car) {
             <div class="listing-card-specs">
                 <div class="spec-row secondary">
                     <div class="spec-group-left">
+                        ${itemFacts(car).slice(0, 4).map(([label, value]) => `<div class="spec-pill" title="${escHtml(label)}"><span>${escHtml(value)}</span></div>`).join('')}
                         ${boatTypePill}
                         ${fuelPill}
                         ${mountPill}
@@ -517,9 +381,9 @@ function renderCarCard(car) {
                     <button class="action-pill-btn listing-fav-btn ${userFavouritesCache.has(car.id) ? 'active' : ''}" data-car-id="${car.id}" title="${t('save_favorite', 'Shrani med priljubljene')}" aria-label="${t('save_favorite', 'Shrani med priljubljene')}">
                         <i data-lucide="heart"></i>
                     </button>
-                    <button class="action-pill-btn listing-compare-btn ${inCompare ? 'active' : ''}" data-car-id="${car.id}" title="${t('compare_btn', 'Primerjaj')}" aria-label="${t('compare_btn', 'Primerjaj')}">
+                    ${isVehicle(car) ? `<button class="action-pill-btn listing-compare-btn ${inCompare ? 'active' : ''}" data-car-id="${car.id}" title="${t('compare_btn', 'Primerjaj')}" aria-label="${t('compare_btn', 'Primerjaj')}">
                         <i data-lucide="scale"></i>
-                    </button>
+                    </button>` : ''}
                     <button class="action-pill-btn contact-btn list-contact-btn" data-car-id="${car.id}" title="${t('contact_seller', 'Kontaktiraj prodajalca')}" aria-label="${t('contact_seller', 'Kontaktiraj prodajalca')}">
                         <i data-lucide="phone"></i>
                     </button>
@@ -538,7 +402,9 @@ function renderListings(cars) {
     const container = document.getElementById('carListingsContainer');
     if (!container) return;
     if (!cars.length) {
-        const filtered = [...parseHashParams().keys()].some(key => !['sort', 'prodaja'].includes(key));
+        const params = addressFilters();
+        const offers = offersIn(params);
+        const filtered = asksForMore(params) || !offers.sale || (stock && !offers.rental);
         renderEmpty(container, {
             icon: '⛵',
             titleKey: filtered ? 'navtika_no_match_title' : 'navtika_no_listings_title',
@@ -732,40 +598,6 @@ function initLegendPopup() {
 }
 
 
-function parseHashParams() {
-    return new URLSearchParams(window.location.search);
-}
-
-function applyUrlFilters(params) {
-    const cat = params.get('cat');
-    const make = params.get('make');
-    const model = params.get('model');
-    const yearFrom = parseInt(params.get('yearFrom'), 10) || 0;
-    const priceTo = parseInt(params.get('priceTo'), 10) || Infinity;
-    const mileageTo = parseInt(params.get('mileageTo'), 10) || Infinity;
-
-    const filtered = SAMPLE_LISTINGS.filter(car => {
-        const carCat = (car.category === 'motor' || car.category === 'moto') ? 'moto' : car.category;
-        const filterCat = (cat === 'motor' || cat === 'moto') ? 'moto' : cat;
-        if (filterCat && carCat !== filterCat) return false;
-        if (make && car.make !== make) return false;
-        if (model && car.model !== model) return false;
-        
-        const carYear = parseInt(car.year, 10) || 0;
-        if (carYear < yearFrom) return false;
-        
-        const carPrice = car.priceRaw || 0;
-        if (carPrice > priceTo) return false;
-        
-        const carMileage = car.mileageKm || (parseInt(car.mileage?.replace(/[^0-9]/g, ''), 10) || 0);
-        if (carMileage > mileageTo) return false;
-        
-        return true;
-    });
-
-    renderListings(filtered);
-}
-
 // ── View Mode ────────────────────────────────────────────────
 let currentViewMode = localStorage.getItem(lsKey('viewmode')) || 'list';
 
@@ -804,992 +636,236 @@ function initViewToggle() {
 }
 
 // ── Page Init ────────────────────────────────────────────────
-export function initNavtikaOglasiPage() {
-    const container = document.getElementById('carListingsContainer');
-    if (!container) {
-        console.error('[OglasiPage] carListingsContainer NOT FOUND!');
+/** `dealerStock`: the listings of one dealer, on whose page they are searched instead of the whole offer. */
+export function initNavtikaOglasiPage(dealerStock = null) {
+    stock = dealerStock;
+    const dealer = addressFilters().get('id');
+    if (stock) {
+        document.querySelector('.results-header h1').firstChild.data = 'Oglasi prodajalca ';
+        document.getElementById(FIELDS.sellerType).closest('.form-group').style.display = 'none';
     }
-
-    // Initialize Grid/List view toggle with persistent settings FIRST (so loading skeleton matches layout)
-    initViewToggle();
-
-    // Initialize dynamic sidebar filters (handles loading user listings, population, prefill & events)
-    initSidebarFiltering();
-
-    // Setup numeric formatters
-    document.querySelectorAll('.js-format-number').forEach(input => setupNumericFormatter(input));
-
+    initViewToggle(); // first, so that the placeholders have the right layout
+    initFilters();
+    initLegendPopup();
     if (window.updateHeaderCompare) window.updateHeaderCompare();
 
-    // Subscribe to store — re-render on filter changes, swap layout on viewMode changes.
-    /*
-    let _prevSnapshot = JSON.stringify(useSearchStore.getState().filters);
-    let _prevViewMode = useSearchStore.getState().viewMode;
-    const unsubscribe = useSearchStore.subscribe((state) => {
-        const snapshot = JSON.stringify(state.filters);
-        if (snapshot !== _prevSnapshot) {
-            _prevSnapshot = snapshot;
-            applyStoreFilters();
-        }
-        if (state.viewMode !== _prevViewMode) {
-            _prevViewMode = state.viewMode;
-            applyViewMode(state.viewMode);
-        }
-    });
+    // Another link to this page, or Back, changes only the address.
+    window._oglasiParamsListener = event => {
+        if (stock && addressFilters().get('id') !== dealer) return;
+        event.preventDefault();
+        showResults();
+    };
+    document.addEventListener('routeParamsChanged', window._oglasiParamsListener);
 
-    initViewToggle();
-
-    // Store unsubscribe so the router can clean up when navigating away
-    window._oglasiUnsubscribe = unsubscribe;
-    */
-
-
-
-    // Payment toggle
-    document.querySelectorAll('.payment-toggle button').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.payment-toggle button').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-        });
-    });
-
-    initLegendPopup();
-
-    // Sort select
-    const sort = document.getElementById('sortSelect');
-    if (sort) {
-        sort.value = parseHashParams().get('sort') || '';
-        sort.addEventListener('change', () => {
-            const params = parseHashParams();
-            if (sort.value) params.set('sort', sort.value);
-            else params.delete('sort');
-            history.replaceState(history.state, '', location.pathname + '?' + params);
-            applySidebarFilters();
-        });
-    }
-
-    // When only URL params change (filter updates from external navigation), re-apply filters.
-    const _onRouteParamsChanged = () => prefillSidebarFromUrl();
-    document.addEventListener('routeParamsChanged', _onRouteParamsChanged);
-    window._oglasiParamsListener = _onRouteParamsChanged;
-
-    // Phones and tablets: the filter sidebar opens as a bottom sheet
-    const sheet = document.querySelector('.oglasi-sidebar');
-    const sheetToggle = document.getElementById('mobileFilterToggle');
-    const sheetBackdrop = document.getElementById('filterSheetBackdrop');
-    if (sheet && sheetToggle && sheetBackdrop) {
-        let release = null;
-        const closeSheet = () => {
-            sheet.classList.remove('sheet-open');
-            sheetBackdrop.classList.remove('active');
-            document.body.classList.remove('mobile-sheet-lock');
-            ['role', 'aria-modal', 'aria-label'].forEach(name => sheet.removeAttribute(name));
-            release?.();
-            release = null;
-        };
-        sheetToggle.addEventListener('click', () => {
-            sheet.classList.add('sheet-open');
-            sheetBackdrop.classList.add('active');
-            document.body.classList.add('mobile-sheet-lock');
-            release = openDialogFocus(sheet, { onClose: closeSheet, label: t('sidebar_filters_title', 'Filtri'), initial: document.getElementById('filterSheetClose') });
-        });
-        sheetBackdrop.addEventListener('click', closeSheet);
-        document.getElementById('filterSheetClose')?.addEventListener('click', closeSheet);
-        document.getElementById('filterSheetApply')?.addEventListener('click', closeSheet);
-        document.addEventListener('beforeRouteChange', closeSheet, { once: true });
-    }
+    initFilterSheet();
 
     if (window.lucide) window.lucide.createIcons();
 }
 
-// ── Sidebar dynamic filtering implementation ──────────────────────────────────
-let _allActiveListings = [];
-let _sidebarBrandFile = null; // currently loaded brands JSON path (avoids redundant refetch)
+// ── Filters ──────────────────────────────────────────────────────────────────
+// The address holds the chosen filters. The sidebar only shows them and writes changes
+// there, so links, Back and reload agree, and a filter without a field is not lost.
+const FIELDS = {
+    cat: 'sidebarBoatType', vtype: 'sidebarBoatSubcat', make: 'sidebarMake', model: 'sidebarModel', variant: 'sidebarVariant',
+    lengthFrom: 'sidebarLengthFrom', lengthTo: 'sidebarLengthTo', berthsFrom: 'sidebarBerthsFrom', cabinsFrom: 'sidebarCabinsFrom',
+    yearFrom: 'sidebarYearFrom', yearTo: 'sidebarYearTo', priceFrom: 'sidebarPriceFrom', priceTo: 'sidebarPriceTo',
+    powerFrom: 'sidebarPowerFrom', powerTo: 'sidebarPowerTo', engineHoursTo: 'sidebarEngineHoursTo', engineMake: 'sidebarEngineMake',
+    engineMount: 'sidebarEngineMount', fuel: 'sidebarFuel', hull: 'sidebarHull', sellerType: 'sidebarSellerType', region: 'sidebarRegion',
+    sort: 'sortSelect',
+};
+// Fields that also list the chosen values below, each with a button to remove it.
+const LISTED = {
+    cat: 'activeBoatType', vtype: 'activeBoatSubcat', make: 'activeMake', model: 'activeModel', variant: 'activeVariant',
+    engineMake: 'activeEngineMake', engineMount: 'activeEngineMount',
+};
+const UNITS = [[/^price/, '€'], [/^length/, 'm'], [/^power/, 'KM'], [/^engineHours/, 'h']];
 
-/**
- * Loads the brands/models JSON appropriate for the given category and repopulates
- * the make select. On navtika this is plovila vs izvenkrmni; the file is resolved
- * centrally via brandsFileFor() so create-listing, home search and the board agree.
- */
-function loadSidebarBrands(category, onReady) {
-    const makeSelect = document.getElementById("sidebarMake");
-    const modelSelect = document.getElementById("sidebarModel");
-    if (!makeSelect) return;
+let stock = null; // the listings of one dealer, on whose page the results are shown
+let makes = {}; // makes and models offered for the chosen kind of vessel
 
-    const file = brandsFileFor(category);
-
-    // Reset dependent selects whenever we (re)load brands.
-    const resetMake = (data) => {
-        window._sidebarBrandModelData = data;
-        const prevBrand = makeSelect.value;
-        makeSelect.innerHTML = '<option value="">Vse znamke</option>';
-
-        const popular = popularBrandsFor(category).filter(b => data[b]);
-        if (popular.length) {
-            const lbl = document.createElement('option');
-            lbl.value = ''; lbl.textContent = '— Najbolj priljubljene —';
-            lbl.disabled = true; lbl.dataset.popularLabel = 'true';
-            makeSelect.appendChild(lbl);
-            popular.forEach(brand => {
-                const o = document.createElement('option');
-                o.value = brand; o.textContent = brand;
-                o.dataset.popular = 'true';
-                if (brand === prevBrand) o.selected = true;
-                makeSelect.appendChild(o);
-            });
-            const sep = document.createElement('option');
-            sep.value = ''; sep.textContent = '──────────────';
-            sep.disabled = true; sep.dataset.popularLabel = 'true';
-            makeSelect.appendChild(sep);
-        }
-
-        Object.keys(data).sort((a, b) => a.localeCompare(b, 'sl')).forEach(brand => {
-            const o = document.createElement("option");
-            o.value = brand;
-            o.textContent = brand;
-            if (brand === prevBrand) o.selected = true;
-            makeSelect.appendChild(o);
-        });
-        // Keep the previously selected brand only if it still exists in the new list.
-        if (prevBrand && data[prevBrand]) {
-            makeSelect.value = prevBrand;
-        } else if (modelSelect) {
-            modelSelect.innerHTML = '<option value="">Vsi modeli</option>';
-            modelSelect.disabled = true;
-        }
-        initCustomSelects();
-        if (typeof onReady === 'function') onReady();
-    };
-
-    if (file === _sidebarBrandFile && window._sidebarBrandModelData) {
-        resetMake(window._sidebarBrandModelData);
-        return;
+function addressFilters() {
+    const params = new URLSearchParams(window.location.search);
+    // The car portal and older links call the type of vessel "bodyType".
+    if (params.has('bodyType')) {
+        if (!params.has('vtype')) params.set('vtype', params.get('bodyType'));
+        params.delete('bodyType');
     }
-
-    _sidebarBrandFile = file;
-    loadCatalog(file)
-        .then(resetMake)
-        .catch(err => console.error('[OglasiNavtika] brand file load failed:', file, err));
-}
-
-function updateSidebarHybridGroup() {
-    const hibridCheck = document.getElementById("sidebarFuelHibrid");
-    const group = document.getElementById("sidebarHybridTypeGroup");
-    if (hibridCheck && group) {
-        const isChecked = hibridCheck.checked;
-        group.style.display = isChecked ? 'flex' : 'none';
-        if (!isChecked) {
-            group.querySelectorAll("input[type=checkbox]").forEach(cb => {
-                if (cb.checked) {
-                    cb.checked = false;
-                    cb.dispatchEvent(new Event('change'));
-                }
-            });
-        }
-    }
-}
-
-async function initSidebarFiltering() {
-    // Show skeleton placeholders while the first page loads.
-    const _feedContainer = document.getElementById('carListingsContainer');
-    if (_feedContainer) renderLoading(_feedContainer, { skeleton: 'cards', rows: 8, viewMode: currentViewMode });
-
-    _allActiveListings = [];
-
-    // 2. Populate fields
-    const makeSelect = document.getElementById("sidebarMake");
-    const yearFromSelect = document.getElementById("sidebarYearFrom");
-    const yearToSelect = document.getElementById("sidebarYearTo");
-    if (!makeSelect) return;
-
-    // Years
-    const currentYear = new Date().getFullYear();
-    yearFromSelect.innerHTML = '<option value="">Od</option>';
-    yearToSelect.innerHTML = '<option value="">Do</option>';
-    for (let y = currentYear; y >= 1980; y--) {
-        const o1 = document.createElement("option"); o1.value = y; o1.textContent = y; yearFromSelect.appendChild(o1);
-        const o2 = document.createElement("option"); o2.value = y; o2.textContent = y; yearToSelect.appendChild(o2);
-    }
-
-    // Brands — load the file matching the current boat type (plovila vs izvenkrmni)
-    const initialCat = parseHashParams().get('cat') || document.getElementById("sidebarBoatType")?.value || '';
-    loadSidebarBrands(initialCat, () => {
-        // Prefill from URL once the initial brand list is ready
-        prefillSidebarFromUrl();
-    });
-
-    // Populate engine make dropdown from taxonomy
-    const engineMakeSel = document.getElementById('sidebarEngineMake');
-    if (engineMakeSel && engineMakeSel.options.length <= 1) {
-        loadCatalog('izvenkrmni')
-            .then(data => {
-                const popular = popularBrandsFor('izvenkrmni').filter(b => data[b]);
-                if (popular.length) {
-                    const lbl = document.createElement('option');
-                    lbl.value = ''; lbl.textContent = '— Najbolj priljubljene —';
-                    lbl.disabled = true; lbl.dataset.popularLabel = 'true';
-                    engineMakeSel.appendChild(lbl);
-                    popular.forEach(brand => {
-                        const o = document.createElement('option');
-                        o.value = brand; o.textContent = brand;
-                        o.dataset.popular = 'true';
-                        engineMakeSel.appendChild(o);
-                    });
-                    const sep = document.createElement('option');
-                    sep.value = ''; sep.textContent = '──────────────';
-                    sep.disabled = true; sep.dataset.popularLabel = 'true';
-                    engineMakeSel.appendChild(sep);
-                }
-
-                Object.keys(data).sort((a, b) => a.localeCompare(b, 'sl')).forEach(brand => {
-                    const o = document.createElement('option');
-                    o.value = brand; o.textContent = brand;
-                    engineMakeSel.appendChild(o);
-                });
-                // Re-prefill after options are loaded
-                const urlVal = parseHashParams().get('engineMake');
-                if (urlVal) engineMakeSel.value = urlVal;
-                initCustomSelects();
-            })
-            .catch(() => {});
-    }
-
-    // 3. Bind events
-    const modelSelect = document.getElementById("sidebarModel");
-    const variantSelect = document.getElementById("sidebarVariant");
-    const form = document.getElementById("sidebarFiltersForm");
-    const resetBtn = document.getElementById("sidebarResetBtn");
-
-    const boatTypeSelect = document.getElementById("sidebarBoatType");
-    const boatSubcatSelect = document.getElementById("sidebarBoatSubcat");
-
-    // Populate boat type select from taxonomy — labels from i18n like advanced search
-    if (boatTypeSelect) {
-        const typeOptions = Object.values(MAIN_CATEGORIES).map(cat =>
-            `<option value="${cat.slug}">${t(cat.label)}</option>`
-        ).join('');
-        boatTypeSelect.innerHTML = '<option value="">Vsi tipi</option>' + typeOptions;
-    }
-
-    // Helper: populate vehicle types for a given boat type
-    const populateVtypes = (catSlug) => {
-        if (!boatSubcatSelect) return;
-        const vtypes = vtypesForCategory(catSlug);
-        boatSubcatSelect.innerHTML = '<option value="">Vse vrste</option>' +
-            vtypes.map(vt => `<option value="${vt.value}">${t(vt.label)}</option>`).join('');
-        boatSubcatSelect.disabled = vtypes.length === 0;
-    };
-
-    // Pre-populate based on initial cat value (e.g. from URL)
-    const initialCatForVtype = parseHashParams().get('cat') || boatTypeSelect?.value || '';
-    populateVtypes(initialCatForVtype);
-
-    if (boatTypeSelect && boatSubcatSelect) {
-        boatTypeSelect.addEventListener("change", () => {
-            const val = boatTypeSelect.value;
-
-            populateVtypes(val);
-            boatSubcatSelect.value = '';
-
-            // Reload the brand list for this boat type (izvenkrmni motors have their
-            // own manufacturer list; all vessel types share the plovila list).
-            loadSidebarBrands(val, () => applySidebarFilters());
-
-            applySidebarFilters();
-            if (!window._isPrefilling) updateUrlParamsFromInputs();
-        });
-
-        boatSubcatSelect.addEventListener("change", () => {
-            applySidebarFilters();
-            if (!window._isPrefilling) updateUrlParamsFromInputs();
-        });
-    }
-
-    makeSelect.addEventListener("change", () => {
-        if (window._isPrefilling) return;
-        const brand = makeSelect.value;
-
-        // Populate model select from taxonomy JSON
-        const data = window._sidebarBrandModelData;
-        if (modelSelect) {
-            modelSelect.innerHTML = '<option value="">Vsi modeli</option>';
-            if (brand && data && data[brand]) {
-                const models = typeof data[brand] === 'object' && !Array.isArray(data[brand])
-                    ? Object.keys(data[brand]).sort()
-                    : (Array.isArray(data[brand]) ? data[brand].sort() : []);
-                models.forEach(m => {
-                    const o = document.createElement('option');
-                    o.value = m; o.textContent = m;
-                    modelSelect.appendChild(o);
-                });
-                modelSelect.disabled = models.length === 0;
-            } else {
-                modelSelect.disabled = true;
-            }
-        }
-        if (variantSelect) {
-            variantSelect.innerHTML = '<option value="">Vse različice</option>';
-            variantSelect.disabled = true;
-        }
-
-        applySidebarFilters();
-        updateUrlParamsFromInputs();
-        updateFiltersUI();
-    });
-
-    if (modelSelect) {
-        modelSelect.addEventListener("change", () => {
-            if (window._isPrefilling) return;
-            const model = modelSelect.value;
-
-            // Populate variant select from taxonomy JSON
-            if (variantSelect) {
-                const data = window._sidebarBrandModelData;
-                const brand = makeSelect?.value;
-                const rawVariants = (model && data && brand && data[brand]?.[model])
-                    ? getModelVariants(data[brand][model])
-                    : [];
-                const variants = rawVariants.map(v => typeof v === 'object' ? v.trim : v).filter(Boolean).sort();
-                variantSelect.innerHTML = '<option value="">Vse različice</option>' +
-                    variants.map(v => `<option value="${v}">${v}</option>`).join('');
-                variantSelect.disabled = variants.length === 0;
-            }
-
-            applySidebarFilters();
-            updateUrlParamsFromInputs();
-            updateFiltersUI();
-        });
-    }
-
-    if (variantSelect) {
-        variantSelect.addEventListener("change", () => {
-            if (window._isPrefilling) return;
-            applySidebarFilters();
-            updateUrlParamsFromInputs();
-            updateFiltersUI();
-        });
-    }
-
-    // Toggle fields visibility based on category
-    const params = parseHashParams();
-    const cat = params.get('cat');
-    const carFields = document.getElementById("carSpecificFields");
-    const motoFields = document.getElementById("motoSpecificFields");
-    if (carFields && motoFields) {
-        if (cat === 'moto' || cat === 'motor') {
-            carFields.style.display = 'none';
-            carFields.querySelectorAll("input, select").forEach(el => el.disabled = true);
-            motoFields.style.display = 'flex';
-            motoFields.querySelectorAll("input, select").forEach(el => el.disabled = false);
-        } else {
-            carFields.style.display = 'flex';
-            carFields.querySelectorAll("input, select").forEach(el => el.disabled = false);
-            motoFields.style.display = 'none';
-            motoFields.querySelectorAll("input, select").forEach(el => el.disabled = true);
-        }
-    }
-
-    const hibridCheck = document.getElementById("sidebarFuelHibrid");
-    if (hibridCheck) {
-        hibridCheck.addEventListener("change", updateSidebarHybridGroup);
-    }
-
-    if (form) {
-        form.querySelectorAll("input, select").forEach(el => {
-            if (el !== makeSelect && el !== modelSelect && el !== variantSelect && el !== boatTypeSelect && el !== boatSubcatSelect) {
-                if (el.id === 'sidebarProdajaToggle' || el.id === 'sidebarNajemToggle') {
-                    el.addEventListener("change", () => {
-                        applySidebarFilters();
-                        updateUrlParamsFromInputs();
-                    });
-                } else {
-                    el.addEventListener("change", () => {
-                        applySidebarFilters();
-                        updateUrlParamsFromInputs();
-                    });
-                    el.addEventListener("input", () => {
-                        applySidebarFilters();
-                        updateUrlParamsFromInputs();
-                    });
-                }
-            }
-        });
-    }
-
-    if (resetBtn) {
-        resetBtn.addEventListener("click", () => {
-            if (form) {
-                form.reset();
-                form.querySelectorAll("select").forEach(sel => {
-                    sel.value = '';
-                    sel.dispatchEvent(new Event('change'));
-                });
-                form.querySelectorAll("input[type=checkbox]").forEach(cb => {
-                    cb.checked = false;
-                });
-                // Restore default offer type checks
-                const prodajaToggle = document.getElementById("sidebarProdajaToggle");
-                if (prodajaToggle) prodajaToggle.checked = true;
-                
-                updateSidebarHybridGroup();
-            }
-            if (modelSelect) {
-                modelSelect.innerHTML = '<option value="">Vsi modeli</option>';
-                modelSelect.disabled = true;
-            }
-            if (makeSelect) {
-                makeSelect.value = '';
-            }
-            if (boatSubcatSelect) {
-                boatSubcatSelect.innerHTML = '<option value="">Vse kategorije</option>';
-                boatSubcatSelect.disabled = true;
-            }
-            
-            const params = parseHashParams();
-            const cat = params.get('cat');
-            navigateTo(`/oglasi${cat ? '?cat=' + cat : ''}`);
-        });
-    }
-
-    bindSidebarAccordions();
-}
-
-function bindSidebarAccordions() {
-    const triggers = document.querySelectorAll('#sidebarFiltersForm .adv-acc-trigger');
-    triggers.forEach(trigger => {
-        trigger.addEventListener('click', () => {
-            const accordion = trigger.closest('.adv-accordion');
-            const body = accordion.querySelector('.adv-acc-body');
-            const isOpen = trigger.getAttribute('aria-expanded') === 'true';
-            const ns = !isOpen;
-            trigger.setAttribute('aria-expanded', String(ns));
-            if (body) {
-                body.style.display = ns ? 'flex' : 'none';
-            }
-        });
-    });
-}
-
-// ── Active filter pills ───────────────────────────────────────────────────────
-// ── Active filter pills ───────────────────────────────────────────────────────
-function makePill(label, onRemove) {
-    const span = document.createElement('span');
-    span.className = 'sidebar-active-pill';
-    span.innerHTML = `${escHtml(label)} <button type="button" class="sidebar-pill-remove" aria-label="Odstrani">×</button>`;
-    span.querySelector('.sidebar-pill-remove').addEventListener('click', onRemove);
-    return span;
-}
-
-function setSinglePill(containerId, label, onRemove) {
-    const el = document.getElementById(containerId);
-    if (!el) return;
-    el.innerHTML = '';
-    if (label) el.appendChild(makePill(label, onRemove));
-}
-
-function renderActivePills(containerId, values, onRemove) {
-    const container = document.getElementById(containerId);
-    if (!container) return;
-    container.innerHTML = '';
-    values.forEach(val => {
-        const pill = document.createElement('span');
-        pill.className = 'sidebar-active-pill';
-        pill.innerHTML = `${escHtml(val)} <button type="button" class="sidebar-pill-remove" aria-label="Odstrani">&times;</button>`;
-        pill.querySelector('.sidebar-pill-remove').addEventListener('click', (e) => {
-            e.preventDefault();
-            onRemove(val);
-        });
-        container.appendChild(pill);
-    });
-}
-
-function getSidebarFormState() {
-    const params = parseHashParams();
-    
-    // Mapping of element suffix to URL parameter key
-    const mapping = {
-        'BoatType': 'cat',
-        'BoatSubcat': 'vtype',
-        'Make': 'make',
-        'Model': 'model',
-        'Variant': 'variant',
-        'LengthFrom': 'lengthFrom',
-        'LengthTo': 'lengthTo',
-        'YearFrom': 'yearFrom',
-        'YearTo': 'yearTo',
-        'PriceFrom': 'priceFrom',
-        'PriceTo': 'priceTo',
-        'PowerFrom': 'powerFrom',
-        'PowerTo': 'powerTo',
-        'EngineHoursTo': 'engineHoursTo',
-        'EngineMake': 'engineMake',
-        'EngineType': 'engineType',
-        'BerthsFrom': 'berthsFrom',
-        'CabinsFrom': 'cabinsFrom',
-        'EngineMount': 'engineMount',
-        'Fuel': 'fuel',
-        'Hull': 'hull',
-        'SellerType': 'sellerType',
-        'Region': 'region'
-    };
-
-    Object.keys(mapping).forEach(suffix => {
-        const key = mapping[suffix];
-        const val = document.getElementById(`sidebar${suffix}`)?.value;
-        if (val) params.set(key, val); else params.delete(key);
-    });
-
-    const prodajaToggle = document.getElementById("sidebarProdajaToggle");
-    const najemToggle = document.getElementById("sidebarNajemToggle");
-    if (prodajaToggle) {
-        if (prodajaToggle.checked) params.set('prodaja', '1'); else params.delete('prodaja');
-    }
-    if (najemToggle) {
-        if (najemToggle.checked) params.set('najem', '1'); else params.delete('najem');
+    // A dealer's page starts with everything the dealer offers.
+    if (stock && !params.has('prodaja') && !params.has('najem')) {
+        params.set('prodaja', '1');
+        params.set('najem', '1');
     }
     return params;
 }
 
-function updateUrlParamsFromInputs() {
-    const params = getSidebarFormState();
-    const newParams = params.toString();
-    window.history.replaceState(null, '', `${window.location.pathname}${newParams ? '?' + newParams : ''}`);
+/** Whether the address holds a filter besides the kind of offer and the `known` ones. */
+const asksForMore = (params, ...known) => [...params.keys()].some(name => !['id', 'sort', 'prodaja', 'najem', ...known].includes(name));
+
+const modelsOf = make => (Array.isArray(makes[make]) ? makes[make] : Object.keys(makes[make] || {}));
+
+function changeFilters(changes) {
+    const params = addressFilters();
+    const next = { ...changes };
+    // Types belong to a kind of vessel, models to a make and variants to a model.
+    if ('cat' in next) {
+        next.vtype = '';
+        if (brandsFileFor(next.cat) !== brandsFileFor(params.get('cat'))) next.make = '';
+    }
+    if ('make' in next) {
+        const kept = listed(next.make).flatMap(modelsOf);
+        next.model = listed(params.get('model')).filter(model => kept.includes(model)).join(',');
+        next.vehicles = '';
+    }
+    if ('model' in next) next.variant = '';
+    for (const [name, value] of Object.entries(next)) {
+        if (value) params.set(name, value);
+        else params.delete(name);
+    }
+    history.replaceState(history.state, '', window.location.pathname + (params.size ? `?${params}` : ''));
+    showResults();
 }
 
-function updateUrlParams(makes, models) {
-    const params = getSidebarFormState();
-    if (makes && makes.length > 0) params.set('make', makes.join(',')); else params.delete('make');
-    if (models && models.length > 0) params.set('model', models.join(',')); else params.delete('model');
-    const paramStr = params.toString();
-    navigateTo(`/oglasi${paramStr ? '?' + paramStr : ''}`);
+/** A chosen value as the field names it, also when it is not on the field's list. */
+function valueLabel(name, value) {
+    const option = [...(document.getElementById(FIELDS[name])?.options || [])]
+        .find(({ value: offered, dataset }) => offered === value && !('added' in dataset));
+    if (option) return option.text.replace(/^– /, '');
+    const unit = UNITS.find(([pattern]) => pattern.test(name))?.[1];
+    return unit && Number(value) ? `${Number(value).toLocaleString('sl-SI', { useGrouping: 'always' })} ${unit}` : filterValueLabel(name, value);
 }
 
-function updateFiltersUI() {
-    const params = parseHashParams();
-    const selectedMakes = params.get('make') ? params.get('make').split(',').map(s => s.trim()).filter(Boolean) : [];
-    const selectedModels = params.get('model') ? params.get('model').split(',').map(s => s.trim()).filter(Boolean) : [];
-
-    renderActivePills('activeMake', selectedMakes, (val) => {
-        const updated = selectedMakes.filter(x => x !== val);
-        const data = window._sidebarBrandModelData;
-        const remainingModels = selectedModels.filter(m => updated.some(mk => {
-            const models = data?.[mk];
-            if (!models) return false;
-            if (Array.isArray(models)) return models.includes(m);
-            return models[m] !== undefined;
-        }));
-        updateUrlParams(updated, remainingModels);
-    });
-
-    renderActivePills('activeModel', selectedModels, (val) => {
-        updateUrlParams(selectedMakes, selectedModels.filter(x => x !== val));
-    });
-
-    const boatTypeEl = document.getElementById('sidebarBoatType');
-    const boatSubcatEl = document.getElementById('sidebarBoatSubcat');
-    const engineMakeEl = document.getElementById('sidebarEngineMake');
-
-    setSinglePill('activeBoatType',
-        boatTypeEl?.value ? boatTypeEl.selectedOptions[0]?.text : '',
-        () => { if (boatTypeEl) { boatTypeEl.value = ''; boatTypeEl.dispatchEvent(new Event('change')); } });
-
-    setSinglePill('activeBoatSubcat',
-        boatSubcatEl?.value ? boatSubcatEl.selectedOptions[0]?.text : '',
-        () => { if (boatSubcatEl) { boatSubcatEl.value = ''; boatSubcatEl.dispatchEvent(new Event('change')); } });
-
-    setSinglePill('activeEngineMake',
-        engineMakeEl?.value || '',
-        () => { if (engineMakeEl) { engineMakeEl.value = ''; engineMakeEl.dispatchEvent(new Event('change')); } });
-
-    const engineTypeEl = document.getElementById('sidebarEngineType');
-    setSinglePill('activeEngineType',
-        engineTypeEl?.value ? engineTypeEl.selectedOptions[0]?.text : '',
-        () => { if (engineTypeEl) { engineTypeEl.value = ''; engineTypeEl.dispatchEvent(new Event('change')); } });
-
-    const modelSelect = document.getElementById("sidebarModel");
-    const variantSelectEl = document.getElementById("sidebarVariant");
-    const currentModel = modelSelect?.value || '';
-    const currentVariant = variantSelectEl?.value || '';
-
-    setSinglePill('activeModel', currentModel,
-        () => {
-            if (modelSelect) { modelSelect.value = ''; modelSelect.dispatchEvent(new Event('change')); }
-        });
-
-    setSinglePill('activeVariant', currentVariant,
-        () => {
-            if (variantSelectEl) { variantSelectEl.value = ''; variantSelectEl.dispatchEvent(new Event('change')); }
-        });
+function showValue(select, name, value) {
+    select.querySelector('[data-added]')?.remove();
+    if (value && ![...select.options].some(option => option.value === value)) {
+        // Such as a price from a shared link, or two makes from the advanced search.
+        const option = new Option(listed(value).map(part => valueLabel(name, part)).join(', '), value);
+        option.dataset.added = '';
+        select.add(option);
+    }
+    select.value = value;
+    if (['vtype', 'model', 'variant'].includes(name)) select.disabled = select.options.length < 2;
+    select._syncCustomSelect?.();
 }
 
-// Vehicle types for a category — mirrors home.navtika.js typesForCategory
-function vtypesForCategory(catSlug) {
-    const cat = Object.values(MAIN_CATEGORIES).find(c => c.slug === catSlug);
-    if (!cat) return [];
-    if (Array.isArray(cat.vehicleTypes)) return cat.vehicleTypes;
-    if (cat.subcategories) return Object.values(cat.subcategories).flatMap(s => s.vehicleTypes || []);
-    return [];
+function fillSidebar(params) {
+    const field = name => document.getElementById(FIELDS[name]);
+
+    const types = CATEGORIES_NAVTIKA.find(({ id }) => id === params.get('cat'))?.subs || [];
+    // A single group is the whole category, which "Vse vrste" already stands for.
+    const offered = types.filter(({ group }) => group || types.filter(type => !type.group).length > 1);
+    field('vtype').length = 1;
+    for (const { name, value, group } of offered) field('vtype').add(new Option(`${group && offered.some(type => !type.group) ? '– ' : ''}${t(name)}`, value));
+
+    const make = params.get('make') || '';
+    field('model').length = 1;
+    appendModelOptions(field('model'), make, makes[make], { popularLabel: t('ah_popular_models', 'Priljubljeni in najnovejši modeli') });
+    field('variant').length = 1;
+    const variants = getModelVariants(makes[make]?.[params.get('model')]).map(variant => variant?.trim || variant).filter(name => typeof name === 'string');
+    for (const variant of variants.sort()) field('variant').add(new Option(variant, variant));
+
+    for (const name of Object.keys(FIELDS)) showValue(field(name), name, params.get(name) || '');
+    const offers = offersIn(params);
+    document.getElementById('sidebarProdajaToggle').checked = offers.sale;
+    document.getElementById('sidebarNajemToggle').checked = offers.rental;
+
+    for (const [name, id] of Object.entries(LISTED)) {
+        const values = listed(params.get(name));
+        document.getElementById(id).replaceChildren(...values.map(value => filterPill(valueLabel(name, value),
+            () => changeFilters({ [name]: values.filter(other => other !== value).join(',') }))));
+    }
+    const extra = extraFilters(params);
+    const others = document.getElementById('activeExtraFilters');
+    others.replaceChildren(...extra.map(({ name, rest, label }) => filterPill(label, () => changeFilters({ [name]: rest }))));
+    const unasked = extra.filter(filter => filter.unasked);
+    if (unasked.length) {
+        const note = document.createElement('p');
+        note.textContent = t('navtika_filter_unstated', { filters: unasked.map(({ label }) => label).join(', ') });
+        others.append(note);
+    }
 }
 
-function updateMftPills() {
-    const container = document.getElementById('mftActivePills');
-    if (!container) return;
-
-    const labels = [];
-    const get = id => document.getElementById(id);
-
-    const boatType = get('sidebarBoatType');
-    if (boatType?.value) labels.push(boatType.selectedOptions[0]?.text || boatType.value);
-
-    const boatSubcat = get('sidebarBoatSubcat');
-    if (boatSubcat?.value) labels.push(boatSubcat.selectedOptions[0]?.text || boatSubcat.value);
-
-    const params = parseHashParams();
-    const makes = params.get('make') ? params.get('make').split(',').filter(Boolean) : [];
-    makes.forEach(m => labels.push(m));
-
-    const models = params.get('model') ? params.get('model').split(',').filter(Boolean) : [];
-    models.forEach(m => labels.push(m));
-
-    const yearFrom = get('sidebarYearFrom')?.value;
-    const yearTo = get('sidebarYearTo')?.value;
-    if (yearFrom && yearTo) labels.push(`${yearFrom}–${yearTo}`);
-    else if (yearFrom) labels.push(`od ${yearFrom}`);
-    else if (yearTo) labels.push(`do ${yearTo}`);
-
-    const priceFrom = get('sidebarPriceFrom')?.value;
-    const priceTo = get('sidebarPriceTo')?.value;
-    if (priceFrom || priceTo) labels.push(`${priceFrom || '0'} – ${priceTo || '∞'} €`);
-
-    const lengthFrom = get('sidebarLengthFrom')?.value;
-    const lengthTo = get('sidebarLengthTo')?.value;
-    if (lengthFrom || lengthTo) labels.push(`${lengthFrom || '0'}–${lengthTo || '∞'} m`);
-
-    const fuel = get('sidebarFuel');
-    if (fuel?.value) labels.push(fuel.selectedOptions[0]?.text || fuel.value);
-
-    const engineType = get('sidebarEngineType');
-    if (engineType?.value) labels.push(engineType.selectedOptions[0]?.text || engineType.value);
-
-    const hull = get('sidebarHull');
-    if (hull?.value) labels.push(hull.selectedOptions[0]?.text || hull.value);
-
-    const engineMake = get('sidebarEngineMake');
-    if (engineMake?.value) labels.push(engineMake.value);
-
-    const berthsFrom = get('sidebarBerthsFrom')?.value;
-    if (berthsFrom) labels.push(`${berthsFrom}+ ležišč`);
-
-    const najemToggle = get('sidebarNajemToggle');
-    if (najemToggle?.checked) labels.push('Najem');
-
-    const sellerType = get('sidebarSellerType');
-    if (sellerType?.value) labels.push(sellerType.selectedOptions[0]?.text || sellerType.value);
-
-    const region = get('sidebarRegion');
-    if (region?.value) labels.push(region.selectedOptions[0]?.text || region.value);
-
-    container.innerHTML = labels
-        .map(l => `<span class="mft-pill">${l}</span>`)
-        .join('');
+/** Outboard motors have makers of their own; every kind of vessel shares one list. */
+async function loadMakes() {
+    const select = document.getElementById(FIELDS.make);
+    const category = addressFilters().get('cat') || 'plovila';
+    const file = brandsFileFor(category);
+    if (select.dataset.file === file) return;
+    select.dataset.file = file;
+    try {
+        const loaded = await loadCatalog(file);
+        if (select.dataset.file !== file || !select.isConnected) return;
+        makes = loaded;
+        select.length = 1;
+        appendBrandOptions(select, Object.keys(makes), category, { popularLabel: t('ah_popular_brands', 'Priljubljene znamke') });
+        fillSidebar(addressFilters());
+    } catch (err) {
+        delete select.dataset.file;
+        console.error('[OglasiNavtika] brand file load failed:', file, err);
+    }
 }
 
 const searchFeed = createResultFeed();
-function applySidebarFilters() {
-    const params = getSidebarFormState();
-    const query = parseHashParams();
-    for (const field of ['make','model']) {
-        if (query.has(field) && (window._isPrefilling || query.get(field).includes(','))) params.set(field, query.get(field));
+function showResults() {
+    const params = addressFilters();
+    fillSidebar(params);
+    loadMakes();
+    const show = (listings, total) => {
+        renderListings(listings);
+        document.querySelector('.results-header h1 span').textContent = `(${total})`;
+    };
+    const offers = offersIn(params);
+    if (stock) {
+        // Of the equipment only the price and the condition are known.
+        const vesselsOnly = asksForMore(params, 'priceFrom', 'priceTo', 'condition');
+        const equipment = listing => !isMarineListing(listing) && !vesselsOnly && matchesVessel({ ...listing, itemType: 'plovilo' }, params);
+        const found = sortVessels(stock.filter(listing => matchesVessel(listing, params) || equipment(listing)), params.get('sort'));
+        show(found, found.length);
+        return;
     }
-    const sort = document.getElementById('sortSelect')?.value;
-    if (sort) params.set('sort', sort);
-    else params.delete('sort');
-    const active = params.has('prodaja') || params.has('najem');
-    return searchFeed(active ? params : null, (items, total) => {
-        _allActiveListings = items;
-        renderListings(items);
-        updateFiltersUI();
-        updateMftPills();
-        const count = document.querySelector('.results-header h1 span');
-        if (count) count.textContent = '(' + total + ')';
-    }, inventory => {
-        _allActiveListings = inventory.filter(isMarineListing);
-        applyLocalFilters();
+    return searchFeed(offers.sale || offers.rental ? params : null, show, inventory => {
+        const found = sortVessels(inventory.filter(listing => matchesVessel(listing, params)), params.get('sort'));
+        show(found, found.length);
     });
 }
 
-function applyLocalFilters() {
-    const prodajaToggle = document.getElementById("sidebarProdajaToggle");
-    const najemToggle = document.getElementById("sidebarNajemToggle");
-    const fProdaja = prodajaToggle ? prodajaToggle.checked : true;
-    const fNajem = najemToggle ? najemToggle.checked : true;
+function initFilters() {
+    renderLoading(document.getElementById('carListingsContainer'), { skeleton: 'cards', rows: 8, viewMode: currentViewMode });
 
-    const cat = document.getElementById("sidebarBoatType")?.value || '';
-    const selectedVtype = document.getElementById("sidebarBoatSubcat")?.value || '';
-    const lengthFrom = parseFloat(document.getElementById("sidebarLengthFrom")?.value) || 0;
-    const lengthTo = parseFloat(document.getElementById("sidebarLengthTo")?.value) || Infinity;
-    const yearFrom = parseInt(document.getElementById("sidebarYearFrom")?.value, 10) || 0;
-    const yearTo = parseInt(document.getElementById("sidebarYearTo")?.value, 10) || Infinity;
-    const priceFrom = parseFormattedNumber(document.getElementById("sidebarPriceFrom")?.value) || 0;
-    const priceTo = parseFormattedNumber(document.getElementById("sidebarPriceTo")?.value) || Infinity;
-    const powerFrom = parseInt(document.getElementById("sidebarPowerFrom")?.value, 10) || 0;
-    const powerTo = parseInt(document.getElementById("sidebarPowerTo")?.value, 10) || Infinity;
-    const engineHoursTo = parseInt(document.getElementById("sidebarEngineHoursTo")?.value, 10) || Infinity;
-    const berthsFrom = parseInt(document.getElementById("sidebarBerthsFrom")?.value, 10) || 0;
-    const cabinsFrom = parseInt(document.getElementById("sidebarCabinsFrom")?.value, 10) || 0;
-    const engineMake = document.getElementById("sidebarEngineMake")?.value || '';
-    const engineType = document.getElementById("sidebarEngineType")?.value || '';
-    const hull = document.getElementById("sidebarHull")?.value || '';
-
-    const fuelVal = document.getElementById("sidebarFuel")?.value || '';
-    const engineMountVal = document.getElementById("sidebarEngineMount")?.value || '';
-    const fuels = fuelVal ? [fuelVal] : [];
-    const engineMounts = engineMountVal ? [engineMountVal] : [];
-    const sellerType = document.getElementById("sidebarSellerType")?.value || '';
-    const region = document.getElementById("sidebarRegion")?.value || '';
-
-    const params = parseHashParams();
-    const extraEquipment = params.get('extraEquipment');
-
-    const selectedMakes = params.get('make') ? params.get('make').split(',').map(s => s.trim()).filter(Boolean) : [];
-    const selectedModels = params.get('model') ? params.get('model').split(',').map(s => s.trim()).filter(Boolean) : [];
-    const selectedVariant = document.getElementById("sidebarVariant")?.value || '';
-
-    // Parse multi-vehicle query parameters from advanced search
-    let urlVehicles = [];
-    let urlExcludedVehicles = [];
-    try {
-        const urlVehiclesStr = params.get('vehicles');
-        if (urlVehiclesStr) urlVehicles = JSON.parse(urlVehiclesStr);
-    } catch (e) {
-        console.warn("Failed to parse vehicles parameter:", e);
+    const kinds = document.getElementById(FIELDS.cat);
+    for (const { id, label } of CATEGORIES_NAVTIKA) if (id !== 'deli') kinds.add(new Option(t(label), id));
+    for (let year = new Date().getFullYear(); year >= 1980; year--) {
+        for (const name of ['yearFrom', 'yearTo']) document.getElementById(FIELDS[name]).add(new Option(year, year));
     }
-    try {
-        const urlExcludedVehiclesStr = params.get('excludedVehicles');
-        if (urlExcludedVehiclesStr) urlExcludedVehicles = JSON.parse(urlExcludedVehiclesStr);
-    } catch (e) {
-        console.warn("Failed to parse excludedVehicles parameter:", e);
+    const engineMakes = document.getElementById(FIELDS.engineMake);
+    loadCatalog('izvenkrmni').then(engines => {
+        appendBrandOptions(engineMakes, Object.keys(engines), 'izvenkrmni', { popularLabel: t('ah_popular_brands', 'Priljubljene znamke') });
+        if (engineMakes.isConnected) fillSidebar(addressFilters());
+    }).catch(err => console.error('[OglasiNavtika] engine makes load failed:', err));
+
+    initCustomSelects();
+    for (const [name, id] of Object.entries(FIELDS)) {
+        document.getElementById(id).addEventListener('change', event => changeFilters({ [name]: event.target.value }));
     }
+    const sale = document.getElementById('sidebarProdajaToggle');
+    const rental = document.getElementById('sidebarNajemToggle');
+    for (const toggle of [sale, rental]) {
+        toggle.addEventListener('change', () => changeFilters({ prodaja: sale.checked ? '1' : rental.checked ? '' : '0', najem: rental.checked ? '1' : '' }));
+    }
+    document.getElementById('sidebarResetBtn').addEventListener('click', () => (stock
+        ? navigateTo(`${window.location.pathname}?id=${addressFilters().get('id')}`, { scrollToTop: false })
+        : navigateTo('/oglasi')));
+    bindSidebarAccordions();
+    showResults();
+}
 
-    const filtered = _allActiveListings.filter(car => {
-        if (!isMarineListing(car)) return false;
-        if (cat && car.category !== cat) return false;
-        if (selectedVtype && car.bodyType !== selectedVtype) return false;
-        if (selectedVariant && car.variant !== selectedVariant) return false;
-
-        // Sale / rental
-        if (fNajem || fProdaja) {
-            if (fNajem && !fProdaja && !car.isRental) return false;
-            if (fProdaja && !fNajem && car.isRental) return false;
-        } else {
-            return false;
-        }
-
-        // Multi-vehicle exclusion logic (AND: listing must not match any excluded entry)
-        if (urlExcludedVehicles.length > 0) {
-            const isExcluded = urlExcludedVehicles.some(v => {
-                if (v.make && car.make !== v.make) return false;
-                if (v.model && car.model !== v.model) return false;
-                if (v.variant) {
-                    const varLower = v.variant.toLowerCase();
-                    const carVar = (car.variant || '').toLowerCase();
-                    const carTitle = (car.title || '').toLowerCase();
-                    const carSub = (car.subtitle || '').toLowerCase();
-                    if (!carVar.includes(varLower) && !carTitle.includes(varLower) && !carSub.includes(varLower)) return false;
-                }
-                return true;
-            });
-            if (isExcluded) return false;
-        }
-
-        // Multi-vehicle inclusion logic (OR between entries)
-        if (urlVehicles.length > 0) {
-            const match = urlVehicles.some(v => {
-                if (v.make && car.make !== v.make) return false;
-                if (v.model && car.model !== v.model) return false;
-                if (v.variant) {
-                    const varLower = v.variant.toLowerCase();
-                    const carVar = (car.variant || '').toLowerCase();
-                    const carTitle = (car.title || '').toLowerCase();
-                    const carSub = (car.subtitle || '').toLowerCase();
-                    if (!carVar.includes(varLower) && !carTitle.includes(varLower) && !carSub.includes(varLower)) return false;
-                }
-                return true;
-            });
-            if (!match) return false;
-        } else {
-            // Fallback to single/sidebar make/model/variant filters if no multi-vehicle list is provided
-            if (selectedMakes.length > 0 && !selectedMakes.includes(car.make)) return false;
-            if (selectedModels.length > 0 && !selectedModels.includes(car.model)) return false;
-        }
-
-        const price = car.priceRaw ?? car.priceEur ?? null;
-        if (priceFrom > 0 && price != null && price < priceFrom) return false;
-        if (priceTo < Infinity && price != null && price > priceTo) return false;
-
-        const carYear = Number(car.year) || null;
-        if (yearFrom > 0 && carYear && carYear < yearFrom) return false;
-        if (yearTo < Infinity && carYear && carYear > yearTo) return false;
-
-        if (lengthFrom > 0 && (car.lengthM || 0) < lengthFrom) return false;
-        if (lengthTo < Infinity && car.lengthM && car.lengthM > lengthTo) return false;
-
-        const hp = car.powerHp || car.enginePowerHp || (car.powerKw ? Math.round(car.powerKw * 1.35962) : null);
-        if (powerFrom > 0 && hp && hp < powerFrom) return false;
-        if (powerTo < Infinity && hp && hp > powerTo) return false;
-
-        if (engineHoursTo < Infinity && car.engineHours && car.engineHours > engineHoursTo) return false;
-
-        // berths & cabins
-        if (berthsFrom > 0 && (car.berths || 0) < berthsFrom) return false;
-        if (cabinsFrom > 0 && (car.cabins || 0) < cabinsFrom) return false;
-
-        // engine mount type
-        if (engineMounts.length > 0 && !engineMounts.includes(car.engineMountType)) return false;
-
-        // engine manufacturer/make (select value — exact match)
-        if (engineMake) {
-            const q = engineMake.toLowerCase();
-            const makeMatch = car.itemType === 'motor' && car.make && car.make.toLowerCase() === q;
-            const engineMakeMatch = car.engineMake && car.engineMake.toLowerCase() === q;
-            const titleMatch = car.title && car.title.toLowerCase().includes(q);
-            if (!makeMatch && !engineMakeMatch && !titleMatch) return false;
-        }
-
-        if (engineType && car.driveSystem !== engineType) return false;
-        if (hull && car.hullMaterial !== hull) return false;
-        if (fuels.length > 0 && !fuels.includes(car.fuel)) return false;
-
-        if (sellerType && car.sellerType !== sellerType) return false;
-        if (region) {
-            const carRegion = car.location?.region || '';
-            if (carRegion !== region) return false;
-        }
-
-        if (extraEquipment) {
-            const selectedEqs = extraEquipment.split(',').filter(Boolean);
-            if (!car.equipment || !selectedEqs.every(eq => car.equipment.includes(eq))) return false;
-        }
-
-        return true;
+function bindSidebarAccordions() {
+    document.querySelectorAll('#sidebarFiltersForm .adv-acc-trigger').forEach(trigger => {
+        trigger.addEventListener('click', () => {
+            const open = trigger.getAttribute('aria-expanded') !== 'true';
+            trigger.setAttribute('aria-expanded', String(open));
+            trigger.closest('.adv-accordion').querySelector('.adv-acc-body').style.display = open ? 'flex' : 'none';
+        });
     });
-
-    const sort = document.getElementById('sortSelect')?.value;
-    if (sort === 'price-asc') filtered.sort((a, b) => (a.priceRaw ?? Infinity) - (b.priceRaw ?? Infinity));
-    else if (sort === 'price-desc') filtered.sort((a, b) => (b.priceRaw ?? 0) - (a.priceRaw ?? 0));
-    else if (sort === 'year-desc') filtered.sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
-    else if (sort === 'length-asc') filtered.sort((a, b) => (a.lengthM ?? Infinity) - (b.lengthM ?? Infinity));
-    renderListings(filtered);
-    updateFiltersUI();
-    updateMftPills();
-
-    const countEl = document.querySelector(".results-header h1 span");
-    if (countEl) {
-        countEl.textContent = `(${filtered.length})`;
-    }
-}
-
-function prefillSidebarFromUrl() {
-    window._isPrefilling = true;
-    const params = parseHashParams();
-
-    const prefillSelect = (id, paramName) => {
-        const val = params.get(paramName);
-        if (val) {
-            const el = document.getElementById(id);
-            if (el) {
-                el.value = val;
-                el.dispatchEvent(new Event('change'));
-            }
-        }
-    };
-    const prefillInput = (id, paramName) => {
-        const val = params.get(paramName);
-        if (val) {
-            const el = document.getElementById(id);
-            if (!el) return;
-            // Shared links may use a precise price or length between preset options.
-            if (el.tagName === 'SELECT' && /^(price|length)(From|To)$/.test(paramName)
-                && /^\d{1,9}(?:\.\d{1,2})?$/.test(val) && !Array.from(el.options).some(o => o.value === val)) {
-                el.add(new Option(val + (paramName.startsWith('price') ? ' €' : ' m'), val));
-            }
-            el.value = val;
-        }
-    };
-
-    prefillSelect("sidebarBoatType", "cat");
-    setTimeout(() => {
-        prefillSelect("sidebarBoatSubcat", "vtype");
-    }, 50);
-
-    prefillSelect("sidebarYearFrom", "yearFrom");
-    prefillSelect("sidebarYearTo", "yearTo");
-    prefillInput("sidebarPriceFrom", "priceFrom");
-    prefillInput("sidebarPriceTo", "priceTo");
-    prefillInput("sidebarLengthFrom", "lengthFrom");
-    prefillInput("sidebarLengthTo", "lengthTo");
-    prefillInput("sidebarPowerFrom", "powerFrom");
-    prefillInput("sidebarPowerTo", "powerTo");
-    prefillInput("sidebarEngineHoursTo", "engineHoursTo");
-    prefillInput("sidebarBerthsFrom", "berthsFrom");
-    prefillInput("sidebarCabinsFrom", "cabinsFrom");
-    prefillInput("sidebarEngineMake", "engineMake");
-    prefillSelect("sidebarEngineType", "engineType");
-    prefillSelect("sidebarHull", "hull");
-    prefillSelect("sidebarSellerType", "sellerType");
-    prefillSelect("sidebarRegion", "region");
-
-    const prodajaVal = params.get("prodaja");
-    const najemVal = params.get("najem");
-    const prodajaToggle = document.getElementById("sidebarProdajaToggle");
-    const najemToggle = document.getElementById("sidebarNajemToggle");
-    if (prodajaToggle && najemToggle) {
-        if (prodajaVal !== null || najemVal !== null) {
-            prodajaToggle.checked = prodajaVal === '1';
-            najemToggle.checked = najemVal === '1';
-        } else {
-            // Default when not in URL: Prodaja checked, Rent unchecked
-            prodajaToggle.checked = true;
-            najemToggle.checked = false;
-        }
-    }
-
-    const fuel = params.get("fuel");
-    if (fuel) {
-        const fuels = fuel.split(',');
-        const fuelCheckboxes = document.querySelectorAll('#sidebarFiltersForm input[name="fuel"]');
-        fuelCheckboxes.forEach(cb => {
-            cb.checked = fuels.includes(cb.value);
-        });
-    }
-
-    const engineMount = params.get("engineMount");
-    if (engineMount) {
-        const mounts = engineMount.split(',');
-        const mountCheckboxes = document.querySelectorAll('#sidebarFiltersForm input[name="engineMount"]');
-        mountCheckboxes.forEach(cb => {
-            cb.checked = mounts.includes(cb.value);
-        });
-    }
-
-    updateFiltersUI();
-    applySidebarFilters();
-
-    setTimeout(() => {
-        window._isPrefilling = false;
-    }, 200);
-}
-
-
-export function destroyOglasiPage() {
-    if (window._oglasiUnsubscribe) {
-        window._oglasiUnsubscribe();
-        delete window._oglasiUnsubscribe;
-    }
-    if (window._oglasiParamsListener) {
-        document.removeEventListener('routeParamsChanged', window._oglasiParamsListener);
-        delete window._oglasiParamsListener;
-    }
 }
 
 if (window.lucide) window.lucide.createIcons();

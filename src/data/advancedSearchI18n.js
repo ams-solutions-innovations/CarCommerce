@@ -90,7 +90,82 @@ const EN = {
     'Radij iskanja': 'Search radius', 'Točna lokacija': 'Exact location', 'Do 15 km': 'Up to 15 km', 'Do 40 km': 'Up to 40 km',
     'Do 80 km': 'Up to 80 km', 'Do 150 km': 'Up to 150 km', 'Do 300 km': 'Up to 300 km', 'Brez omejitve': 'No limit',
     'Prikaži cene brez DDV': 'Show prices excluding VAT', 'Povleci sem': 'Drag here',
+    // Page head and vehicle types
+    'Domov': 'Home', 'Oglasi': 'Listings', 'Pri vsakem razdelku lahko vklopiš': 'In every section you can turn on',
+    'in izbrani filtri ostanejo shranjeni za naslednji obisk.': 'and the chosen filters are kept for your next visit.',
+    'Motorna kolesa': 'Motorcycles', 'Gospodarska vozila': 'Commercial vehicles', 'Vse vrste': 'All types',
+    '4 in 3 kolesna vozila': 'Quads and trikes', '4 in 3 kolesna': 'Quads and trikes', 'E-vozila': 'E-vehicles',
+    'ATV / Štirikolesnik': 'ATV / Quad', 'Avtodom': 'Motorhome', 'Bivalnik': 'Camper',
+    // Basics
+    'Barva': 'Colour', 'Znamka in model': 'Make and model', '— Najbolj priljubljene —': '— Most popular —',
+    'Vse različice': 'All versions', 'Razstavno / testno': 'Demo / test vehicle', 'Cena': 'Price', 'Vsi': 'All',
+    '1. registracija': 'First registration', 'Prevoženi kilometri': 'Mileage', 'Lastniki': 'Owners',
+    '2. lastnik': '2nd owner', '3. lastnik': '3rd owner', '4. lastnik ali več': '4th owner or more',
+    'Poreklo': 'Origin', 'Slovensko': 'Slovenia', 'Italijansko': 'Italy', 'Hrvaško': 'Croatia', 'Avstrijsko': 'Austria',
+    'Madžarsko': 'Hungary', 'Nemško': 'Germany', 'Ostalo': 'Other',
+    // Fuel and charging
+    'Etanol': 'Ethanol', 'Plug-in hibrid (PHEV)': 'Plug-in hybrid (PHEV)', 'Klasični hibrid (HEV)': 'Full hybrid (HEV)',
+    'Blagi hibrid (MHEV)': 'Mild hybrid (MHEV)', 'Kombinacija goriva': 'Fuel combination', 'Bencin + elektro': 'Petrol + electric',
+    'Dizel + elektro': 'Diesel + electric', 'Električni doseg in polnjenje': 'Electric range and charging',
+    'Električni avto · doseg (WLTP)': 'Electric car · range (WLTP)', 'Domet od': 'Range from',
+    'Priključni hibrid · električni doseg (WLTP) od': 'Plug-in hybrid · electric range (WLTP) from',
+    'Kapaciteta baterije': 'Battery capacity', 'Kapaciteta od': 'Capacity from', 'Polnjenje 0–80 %': 'Charging 0–80%',
+    'do 20 min': 'up to 20 min', 'do 30 min': 'up to 30 min', 'do 45 min': 'up to 45 min', 'Priključek': 'Connector',
+    // Engine and drive
+    'Moč motorja': 'Engine power', 'Vse moči': 'Any power', 'Prostornina motorja': 'Engine displacement',
+    'Velja za motorje z notranjim zgorevanjem': 'Applies to combustion engines', 'Vse prostornine': 'Any displacement',
+    'Motorji do 35 kW, primerni za kategorijo A2.': 'Motorcycles up to 35 kW, suitable for the A2 licence.',
+    'Število valjev': 'Number of cylinders', '2 valja': '2 cylinders', 'Vrsta motorja · postavitev valjev (': 'Engine type · cylinder layout (',
+    'Konfiguracija in vrsta motorja': 'Engine layout and type', 'V-motor': 'V engine', 'Vrstni (R)': 'Inline', 'Bokser': 'Boxer',
+    'W-motor': 'W engine', 'Rotacijski (Wankel)': 'Rotary (Wankel)', 'Električni': 'Electric',
+    'Izbira V-motorja': 'Choose a V engine', 'Izbira vrstnega motorja': 'Choose an inline engine',
+    'R3 (3-valjni)': 'I3 (3 cylinders)', 'R4 (4-valjni)': 'I4 (4 cylinders)', 'R5 (5-valjni)': 'I5 (5 cylinders)', 'R6 (6-valjni)': 'I6 (6 cylinders)',
+    'Izbira bokserskega motorja': 'Choose a boxer engine', 'Bokser 4-valjnik': '4-cylinder boxer', 'Bokser 6-valjnik': '6-cylinder boxer',
+    'Izbira W-motorja': 'Choose a W engine', 'Pogon': 'Drive', 'Sprednji pogon (FWD)': 'Front-wheel drive (FWD)',
+    'Zadnji pogon (RWD)': 'Rear-wheel drive (RWD)', '4×4 / Vsekolesni (AWD)': '4×4 / All-wheel drive (AWD)',
+    // Body, interior and equipment
+    'Mat': 'Matt', '2 / 3 vrata': '2 / 3 doors', '4 / 5 vrat': '4 / 5 doors', '6 / 7 vrat': '6 / 7 doors', 'Število sedežev': 'Number of seats',
+    'Velur': 'Velour', 'Kamera': 'Camera', 'Tempomat': 'Cruise control', 'Izpuh': 'Exhaust', 'Vse znamke': 'All makes', 'Elektronika': 'Electronics',
+    'Garancija': 'Warranty', '12 mesecev jamstva': '12-month guarantee', '24 mesecev jamstva': '24-month guarantee', 'Tovarniška garancija': 'Manufacturer warranty',
+    // Location
+    'Slovenija': 'Slovenia', 'Hrvaška': 'Croatia', 'Srbija': 'Serbia', 'Bosna in Hercegovina': 'Bosnia and Herzegovina', 'Črna gora': 'Montenegro',
+    'Severna Makedonija': 'North Macedonia', 'Italija': 'Italy', 'S. Makedonija': 'N. Macedonia', 'Mesto': 'Town',
+    'Tega kraja ne poznamo. Izberite bližnje večje mesto ali regijo.': 'We do not know this place. Choose a larger town nearby or a region.',
+    'Tapnite na regijo za izbiro ali izberite mesto za prikaz radija. Oglasi navajajo regijo, zato razdaljo merimo do njenega središča.':
+        'Tap a region to select it or choose a town to show the radius. Listings state a region, so distances are measured to its centre.',
+    'npr. Ljubljana, Zagreb, Beograd, Milano...': 'e.g. Ljubljana, Zagreb, Belgrade, Milan...',
+    'Počisti mesto': 'Clear the town', 'Ponastavi na vse države': 'Reset to all countries',
+    'Vir meja: GURS, Eurostat GISCO, geoBoundaries, openpolis · Podlaga: OpenStreetMap': 'Borders: GURS, Eurostat GISCO, geoBoundaries, openpolis · Base map: OpenStreetMap',
+    // Names of fields for screen readers, and examples
+    'Pot': 'Breadcrumb', 'Zapomni izbiro': 'Remember the choice', 'Nazaj na vrste motorjev': 'Back to engine types', 'Najmanj': 'Minimum', 'Največ': 'Maximum',
+    'Cena od': 'Price from', 'Cena do': 'Price to', 'Kilometri od': 'Mileage from', 'Kilometri do': 'Mileage to', 'Največja poraba': 'Highest consumption',
+    'Prostornina motorja od': 'Engine displacement from', 'Prostornina motorja do': 'Engine displacement to',
+    'npr. 85': 'e.g. 85', 'npr. 1500': 'e.g. 1500',
+    'Poišči opremo, npr. panoramska streha, head-up zaslon': 'Find equipment, e.g. panoramic roof, head-up display',
+    'Poišči opremo, npr. navigacija, ogrevani ročaji': 'Find equipment, e.g. navigation, heated grips',
+    // Auctions
+    'Dražbe vozil': 'Vehicle auctions', 'Živa dražba': 'Live auction', 'Pred-dražba': 'Pre-bid auction', 'Tiha dražba': 'Silent auction',
+    'Status dražbe': 'Auction status', 'Aktivne dražbe': 'Active auctions', 'Kmalu se zaključi (< 24h)': 'Ending soon (< 24 h)',
+    'Izklicna cena od': 'Starting price from', 'Izklicna cena do': 'Starting price to', 'Trenutna ponudba od': 'Current bid from', 'Trenutna ponudba do': 'Current bid to',
+    'Izklicna cena': 'Starting price', 'Trenutna ponudba': 'Current bid', 'Zaključek dražbe': 'Auction ends', 'Katerikoli čas': 'Any time', 'Danes': 'Today',
+    'V naslednjih 24 urah': 'In the next 24 hours', 'V naslednjih 3 dneh': 'In the next 3 days', 'Ta teden (7 dni)': 'This week (7 days)',
+    'Posebni pogoji': 'Special terms', 'Obvezna prodaja': 'Binding sale', 'Gotovinsko plačilo': 'Cash payment',
+    // Written by the page itself
+    'Pokaži manj': 'Show less', 'Izbira je aktivna': 'Selection is active',
 };
+
+// Counters the page writes itself.
+const COUNTS = [
+    [/^(\d+) izbran(?:o|ih)$/, '$1 selected'],
+    [/^\+ še (\d+)$/, '+ $1 more'],
+    [/^Aktivne dražbe: (\d+)$/, 'Active auctions: $1'],
+];
+
+function inEnglish(text) {
+    if (EN[text]) return EN[text];
+    const count = COUNTS.find(([pattern]) => pattern.test(text));
+    return count && text.replace(...count);
+}
 
 const COMMERCIAL = {
     'Dostavna vozila': 'Delivery vans', 'Tovorna vozila': 'Trucks', 'Prikolice in polprikolice': 'Trailers and semi-trailers',
@@ -132,12 +207,12 @@ export function translateAdvancedSearchPage(root = document) {
         const trimmed = source.trim();
         if (!trimmed) return;
         const commercial = node.parentElement.closest('.commercial-vrsta-card, .commercial-cat-card, .commercial-drill-title');
-        const translated = english ? (EN[trimmed] || (commercial && COMMERCIAL[trimmed])) : trimmed;
+        const translated = english ? (inEnglish(trimmed) || (commercial && COMMERCIAL[trimmed])) : trimmed;
         if (!translated) return;
         node.nodeValue = source.replace(trimmed, translated);
     });
 
-    root.querySelectorAll('input[placeholder], select[title], [aria-label]').forEach(el => {
+    root.querySelectorAll('input[placeholder], [title], [aria-label]').forEach(el => {
         if (!el.dataset.advancedSearchOriginalPlaceholder && el.placeholder) el.dataset.advancedSearchOriginalPlaceholder = el.placeholder;
         if (!el.dataset.advancedSearchOriginalTitle && el.title) el.dataset.advancedSearchOriginalTitle = el.title;
         if (!el.dataset.advancedSearchOriginalAria && el.getAttribute('aria-label')) el.dataset.advancedSearchOriginalAria = el.getAttribute('aria-label');
@@ -152,4 +227,14 @@ export function translateAdvancedSearchPage(root = document) {
             if (el.dataset.advancedSearchOriginalAria) el.setAttribute('aria-label', el.dataset.advancedSearchOriginalAria);
         }
     });
+}
+
+/** Translates the page now and, in English, whatever it writes later: counters, vehicle cards, versions. */
+export function keepAdvancedSearchTranslated(page) {
+    translateAdvancedSearchPage(page);
+    new MutationObserver(changes => {
+        if (getCurrentLang() !== 'en') return;
+        const changed = new Set(changes.flatMap(({ addedNodes, target }) => [...addedNodes].map(node => (node.nodeType === Node.ELEMENT_NODE ? node : target))));
+        for (const element of changed) if (element.isConnected) translateAdvancedSearchPage(element);
+    }).observe(page, { childList: true, subtree: true });
 }

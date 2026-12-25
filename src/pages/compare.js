@@ -1,188 +1,162 @@
+// Comparison of up to three vessels on MojaNavtika (CarCommerce has compare.autohub.js).
+// The browser remembers only which listings were chosen. Everything shown is read again,
+// so a changed price or a withdrawn listing is never presented as current.
 import { PLATFORM } from '../config/platform.js';
-import { getListingById } from '../services/listingService.js';
+import { getListingById, getListingsByIds } from '../services/listingService.js';
 import { openSellerContact } from '../components/autohub/contact.js';
-// Compare page — renders side-by-side comparison of selected vehicles/vessels
 import { escHtml } from '../utils/escHtml.js';
 import { key as lsKey } from '../config/storageKeys.js';
 import { t } from '../core/i18n.js';
+import { coverFirst } from '../lib/listingDisplay.js';
+import { mapError } from '../utils/errorMap.js';
+import { renderError, renderLoading } from '../utils/uiState.js';
+import { NO_PHOTO, fuelLabel } from '../utils/listingUtils.js';
+import { conditionLabel, ownersLabel, priceLabel, usageLabel } from '../utils/listingFacts.js';
+import { cabinsAndBerths, engineMountLabel, enginePowerLabel, formatMetres, hullMaterialLabel } from '../utils/boatUi.js';
 
-function getAllFields() {
-    return [
-        { key: 'year',         label: t('year', 'Letnik'),                       icon: 'calendar'   },
-        { key: 'mileage',      label: t('mileage', 'Prevoženi km'),             icon: 'gauge'       },
-        { key: 'power',        label: t('power', 'Moč'),                        icon: 'settings-2'  },
-        { key: 'fuel',         label: t('fuel', 'Gorivo'),                      icon: 'fuel'        },
-        { key: 'transmission', label: t('transmission', 'Menjalnik'),            icon: 'cog'         },
-        { key: 'consumption',  label: t('consumption', 'Poraba'),               icon: 'droplets'    },
-        { key: 'owners',       label: t('previous_owners', 'Število lastnikov'), icon: 'users'      },
-        { key: 'location',     label: t('location', 'Lokacija'),                icon: 'map-pin'     },
-        { key: 'seller',       label: t('seller', 'Prodajalec'),                icon: 'user'        },
-        { key: 'engineType',   label: t('engine_type', 'Tip motorja'),          icon: 'cpu',        motoOnly: true },
-        { key: 'engineStroke', label: t('engine_stroke', 'Takt motorja'),       icon: 'activity',   motoOnly: true },
-    ];
-}
-
+// The keys are saved with the visitor's choice of fields.
+const FIELDS = [
+    { key: 'year', icon: 'calendar', label: () => t('year', 'Letnik'), value: l => l.year },
+    { key: 'condition', icon: 'badge-check', label: () => t('cl_condition', 'Stanje'), value: conditionLabel },
+    { key: 'mileage', icon: 'clock', label: () => t('navtika_hours', 'Ure motorja'), value: usageLabel },
+    { key: 'power', icon: 'gauge', label: () => t('navtika_power', 'Moč motorja'), value: enginePowerLabel },
+    { key: 'engines', icon: 'cog', label: () => t('navtika_engine_count', 'Število motorjev'), value: l => (l.engineCount && l.powerKw ? `${l.engineCount}× ${engineMountLabel(l)}`.trim() : engineMountLabel(l)) },
+    { key: 'fuel', icon: 'fuel', label: () => t('fuel', 'Gorivo'), value: l => fuelLabel(l.fuel) },
+    { key: 'length', icon: 'ruler', label: () => t('navtika_length', 'Dolžina plovila'), value: l => formatMetres(l.lengthM) },
+    { key: 'beam', icon: 'move-horizontal', label: () => t('navtika_beam', 'Širina'), value: l => formatMetres(l.beamM) },
+    { key: 'cabins', icon: 'bed-double', label: () => t('navtika_cabins', 'Kabine in ležišča'), value: l => ((l.cabins || l.berths) > 0 ? cabinsAndBerths(l.cabins, l.berths) : '') },
+    { key: 'hull', icon: 'ship', label: () => t('navtika_hull_material', 'Material trupa'), value: hullMaterialLabel },
+    { key: 'owners', icon: 'users', label: () => t('previous_owners', 'Prejšnji lastniki'), value: ownersLabel },
+    { key: 'location', icon: 'map-pin', label: () => t('location', 'Lokacija'), value: l => l.location?.city || l.location?.region },
+    { key: 'seller', icon: 'user', label: () => t('seller', 'Prodajalec'), value: l => l.contact?.name || (l.sellerType === 'business' ? t('dealer', 'Navtični trgovec') : t('private_seller', 'Zasebni prodajalec')) },
+];
+const DEFAULT_VISIBLE = ['year', 'mileage', 'power', 'fuel', 'length', 'location', 'seller'];
 const STORAGE_KEY_FIELDS = lsKey('compare_fields');
-const DEFAULT_VISIBLE = ['year', 'mileage', 'power', 'fuel', 'location', 'seller'];
 
-function getVisibleFields() {
+function readSaved(key, fallback) {
     try {
-        const saved = localStorage.getItem(STORAGE_KEY_FIELDS);
-        if (saved) return JSON.parse(saved);
-    } catch (_) {}
-    return DEFAULT_VISIBLE;
+        const value = JSON.parse(localStorage.getItem(key));
+        return Array.isArray(value) ? value : fallback;
+    } catch {
+        return fallback;
+    }
+}
+const chosenListings = () => readSaved(lsKey('compare'), []);
+const visibleFields = () => readSaved(STORAGE_KEY_FIELDS, DEFAULT_VISIBLE);
+
+function saveChosen(list) {
+    localStorage.setItem(lsKey('compare'), JSON.stringify(list));
+    window.updateHeaderCompare?.();
 }
 
-function saveVisibleFields(keys) {
-    localStorage.setItem(STORAGE_KEY_FIELDS, JSON.stringify(keys));
-}
-
-export function initComparePage() {
-    if(PLATFORM.id==='avto')return import('./compare.autohub.js').then(module=>module.initAutoHubComparePage());
-    console.log('[ComparePage] init');
-    renderComparison();
-}
-
-function renderComparison() {
+export async function initComparePage() {
     const container = document.getElementById('compareContent');
     if (!container) return;
+    const ids = chosenListings().map(({ id }) => id);
+    if (ids.length) renderLoading(container);
+    try {
+        const listings = ids.length ? await getListingsByIds(ids) : new Map();
+        if (container.isConnected) renderComparison(container, listings);
+    } catch (err) {
+        console.error('[Compare]', err);
+        if (container.isConnected) renderError(container, { mapped: mapError(err), onRetry: initComparePage });
+    }
+}
 
-    const compareList = JSON.parse(localStorage.getItem(lsKey('compare')) || '[]');
-
-    if (compareList.length === 0) {
+function renderComparison(container, listings) {
+    const chosen = chosenListings();
+    if (!chosen.length) {
         container.innerHTML = `
             <div class="compare-empty">
                 <i data-lucide="scale" class="compare-empty-icon"></i>
-                <h2>${t('compare_empty_title', 'Niste izbrali nobenega vozila za primerjavo')}</h2>
+                <h2>${t('compare_empty_title', 'Niste izbrali nobenega plovila za primerjavo')}</h2>
                 <p>${t('compare_empty_desc', 'Pojdite na oglasno desko in pri oglasih kliknite na ikono tehtnice, da jih dodate v primerjavo.')}</p>
                 <a href="/oglasi"><i data-lucide="search" style="width:16px;height:16px;"></i> ${t('compare_go_listings', 'Pojdi na oglase')}</a>
-            </div>
-        `;
-        if (window.lucide) window.lucide.createIcons();
+            </div>`;
+        window.lucide?.createIcons();
         return;
     }
 
-    const allFields = getAllFields();
-    const visibleFields = getVisibleFields();
-    const colClass = compareList.length === 2 ? 'cols-2' : (compareList.length === 3 ? 'cols-3' : 'cols-2');
+    const visible = visibleFields();
+    const fields = FIELDS.filter(({ key }) => visible.includes(key));
+    const available = saved => {
+        const listing = listings.get(String(saved.id));
+        return listing?.status === 'active' && listing.platform === PLATFORM.id ? listing : null;
+    };
 
-    let gridHTML = `<div class="compare-grid ${colClass}">`;
-
-    compareList.forEach(car => {
-        const rating = car.priceRating;
-
-        const specRows = allFields
-            .filter(f => visibleFields.includes(f.key))
-            .map(f => `
-                <div class="compare-spec-row">
-                    <span class="compare-spec-label"><i data-lucide="${f.icon}"></i> ${f.label}</span>
-                    <span class="compare-spec-value">${escHtml(car[f.key] || '—')}</span>
-                </div>`)
-            .join('');
-
-        gridHTML += `
-        <div class="compare-col" data-compare-id="${escHtml(car.id)}">
-            <div class="compare-col-img">
-                <img src="${escHtml(car.image)}" alt="${escHtml(car.title)}" loading="lazy">
-            </div>
-            <div class="compare-col-header">
-                <h2 class="compare-col-title">${escHtml(car.title)}</h2>
-                <p class="compare-col-subtitle">${escHtml(car.subtitle || '')}</p>
-                <div class="compare-col-price-row">
-                    <span class="compare-col-price">${escHtml(car.price || '—')}</span>
-                    ${rating ? `<span class="price-rating rating-${escHtml(rating.color)}">${escHtml(rating.label)}</span>` : ''}
-                </div>
-            </div>
-            <div class="compare-specs">${specRows}</div>
-            <div class="compare-col-footer">
-                <button class="compare-remove-btn" data-remove-id="${escHtml(car.id)}">
-                    <i data-lucide="x"></i> ${t('compare_remove', 'Odstrani')}
-                </button>
-                <button type="button" class="compare-contact-btn" disabled hidden>
-                    <i data-lucide="mail"></i> ${t('contact', 'Kontakt')}
-                </button>
-            </div>
-        </div>`;
-    });
-
-    gridHTML += '</div>';
-
-    gridHTML += `
+    container.innerHTML = `
+        <div class="compare-grid ${chosen.length === 3 ? 'cols-3' : 'cols-2'}">
+            ${chosen.map(saved => columnHtml(saved, available(saved), fields)).join('')}
+        </div>
         <div class="compare-actions">
             <button class="compare-clear-all" id="clearAllCompare">${t('compare_clear_all', 'Počisti vse')}</button>
             <button class="compare-edit-fields-btn" id="editFieldsBtn">
                 <i data-lucide="sliders-horizontal" style="width:16px;height:16px;"></i> ${t('compare_edit_fields', 'Uredi polja')}
             </button>
-            ${compareList.length < 3 ? `<a href="/oglasi" class="compare-add-more"><i data-lucide="plus" style="width:16px;height:16px;"></i> ${t('compare_add_more', 'Dodaj vozilo')}</a>` : ''}
+            ${chosen.length < 3 ? `<a href="/oglasi" class="compare-add-more"><i data-lucide="plus" style="width:16px;height:16px;"></i> ${t('compare_add_more', 'Dodaj plovilo')}</a>` : ''}
         </div>
-    `;
+        ${fieldDialogHtml(visible)}`;
+    window.lucide?.createIcons();
 
-    // Field editor modal
-    gridHTML += buildFieldModal(visibleFields, compareList, allFields);
-
-    container.innerHTML = gridHTML;
-
-    // A saved comparison can outlive a listing or its original permissions.
-    // Never use the cached record as the source of seller details.
-    container.querySelectorAll('.compare-contact-btn').forEach(async button => {
-        const id = button.closest('[data-compare-id]')?.dataset.compareId;
-        if (!id) return;
+    container.querySelectorAll('.compare-contact-btn').forEach(button => button.addEventListener('click', async () => {
+        button.disabled = true;
         try {
-            const listing = await getListingById(id);
-            if (!button.isConnected || listing.status !== 'active' || listing.platform !== PLATFORM.id) return;
-            button.hidden = false;
+            // The seller may have sold it, or hidden the phone number, since the page opened.
+            const fresh = await getListingById(button.closest('[data-compare-id]').dataset.compareId);
+            if (!button.isConnected || fresh.platform !== PLATFORM.id || fresh.status !== 'active') throw new Error('not available');
+            openSellerContact(fresh);
             button.disabled = false;
-            button.onclick = async () => {
-                button.disabled = true;
-                try {
-                    const fresh = await getListingById(id);
-                    if (!button.isConnected || fresh.platform !== PLATFORM.id || fresh.status !== 'active') throw new Error();
-                    openSellerContact(fresh);
-                    button.disabled = false;
-                } catch {
-                    button.textContent = t('contact_unavailable', 'Kontakt ni na voljo.');
-                }
-            };
-        } catch { /* No verified active listing, keep the contact hidden. */ }
+        } catch {
+            button.textContent = t('contact_unavailable', 'Kontakt ni na voljo.');
+        }
+    }));
+    container.querySelectorAll('.compare-remove-btn').forEach(button => button.addEventListener('click', () => {
+        saveChosen(chosenListings().filter(({ id }) => String(id) !== button.dataset.removeId));
+        renderComparison(container, listings);
+    }));
+    container.querySelector('#clearAllCompare').addEventListener('click', () => {
+        saveChosen([]);
+        renderComparison(container, listings);
     });
-
-    if (window.lucide) window.lucide.createIcons();
-
-    // Remove buttons
-    container.querySelectorAll('.compare-remove-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const removeId = btn.getAttribute('data-remove-id');
-            let list = JSON.parse(localStorage.getItem(lsKey('compare')) || '[]');
-            list = list.filter(c => c.id !== removeId);
-            localStorage.setItem(lsKey('compare'), JSON.stringify(list));
-            if (window.updateHeaderCompare) window.updateHeaderCompare();
-            renderComparison();
-        });
-    });
-
-    // Clear all
-    const clearBtn = document.getElementById('clearAllCompare');
-    if (clearBtn) {
-        clearBtn.addEventListener('click', () => {
-            localStorage.setItem(lsKey('compare'), JSON.stringify([]));
-            if (window.updateHeaderCompare) window.updateHeaderCompare();
-            renderComparison();
-        });
-    }
-
-    // Edit fields modal
-    bindFieldModal(container);
+    bindFieldDialog(container, () => renderComparison(container, listings));
 }
 
-function buildFieldModal(visibleFields, compareList, allFields) {
-    const hasMoto = compareList.some(c => c.category === 'moto');
-    const fields = (allFields || getAllFields()).filter(f => !f.motoOnly || hasMoto);
+function columnHtml(saved, listing, fields) {
+    const title = listing ? listing.title || [listing.make, listing.model].filter(Boolean).join(' ') : saved.title;
+    const photo = (listing && coverFirst(listing)[0]) || saved.image || NO_PHOTO;
+    return `
+        <div class="compare-col" data-compare-id="${escHtml(saved.id)}">
+            <div class="compare-col-img">
+                <img src="${escHtml(photo)}" alt="${escHtml(title)}" loading="lazy">
+            </div>
+            <div class="compare-col-header">
+                <h2 class="compare-col-title">${listing ? `<a href="/oglas?id=${encodeURIComponent(listing.id)}" style="color:inherit;text-decoration:none;">${escHtml(title)}</a>` : escHtml(title)}</h2>
+                ${listing ? `<div class="compare-col-price-row"><span class="compare-col-price">${escHtml(priceLabel(listing))}</span></div>`
+        : `<p class="compare-col-subtitle">${t('navtika_listing_gone', 'Oglas ne obstaja ali ni več objavljen.')}</p>`}
+            </div>
+            <div class="compare-specs">${listing ? fields.map(({ icon, label, value }) => `
+                <div class="compare-spec-row">
+                    <span class="compare-spec-label"><i data-lucide="${icon}"></i> ${label()}</span>
+                    <span class="compare-spec-value">${escHtml(value(listing) || '—')}</span>
+                </div>`).join('') : ''}</div>
+            <div class="compare-col-footer">
+                <button class="compare-remove-btn" data-remove-id="${escHtml(saved.id)}">
+                    <i data-lucide="x"></i> ${t('compare_remove', 'Odstrani')}
+                </button>
+                ${listing ? `
+                <button type="button" class="compare-contact-btn">
+                    <i data-lucide="mail"></i> ${t('contact', 'Kontakt')}
+                </button>` : ''}
+            </div>
+        </div>`;
+}
 
-    const checkboxes = fields.map(f => `
+function fieldDialogHtml(visible) {
+    const checkboxes = FIELDS.map(({ key, icon, label }) => `
         <label class="cfe-field-row">
-            <input type="checkbox" class="cfe-checkbox" value="${f.key}" ${visibleFields.includes(f.key) ? 'checked' : ''}>
-            <i data-lucide="${f.icon}" class="cfe-field-icon"></i>
-            <span>${f.label}</span>
+            <input type="checkbox" class="cfe-checkbox" value="${key}" ${visible.includes(key) ? 'checked' : ''}>
+            <i data-lucide="${icon}" class="cfe-field-icon"></i>
+            <span>${label()}</span>
             <span class="cfe-toggle" aria-hidden="true"></span>
         </label>`).join('');
 
@@ -204,30 +178,19 @@ function buildFieldModal(visibleFields, compareList, allFields) {
         </div>`;
 }
 
-function bindFieldModal(container) {
+function bindFieldDialog(container, onSave) {
     const backdrop = container.querySelector('#cfeBackdrop');
-    const openBtn  = container.querySelector('#editFieldsBtn');
-    const closeBtn = container.querySelector('#cfeClose');
-    const saveBtn  = container.querySelector('#cfeSave');
-    const resetBtn = container.querySelector('#cfeReset');
-
-    const open  = () => { backdrop.style.display = 'flex'; if (window.lucide) window.lucide.createIcons(); };
     const close = () => { backdrop.style.display = 'none'; };
+    const boxes = [...container.querySelectorAll('.cfe-checkbox')];
 
-    openBtn.addEventListener('click', open);
-    closeBtn.addEventListener('click', close);
-    backdrop.addEventListener('click', e => { if (e.target === backdrop) close(); });
-
-    saveBtn.addEventListener('click', () => {
-        const checked = [...container.querySelectorAll('.cfe-checkbox:checked')].map(cb => cb.value);
-        saveVisibleFields(checked);
-        close();
-        renderComparison();
+    container.querySelector('#editFieldsBtn').addEventListener('click', () => { backdrop.style.display = 'flex'; });
+    container.querySelector('#cfeClose').addEventListener('click', close);
+    backdrop.addEventListener('click', event => { if (event.target === backdrop) close(); });
+    container.querySelector('#cfeReset').addEventListener('click', () => {
+        for (const box of boxes) box.checked = DEFAULT_VISIBLE.includes(box.value);
     });
-
-    resetBtn.addEventListener('click', () => {
-        container.querySelectorAll('.cfe-checkbox').forEach(cb => {
-            cb.checked = DEFAULT_VISIBLE.includes(cb.value);
-        });
+    container.querySelector('#cfeSave').addEventListener('click', () => {
+        localStorage.setItem(STORAGE_KEY_FIELDS, JSON.stringify(boxes.filter(box => box.checked).map(box => box.value)));
+        onSave();
     });
 }

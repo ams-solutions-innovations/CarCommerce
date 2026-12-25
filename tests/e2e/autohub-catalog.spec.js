@@ -33,6 +33,14 @@ test('parts filters merge normalized catalog and peer listings and persist the U
  await page.reload();await expect(page.locator('.ah-product-card')).toHaveCount(1);await page.locator('[data-product-layout="list"]').click();await expect(page.locator('.ah-product-grid')).toHaveClass(/is-list/);
  await page.locator('[data-reset-products]').first().click();await page.locator('[data-product-category="zavore"]').click();await expect(page.locator('.ah-product-card')).toHaveCount(1);await expect(page.locator('.ah-product-info h3')).toHaveText('Bosch zavorne ploščice');
 });
+test('text in the address of tyres and parts is shown, never run',async({page})=>{
+ await fixtures(page);await page.addInitScript(()=>{window.ran=0;});
+ const markup='"><img src=x onerror="window.ran++">';
+ await page.goto(`/gume-in-deli?${new URLSearchParams({priceFrom:markup,priceTo:markup,width:markup,brand:markup,q:markup})}`);
+ await expect(page.locator('.ah-dual-range input')).toHaveCount(2);
+ await page.waitForTimeout(500);
+ expect(await page.evaluate(()=>window.ran)).toBe(0);
+});
 test('garage vehicle fills dimensions and registration only searches the private garage',async({page})=>{
  await fixtures(page,{signed:true});await page.goto('/gume-in-deli');await page.locator('[data-parts-vehicle="rav4"]').click();await expect(page.locator('.ah-parts-hero [data-filter="width"]')).toHaveValue('225');await expect(page.locator('.ah-parts-hero [data-filter="aspect"]')).toHaveValue('65');await expect(page.locator('.ah-product-card')).toHaveCount(2);
  await page.locator('.ah-product-info h3 a').filter({hasText:'Michelin Alpin 6'}).click();await expect(page.locator('.ah-product-fit')).toHaveClass(/is-yes/);await expect(page.locator('.ah-product-fit strong')).toHaveText('Ujemanje podatkov');

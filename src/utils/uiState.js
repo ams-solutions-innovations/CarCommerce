@@ -12,6 +12,7 @@ import { t } from '../core/i18n.js';
 import { startProgressiveMessages } from './progressiveLoader.js';
 import { navigateTo } from '../router.js';
 import { showAuthGate } from './authGate.js';
+import { mapError } from './errorMap.js';
 import { key as lsKey } from '../config/storageKeys.js';
 
 /**
@@ -129,7 +130,7 @@ export function renderEmpty(target, opts = {}) {
 
 /**
  * Render an error state from a mapped error (see errorMap.js).
- * The action button is chosen from `mapped.action`.
+ * The buttons are chosen from `mapped.action`; whatever can be repeated offers that first.
  * @param {HTMLElement} target
  * @param {Object} opts
  * @param {import('./errorMap.js').MappedError} opts.mapped
@@ -144,33 +145,31 @@ export function renderError(target, { mapped, onRetry } = {}) {
         ? `<ul class="ui-state__issues">${mapped.issues.map(i => `<li>${escapeText(i.message)}</li>`).join('')}</ul>`
         : '';
 
-    const actionBtn = actionButtonHtml(mapped.action);
+    const actions = mapped.action === 'support' && onRetry ? ['retry', 'support'] : [mapped.action];
 
     target.innerHTML = `<div class="ui-state ui-state--error ui-state--${mapped.severity}" role="alert">
         <div class="ui-state__icon" aria-hidden="true">${severityIcon(mapped.severity)}</div>
         <p class="ui-state__title">${title}</p>
         ${msg ? `<p class="ui-state__msg">${msg}</p>` : ''}
         ${issuesHtml}
-        ${actionBtn}
+        ${actions.map(actionButtonHtml).join('')}
     </div>`;
 
-    const btn = target.querySelector('.ui-state__action');
-    if (btn) {
-        btn.addEventListener('click', async () => {
-            switch (mapped.action) {
-                case 'retry':
-                    if (onRetry) onRetry();
-                    break;
-                case 'login':
-                    try { await showAuthGate(); if (onRetry) onRetry(); } catch { /* cancelled */ }
-                    break;
-                case 'support':
-                    navigateTo('/kontakt');
-                    break;
-                default:
-                    target.querySelector('.ui-state--error')?.remove();
-            }
-        });
+    const run = {
+        retry: () => onRetry?.(),
+        login: () => showAuthGate().then(() => onRetry?.()).catch(() => {}), // cancelled
+        support: () => navigateTo('/kontakt'),
+        dismiss: () => target.querySelector('.ui-state--error')?.remove(),
+    };
+    target.querySelectorAll('.ui-state__action').forEach(button => button.addEventListener('click', run[button.dataset.action]));
+}
+
+/** A listing page without a listing: one that is gone leads on to the others, a failed request can be repeated. */
+export function renderListingProblem(page, err, onRetry) {
+    if (err.status === 404 || err.status === 400) {
+        renderEmpty(page, { icon: '🔍', titleKey: 'error_listing_not_found', msgKey: 'navtika_listing_gone', cta: { labelKey: 'all_listings', href: '/oglasi' } });
+    } else {
+        renderError(page, { mapped: mapError(err), onRetry });
     }
 }
 
@@ -188,7 +187,7 @@ function actionButtonHtml(action) {
         dismiss: 'ui_dismiss',
     }[action];
     if (!labelKey) return '';
-    return `<button type="button" class="ui-state__action">${t(labelKey)}</button>`;
+    return `<button type="button" class="ui-state__action" data-action="${action}">${t(labelKey)}</button>`;
 }
 
 function severityIcon(severity) {

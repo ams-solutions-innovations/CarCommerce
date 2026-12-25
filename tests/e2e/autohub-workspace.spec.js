@@ -169,3 +169,21 @@ test('sorting, filter counts, quick compare and rejected column work as designed
     await expect(page.locator('.ah-board-rejected-bar')).toBeVisible();
     await expect(page.locator('.ah-rejected-item')).toHaveCount(1);
 });
+
+test('a listing older than the newest ones can be added to a board', async ({ page }) => {
+    const older = { ...row, id: 'older-lancia', brand: 'Lancia', model: 'Delta', title: 'Lancia Delta' };
+    await signedFixture(page);
+    // The page of newest listings does not hold it, the complete offer does.
+    await page.route(/\/rest\/v1\/listings\?/, route => {
+        const newest = new URL(route.request().url()).searchParams.get('limit') === '48';
+        return route.fulfill({ json: newest ? [row] : [row, older] });
+    });
+    await page.goto('/oglasne-deske');
+    await page.locator('.ah-workspace-heading [data-new-board]').click();
+    await page.locator('dialog [name="name"]').fill('Klasiki');
+    await page.locator('dialog button[type="submit"]').click();
+    await page.locator('.ah-board-banner [data-add-card]').click();
+    await page.locator('dialog [data-picker-search]').fill('lancia');
+    await page.locator('dialog [data-pick="older-lancia"]').click();
+    await expect(page.locator('.ah-board-car')).toContainText('Lancia Delta');
+});

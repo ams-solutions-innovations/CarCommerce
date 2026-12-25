@@ -1101,7 +1101,7 @@ textarea.adm-input { resize: vertical; min-height: 80px; }
 .adm-sidebar-backdrop { display: none; }
 @media (max-width: 900px) {
     .adm-sidebar { visibility: hidden; transition: transform .25s ease, visibility .25s; }
-    .adm-sidebar--open { visibility: visible; }
+    .adm-sidebar--open { visibility: visible; transition: transform .25s ease; }
     .adm-sidebar--open ~ .adm-sidebar-backdrop {
         display: block; position: fixed; inset: 0; z-index: 150; background: rgba(0,0,0,.5);
     }

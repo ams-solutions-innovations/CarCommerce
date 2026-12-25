@@ -1,4 +1,5 @@
 // Country flags and signature colors data for Carcommerce / MojaNavtika.si
+import { escHtml } from '../utils/escHtml.js';
 
 export const COUNTRY_COLORS_RGB = {
   'SI': '0, 85, 184',       // Slovenian Blue
@@ -99,10 +100,11 @@ export function getCountryFlag(valueOrName) {
   return `/images/flags/${code.toLowerCase()}.svg`;
 }
 
-export function getCountryOptionHtml(optText, optValue) {
+export function getCountryOptionHtml(label, optValue) {
+  const optText = escHtml(label);
   if (!optValue) return optText;
-  const flagUrl = getCountryFlag(optValue || optText);
-  const countryRgb = getCountryRgb(optValue || optText);
+  const flagUrl = getCountryFlag(optValue);
+  const countryRgb = getCountryRgb(optValue);
   if (flagUrl) {
     return `<div class="custom-select-country-item" style="--country-rgb: ${countryRgb};">` +
       `<span class="custom-select-country-name">${optText}</span>` +
@@ -116,10 +118,11 @@ export function getCountryOptionHtml(optText, optValue) {
   return optText;
 }
 
-export function getCountryTriggerHtml(optText, optValue) {
+export function getCountryTriggerHtml(label, optValue) {
+  const optText = escHtml(label);
   if (!optValue) return optText;
-  const flagUrl = getCountryFlag(optValue || optText);
-  const countryRgb = getCountryRgb(optValue || optText);
+  const flagUrl = getCountryFlag(optValue);
+  const countryRgb = getCountryRgb(optValue);
   if (flagUrl) {
     return `<div class="custom-select-country-item trigger-item" style="--country-rgb: ${countryRgb};">` +
       `<span class="custom-select-country-name">${optText}</span>` +

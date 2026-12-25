@@ -1,11 +1,12 @@
 import { getEquipmentLabel } from '../data/equipment.js';
 import { t } from '../core/i18n.js';
+import { askingPrice } from '../lib/listingDisplay.js';
 
 // ── IQR outlier removal ───────────────────────────────────────────────────────
 function removeOutliers(listings, factor = 1.5) {
     if (listings.length < 4) return listings;
 
-    const prices = listings.map(l => l.priceEur || l.price || 0).sort((a, b) => a - b);
+    const prices = listings.map(askingPrice).sort((a, b) => a - b);
     const q1 = prices[Math.floor(prices.length * 0.25)];
     const q3 = prices[Math.floor(prices.length * 0.75)];
     const iqr = q3 - q1;
@@ -13,7 +14,7 @@ function removeOutliers(listings, factor = 1.5) {
     const hi = q3 + factor * iqr;
 
     return listings.filter(l => {
-        const p = l.priceEur || l.price || 0;
+        const p = askingPrice(l);
         return p >= lo && p <= hi;
     });
 }
@@ -31,6 +32,8 @@ function roundHalf(n) {
     return Math.round(n * 2) / 2;
 }
 
+const isRental = l => l.listingType === 'rental' || Boolean(l.isRental);
+
 // ── 1. getComparables ─────────────────────────────────────────────────────────
 export function getComparables(listings, targetListing, options = {}) {
     const yearTolerance = options.yearTolerance ?? 2;
@@ -38,6 +41,7 @@ export function getComparables(listings, targetListing, options = {}) {
 
     const filtered = listings.filter(l => {
         if (l.id === targetListing.id) return false;
+        if (!(askingPrice(l) > 0) || isRental(l) !== isRental(targetListing)) return false;
         if (l.make !== targetListing.make) return false;
         if (l.model !== targetListing.model) return false;
         const ly = Number(l.year) || 0;
@@ -51,7 +55,7 @@ export function getComparables(listings, targetListing, options = {}) {
 export function calcPriceScore(targetPrice, comparables) {
     if (comparables.length === 0) return null;
 
-    const prices = comparables.map(l => l.priceEur || l.price || 0);
+    const prices = comparables.map(askingPrice);
     const med = median(prices);
 
     const below = prices.filter(p => p < targetPrice).length;
@@ -170,7 +174,8 @@ export function calcFinalRating(priceScore, equipmentScore) {
 
 // ── 5. getVehicleRating ───────────────────────────────────────────────────────
 export function getVehicleRating(targetListing, allListings) {
-    const targetPrice = targetListing.priceEur || targetListing.price || 0;
+    const targetPrice = askingPrice(targetListing);
+    if (!(targetPrice > 0)) return null; // no price, so no verdict about it
     const targetEquipment = targetListing.equipment || [];
 
     const comparables = getComparables(allListings, targetListing);

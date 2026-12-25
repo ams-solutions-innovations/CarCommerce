@@ -3,10 +3,10 @@ import { mountB2BShell } from '../layouts/b2b-layout.js';
 import { listInventory, saveInventoryItem, deleteInventoryItem } from '../services/b2bService.js';
 import { hasRole } from '../core/b2bContext.js';
 import { renderError } from '../utils/uiState.js';
-import { mapError } from '../utils/errorMap.js';
+import { failureText, mapError } from '../utils/errorMap.js';
 import { PLATFORM } from '../config/platform.js';
 import { toggleDialog } from '../utils/dialogFocus.js';
-import { errorText, notifyError, plural } from '../utils/b2bUi.js';
+import { notifyError, plural } from '../utils/b2bUi.js';
 
 // The same page serves both portals; only the wording differs.
 const NAVTIKA = PLATFORM.id === 'navtika';
@@ -224,7 +224,7 @@ export async function initB2bInventoryPage() {
             await load();
         } catch (err) {
             const errorEl = document.getElementById('invError');
-            errorEl.textContent = errorText(err);
+            errorEl.textContent = failureText(err);
             errorEl.hidden = false;
         }
     });

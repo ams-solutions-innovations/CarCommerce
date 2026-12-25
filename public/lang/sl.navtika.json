@@ -1,4 +1,5 @@
 {
+  "search_btn": "Išči plovila",
   "cat_boat_equipment": "Oprema za plovila",
   "cat_boats": "Čolni",
   "cat_catamaran": "Katamaran",
@@ -58,7 +59,7 @@
   "eval_error_alert": "Prišlo je do napake pri oceni vrednosti plovila.",
   "eval_mileage_label": "Ure motorja (približno)",
   "eval_mileage_placeholder": "npr. 350",
-  "eval_no_comparables": "Na portalu trenutno ni točno takšnih plovil. Ocena je narejena na podlagi splošnega algoritma padca vrednosti.",
+  "eval_no_comparables": "Na portalu je premalo podobnih plovil za oceno. Potrebujemo vsaj tri oglase istega modela in podobnega letnika.",
   "eval_page_desc": "Vnesite osnovne podatke vašega plovila in ugotovite njegovo trenutno tržno vrednost glede na podobna plovila na naši platformi.",
   "eval_page_title_highlight": "mojega plovila",
   "eval_results_desc_suffix": " podobnih plovil (+/- 2 leti).",
@@ -342,5 +343,22 @@
   "b2b_ext_inventory": "Zaloga plovil",
   "profile_plate_label": "Registrska oznaka",
   "profile_plate_placeholder": "npr. IZ-1234",
-  "profile_nickname_placeholder": "npr. Moja barka"
+  "profile_nickname_placeholder": "npr. Moja barka",
+  "navtika_filter_unstated": "Prodajalci tega še ne navajajo: {filters}. Prikazani so tudi oglasi brez tega podatka, zato prodajalca vprašajte.",
+  "navtika_engine_count": "Število motorjev",
+  "navtika_cabins": "Kabine in ležišča",
+  "navtika_hull_material": "Material trupa",
+  "navtika_ce_category": "CE kategorija",
+  "navtika_fuel_tank": "Rezervoar za gorivo",
+  "navtika_water_tank": "Rezervoar za vodo",
+  "form_contact_person": "Ime in priimek kontaktne osebe",
+  "form_company_name": "Ime podjetja",
+  "form_tax_number": "Davčna številka",
+  "form_company_address": "Naslov podjetja",
+  "register_btn_next": "Nadaljuj na izbiro dejavnosti",
+  "register_step_activity": "Izbira dejavnosti",
+  "register_activity_hint": "Izberete lahko več možnosti.",
+  "register_welcome": "Dobrodošli!",
+  "register_success_msg": "Vaš poslovni račun je bil ustvarjen in je v preverjanju. Administrator bo v kratkem potrdil vaš profil.",
+  "region_tujina": "Tujina"
 }

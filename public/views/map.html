@@ -107,11 +107,13 @@
             <div class="filter-section">
                 <div class="filter-section-label" data-i18n-key="map_distance_from_me">Razdalja od moje lokacije</div>
                 <div class="distance-radios">
+                    <input type="radio" name="dist" id="distAny" class="dist-radio" value="0" checked />
+                    <label for="distAny" class="dist-label" data-i18n-key="all">Vse</label>
                     <input type="radio" name="dist" id="dist5" class="dist-radio" value="5" />
                     <label for="dist5" class="dist-label">5 km</label>
                     <input type="radio" name="dist" id="dist10" class="dist-radio" value="10" />
                     <label for="dist10" class="dist-label">10 km</label>
-                    <input type="radio" name="dist" id="dist20" class="dist-radio" value="20" checked />
+                    <input type="radio" name="dist" id="dist20" class="dist-radio" value="20" />
                     <label for="dist20" class="dist-label">20 km</label>
                     <input type="radio" name="dist" id="dist50" class="dist-radio" value="50" />
                     <label for="dist50" class="dist-label">50 km</label>
@@ -131,7 +133,7 @@
         <!-- Business List -->
         <div class="map-list">
             <div class="map-list-header">
-                <span id="mapListCount">0 podjetij</span>
+                <span id="mapListCount"></span>
                 <select class="map-list-sort" id="mapListSort" aria-label="Razvrsti podjetja">
                     <option value="distance">Razdalja</option>
                     <option value="rating">Ocena</option>

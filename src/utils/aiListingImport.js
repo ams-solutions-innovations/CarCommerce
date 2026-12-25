@@ -25,6 +25,8 @@ import { api } from '../lib/apiClient.js';
 import { currentUser } from '../lib/currentUser.js';
 import { withTurnstile } from '../lib/turnstile.js';
 import { showAuthGate } from './authGate.js';
+import { openDialogFocus } from './dialogFocus.js';
+import { failureText } from './errorMap.js';
 
 // ── The import contract: enums (must mirror create-listing select options) ──────
 const FUELS = ['Petrol', 'Dizel', 'Hibrid', 'Elektrika', 'LPG', 'CNG', 'Vodik'];
@@ -565,7 +567,7 @@ export async function extractListingWithGemini(rawText, options = {}) {
     } catch (err) {
         const msg = err?.status === 401
             ? 'Za uporabo AI uvoza je potrebna prijava.'
-            : (err?.message || 'Napaka pri klicu strežniške AI storitve.');
+            : failureText(err, 'Napaka pri klicu strežniške AI storitve.');
         return { ok: false, requiresAuth: err?.status === 401, errors: [msg], warnings: [] };
     }
 }
@@ -631,6 +633,7 @@ Cena: 18.900 €" spellcheck="false"></textarea>
     const close = () => {
         overlay.remove();
         document.body.style.overflow = '';
+        releaseFocus();
     };
 
     const rawTextEl = overlay.querySelector('#aiiRawText');
@@ -647,9 +650,7 @@ Cena: 18.900 €" spellcheck="false"></textarea>
     overlay.querySelector('#aiiClose').addEventListener('click', close);
     overlay.querySelector('#aiiCancel').addEventListener('click', close);
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
-    document.addEventListener('keydown', function onEsc(e) {
-        if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onEsc); }
-    });
+    const releaseFocus = openDialogFocus(overlay.querySelector('.aii-modal'), { onClose: close, initial: rawTextEl });
 
     const showResult = (kind, html) => {
         resultEl.style.display = 'block';
@@ -699,7 +700,7 @@ Cena: 18.900 €" spellcheck="false"></textarea>
             applyBtn.disabled = false;
             applyBtn.innerHTML = defaultBtnText;
             rawTextEl.disabled = false;
-            showResult('err', `<strong>Napaka pri obdelavi z AI:</strong> ${esc(err.message || 'Prišlo je do neznane napake.')}`);
+            showResult('err', `<strong>Napaka pri obdelavi z AI:</strong> ${esc(failureText(err))}`);
         }
     });
 }

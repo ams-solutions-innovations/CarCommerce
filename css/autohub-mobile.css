@@ -5,6 +5,15 @@
 @media (max-width: 1023px) { :root { --ah-header-h: 60px; --ah-header-offset: calc(var(--ah-header-h) + 24px + env(safe-area-inset-top)); } }
 @media (max-width: 599px) { :root { --ah-header-h: 56px; --ah-header-offset: calc(var(--ah-header-h) + 16px + env(safe-area-inset-top)); } }
 
+/* What the keyboard or a link brings to an edge must not end under the header, sticky up to 1024px, or the bottom bar. */
+@media (max-width: 1024px) {
+  html:has(> body.platform-avto) { scroll-padding-top: calc(var(--ah-header-offset) + 8px); }
+  .platform-avto .ah-profile-settings-card { scroll-margin-top: 20px; }
+  .platform-avto .ah-listing-detail { --lp-scroll-gap: 20px; }
+}
+@media (max-width: 599px) { html:has(> body.platform-avto) { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); } }
+@media (min-width: 600px) { html:has(> body.platform-avto .ah-advanced-search .actions) { scroll-padding-bottom: 100px; } }
+
 @media (max-width: 1023px) {
   .platform-avto .ah-mobile-menu {
     max-height: calc(100dvh - var(--ah-header-offset) - 16px);
@@ -369,6 +378,7 @@
   .platform-avto .ah-filter-sections { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px; background: var(--ah-surface); position: sticky; top: 0; z-index: 3; }
   .platform-avto .ah-filter-sections button { flex: none; min-height: 44px; padding: 8px 14px; border: 1px solid var(--ah-line); border-radius: 99px; background: var(--ah-soft); color: var(--ah-ink); font: inherit; font-size: 13px; cursor: pointer; }
   .platform-avto .adv-accordion { scroll-margin-top: 80px; }
+  .platform-avto #advancedSearchForm .adv-accordion { scroll-margin-top: 0; }
   .platform-avto .ah-account-layout { max-width: 520px; margin-inline: auto; }
   .platform-avto .booking-nav { position: sticky; bottom: 0; z-index: 20; padding: 12px 16px max(12px,env(safe-area-inset-bottom)); border-top: 1px solid var(--ah-line); background: var(--ah-surface); gap: 12px; flex-wrap: wrap; }
   .platform-avto .ah-booking-total { display: flex; flex: 1 1 100%; color: var(--ah-ink); font-size: 14px; font-weight: 700; }
@@ -1157,7 +1167,6 @@
   .platform-avto .ah-home-listings {
     padding-inline: 16px !important;
     margin-top: 36px !important;
-    scroll-margin-top: 70px !important;
   }
   .platform-avto .ah-home-listings .ah-section-heading {
     display: flex !important;
@@ -1364,7 +1373,7 @@
   .platform-avto .ah-bottom-sheet-choice.active {
     border-color: #3863e9 !important;
     background: rgba(56, 99, 233, 0.12) !important;
-    color: #3863e9 !important;
+    color: var(--ah-link) !important;
   }
   .platform-avto .ah-bottom-sheet-choice.active > .ah-icon:last-child {
     opacity: 1;
@@ -1502,7 +1511,7 @@
     text-align: left !important;
   }
   .platform-avto .ah-listing-card[data-car-id] .ah-card-price strong { font-size: 18px !important; line-height: 1.2; white-space: nowrap; }
-  .platform-avto .ah-listing-card[data-car-id] .ah-card-price del { font-size: 12px; color: #ea580c; white-space: nowrap; }
+  .platform-avto .ah-listing-card[data-car-id] .ah-card-price del { font-size: 12px; color: #c2410c; white-space: nowrap; }
   .platform-avto.dark-mode .ah-listing-card[data-car-id] .ah-card-price del { color: #fb923c; }
 
   /* Fair-price meter matching home card style */
@@ -1872,7 +1881,7 @@
     color: #ffffff !important;
   }
   .platform-avto .ah-folder-nav-list .ah-folder-nav.is-active .ah-icon { color: #ffffff !important; }
-  .platform-avto .ah-folder-nav-list .ah-folder-nav.is-active b { background: rgba(255, 255, 255, .22) !important; color: #ffffff !important; }
+  .platform-avto .ah-folder-nav-list .ah-folder-nav.is-active b { background: rgba(12, 27, 48, .28) !important; color: #ffffff !important; }
 
   /* Folder grid header & tiles + full-width "+ Nova mapa" bar */
   .platform-avto .ah-folder-grid-bar { gap: 10px !important; margin-bottom: 12px !important; }
@@ -2210,7 +2219,7 @@
   .platform-avto .ah-seller-listing-actions .ah-act-secondary { display: none; }
   .platform-avto .ah-seller-listing-actions .ah-seller-more { display: inline-flex; align-items: center; justify-content: center; margin-left: auto; min-width: 44px; min-height: 44px; font-size: 20px; line-height: 1; }
   .platform-avto .ah-seller-listing-actions .ah-pill { min-height: 44px; }
-  .platform-avto .ah-seller-more-sheet .ah-category-choice.ah-danger { color: #d64649; }
+  .platform-avto .ah-seller-more-sheet .ah-category-choice.ah-danger { color: var(--ah-danger); }
 
   /* ── Listing detail (phone) ─────────────────────────────────────────────── */
   .platform-avto .ah-listing-detail .lp-container { padding-top: 0; }
@@ -2799,7 +2808,7 @@ body.platform-avto.dark-mode .active-filter-clear-all,
   .platform-avto .ah-rejected-list,
   .platform-avto .ah-rejected-item { min-width: 0; max-width: 100%; box-sizing: border-box; }
 
-  .platform-avto .ah-board-detail { scroll-margin-top: calc(var(--ah-header-offset, 76px) + 12px); }
+  .platform-avto .ah-board-detail { scroll-margin-top: 12px; }
 
   /* Touch targets >=44px & >=16px inputs/selects */
   .platform-avto .ah-kanban-heading .ah-icon-button { width: 44px; height: 44px; flex-shrink: 0; }

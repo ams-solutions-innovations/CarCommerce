@@ -32,10 +32,81 @@ test('explicit V8 narrows the parent and charging plugs only constrain relevant 
     assert.equal(matches(car('Petrol'), query), true);
 });
 
+test('choices recorded as equipment, dealers and one seller are found', () => {
+    const stored = car('Petrol', { ownerId: 'seller-1', sellerType: 'business', equipment: ['ParkSensorRear', 'RearCamera', 'AirbagCurtain', 'AdaptiveCruise', 'Leather', 'Climate3Zone'] });
+    for (const query of ['parking=Zadaj,Kamera', 'airbags=Zavesa', 'cruiseControl=ACC', 'interior=Usnje,Blago', 'ac=Avtomatska3%2B', 'vendor=Dealer', 'sellerType=dealer', 'seller=seller-1']) {
+        assert.equal(matches(stored, query), true, query);
+        assert.equal(matches(car('Petrol', { ownerId: 'seller-2', sellerType: 'private' }), query), false, query);
+    }
+    assert.equal(matches(stored, 'parking=Zadaj,Spredaj'), false);
+    assert.equal(matches(car('Petrol'), 'vendor=Private'), true);
+});
+
+test('a town finds listings that state only their region', () => {
+    const inRegion = (country, region) => car('Petrol', { location: { country, region } });
+    const found = query => [['SI', 'Osrednjeslovenska'], ['SI', 'Gorenjska'], ['SI', 'Pomurska'], ['HR', 'Grad Zagreb'], ['SI', '']]
+        .filter(place => matches(inRegion(...place), query)).map(place => place[1]);
+    assert.deepEqual(found('city=Ljubljana'), ['Osrednjeslovenska']);
+    assert.deepEqual(found('city=Ljubljana&radius=80'), ['Osrednjeslovenska', 'Gorenjska']);
+    assert.deepEqual(found('city=Ljubljana&radius=150'), ['Osrednjeslovenska', 'Gorenjska', 'Pomurska', 'Grad Zagreb']);
+    assert.deepEqual(found('city=dom%C5%BEale'), ['Osrednjeslovenska']);
+    assert.deepEqual(found('city=Neznani+kraj&radius=150'), []);
+    const exact = car('Petrol', { location: { country: 'SI', region: 'Osrednjeslovenska', lat: 46.36, lng: 14.11 } });
+    assert.equal(matches(exact, 'city=Ljubljana&radius=30'), false);
+    assert.equal(matches(exact, 'city=Bled&radius=15'), true);
+});
+
+test('machinery is found among commercial vehicles, a truck by its group', () => {
+    const stock = {
+        digger: { category: 'mehanizacija', bodyType: 'Gradbena' }, forklift: { category: 'mehanizacija', bodyType: 'Vilicarji' },
+        truck: { category: 'gospodarska', bodyType: 'Tovorna' }, bus: { category: 'gospodarska', bodyType: 'Avtobus' }, car: { category: 'avto', bodyType: 'Limuzina' },
+    };
+    const found = query => Object.keys(stock).filter(name => matches({ priceEur: 9000, ...stock[name] }, query));
+    assert.deepEqual(found('cat=gospodarska'), ['digger', 'forklift', 'truck', 'bus']);
+    assert.deepEqual(found('cat=mehanizacija'), ['digger', 'forklift']);
+    assert.deepEqual(found('cat=gospodarska&bodyType=Gradbena'), ['digger']);
+    assert.deepEqual(found(`cat=gospodarska&bodyType=${encodeURIComponent('Vlačilec')}`), ['truck']);
+    assert.deepEqual(found(`cat=gospodarska&bodyType=${encodeURIComponent('Bager na kolesih')}`), ['digger']);
+    assert.deepEqual(found('cat=avto'), ['car']);
+});
+
 test('motorcycle technical filters use structured cylinders and recognize electric body types', () => {
     const moto = { category: 'moto', priceEur: 7000, fuel: 'Petrol', cylinders: 2, engine_code: 'I2 270°' };
     const params = new URLSearchParams({ cat: 'moto', cylFilters: JSON.stringify([{ cylinders: '2', layout: 'I2 270°' }]) });
     assert.equal(matchesVehicleOffer(moto, params), true);
     assert.equal(matchesVehicleOffer({ ...moto, engine_code: 'V2' }, params), false);
     assert.equal(matches({ ...moto, bodyType: 'EMoto', fuel: '' }, 'cat=moto&bodyType=EVozila&stroke=4T'), true);
+});
+
+test('every choice of the sidebar finds what the listing form stores', () => {
+    const found = (stock, query) => Object.keys(stock).filter(name => matches(car('Petrol', stock[name]), query));
+
+    const conditions = { used: { condition: 'Rabljeno' }, unused: { condition: 'Novo' }, demo: { condition: 'Razstavno vozilo' }, classic: { condition: 'Starodobnik' } };
+    assert.deepEqual(found(conditions, 'condition=Novo'), ['unused']);
+    assert.deepEqual(found(conditions, 'condition=Razstavno'), ['demo']);
+    // Older addresses and saved searches.
+    assert.deepEqual(found(conditions, 'condition=Novo+vozilo,Testno+vozilo'), ['unused', 'demo']);
+
+    const colors = { white: { color: 'Bela' }, violet: { color: 'Vijolična' }, unstated: {} };
+    assert.deepEqual(found(colors, 'color=Drugo'), ['violet']);
+    assert.deepEqual(found(colors, 'color=Bela,Drugo'), ['white', 'violet']);
+
+    const bodies = { saloon: { bodyType: 'Limuzina' }, older: { vehicleType: 'Karavan' }, special: { bodyType: 'Pogrebno vozilo' } };
+    assert.deepEqual(found(bodies, 'cat=avto&bodyType=Drugo'), ['special']);
+
+    const damaged = { sound: { condition: 'Rabljeno' }, parts: { condition: 'Za dele' } };
+    assert.deepEqual(found(damaged, 'damaged=exclude'), ['sound']);
+});
+
+test('the kind and the engine narrow the choice of hybrids', () => {
+    const stock = {
+        full: { fuel: 'Hibrid', hybridType: 'PetrolHybrid' }, diesel: { fuel: 'Hibrid', hybridType: 'DizelHibrid' }, mild: { fuel: 'Hibrid', hybridType: 'MildHibrid' },
+        plugIn: { fuel: 'Hibrid', hybridType: 'PlugIn' }, dieselPlugIn: { fuel: 'Hibrid', hybridType: 'PlugIn', title: 'Mercedes-Benz C 300 de' }, petrol: { fuel: 'Petrol' },
+    };
+    const found = query => Object.keys(stock).filter(name => matches(car('', stock[name]), query));
+    assert.deepEqual(found('fuel=Hibrid'), ['full', 'diesel', 'mild', 'plugIn', 'dieselPlugIn']);
+    assert.deepEqual(found('fuel=Hibrid,Plug-in+hibrid'), ['plugIn', 'dieselPlugIn']);
+    assert.deepEqual(found('fuel=Hibrid,Plug-in+hibrid,Dizel+hibrid'), ['dieselPlugIn']);
+    assert.deepEqual(found('fuel=Bencin,Hibrid,Bencin+hibrid'), ['full', 'mild', 'plugIn', 'petrol']);
+    assert.deepEqual(found('fuel=Hibrid&hybridEngine=Dizel+hibrid'), ['diesel', 'dieselPlugIn']);
 });

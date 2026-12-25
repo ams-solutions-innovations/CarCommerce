@@ -1,12 +1,15 @@
 import { countLabel } from '../../utils/countLabels.js';
 import { getCollections } from '../../services/collectionsService.js';
 import { getListings, getListingsByIds } from '../../services/listingService.js';
+import { getVehicleSearchInventory } from '../../services/vehicleSearchInventory.js';
 import { navigateTo } from '../../router.js';
 import { PLATFORM } from '../../config/platform.js';
 import { escHtml } from '../../utils/escHtml.js';
 import { t } from '../../core/i18n.js';
 import { icon } from './icons.js';
 import { openAutoHubDialog } from './dialog.js';
+import { showToast } from '../../utils/toast.js';
+import { failureText } from '../../utils/errorMap.js';
 
 export const text=(key,fallback)=>escHtml(t(key,fallback));
 export const money=value=>new Intl.NumberFormat('sl-SI', { useGrouping: 'always',style:'currency',currency:'EUR',maximumFractionDigits:0}).format(Number(value)||0);
@@ -44,21 +47,25 @@ export async function collectionContext() {
         }
         if(controller.signal.aborted)return null;
         return {host,uid:user.id,data,cars,signal:controller.signal,refreshFailed};
-    }catch(error){if(!controller.signal.aborted)host.innerHTML=`<div class="ah-container ah-workspace"><h1>${text('ah_load_failed','Podatkov ni mogoče naložiti')}</h1><p role="alert">${escHtml(error.message)}</p><a class="ah-pill" href="${escHtml(location.pathname+location.search)}">${text('ah_retry','Poskusi znova')}</a></div>`;return null;}
+    }catch(error){if(!controller.signal.aborted)host.innerHTML=`<div class="ah-container ah-workspace"><h1>${text('ah_load_failed','Podatkov ni mogoče naložiti')}</h1><p role="alert">${escHtml(failureText(error))}</p><a class="ah-pill" href="${escHtml(location.pathname+location.search)}">${text('ah_retry','Poskusi znova')}</a></div>`;return null;}
 }
 export function openListingPicker(context,onSelect) {
     const {dialog,close}=openAutoHubDialog({title:text('ah_add_listing','Dodaj oglas'),body:`<label class="ah-form-field">${text('search','Iskanje')}<input type="search" data-picker-search placeholder="${text('ah_search_listings','Poiščite vozilo …')}"></label><div class="ah-picker-list"></div>`,signal:context.signal});
     const list=dialog.querySelector('.ah-picker-list');
+    // The newest listings are here at once, the rest of the offer follows.
+    const offered=new Map(context.cars);
     const draw=query=>{
-        const cars=[...context.cars.values()].filter(car=>!car.unrefreshed&&title(car).toLowerCase().includes(query.toLowerCase()));
+        const cars=[...offered.values()].filter(car=>!car.unrefreshed&&title(car).toLowerCase().includes(query.toLowerCase()));
         list.innerHTML=cars.length?cars.slice(0,60).map(car=>`<button type="button" class="ah-picker-item" data-pick="${escHtml(car.id)}">${image(car)}<span><strong>${escHtml(title(car))}</strong><small>${money(price(car))}</small></span>${icon('plus')}</button>`).join(''):`<p>${text('ah_no_matches','Ni ujemanj. Oglase lahko poiščete na strani Oglasi.')}</p>`;
     };
-    draw('');dialog.querySelector('input').addEventListener('input',event=>draw(event.target.value));
+    const search=dialog.querySelector('input');
+    draw('');search.addEventListener('input',()=>draw(search.value));
+    getVehicleSearchInventory().then(cars=>{for(const car of cars)if(!offered.has(String(car.id)))offered.set(String(car.id),car);draw(search.value);}).catch(()=>{});
     list.addEventListener('click',async event=>{
         const button=event.target.closest('[data-pick]');if(!button)return;
         button.disabled=true;
-        try{await onSelect(context.cars.get(button.dataset.pick));close();}
-        catch(error){const area=dialog.querySelector('[role="alert"]');area.textContent=error.message;area.hidden=false;button.disabled=false;}
+        try{const car=offered.get(button.dataset.pick);context.cars.set(button.dataset.pick,car);await onSelect(car);close();}
+        catch(error){const area=dialog.querySelector('[role="alert"]');area.textContent=failureText(error);area.hidden=false;button.disabled=false;}
     });
 }
 export function shareListings(context,ids) {
@@ -66,7 +73,7 @@ export function shareListings(context,ids) {
     const {dialog}=openAutoHubDialog({title:text('ah_share_list','Deli seznam oglasov'),body:`<p>${text('ah_share_private','Delite le povezave do javnih oglasov. Mapa, deska in vaše opombe ostanejo zasebne.')}</p><textarea readonly rows="7">${escHtml(urls)}</textarea>`,submitLabel:text('ah_copy_links','Kopiraj povezave'),onSubmit:async()=>{await navigator.clipboard.writeText(urls);},signal:context.signal});
     dialog.querySelector('textarea').addEventListener('focus',event=>event.target.select());
 }
-export function failure(context,error){const area=context.host.querySelector('[data-workspace-error]');if(area){area.textContent=error.message;area.hidden=false;}}
+export function failure(context,error){const area=context.host.querySelector('[data-workspace-error]');if(area){area.textContent=failureText(error);area.hidden=false;}}
 export const workspaceWarning=context=>`<p data-workspace-error role="alert" class="ah-inline-error" hidden></p>${context.refreshFailed?`<p class="ah-refresh-warning">${text('ah_refresh_warning','Nekaterih oglasov ni bilo mogoče osvežiti. Vaši shranjeni podatki so ohranjeni.')}</p>`:''}`;
 
 export async function openFolderPickerForListing(listing) {
@@ -88,15 +95,15 @@ export async function openFolderPickerForListing(listing) {
                 await addListingToFolder(user.id,folderId,listing);
                 close();
                 const folderName=folders.find(f=>f.id===folderId)?.name||'';
-                const {showToast}=await import('../../utils/toast.js');
                 showToast(`Dodano v mapo ${folderName}!`);
             } catch(err) {
                 const alertArea=dialog.querySelector('[role="alert"]');
-                if(alertArea){alertArea.textContent=err.message;alertArea.hidden=false;}
+                if(alertArea){alertArea.textContent=failureText(err);alertArea.hidden=false;}
                 btn.disabled=false;
             }
         });
     } catch(err) {
         console.error('[openFolderPickerForListing] Error:', err);
+        showToast(text('ah_load_failed','Podatkov ni mogoče naložiti'),'alert-circle');
     }
 }

@@ -694,12 +694,13 @@ body.platform-avto.dark-mode .ah-listing-detail .lp-subtitle {
 .platform-avto .ah-listing-detail .lp-title-meta {
   font-size: 12px;
   font-weight: 600;
-  color: var(--ah-muted);
+  /* The card behind it takes the brand's colour, so this is darker than muted text. */
+  color: #33445a;
   margin-top: 4px;
 }
 .platform-avto.dark-mode .ah-listing-detail .lp-title-meta,
 body.platform-avto.dark-mode .ah-listing-detail .lp-title-meta {
-  color: #8ea3c2;
+  color: #b7c7de;
 }
 .platform-avto .ah-listing-detail .lp-seller-section {
   padding: 24px 26px;
@@ -1136,7 +1137,7 @@ body.platform-avto.dark-mode .ah-listing-detail .lp-similar-meta {
 
 /* Smooth anchor scrolls */
 .platform-avto .ah-listing-detail :is(.lp-section, #react-cost-panel-root, .lp-gallery, .lp-key-specs-box, .adv-accordion, .lp-seller-section, .ah-price-assessment, #pregled, #podatki, #ocena-cene, #oprema, #stroski, #prodajalec) {
-  scroll-margin-top: 100px;
+  scroll-margin-top: var(--lp-scroll-gap, 100px);
 }
 
 /* Responsive adjustments */
@@ -1289,6 +1290,11 @@ body.platform-avto.dark-mode .ah-listing-detail .ah-detail-tabs[data-has-glider]
 }
 .platform-avto .ah-listing-detail .lp-header-price > div:first-child > div { justify-content: center; }
 .platform-avto .ah-listing-detail .lp-header-price { gap: 14px; }
+.platform-avto .ah-listing-detail .ah-price-terms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.platform-avto .ah-listing-detail .ah-price-terms .sp { height: auto; min-height: 28px; padding: 5px 11px; line-height: 1.35; white-space: normal; }
+.platform-avto .ah-listing-detail .ah-seller-says { max-width: 680px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--ah-line); }
+.platform-avto .ah-listing-detail .ah-seller-says h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; }
+.platform-avto .ah-listing-detail .ah-seller-says p { margin: 0; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
 .platform-avto .ah-listing-detail .lp-sidebar-actions { margin-top: 0; padding-top: 0; }
 .platform-avto .ah-listing-detail .lp-header-price .lp-price-card,
 .platform-avto .ah-listing-detail #lpServiceBadge:empty { display: none; }

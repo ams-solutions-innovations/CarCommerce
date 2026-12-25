@@ -4,6 +4,7 @@ import { calculateTCO } from '../services/tcoEngine.js';
 import { getTCOPreferences } from '../services/tcoPreferencesService.js';
 import { key as lsKey } from '../config/storageKeys.js';
 import { t } from '../core/i18n.js';
+import { isElectricVehicle } from '../utils/listingUtils.js';
 import './CostPanel.css';
 
 const MONTH_OPTIONS = [12, 24, 36, 48, 60, 72, 84];
@@ -61,7 +62,7 @@ export default function CostPanel({ price, powerKw, fuelType, mpg, kWhPer100km, 
     const downPct = Math.round((downPayment / price) * 100);
 
     const tco = useMemo(() => {
-        const isPowertrain = fuelType?.toLowerCase().includes('elektro') || fuelType?.toLowerCase().includes('ev');
+        const isPowertrain = isElectricVehicle({ fuel: fuelType });
         const isHybrid = fuelType?.toLowerCase().includes('hibrid');
 
         const vehicle = {

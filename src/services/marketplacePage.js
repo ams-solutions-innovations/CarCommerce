@@ -4,6 +4,7 @@ import { PLATFORM } from '../config/platform.js';
 import { normalizeListingRow } from './listingService.js';
 import { getVehicleSearchInventory } from './vehicleSearchInventory.js';
 import { getEquivalentModels, makesMatch, matchesVehicleOffer } from './advancedSearchFilters.js';
+import { t } from '../core/i18n.js';
 
 const common = ['make','model','cat','sort','yearFrom','yearTo','priceFrom','priceTo','region','advanced','najem'];
 const marine = PLATFORM.id === 'navtika';
@@ -31,7 +32,8 @@ function filtersFor(params) {
         } else if (/(From|To)$/.test(key)) {
             if (!/^\d{1,9}(\.\d{1,2})?$/.test(value) || (key.startsWith('year') && !Number.isInteger(Number(value)))) return null;
             filters[key] = Number(value);
-        } else if (['sort','cat','region','country'].includes(key)) filters[key] = value;
+        } else if (marine && key === 'region' && value === 'Hrvaška') filters.country = 'HR';
+        else if (['sort','cat','region','country'].includes(key)) filters[key] = value;
     }
     const rent = params.get('najem') === '1';
     if (!marine || !rent || params.get('prodaja') !== '1') filters.rental = rent;
@@ -85,7 +87,7 @@ export function createResultFeed() {
         more.className = 'ah-pill';
         more.type = 'button';
         more.hidden = true;
-        more.textContent = 'Naloži več oglasov';
+        more.textContent = t('search_load_more', 'Naloži več oglasov');
         container.after(more);
         async function load(cursor) {
             if (!current()) return;
@@ -106,7 +108,7 @@ export function createResultFeed() {
                 render([...cards.values()], page.total, distribution, page.available);
                 delete more.dataset.retryInventory;
                 more.hidden = !page.next;
-                more.textContent = 'Naloži več oglasov';
+                more.textContent = t('search_load_more', 'Naloži več oglasov');
                 more.onclick = () => load(page.next);
             } catch {
                 if (!current()) return;
@@ -115,13 +117,13 @@ export function createResultFeed() {
                     alert.setAttribute('role','alert');
                     alert.className = 'ah-search-empty';
                     const heading = document.createElement('h2');
-                    heading.textContent = 'Oglasov trenutno ni mogoče naložiti';
+                    heading.textContent = t('search_load_failed', 'Oglasov trenutno ni mogoče naložiti');
                     alert.append(heading);
                     container.replaceChildren(alert);
                 }
                 more.hidden = false;
                 more.dataset.retryInventory = '';
-                more.textContent = 'Poskusi znova';
+                more.textContent = t('ui_retry', 'Poskusi znova');
                 more.onclick = () => load(cursor);
             } finally {
                 if (current()) {

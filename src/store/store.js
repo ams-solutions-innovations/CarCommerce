@@ -23,7 +23,7 @@ export const store = {
         tyreStorage: false,  // true = only businesses with tyre storage / marina (navtika)
         dryStorage: false,   // navtika only: suha marina
         minRating: 0,        // 0–5
-        radius: 20           // km from userLocation
+        radius: 0            // km from userLocation, 0 = anywhere
     },
 
     // Listeners for state changes

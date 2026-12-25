@@ -20,6 +20,7 @@ export async function mockAuctions(page) {
             powerKw: 375,
             fuel: 'Bencin',
             transmission: 'Avtomatski',
+            ...(index === 0 && { firstRegistration: '2023-05', engineConfig: 'Bokser', previousOwnersCount: 1, driveType: 'Zadnji', engineCc: 3996 }),
             images: { exterior: Array(4).fill('/brand/autohub/33fcc153d1461b1858fc0ed2282bfe1d.jpg'), interior: [] },
         },
     }));
@@ -40,6 +41,9 @@ export async function mockAuctions(page) {
             current_bid: 187500,
             ends_at: new Date(Date.now() + 3600000).toISOString(),
             data: { auctionType: listing?.data.auctionType || 'live', bidCount: 5, bindingContract: true },
+            bids: [187500, 180000, 172000, 165000, 160000].map((amount, index) => ({
+                amount, created_at: new Date(Date.now() - (index + 1) * 3600000).toISOString(), label: `Ponudnik ${5 - index}`, is_mine: false,
+            })),
         };
         return route.fulfill({ contentType: 'application/json', body: JSON.stringify(auction) });
     });

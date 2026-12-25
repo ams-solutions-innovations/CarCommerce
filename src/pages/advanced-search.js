@@ -1,22 +1,24 @@
 import { showBrandInventory } from '../services/brandInventory.js';
+import { escHtml } from '../utils/escHtml.js';
 import { isPhone } from '../utils/viewport.js';
 import { attachTabGlider } from '../utils/tabGlider.js';
 // Advanced Search page — platform-aware (vehicles / vessels)
 // Category-aware: reads ?cat=, ?sub=, ?searchType=, ?vtype=, ?najem= from URL
-import { getListings } from '../services/listingService.js';
 import { countOffers } from '../services/marketplacePage.js';
+import { getAuctionConfig } from '../services/auctionService.js';
+import { filtersFromAddress, loadAuctions, matchesAuction, statusOf } from '../services/auctionSearch.js';
 import { normalizeSearchFuel, normalizeSearchParams, serializeAdvancedForm } from '../services/advancedSearchFilters.js';
-import { buildCountFilter } from '../lib/searchFilter.js';
 import { navigateTo } from '../router.js';
 import { getApprovedProposalsForBrand } from '../services/adminService.js';
 import { t } from '../core/i18n.js';
-import { translateAdvancedSearchPage } from '../data/advancedSearchI18n.js';
+import { keepAdvancedSearchTranslated, translateAdvancedSearchPage } from '../data/advancedSearchI18n.js';
 import { resolveCategory, SEARCH_TYPE_OPTIONS } from '../data/categories.js';
 import { PLATFORM } from '../config/platform.js';
 import { brandsFileFor, loadCatalog } from '../data/brandFiles.js';
 import { popularBrandsFor } from '../data/popularBrands.js';
 import { appendModelOptions } from '../data/popularModels.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
+import { setupDualSlider } from '../utils/dualSlider.js';
 import { initCustomSelects, createCustomSelect } from '../utils/customSelect.js';
 import { getModelVariants } from '../utils/bodyType.js';
 import { renderEquipmentChipsHtml, renderEquipmentGroupsHtml } from '../data/equipment.js';
@@ -123,9 +125,12 @@ export function initAdvancedSearchPage(options = {}) {
         document.querySelectorAll('.js-format-number').forEach(input => setupNumericFormatter(input));
 
         if (window.lucide) window.lucide.createIcons();
-        translateAdvancedSearchPage(document.querySelector('.search-container') || document);
+        keepAdvancedSearchTranslated(document.querySelector('.search-container'));
         if (!window.__advancedSearchI18nBound) {
-            document.addEventListener('langChanged', () => translateAdvancedSearchPage(document.querySelector('.search-container') || document));
+            document.addEventListener('langChanged', () => {
+                const page = document.querySelector('.search-container');
+                if (page) translateAdvancedSearchPage(page);
+            });
             window.__advancedSearchI18nBound = true;
         }
         document.getElementById('advancedSearchForm')?.setAttribute('data-ready', 'true');
@@ -751,9 +756,6 @@ function bindSearchLogic(catContext) {
             });
         });
 
-        if (localStorage.getItem('avto_lang') === 'en') {
-            translateAdvancedSearchPage(container);
-        }
     }
 
     // ── Category odometer (km vs operating hours) ──
@@ -1330,12 +1332,13 @@ function bindSearchLogic(catContext) {
     }
 
     // ── Dynamic Brand Data Loading ──
+    let brandLoad = 0;
     function fetchBrandData(category) {
-        const jsonFile = brandsFileFor(category);
+        const load = ++brandLoad;
 
-        return loadCatalog(jsonFile)
+        return loadCatalog(brandsFileFor(category))
             .then(data => {
-                if (category !== activeTab || !searchForm.isConnected) return;
+                if (load !== brandLoad || !searchForm.isConnected) return;
                 window._brandModelDataRaw = data;
                 if (category === 'prosti-cas') {
                     data = filterLeisureData(data, getSelectedLeisureTypes());
@@ -2195,15 +2198,12 @@ function bindSearchLogic(catContext) {
     }
 
     function makeCardHTML(v, i, zone) {
-        const parts = [v.make];
-        if (v.model) parts.push(v.model);
-        if (v.variant) parts.push(v.variant);
-        if (v.linija) parts.push(v.linija);
+        const parts = [v.make, v.model, v.variant, v.linija].filter(Boolean);
         const cls = zone === 'exclude' ? 'vehicle-entry-card vec-excluded' : 'vehicle-entry-card';
         const logoUrl = v.make ? getBrandLogo(String(v.make).trim()) : null;
-        const logoHtml = logoUrl ? `<span class="vec-logo-wrap"><img class="vec-logo" src="${logoUrl}" alt="${String(v.make).replace(/"/g, '&quot;')}" onerror="this.parentElement.style.display='none'"></span>` : '';
+        const logoHtml = logoUrl ? `<span class="vec-logo-wrap"><img class="vec-logo" src="${escHtml(logoUrl)}" alt="${escHtml(v.make)}" onerror="this.parentElement.style.display='none'"></span>` : '';
         return `<div class="${cls}" draggable="true" data-idx="${i}" data-zone="${zone}">
-            <div class="vec-info">${logoHtml}${parts.map(p => `<span>${p}</span>`).join('<span class="vec-sep">›</span>')}</div>
+            <div class="vec-info">${logoHtml}${parts.map(p => `<span>${escHtml(p)}</span>`).join('<span class="vec-sep">›</span>')}</div>
             <button type="button" class="vec-remove" data-idx="${i}" data-zone="${zone}">&times;</button>
         </div>`;
     }
@@ -2846,144 +2846,42 @@ bindCardDrag(excludedVehicleCardsEl);
     function updateLiveCount() {
         clearTimeout(updateLiveCount._timer);
         runLiveCount._seq = (runLiveCount._seq || 0) + 1;
-        if (searchMode === 'oglasi') {
-            const label = localStorage.getItem('avto_lang') === 'en' ? 'Show results' : 'Prikaži rezultate';
-            updateResultLabel(label);
-        }
-        updateLiveCount._timer = setTimeout(runLiveCount, searchMode === 'oglasi' ? 100 : 250);
+        updateResultLabel();
+        updateLiveCount._timer = setTimeout(runLiveCount, 100);
     }
 
-    function updateResultLabel(label, count) {
-        const btn = document.getElementById('searchBtnText');
+    function updateResultLabel(count) {
+        const en = localStorage.getItem('avto_lang') === 'en';
+        const label = searchMode === 'drazbe' ? (en ? 'Show auctions' : 'Prikaži dražbe') : (en ? 'Show results' : 'Prikaži rezultate');
         const text = count == null ? label : `${label} · ${count}`;
-        if (btn) btn.textContent = text;
-        const stickyBtn = document.getElementById('advStickySubmit');
-        if (stickyBtn) stickyBtn.textContent = text;
+        for (const id of ['searchBtnText', 'advStickySubmit']) {
+            const button = document.getElementById(id);
+            if (button) button.textContent = text;
+        }
+    }
+
+    let auctions;
+    async function countAuctions(params) {
+        auctions ??= getAuctionConfig().then(({ enabled }) => loadAuctions(enabled));
+        const rows = await auctions.catch(error => { auctions = undefined; throw error; });
+        const badge = document.getElementById('auctionCountBadge');
+        if (badge) badge.textContent = `Aktivne dražbe: ${rows.filter(row => statusOf(row) === 'active').length}`;
+        const filters = filtersFromAddress(params);
+        return rows.filter(row => matchesAuction(row, filters)).length;
     }
 
     async function runLiveCount() {
         const seq = (runLiveCount._seq = (runLiveCount._seq || 0) + 1);
+        const current = () => seq === runLiveCount._seq && searchForm.isConnected;
         try {
             applyRelevance();
-            if (searchMode === 'oglasi') {
-                const params = searchParamsFromForm();
-                const count = await countOffers(params);
-                if (seq !== runLiveCount._seq || !searchForm.isConnected) return;
-                updateResultLabel(localStorage.getItem('avto_lang') === 'en' ? 'Show results' : 'Prikaži rezultate', count);
-                updateAccordionBadges();
-                return;
-            }
-            const fd = new FormData(searchForm);
-            const selectedBodyTypes = bodyTypeHidden ? (bodyTypeHidden.value ? bodyTypeHidden.value.split(',') : []) : [];
-            
-            let powerFromVal = parseFloat(fd.get('powerFrom')) || 0;
-            let powerToVal = parseFloat(fd.get('powerTo')) || Infinity;
-            if (activePowerUnit === 'km') {
-                if (powerFromVal > 0) powerFromVal = Math.round(powerFromVal / 1.35962);
-                if (powerToVal !== Infinity) powerToVal = Math.round(powerToVal / 1.35962);
-            }
-
-            const hashParams = parseHashParams();
-            const cityVal = hashParams.get('city') || fd.get('city') || '';
-            const radiusVal = hashParams.get('radius') || fd.get('radius') || '';
-            const regionVal = hashParams.get('region') || fd.get('region') || '';
-
-            const filters = {
-                vehicles,
-                excludedVehicles,
-                city: cityVal,
-                radius: radiusVal,
-                region: regionVal,
-                make: fd.get('make') || '',
-                model: fd.get('model') || '',
-                variant: fd.get('variant') || '',
-                linija: fd.get('linija') || '',
-                bodyTypes: selectedBodyTypes,
-                conditions: fd.getAll('condition'), damaged: fd.get('damaged'),
-                fuels: fd.getAll('fuel').filter(Boolean), gears: fd.getAll('transmission').filter(Boolean), drivetrain: fd.getAll('drivetrain'),
-                engineConfigs: fd.getAll('engineConfig').filter(Boolean),
-                hybridTypes: fd.getAll('hybridType').filter(Boolean),
-                hybridEngines: fd.getAll('hybridEngine').filter(Boolean),
-                displacementFrom: parseFormattedNumber(fd.get('displacementFrom')),
-                displacementTo: parseFormattedNumber(fd.get('displacementTo')) || Infinity,
-                stroke: fd.get('stroke'), cylinders: fd.get('cylinders'), cylinderLayout: fd.get('cylinderLayout'),
-                cylFilters: window._cylFilters || [],
-                motoDrivetrain: fd.getAll('motoDrivetrain'),
-                a2Eligible: fd.get('a2Eligible') || '',
-                features: fd.getAll('features'),
-                customEquipment: fd.getAll('customEquipment'),
-                exhaustBrands: fd.getAll('exhaustBrand'),
-                exhaustTypes: fd.getAll('exhaustType'),
-                colors: fd.getAll('color').filter(Boolean),
-                paintwork: fd.getAll('paintwork').filter(Boolean),
-                priceFrom: parseFormattedNumber(fd.get('priceFrom')), priceTo: parseFormattedNumber(fd.get('priceTo')) || Infinity,
-                includeCallForPrice: fd.get('includeCallForPrice') === '1',
-                yearFrom: Number(fd.get('yearFrom')) || 0, yearTo: Number(fd.get('yearTo')) || Infinity,
-                mileageFrom: parseFormattedNumber(fd.get('mileageFrom')), mileageTo: parseFormattedNumber(fd.get('mileageTo')) || Infinity,
-                engineHoursFrom: parseFormattedNumber(fd.get('engineHoursFrom')), engineHoursTo: parseFormattedNumber(fd.get('engineHoursTo')) || Infinity,
-                powerFrom: powerFromVal, powerTo: powerToVal,
-                rangeKmFrom: fd.get('rangeKmFrom') || '',
-                batteryKwhFrom: fd.get('batteryKwhFrom') || '',
-                aucType: fd.get('aucType') || '',
-                aucStatus: fd.get('aucStatus') || '',
-                aucReserve: fd.get('aucReserve') || '',
-                startPriceFrom: parseFormattedNumber(fd.get('startPriceFrom')),
-                startPriceTo: parseFormattedNumber(fd.get('startPriceTo')),
-                bidPriceFrom: parseFormattedNumber(fd.get('bidPriceFrom')),
-                bidPriceTo: parseFormattedNumber(fd.get('bidPriceTo')),
-                aucBinding: fd.get('aucBinding') || '',
-                aucCash: fd.get('aucCash') || '',
-                aucTimeframe: fd.get('aucTimeframe') || '',
-                searchMode,
-                cat: catContext.cat, sub: catContext.sub, searchType: catContext.searchType, vtype: catContext.vtype, najem: catContext.najem, activeTab
-            };
-
-            let count = 0;
-            const currentLang = localStorage.getItem('avto_lang') || 'sl';
-            // Preferred: Typesense count (per_page:0). Falls back to client-side matching
-            // when the filters aren't expressible in the index or Typesense is unreachable.
-            let typesenseCount = null;
-            const filterBy = buildCountFilter(filters);
-            if (filterBy) {
-                const { countListings } = await import('../lib/search.js');
-                typesenseCount = await countListings({ filterBy });
-            }
-            if (seq !== runLiveCount._seq) return;
-            const all = typesenseCount === null ? await getListings() : [];
-            if (seq !== runLiveCount._seq) return;
-            if (typesenseCount !== null) {
-                count = typesenseCount;
-                const label = searchMode === 'drazbe'
-                    ? (currentLang === 'en' ? 'Show auctions · ' : 'Prikaži dražbe · ')
-                    : (currentLang === 'en' ? 'Show results · ' : 'Prikaži rezultate · ');
-                const btn = document.getElementById("searchBtnText");
-                if (btn) btn.textContent = `${label}${count}`;
-                const stickyBtn = document.getElementById("advStickySubmit");
-                if (stickyBtn) stickyBtn.textContent = `${label}${count}`;
-            } else if (searchMode === 'drazbe') {
-                const auctionListings = all.filter(l => l.entryType === 'auction');
-                count = auctionListings.filter(l => matchesFilters(l, filters)).length;
-                const badge = document.getElementById("auctionCountBadge");
-                if (badge) badge.textContent = `${auctionListings.length} aktivnih`;
-                const btn = document.getElementById("searchBtnText");
-                const label = currentLang === 'en' ? 'Show auctions · ' : 'Prikaži dražbe · ';
-                if (btn) btn.textContent = `${label}${count}`;
-                const stickyBtn = document.getElementById("advStickySubmit");
-                if (stickyBtn) stickyBtn.textContent = `${label}${count}`;
-            } else {
-                const regularListings = all.filter(l => l.entryType !== 'auction');
-                count = regularListings.filter(l => matchesFilters(l, filters)).length;
-                const btn = document.getElementById("searchBtnText");
-                const label = currentLang === 'en' ? 'Show results · ' : 'Prikaži rezultate · ';
-                if (btn) btn.textContent = `${label}${count}`;
-                const stickyBtn = document.getElementById("advStickySubmit");
-                if (stickyBtn) stickyBtn.textContent = `${label}${count}`;
-            }
+            const params = searchParamsFromForm();
+            const count = await (searchMode === 'drazbe' ? countAuctions(params) : countOffers(params));
+            if (!current()) return;
+            updateResultLabel(count);
             updateAccordionBadges();
         } catch (e) {
-            if (seq === runLiveCount._seq && searchForm.isConnected) {
-                updateResultLabel(localStorage.getItem('avto_lang') === 'en' ? 'Show results' : 'Prikaži rezultate', null);
-            }
+            if (current()) updateResultLabel();
             console.warn("Live count error:", e);
         }
     }
@@ -3080,194 +2978,20 @@ bindCardDrag(excludedVehicleCardsEl);
         });
     });
 
-    // ── Setup Dual Sliders ──
-    // Pointer Events + setPointerCapture (mouse, touch, pen). Handles have a 44px hit area
-    // (CSS), tapping the track moves the nearest handle, arrow keys nudge the value.
-    // `max` may be a function (the power slider switches between kW and KM).
-    // `single: true` → only the min handle is used (WLTP range, battery capacity).
-    // Min/max extremes clear the bound ("no limit") instead of writing the edge value.
     const sliderResetters = [];
-    function setupDualSlider({ sliderId, inputFromId, inputToId, min, max, step = 1, unit = '', formatNum = false, summaryId, single = false, ticks = null }) {
-        const slider = document.getElementById(sliderId);
-        if (!slider) return;
-        const inputFrom = inputFromId ? document.getElementById(inputFromId) : null;
-        const inputTo = inputToId ? document.getElementById(inputToId) : null;
-        const summary = summaryId ? document.getElementById(summaryId) : null;
-        const fill = slider.querySelector('.sl-f');
-        const handles = slider.querySelectorAll('.handle');
-        if (!fill || handles.length < (single ? 1 : 2)) return;
-        if (slider.dataset.slBound) return;
-        slider.dataset.slBound = '1';
-
-        // Tick labels sit at their true value position (not evenly spaced), so they always match the handles.
-        const tickEl = ticks && slider.nextElementSibling && slider.nextElementSibling.classList.contains('tk') ? slider.nextElementSibling : null;
-        if (tickEl) {
-            const mn0 = typeof min === 'function' ? min() : min;
-            const mx0 = typeof max === 'function' ? max() : max;
-            tickEl.style.cssText += ';display:block;position:relative;height:16px';
-            tickEl.innerHTML = '';
-            ticks.forEach((t) => {
-                const pct = ((t.v - mn0) / (mx0 - mn0)) * 100;
-                const s = document.createElement('span');
-                s.textContent = t.label;
-                const pos = pct <= 0 ? 'left:0' : pct >= 100 ? 'right:0' : `left:${pct}%;transform:translateX(-50%)`;
-                s.style.cssText = `position:absolute;top:0;white-space:nowrap;${pos}`;
-                tickEl.appendChild(s);
-            });
-        }
-
-        const handleMin = handles[0];
-        const handleMax = single ? null : handles[1];
-        if (single && handles[1]) handles[1].style.display = 'none';
-        const getMin = () => (typeof min === 'function' ? min() : min);
-        const getMax = () => (typeof max === 'function' ? max() : max);
-        const getStep = () => (typeof step === 'function' ? step() : step);
-        const fmt = (v) => (formatNum ? v.toLocaleString('sl-SI', { useGrouping: 'always' }) : String(v));
-        let pMin = 0;
-        let pMax = 100;
-
-        const valToPct = (val) => {
-            if (val == null || isNaN(val) || val === '') return null;
-            const mn = getMin();
-            const mx = getMax();
-            return ((Math.max(mn, Math.min(mx, Number(val))) - mn) / (mx - mn)) * 100;
-        };
-        const pctToVal = (pct) => {
-            const mn = getMin();
-            const mx = getMax();
-            const stp = getStep();
-            const stepped = Math.round((mn + (pct / 100) * (mx - mn)) / stp) * stp;
-            return Math.max(mn, Math.min(mx, stepped));
-        };
-
-        function render() {
-            handleMin.style.left = `${pMin}%`;
-            fill.style.left = `${pMin}%`;
-            if (handleMax) handleMax.style.left = `${pMax}%`;
-            fill.style.right = `${100 - pMax}%`;
-            const setAria = (h, pct) => {
-                h.setAttribute('role', 'slider');
-                h.setAttribute('aria-valuemin', String(getMin()));
-                h.setAttribute('aria-valuemax', String(getMax()));
-                h.setAttribute('aria-valuenow', String(pctToVal(pct)));
-            };
-            setAria(handleMin, pMin);
-            if (handleMax) setAria(handleMax, pMax);
-            if (!summary) return;
-            const vMin = pctToVal(pMin);
-            const vMax = pctToVal(pMax);
-            const u = unit ? ` ${unit}` : '';
-            if (pMin <= 0 && pMax >= 100) summary.textContent = 'Vse';
-            else if (pMin <= 0) summary.textContent = `do ${fmt(vMax)}${u}`;
-            else if (pMax >= 100) summary.textContent = `od ${fmt(vMin)}${u}`;
-            else summary.textContent = `${fmt(vMin)} – ${fmt(vMax)}${u}`;
-        }
-
-        function syncFromInputs() {
-            const read = (inp) => (inp && inp.value !== '' ? (formatNum ? parseFormattedNumber(inp.value) : Number(inp.value)) : null);
-            const vMin = read(inputFrom);
-            const vMax = read(inputTo);
-            pMin = vMin ? (valToPct(vMin) ?? 0) : 0;
-            pMax = single ? 100 : (vMax ? (valToPct(vMax) ?? 100) : 100);
-            if (pMin > pMax) [pMin, pMax] = [pMax, pMin];
-            render();
-        }
-
-        function writeInput(inp, pct, isMin) {
-            if (!inp) return;
-            const atEdge = isMin ? pct <= 0 : pct >= 100;
-            inp.value = atEdge ? '' : fmt(pctToVal(pct));
-            inp.dispatchEvent(new Event('input', { bubbles: true }));
-            inp.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-
-        function pctFromEvent(e) {
-            const rect = slider.getBoundingClientRect();
-            return Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
-        }
-
-        function apply(which, pct) {
-            if (which === 'min') {
-                pMin = single ? pct : Math.min(pct, pMax);
-                writeInput(inputFrom, pMin, true);
-            } else {
-                pMax = Math.max(pct, pMin);
-                writeInput(inputTo, pMax, false);
-            }
-            render();
-        }
-
-        function bindHandle(h, which) {
-            let dragging = false;
-            let startPct = 0;
-            let resolved = which; // when both handles overlap, the direction of the first move decides
-            h.style.touchAction = 'none';
-            h.addEventListener('pointerdown', (e) => {
-                if (e.button != null && e.button > 0) return;
-                e.preventDefault();
-                e.stopPropagation();
-                dragging = true;
-                startPct = pctFromEvent(e);
-                resolved = which;
-                try { h.setPointerCapture(e.pointerId); } catch { /* ignore */ }
-                h.classList.add('dragging');
-            });
-            h.addEventListener('pointermove', (e) => {
-                if (!dragging) return;
-                const pct = pctFromEvent(e);
-                if (!single && pMin === pMax && Math.abs(pct - startPct) > 0.5) {
-                    resolved = pct < pMin ? 'min' : 'max';
-                }
-                apply(resolved, pct);
-            });
-            const end = (e) => {
-                if (!dragging) return;
-                dragging = false;
-                h.classList.remove('dragging');
-                try { h.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
-            };
-            h.addEventListener('pointerup', end);
-            h.addEventListener('pointercancel', end);
-            h.addEventListener('keydown', (e) => {
-                const dir = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : (e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0);
-                if (!dir) return;
-                e.preventDefault();
-                const cur = which === 'min' ? pMin : pMax;
-                const stepPct = (getStep() / (getMax() - getMin())) * 100;
-                apply(which, Math.max(0, Math.min(100, cur + dir * stepPct)));
-            });
-        }
-        bindHandle(handleMin, 'min');
-        if (handleMax) bindHandle(handleMax, 'max');
-
-        // Tap on the track → move the nearest handle (click does not fire on scroll gestures).
-        slider.addEventListener('click', (e) => {
-            if (e.target.closest('.handle')) return;
-            const pct = pctFromEvent(e);
-            const which = single || Math.abs(pct - pMin) <= Math.abs(pct - pMax) ? 'min' : 'max';
-            apply(which, pct);
-        });
-
-        [inputFrom, inputTo].forEach(inp => {
-            if (!inp) return;
-            inp.addEventListener('change', syncFromInputs);
-            inp.addEventListener('input', syncFromInputs);
-        });
-        slider.addEventListener('sl:sync', syncFromInputs);
-
-        syncFromInputs();
-        sliderResetters.push(() => { pMin = 0; pMax = 100; render(); });
-    }
-
-    setupDualSlider({ sliderId: 'priceSlider', inputFromId: 'priceFromInput', inputToId: 'priceToInput', min: 0, max: 100000, step: 1000, unit: '€', formatNum: true, summaryId: 'priceRangeSummary', ticks: [{ v: 0, label: '0' }, { v: 25000, label: '25.000' }, { v: 50000, label: '50.000' }, { v: 75000, label: '75.000' }, { v: 100000, label: '100.000+ €' }] });
-    setupDualSlider({ sliderId: 'yearSlider', inputFromId: 'year-from', inputToId: 'year-to', min: 2000, max: curYear, step: 1, summaryId: 'yearRangeSummary', ticks: [{ v: 2000, label: '2000' }, { v: 2010, label: '2010' }, { v: 2020, label: '2020' }, { v: curYear, label: String(curYear) }] });
-    setupDualSlider({ sliderId: 'kmSlider', inputFromId: 'mileageFromInput', inputToId: 'mileage-to', min: 0, max: 150000, step: 5000, unit: 'km', formatNum: true, summaryId: 'mileageRangeSummary', ticks: [{ v: 0, label: '0' }, { v: 50000, label: '50.000' }, { v: 100000, label: '100.000' }, { v: 150000, label: '150.000+' }] });
-    setupDualSlider({ sliderId: 'powerSlider', inputFromId: 'powerFromInput', inputToId: 'powerToInput', min: 0, max: () => (activePowerUnit === 'km' ? 200 : 150), step: 5 });
-    setupDualSlider({ sliderId: 'dispSlider', inputFromId: 'dispFromInput', inputToId: 'dispToInput', min: () => (activeTab === 'moto' ? 50 : 500), max: () => (activeTab === 'moto' ? 1800 : 5000), step: () => (activeTab === 'moto' ? 50 : 100) });
-    setupDualSlider({ sliderId: 'seatsSlider', inputFromId: 'seatsFromInput', inputToId: 'seatsToInput', min: () => currentSeatsRange.min, max: () => currentSeatsRange.max, step: 1, summaryId: 'seatsRangeSummary' });
-    setupDualSlider({ sliderId: 'wltpSlider', inputFromId: 'rangeKmFromInput', min: 100, max: 700, step: 10, unit: 'km', summaryId: 'wltpSummary', single: true });
-    setupDualSlider({ sliderId: 'batterySlider', inputFromId: 'batteryKwhFromInput', min: 20, max: 130, step: 5, unit: 'kWh', summaryId: 'batterySummary', single: true, ticks: [{ v: 20, label: '20' }, { v: 60, label: '60' }, { v: 100, label: '100' }, { v: 130, label: '130+ kWh' }] });
-    setupDualSlider({ sliderId: 'consumptionSlider', inputToId: 'consumptionToInput', min: 0, max: 15, step: 0.5, unit: 'L/100 km', summaryId: 'consumptionSummary', ticks: [{ v: 0, label: '0' }, { v: 5, label: '5' }, { v: 10, label: '10' }, { v: 15, label: '15+ L/100 km' }] });
+    const addSlider = options => {
+        const reset = setupDualSlider(options);
+        if (reset) sliderResetters.push(reset);
+    };
+    addSlider({ sliderId: 'priceSlider', inputFromId: 'priceFromInput', inputToId: 'priceToInput', min: 0, max: 100000, step: 1000, unit: '€', formatNum: true, summaryId: 'priceRangeSummary', ticks: [{ v: 0, label: '0' }, { v: 25000, label: '25.000' }, { v: 50000, label: '50.000' }, { v: 100000, label: '100.000+ €' }] });
+    addSlider({ sliderId: 'yearSlider', inputFromId: 'year-from', inputToId: 'year-to', min: 2000, max: curYear, step: 1, summaryId: 'yearRangeSummary', ticks: [{ v: 2000, label: '2000' }, { v: 2010, label: '2010' }, { v: 2020, label: '2020' }, { v: curYear, label: String(curYear) }] });
+    addSlider({ sliderId: 'kmSlider', inputFromId: 'mileageFromInput', inputToId: 'mileage-to', min: 0, max: 150000, step: 5000, unit: 'km', formatNum: true, summaryId: 'mileageRangeSummary', ticks: [{ v: 0, label: '0' }, { v: 50000, label: '50.000' }, { v: 100000, label: '100.000' }, { v: 150000, label: '150.000+' }] });
+    addSlider({ sliderId: 'powerSlider', inputFromId: 'powerFromInput', inputToId: 'powerToInput', min: 0, max: () => (activePowerUnit === 'km' ? 200 : 150), step: 5 });
+    addSlider({ sliderId: 'dispSlider', inputFromId: 'dispFromInput', inputToId: 'dispToInput', min: () => (activeTab === 'moto' ? 50 : 500), max: () => (activeTab === 'moto' ? 1800 : 5000), step: () => (activeTab === 'moto' ? 50 : 100) });
+    addSlider({ sliderId: 'seatsSlider', inputFromId: 'seatsFromInput', inputToId: 'seatsToInput', min: () => currentSeatsRange.min, max: () => currentSeatsRange.max, step: 1, summaryId: 'seatsRangeSummary' });
+    addSlider({ sliderId: 'wltpSlider', inputFromId: 'rangeKmFromInput', min: 100, max: 700, step: 10, unit: 'km', summaryId: 'wltpSummary', single: true });
+    addSlider({ sliderId: 'batterySlider', inputFromId: 'batteryKwhFromInput', min: 20, max: 130, step: 5, unit: 'kWh', summaryId: 'batterySummary', single: true, ticks: [{ v: 20, label: '20' }, { v: 60, label: '60' }, { v: 100, label: '100' }, { v: 130, label: '130+ kWh' }] });
+    addSlider({ sliderId: 'consumptionSlider', inputToId: 'consumptionToInput', min: 0, max: 15, step: 0.5, unit: 'L/100 km', summaryId: 'consumptionSummary', ticks: [{ v: 0, label: '0' }, { v: 5, label: '5' }, { v: 10, label: '10' }, { v: 15, label: '15+ L/100 km' }] });
 
     searchForm.querySelectorAll('input, select').forEach(el => {
         el.addEventListener('change', updateLiveCount);
@@ -3297,15 +3021,17 @@ bindCardDrag(excludedVehicleCardsEl);
             const field = searchForm.elements.namedItem(key);
             if (value && field && !initialParams.has(key)) field.value = value;
         }
-        const selectedFuel = fuels.map(fuel => ['Priključni hibrid', 'Blagi hibrid'].includes(fuel) ? 'Hibrid' : fuel);
+        const selectedFuel = fuels.map(fuel => (/ hibrid$/.test(fuel) ? 'Hibrid' : fuel));
+        const hybridEngines = [...(initialParams.get('hybridEngine') || '').split(','), ...fuels.filter(fuel => ['Bencin hibrid', 'Dizel hibrid'].includes(fuel))];
         if (fuels.includes('Priključni hibrid') && !hybridTypes.includes('Plug-in hibrid')) hybridTypes.push('Plug-in hibrid');
         if (fuels.includes('Blagi hibrid') && !hybridTypes.includes('Blagi hibrid')) hybridTypes.push('Blagi hibrid');
+        const chosen = { fuel: selectedFuel, hybridType: hybridTypes, hybridEngine: hybridEngines };
         for (const field of searchForm.elements) {
             const key = field.name;
             if (!key || ['cat', 'make', 'model', 'variant', 'bodyType', 'cylinderLayout', 'cylinders'].includes(key)) continue;
             const keyInUrl = key === 'chargingPlug' ? 'connector' : key;
-            if (key === 'hybridType' ? !hybridTypes.some(Boolean) : !initialParams.has(keyInUrl)) continue;
-            const values = key === 'fuel' ? selectedFuel : key === 'hybridType' ? hybridTypes : initialParams.getAll(keyInUrl).flatMap(value => value.split(','));
+            if (chosen[key] ? !chosen[key].some(Boolean) : !initialParams.has(keyInUrl)) continue;
+            const values = chosen[key] || initialParams.getAll(keyInUrl).flatMap(value => value.split(','));
             if (field.type === 'checkbox' || field.type === 'radio') {
                 field.checked = values.includes(key === 'fuel' ? normalizeSearchFuel(field.value) : field.value);
                 field.closest('.chip')?.classList.toggle('on', field.checked);
@@ -3370,9 +3096,7 @@ bindCardDrag(excludedVehicleCardsEl);
     restoreSearchFromUrl();
 
     searchForm.addEventListener('reset', () => {
-        if (searchMode === 'oglasi') {
-            window.history.replaceState({ ...window.history.state, vehicleSearchDisplacement: null }, '', `${window.location.pathname}?${new URLSearchParams({ cat: activeTab })}`);
-        }
+        window.history.replaceState({ ...window.history.state, vehicleSearchDisplacement: null }, '', `${window.location.pathname}?${new URLSearchParams({ cat: activeTab })}`);
         setTimeout(() => {
             vehicles = [];
             excludedVehicles = [];
@@ -3450,582 +3174,16 @@ bindCardDrag(excludedVehicleCardsEl);
     searchForm.addEventListener("submit", e => {
         e.preventDefault();
         applyRelevance();
-        if (searchMode === 'oglasi') {
-            const params = searchParamsFromForm();
-            // The browser's Back action restores the search the buyer just submitted.
-            const vehicleSearchDisplacement = {};
-            for (const key of ['displacementFrom', 'displacementTo']) {
-                const value = searchForm.elements.namedItem(key)?.value;
-                if (value && !params.has(key)) vehicleSearchDisplacement[key] = value;
-            }
-            window.history.replaceState({ ...window.history.state, vehicleSearchDisplacement }, '', `${window.location.pathname}?${params}`);
-            navigateTo(`/oglasi?${params}`);
-            return;
+        const params = searchParamsFromForm();
+        // The browser's Back action restores the search the buyer just submitted.
+        const vehicleSearchDisplacement = {};
+        for (const key of ['displacementFrom', 'displacementTo']) {
+            const value = searchForm.elements.namedItem(key)?.value;
+            if (value && !params.has(key)) vehicleSearchDisplacement[key] = value;
         }
-        // Set category to current active tab
-        const params = new URLSearchParams();
-        params.set('cat', activeTab);
-        if (activeTab === catContext.cat) {
-            if (catContext.sub) params.set('sub', catContext.sub);
-            if (catContext.searchType) params.set('searchType', catContext.searchType);
-            if (catContext.vtype) params.set('vtype', catContext.vtype);
-            if (catContext.najem) params.set('najem', catContext.najem);
-        }
-
-        if (vehicles.length > 0) {
-            params.set('vehicles', JSON.stringify(vehicles));
-        } else {
-            const make = makeSelect.value;
-            const model = modelSelect.value;
-            const variant = variantSelect.value;
-            if (make) params.set('make', make);
-            if (model) params.set('model', model);
-            if (variant) params.set('variant', variant);
-        }
-        if (excludedVehicles.length > 0) {
-            params.set('excludedVehicles', JSON.stringify(excludedVehicles));
-        }
-
-        // Collect selected body types
-        const selectedBT = bodyTypeHidden.value;
-        if (selectedBT) params.set('bodyType', selectedBT);
-
-        const fd = new FormData(searchForm);
-
-        // Price From/To
-        const priceFrom = parseFormattedNumber(fd.get('priceFrom'));
-        const priceTo = parseFormattedNumber(fd.get('priceTo'));
-        if (priceFrom) params.set('priceFrom', priceFrom);
-        if (priceTo) params.set('priceTo', priceTo);
-
-        // Year From/To
-        const yearFrom = fd.get('yearFrom');
-        const yearTo = fd.get('yearTo');
-        if (yearFrom) params.set('yearFrom', yearFrom);
-        if (yearTo) params.set('yearTo', yearTo);
-
-        // Mileage From/To
-        const mileageFrom = parseFormattedNumber(fd.get('mileageFrom'));
-        const mileageTo = parseFormattedNumber(fd.get('mileageTo'));
-        if (mileageFrom) params.set('mileageFrom', mileageFrom);
-        if (mileageTo) params.set('mileageTo', mileageTo);
-
-        // Displacement From/To
-        const displacementFrom = parseFormattedNumber(fd.get('displacementFrom'));
-        const displacementTo = parseFormattedNumber(fd.get('displacementTo'));
-        if (displacementFrom) params.set('displacementFrom', displacementFrom);
-        if (displacementTo) params.set('displacementTo', displacementTo);
-
-        // Engine Config & Layouts (V6, V8, etc.)
-        const engineConfigs = fd.getAll('engineConfig').filter(Boolean);
-        if (engineConfigs.length > 0) params.set('engineConfig', engineConfigs.join(','));
-
-        // Hybrid Type & Hybrid Engine
-        const hybridTypes = fd.getAll('hybridType').filter(Boolean);
-        if (hybridTypes.length > 0) params.set('hybridType', hybridTypes.join(','));
-        const hybridEngines = fd.getAll('hybridEngine').filter(Boolean);
-        if (hybridEngines.length > 0) params.set('hybridEngine', hybridEngines.join(','));
-
-        // Operating hours From/To (machinery)
-        const engineHoursFrom = parseFormattedNumber(fd.get('engineHoursFrom'));
-        const engineHoursTo = parseFormattedNumber(fd.get('engineHoursTo'));
-        if (engineHoursFrom) params.set('engineHoursFrom', engineHoursFrom);
-        if (engineHoursTo) params.set('engineHoursTo', engineHoursTo);
-
-        // Fuel
-        const fuels = fd.getAll('fuel').filter(Boolean);
-        if (fuels.length > 0) {
-            params.set('fuel', fuels.join(','));
-        }
-
-        // Transmission
-        const transmission = fd.get('transmission');
-        if (transmission) {
-            params.set('transmission', transmission);
-        }
-
-        // Moto: Prenos moči
-        const motoDrivetrains = fd.getAll('motoDrivetrain').filter(Boolean);
-        if (motoDrivetrains.length > 0) params.set('motoDrivetrain', motoDrivetrains.join(','));
-
-        // Condition, features, powerFrom/To, a2Eligible, rangeKmFrom, batteryKwhFrom
-        const conditions = fd.getAll('condition').filter(Boolean);
-        if (conditions.length > 0) params.set('condition', conditions.join(','));
-
-        const features = fd.getAll('features').filter(Boolean);
-        if (features.length > 0) params.set('features', features.join(','));
-
-        const powerFrom = fd.get('powerFrom');
-        const powerTo = fd.get('powerTo');
-        if (powerFrom) params.set('powerFrom', powerFrom);
-        if (powerTo) params.set('powerTo', powerTo);
-
-        const a2Eligible = fd.get('a2Eligible');
-        if (a2Eligible) params.set('a2Eligible', a2Eligible);
-
-        const rangeKmFrom = fd.get('rangeKmFrom');
-        const batteryKwhFrom = fd.get('batteryKwhFrom');
-        if (rangeKmFrom) params.set('rangeKmFrom', rangeKmFrom);
-        if (batteryKwhFrom) params.set('batteryKwhFrom', batteryKwhFrom);
-
-        // Moto specific parameters
-        const stroke = fd.get('stroke');
-        if (stroke) params.set('stroke', stroke);
-        const cylinders = fd.get('cylinders');
-        if (cylinders) params.set('cylinders', cylinders);
-        const cylinderLayout = fd.get('cylinderLayout');
-        if (cylinderLayout) params.set('cylinderLayout', cylinderLayout);
-        if (window._cylFilters && window._cylFilters.length > 0) {
-            params.set('cylFilters', JSON.stringify(window._cylFilters));
-        }
-
-        // Color & Paintwork
-        const colors = fd.getAll('color').filter(Boolean);
-        if (colors.length > 0) params.set('color', colors.join(','));
-        const paintworks = fd.getAll('paintwork').filter(Boolean);
-        if (paintworks.length > 0) params.set('paintwork', paintworks.join(','));
-
-        // Emission class, consumption, EV health / charge time, and dynamic dimension specs
-        const emissionClasses = fd.getAll('emissionClass').filter(Boolean);
-        if (emissionClasses.length > 0) params.set('emissionClass', emissionClasses.join(','));
-        const consumptionTo = fd.get('consumptionTo');
-        if (consumptionTo) params.set('consumptionTo', consumptionTo);
-        const batteryHealthFrom = fd.get('batteryHealthFrom');
-        if (batteryHealthFrom) params.set('batteryHealthFrom', batteryHealthFrom);
-        const chargeTimeTo = fd.get('chargeTimeTo');
-        if (chargeTimeTo) params.set('chargeTimeTo', chargeTimeTo);
-        for (const def of Object.values(DIMENSION_FIELD_DEFS)) {
-            if (def.type === 'range') {
-                const vFrom = fd.get(def.paramFrom);
-                const vTo = fd.get(def.paramTo);
-                if (vFrom) params.set(def.paramFrom, vFrom);
-                if (vTo) params.set(def.paramTo, vTo);
-            } else if (def.type === 'min' || def.type === 'max') {
-                const v = fd.get(def.param);
-                if (v) params.set(def.param, v);
-            } else if (def.type === 'chips') {
-                const vals = fd.getAll(def.param).filter(Boolean);
-                if (vals.length > 0) params.set(def.param, vals.join(','));
-            }
-        }
-
-        params.set('advanced', '1');
-
-        if (searchMode === 'drazbe') {
-            const aucType = fd.get('aucType');
-            const aucStatus = fd.get('aucStatus');
-            const aucReserve = fd.get('aucReserve');
-            const startPriceFrom = parseFormattedNumber(fd.get('startPriceFrom'));
-            const startPriceTo = parseFormattedNumber(fd.get('startPriceTo'));
-            const bidPriceFrom = parseFormattedNumber(fd.get('bidPriceFrom'));
-            const bidPriceTo = parseFormattedNumber(fd.get('bidPriceTo'));
-            const aucBinding = fd.get('aucBinding');
-            const aucCash = fd.get('aucCash');
-            const aucTimeframe = fd.get('aucTimeframe');
-
-            if (aucType) params.set('aucType', aucType);
-            if (aucStatus) params.set('aucStatus', aucStatus);
-            if (aucReserve) params.set('aucReserve', aucReserve);
-            if (startPriceFrom) params.set('startPriceFrom', startPriceFrom);
-            if (startPriceTo) params.set('startPriceTo', startPriceTo);
-            if (bidPriceFrom) params.set('bidPriceFrom', bidPriceFrom);
-            if (bidPriceTo) params.set('bidPriceTo', bidPriceTo);
-            if (aucBinding) params.set('aucBinding', aucBinding);
-            if (aucCash) params.set('aucCash', aucCash);
-            if (aucTimeframe) params.set('aucTimeframe', aucTimeframe);
-            params.set('advanced', '1');
-        }
-
-        if (activeTab) params.set('cat', activeTab);
-        const hashParams = parseHashParams();
-        const city = hashParams.get('city') || fd.get('city');
-        const radius = hashParams.get('radius') || fd.get('radius');
-        const region = hashParams.get('region') || fd.get('region');
-        if (city) params.set('city', city);
-        if (city && radius) params.set('radius', radius);
-        if (region) params.set('region', region);
-
-        const paramStr = params.toString();
-        const target = searchMode === 'drazbe' ? '/drazbe' : '/oglasi';
-        navigateTo(`${target}${paramStr ? '?' + paramStr : ''}`);
+        window.history.replaceState({ ...window.history.state, vehicleSearchDisplacement }, '', `${window.location.pathname}?${params}`);
+        navigateTo(`${searchMode === 'drazbe' ? '/drazbe' : '/oglasi'}?${params}`);
     });
-}
-
-const cityPoints = {
-    'ljubljana': [46.0569, 14.5058],
-    'maribor': [46.5547, 15.6459],
-    'celje': [46.2397, 15.2677],
-    'koper': [45.5481, 13.7302],
-    'kranj': [46.2389, 14.3556],
-    'novo mesto': [45.803, 15.1689]
-};
-
-function distanceKm(a, b) {
-    const rad = v => v * Math.PI / 180;
-    const dlat = rad(b[0] - a[0]);
-    const dlng = rad(b[1] - a[1]);
-    const h = Math.sin(dlat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dlng / 2) ** 2;
-    return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// Filter matching logic — determines if a listing matches all active filters
-// This is the core filtering engine used by both live count and results page.
-// When category-specific brand/model data is added later, the vehicleType
-// filter here will automatically only show matching vehicles.
-// ═══════════════════════════════════════════════════════════════════════════════
-function matchesFilters(l, filters) {
-    // Parts & tires are listed separately under "Gume in deli" — never show them
-    // in the regular vehicle search.
-    if (l.itemType && l.itemType !== 'vehicle') return false;
-
-    // Region filter
-    if (filters.region) {
-        const reg = String(l.location?.region || l.data?.location?.region || l.region || '').trim();
-        if (reg !== filters.region) return false;
-    }
-
-    // City and radius filter
-    if (filters.city) {
-        const cityKey = filters.city.split(',')[0].trim().toLowerCase();
-        const origin = cityPoints[cityKey];
-        const location = l.location || l.data?.location || {};
-        const lat = location.lat ?? location.latitude;
-        const lng = location.lng ?? location.longitude;
-        const radius = Number(filters.radius) || 0;
-        if (origin && radius && lat != null && lng != null && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))) {
-            if (distanceKm(origin, [Number(lat), Number(lng)]) > radius) return false;
-        } else if (!String(location.city || l.city || l.data?.city || '').toLowerCase().includes(cityKey)) {
-            return false;
-        }
-    }
-
-    // Auction mode vs regular listings mode
-    const isAuctionMode = (filters.searchMode === 'drazbe' || searchMode === 'drazbe');
-    if (isAuctionMode) {
-        if (l.entryType !== 'auction') return false;
-
-        // aucType: 'live', 'prebid', 'silent'
-        if (filters.aucType) {
-            const rowType = l.auctionType || l.auction_type || l.data?.auctionType;
-            if (rowType !== filters.aucType) return false;
-        }
-
-        // aucStatus: 'active', 'endingSoon', 'upcoming', 'ended'
-        if (filters.aucStatus) {
-            const now = Date.now();
-            const endsAtVal = l.endsAt || l.ends_at || l.data?.endsAt;
-            const endsAt = endsAtVal ? new Date(endsAtVal).getTime() : null;
-            if (filters.aucStatus === 'active') {
-                if (endsAt && endsAt <= now) return false;
-            } else if (filters.aucStatus === 'endingSoon') {
-                if (!endsAt || endsAt <= now || (endsAt - now) > 24 * 3600 * 1000) return false;
-            } else if (filters.aucStatus === 'upcoming') {
-                const startsAtVal = l.startsAt || l.starts_at || l.data?.startsAt;
-                const startsAt = startsAtVal ? new Date(startsAtVal).getTime() : null;
-                if (!startsAt || startsAt <= now) return false;
-            } else if (filters.aucStatus === 'ended') {
-                if (!endsAt || endsAt > now) return false;
-            }
-        }
-
-        // aucReserve: 'noReserve', 'hasReserve', 'met'
-        if (filters.aucReserve) {
-            const reserveEur = l.reservePriceEur || l.reserve_price_eur || l.data?.reservePriceEur || 0;
-            const hasReserve = !!(reserveEur > 0 || l.hasReserve || l.data?.hasReserve);
-            const currentBid = l.currentBidEur || l.current_bid_eur || l.data?.currentBidEur || l.price || 0;
-            const isMet = !!(l.reserveMet || l.data?.reserveMet || (hasReserve && currentBid >= reserveEur));
-            if (filters.aucReserve === 'noReserve' && hasReserve) return false;
-            if (filters.aucReserve === 'hasReserve' && !hasReserve) return false;
-            if (filters.aucReserve === 'met' && !isMet) return false;
-        }
-
-        // startPriceFrom, startPriceTo
-        const startPrice = parseFloat(l.startPriceEur || l.start_price_eur || l.data?.startPriceEur || l.startPrice || 0);
-        if (filters.startPriceFrom && startPrice < parseFloat(filters.startPriceFrom)) return false;
-        if (filters.startPriceTo && startPrice > parseFloat(filters.startPriceTo)) return false;
-
-        // bidPriceFrom, bidPriceTo
-        const currentBid = parseFloat(l.currentBidEur || l.current_bid_eur || l.data?.currentBidEur || l.price || 0);
-        if (filters.bidPriceFrom && currentBid < parseFloat(filters.bidPriceFrom)) return false;
-        if (filters.bidPriceTo && currentBid > parseFloat(filters.bidPriceTo)) return false;
-
-        // aucBinding
-        if (filters.aucBinding === 'yes') {
-            const isBinding = !!(l.bindingContract || l.binding_contract || l.data?.bindingContract || l.auctionBinding || l.data?.auctionBinding);
-            if (!isBinding) return false;
-        }
-
-        // aucCash
-        if (filters.aucCash === 'yes') {
-            const isCash = !!(l.cashAllowed || l.cash_allowed || l.data?.cashAllowed || l.auctionCash || l.data?.auctionCash);
-            if (!isCash) return false;
-        }
-
-        // aucTimeframe: 'today', '24h', '3d', '7d'
-        if (filters.aucTimeframe) {
-            const now = Date.now();
-            const endsAtVal = l.endsAt || l.ends_at || l.data?.endsAt;
-            const endsAt = endsAtVal ? new Date(endsAtVal).getTime() : null;
-            if (!endsAt || endsAt <= now) return false;
-            const diffHours = (endsAt - now) / (3600 * 1000);
-            if (filters.aucTimeframe === 'today' && diffHours > 24) return false;
-            if (filters.aucTimeframe === '24h' && diffHours > 24) return false;
-            if (filters.aucTimeframe === '3d' && diffHours > 72) return false;
-            if (filters.aucTimeframe === '7d' && diffHours > 168) return false;
-        }
-    } else {
-        if (l.entryType === 'auction') return false;
-    }
-
-    // Category-level filtering
-    if (filters.activeTab) {
-        const carCat = (l.category === 'motor' || l.category === 'moto') ? 'moto' : l.category;
-        const filterCat = (filters.activeTab === 'motor' || filters.activeTab === 'moto') ? 'moto' : filters.activeTab;
-        if (carCat && carCat !== filterCat) return false;
-    }
-
-    // Excluded vehicles (AND: listing must not match any excluded entry)
-    if (filters.excludedVehicles && filters.excludedVehicles.length > 0) {
-        const isExcluded = filters.excludedVehicles.some(v => {
-            if (v.make && l.make !== v.make) return false;
-            if (v.model && l.model !== v.model) return false;
-            if (v.variant && l.title && !l.title.includes(v.variant)) return false;
-            if (v.linija && l.linija !== v.linija) return false;
-            return true;
-        });
-        if (isExcluded) return false;
-    }
-
-    // Vehicle multi-match (OR between entries)
-    if (filters.vehicles && filters.vehicles.length > 0) {
-        const match = filters.vehicles.some(v => {
-            if (v.make && l.make !== v.make) return false;
-            if (v.model && l.model !== v.model) return false;
-            if (v.variant && l.title && !l.title.includes(v.variant)) return false;
-            if (v.linija && l.linija !== v.linija) return false;
-            return true;
-        });
-        if (!match) return false;
-    } else {
-        // Single vehicle matching
-        if (filters.make && l.make !== filters.make) return false;
-        if (filters.model && l.model !== filters.model) return false;
-        if (filters.variant && l.title && !l.title.includes(filters.variant)) return false;
-        if (filters.linija && l.linija !== filters.linija) return false;
-    }
-
-    // Body Types (OR between tiles)
-    if (filters.bodyTypes.length > 0) {
-        const typeMatch = filters.bodyTypes.some(type => {
-            const bt = l.bodyType || l.data?.bodyType || l.vehicleType || l.data?.vehicleType;
-            if (type === 'Damaged') return l.isDamaged || l.condition === 'Poškodovano' || l.damaged === 'only';
-            if (type === 'Oldtimer') return (l.condition || l.data?.condition) === 'Starodobnik' || (l.year && l.year < 1995);
-            if (type === 'EVozila') return ['EMoto', 'ESkiro', 'EKolo'].includes(bt);
-            return bt === type;
-        });
-        if (!typeMatch) return false;
-    }
-
-    // Motorcycle Specifics
-    if (filters.activeTab === 'moto') {
-        const stroke = filters.stroke;
-        const cylinders = filters.cylinders;
-        const layout = filters.cylinderLayout;
-        if (stroke && l.stroke !== stroke) return false;
-        // Cylinder filter — cylFilters (multi, OR) takes priority over single dropdowns
-        const cf = filters.cylFilters && filters.cylFilters.length > 0 ? filters.cylFilters : [];
-        const includeFilters = cf.filter(f => !f.exclude);
-        const excludeFilters = cf.filter(f => f.exclude);
-
-        function cylMatch(f, l) {
-            const cyl = f.cylinders; const lay = f.layout || '';
-            if (cyl === 'Wankel') return (l.engine_type || l.engineType || l.stroke || '') === 'Wankel';
-            if (l.cylinders !== cyl && String(l.cylinders) !== cyl) return false;
-            if (lay) {
-                const ec = l.engine_code || l.engineCode || l.cylinder_layout || l.cylinderLayout || '';
-                if (lay.endsWith('(vsi)')) {
-                    const prefix = lay.replace(' (vsi)', '');
-                    return ec === prefix || ec.startsWith(prefix + ' ') || ec.startsWith(prefix);
-                }
-                return ec === lay || codeMatchesLayout(ec, lay);
-            }
-            return true;
-        }
-
-        // If no chip filters, fall back to single dropdown values
-        if (includeFilters.length === 0 && cf.length === 0 && cylinders) {
-            includeFilters.push({ cylinders, layout: layout || '' });
-        }
-        if (includeFilters.length > 0 && !includeFilters.some(f => cylMatch(f, l))) return false;
-        if (excludeFilters.some(f => cylMatch(f, l))) return false;
-        // Prenos moči (drivetrain) — OR between checked chips
-        if (filters.motoDrivetrain && filters.motoDrivetrain.length > 0) {
-            const dt = l.drivetrain || '';
-            if (!filters.motoDrivetrain.includes(dt)) return false;
-        }
-        if (filters.a2Eligible === 'yes' && !l.a2Eligible) return false;
-    }
-
-    // Condition chips
-    const itemCondition = l.condition || l.data?.condition;
-    if (filters.conditions.length > 0 && !filters.conditions.includes(itemCondition)) return false;
-
-    // Damaged radio
-    if (filters.damaged === 'only' && !l.isDamaged && l.damaged !== 'only') return false;
-    if (filters.damaged === 'exclude' && (l.isDamaged || l.damaged === 'only')) return false;
-
-    // Price, Year, Mileage
-    const isCallForPrice = l.callForPrice || (!l.priceEur && !l.price);
-    if (isCallForPrice) {
-        if (!filters.includeCallForPrice) return false;
-    } else {
-        const price = l.priceEur || l.price || 0;
-        if (price < filters.priceFrom || (filters.priceTo !== Infinity && price > filters.priceTo)) return false;
-    }
-    if (l.year < filters.yearFrom || (filters.yearTo !== Infinity && l.year > filters.yearTo)) return false;
-    // Mileage (km) — only applied when a km range is actually set (road vehicles).
-    if (filters.mileageFrom > 0 || filters.mileageTo !== Infinity) {
-        const km = l.mileage ?? l.data?.mileageKm ?? l.mileageKm ?? l.mileage_km ?? 0;
-        if (km < filters.mileageFrom || (filters.mileageTo !== Infinity && km > filters.mileageTo)) return false;
-    }
-    // Operating hours — applied when an hours range is set (machinery). Only
-    // listings that actually record engineHours can match; km-only vehicles never do.
-    if (filters.engineHoursFrom > 0 || filters.engineHoursTo !== Infinity) {
-        if (l.engineHours == null) return false;
-        const hrs = Number(l.engineHours) || 0;
-        if (hrs < filters.engineHoursFrom || (filters.engineHoursTo !== Infinity && hrs > filters.engineHoursTo)) return false;
-    }
-
-    // Power (kW) filter
-    const power = l.powerKw ?? l.data?.powerKw ?? l.power_kw ?? l.data?.power_kw;
-    if (power !== undefined) {
-        if (power < filters.powerFrom || (filters.powerTo !== Infinity && power > filters.powerTo)) return false;
-    } else if (filters.powerFrom > 0) {
-        return false;
-    }
-
-    // Fuel, Transmission, Drivetrain, Engine Configuration
-    const fuel = l.fuel || l.data?.fuel;
-    if (filters.fuels.length > 0) {
-        const matchesFuel = filters.fuels.some(f => {
-            if (f === fuel) return true;
-            if ((f === 'Dizel' || f === 'Diesel') && (fuel === 'Dizel' || fuel === 'Diesel')) return true;
-            if ((f === 'Petrol' || f === 'Bencin') && (fuel === 'Petrol' || fuel === 'Bencin')) return true;
-            if ((f === 'Elektrika' || f === 'Electric') && (fuel === 'Elektrika' || fuel === 'Electric')) return true;
-            if ((f === 'Hibrid' || f === 'Hybrid') && (fuel === 'Hibrid' || fuel === 'Hybrid')) return true;
-            return false;
-        });
-        if (!matchesFuel) return false;
-    }
-    // Displacement (ccm) matching
-    if (filters.displacementFrom > 0 || (filters.displacementTo !== Infinity && filters.displacementTo > 0)) {
-        const cc = Number(l.engineCc ?? l.data?.engineCc ?? l.displacement ?? l.data?.displacement ?? 0);
-        if (filters.displacementFrom > 0 && cc < filters.displacementFrom) return false;
-        if (filters.displacementTo !== Infinity && filters.displacementTo > 0 && cc > filters.displacementTo) return false;
-    }
-
-    // Hybrid type matching
-    if (filters.hybridTypes && filters.hybridTypes.length > 0) {
-        const carHType = ((l.hybridType || '') + ' ' + (l.subtitle || '') + ' ' + (l.variant || '') + ' ' + (l.title || '')).toLowerCase();
-        const matchesHType = filters.hybridTypes.some(ht => {
-            const htl = ht.toLowerCase();
-            if (htl.includes('plug-in') || htl.includes('phev')) {
-                return carHType.includes('plug-in') || carHType.includes('phev') || carHType.includes('plugin');
-            }
-            if (htl.includes('blagi') || htl.includes('mhev')) {
-                return carHType.includes('blagi') || carHType.includes('mhev') || carHType.includes('mild');
-            }
-            if (htl.includes('klasični') || htl.includes('hev')) {
-                return carHType.includes('klasični') || carHType.includes('hev') || (!carHType.includes('plug-in') && !carHType.includes('phev'));
-            }
-            return carHType.includes(htl);
-        });
-        if (!matchesHType) return false;
-    }
-
-    // Hybrid engine matching
-    if (filters.hybridEngines && filters.hybridEngines.length > 0) {
-        const carText = ((l.fuel || '') + ' ' + (l.subtitle || '') + ' ' + (l.variant || '') + ' ' + (l.title || '')).toLowerCase();
-        const matchesHEngine = filters.hybridEngines.some(he => {
-            const hel = he.toLowerCase();
-            if (hel.includes('bencin')) return carText.includes('bencin') || carText.includes('petrol') || carText.includes('tsi') || carText.includes('tfsi') || carText.includes('v8') || carText.includes('v6');
-            if (hel.includes('dizel')) return carText.includes('dizel') || carText.includes('diesel') || carText.includes('tdi');
-            return carText.includes(hel);
-        });
-        if (!matchesHEngine) return false;
-    }
-
-    const transmission = l.transmission || l.data?.transmission;
-    if (filters.gears.length > 0 && !filters.gears.includes(transmission)) return false;
-    const drivetrain = l.drivetrain || l.data?.drivetrain;
-    if (filters.drivetrain.length > 0 && !filters.drivetrain.includes(drivetrain)) return false;
-
-    // Engine configuration & specific layout (V6, V8, R4, Boxer-6, etc.) matching
-    if (filters.engineConfigs && filters.engineConfigs.length > 0) {
-        const carLayout = ((l.engineLayout || '') + ' ' + (l.engineConfig || '') + ' ' + (l.subtitle || '') + ' ' + (l.variant || '') + ' ' + (l.title || '')).toLowerCase();
-        const matchesAnyCfg = filters.engineConfigs.some(cfg => {
-            const c = cfg.toLowerCase();
-            if (c === 'v-engine' || c === 'v-motor') return carLayout.includes('v6') || carLayout.includes('v8') || carLayout.includes('v10') || carLayout.includes('v12') || carLayout.includes('v-');
-            if (c === 'inline' || c === 'vrstni') return carLayout.includes('r3') || carLayout.includes('r4') || carLayout.includes('r5') || carLayout.includes('r6') || carLayout.includes('i3') || carLayout.includes('i4') || carLayout.includes('i5') || carLayout.includes('i6') || carLayout.includes('vrstni') || carLayout.includes('inline') || carLayout.includes('tdi') || carLayout.includes('tsi');
-            if (c === 'boxer' || c === 'bokser') return carLayout.includes('boxer') || carLayout.includes('bokser') || carLayout.includes('b4') || carLayout.includes('b6');
-            if (c === 'w-engine' || c === 'w-motor') return carLayout.includes('w12') || carLayout.includes('w16') || carLayout.includes('w-');
-            if (c === 'rotary' || c === 'wankel') return carLayout.includes('rotary') || carLayout.includes('wankel');
-            if (c === 'electric') return carLayout.includes('elektr') || l.fuel === 'Elektrika' || l.fuel === 'Electric';
-            if (c.startsWith('v')) return carLayout.includes(c);
-            if (c.startsWith('r')) return carLayout.includes(c) || carLayout.includes('i' + c.slice(1));
-            if (c.startsWith('boxer-')) return carLayout.includes(c) || carLayout.includes('b' + c.slice(6));
-            return carLayout.includes(c);
-        });
-        if (!matchesAnyCfg) return false;
-    }
-
-    // Features (Equipment)
-    if (filters.features && filters.features.length > 0) {
-        const itemFeatures = l.features || l.data?.features || [];
-        if (!Array.isArray(itemFeatures)) return false;
-        // Listing must have ALL selected features
-        const hasAll = filters.features.every(f => itemFeatures.includes(f));
-        if (!hasAll) return false;
-    }
-
-    // Electric filters (Range, Battery capacity)
-    if (filters.rangeKmFrom && Number(filters.rangeKmFrom) > 0) {
-        const range = Number(l.rangeKm ?? l.data?.rangeKm ?? l.range_km ?? l.data?.range_km ?? 0);
-        if (range < Number(filters.rangeKmFrom)) return false;
-    }
-    if (filters.batteryKwhFrom && Number(filters.batteryKwhFrom) > 0) {
-        const battery = Number(l.batteryKwh ?? l.data?.batteryKwh ?? l.battery_kwh ?? l.data?.battery_kwh ?? 0);
-        if (battery < Number(filters.batteryKwhFrom)) return false;
-    }
-
-    // Custom equipment (brand-specific, approved proposals)
-    if (filters.customEquipment && filters.customEquipment.length > 0) {
-        const listingCustom = Array.isArray(l.customEquipment) ? l.customEquipment.map(ce => ce.value) : [];
-        const hasAll = filters.customEquipment.every(v => listingCustom.includes(v));
-        if (!hasAll) return false;
-    }
-
-    // Exhaust sub-filters (only applied when SportExhaust is also selected)
-    if (filters.features && filters.features.includes('SportExhaust')) {
-        if (filters.exhaustBrands && filters.exhaustBrands.length > 0 && !filters.exhaustBrands.includes(l.exhaustBrand)) return false;
-        if (filters.exhaustTypes && filters.exhaustTypes.length > 0 && !filters.exhaustTypes.includes(l.exhaustType)) return false;
-    }
-
-    // Color & Paintwork
-    if (filters.colors && filters.colors.length > 0) {
-        const col = l.color || l.colour || l.data?.color || '';
-        if (!filters.colors.includes(col)) return false;
-    }
-    if (filters.paintwork && filters.paintwork.length > 0) {
-        const pw = l.paintwork || l.colorType || l.data?.paintwork || '';
-        if (!filters.paintwork.includes(pw)) return false;
-    }
-
-    // Rental filter
-    if (filters.najem === '1' && !l.isRental) return false;
-
-    return true;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -4231,7 +3389,6 @@ function setupCommercialSelector({ bodyTypeHidden, hiddenVType, getActiveTab, on
         grid.querySelectorAll('.commercial-vrsta-card').forEach(card => {
             card.addEventListener('click', () => drillInto(card.dataset.key));
         });
-        translateAdvancedSearchPage(grid);
         writeFilter();
         refreshIcons();
     }
@@ -4296,7 +3453,6 @@ function setupCommercialSelector({ bodyTypeHidden, hiddenVType, getActiveTab, on
         });
         writeFilter();
         if (onChange) onChange();
-        translateAdvancedSearchPage(grid);
         refreshIcons();
     }
 
@@ -4382,4 +3538,4 @@ export function initAdvancedSearchAuctionsPage() {
 }
 
 // Export for use by oglasi.js if needed
-export { matchesFilters, parseHashParams, bindPaintworkColorDynamics };
+export { parseHashParams, bindPaintworkColorDynamics };

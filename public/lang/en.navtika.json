@@ -1,4 +1,5 @@
 {
+  "search_btn": "Search boats",
   "cat_boat_equipment": "Boat equipment",
   "cat_boats": "Boats",
   "cat_catamaran": "Catamaran",
@@ -58,7 +59,7 @@
   "eval_error_alert": "An error occurred while estimating the boat's value.",
   "eval_mileage_label": "Engine hours (approx.)",
   "eval_mileage_placeholder": "e.g. 350",
-  "eval_no_comparables": "There are currently no exact matches on the portal. The estimate is based on a general depreciation algorithm.",
+  "eval_no_comparables": "There are too few similar vessels on the portal for an estimate. We need at least three listings of the same model and a similar year.",
   "eval_page_desc": "Enter the basic details of your boat and find out its current market value based on similar boats on our platform.",
   "eval_page_title_highlight": "my boat",
   "eval_results_desc_suffix": " similar boats (+/- 2 years).",
@@ -342,5 +343,22 @@
   "b2b_ext_inventory": "Boat inventory",
   "profile_plate_label": "Registration number",
   "profile_plate_placeholder": "e.g. IZ-1234",
-  "profile_nickname_placeholder": "e.g. My boat"
+  "profile_nickname_placeholder": "e.g. My boat",
+  "navtika_filter_unstated": "Sellers do not state this yet: {filters}. Listings without this detail are shown too, so ask the seller.",
+  "navtika_engine_count": "Number of engines",
+  "navtika_cabins": "Cabins and berths",
+  "navtika_hull_material": "Hull material",
+  "navtika_ce_category": "CE category",
+  "navtika_fuel_tank": "Fuel tank",
+  "navtika_water_tank": "Water tank",
+  "form_contact_person": "Contact person’s full name",
+  "form_company_name": "Company name",
+  "form_tax_number": "Tax number",
+  "form_company_address": "Company address",
+  "register_btn_next": "Continue to the choice of activity",
+  "register_step_activity": "Choice of activity",
+  "register_activity_hint": "You can choose more than one.",
+  "register_welcome": "Welcome!",
+  "register_success_msg": "Your business account has been created and is being reviewed. An administrator will confirm your profile shortly.",
+  "region_tujina": "Abroad"
 }

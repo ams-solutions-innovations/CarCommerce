@@ -1,5 +1,6 @@
 import { icon } from './icons.js';
 import { t } from '../../core/i18n.js';
+import { failureText } from '../../utils/errorMap.js';
 
 export function openAutoHubDialog({title,body,submitLabel,onSubmit,signal}) {
     const dialog=document.createElement('dialog');
@@ -31,7 +32,7 @@ export function openAutoHubDialog({title,body,submitLabel,onSubmit,signal}) {
         const button=dialog.querySelector('[type="submit"]');
         const error=dialog.querySelector('.ah-dialog-error');button.disabled=true;error.hidden=true;
         try{await onSubmit(new FormData(event.target),dialog);if(dialog.isConnected)close();}
-        catch(failure){if(dialog.isConnected){error.textContent=failure.message||t('ah_save_failed','Shranjevanje ni uspelo. Poskusite znova.');error.hidden=false;button.disabled=false;}}
+        catch(failure){if(dialog.isConnected){error.textContent=failureText(failure,t('ah_save_failed','Shranjevanje ni uspelo. Poskusite znova.'));error.hidden=false;button.disabled=false;}}
     });
     dialog.showModal();
     return {dialog,close};

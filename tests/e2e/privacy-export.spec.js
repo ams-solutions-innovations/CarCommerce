@@ -53,6 +53,42 @@ test('an incomplete export identifies failed records and preserves empty results
     await expect(page.locator('[data-export-status]')).toHaveText('Izvoz je pripravljen.');
 });
 
+test('the export holds business records and those an account cannot read directly', async ({ page }) => {
+    const read = async () => {
+        const download = page.waitForEvent('download');
+        await page.locator('[data-gdpr-export]').click();
+        const chunks = [];
+        for await (const chunk of await (await download).createReadStream()) chunks.push(chunk);
+        return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    };
+    await page.goto('/profil?tab=settings');
+    await expect(page.locator('[data-gdpr-export]')).toBeEnabled();
+    await page.route('**/rest/v1/rpc/my_data_export', route => route.fulfill({ status: 404, json: { message: 'Missing' } }), { times: 1 });
+    const partial = await read();
+    expect(partial.exportStatus).toEqual({ complete: false, failedRecords: ['otherData'] });
+    expect(partial.records.listings).toEqual([]);
+    await expect(page.locator('[data-export-status]')).toContainText('dražbe, kontakti oglasov, servisni vnosi, prijave in ocene prodajalcev');
+
+    const sections = { bids: [{ amount: 1300 }], auctions: [], reports: [{ reason: 'spam' }], sellerStatus: { identity_verified_at: null } };
+    await page.route('**/rest/v1/rpc/my_data_export', route => route.fulfill({ json: sections }));
+    // Services of all providers are public, so the request itself has to ask only for the person's own.
+    await page.route(/\/rest\/v1\/(services|inventory|tire_storage)\?/, route =>
+        route.fulfill({ json: [{ provider_id: new URL(route.request().url()).searchParams.get('provider_id') }] }));
+    const own = [{ provider_id: 'eq.11111111-1111-4111-8111-111111111111' }];
+    // The database cuts long answers, so the export has to ask until nothing is left.
+    await page.route(/\/rest\/v1\/leads\?/, route => {
+        const query = new URL(route.request().url()).searchParams;
+        const from = Number(query.get('offset') || 0);
+        const all = Array.from({ length: 1203 }, (_, id) => ({ id }));
+        return route.fulfill({ json: all.slice(from, from + Math.min(1000, Number(query.get('limit') || 1000))) });
+    });
+    const complete = await read();
+    expect(complete.exportStatus).toEqual({ complete: true, failedRecords: [] });
+    expect(complete.records.leads).toHaveLength(1203);
+    expect(complete.records).toMatchObject({ ...sections, listings: [], bookings: [], services: own, inventory: own, tireStorage: own });
+    await expect(page.locator('[data-export-status]')).toHaveText('Izvoz je pripravljen.');
+});
+
 test('account deletion requires confirmation and leaves export available after rejection', async ({ page }) => {
     const calls = [];
     await page.route('**/api/account', route => {

@@ -7,6 +7,8 @@ import { t, translatePage, i18nReady } from './core/i18n.js';
 import { PLATFORM } from './config/platform.js';
 import { authCallbackPath } from './lib/authCallback.js';
 import { fetchStatic } from './core/staticFiles.js';
+import { safeReturnTo } from './lib/redirect.js';
+import { showToast } from './utils/toast.js';
 
 // ── Route definitions ─────────────────────────────────────────────────────────
 const routes = {
@@ -107,7 +109,7 @@ const JS_ONLY_VIEWS = new Set([
 // An explicit allowlist is required because the SPA host returns index.html (HTTP
 // 200) for missing files, so a probe fetch can't reliably detect a missing variant.
 const PLATFORM_VIEW_VARIANTS = {
-    avto: new Set(['home', 'advanced-search', 'advanced-search-auctions', 'advanced-search-rental', 'drazbe', 'auction-listing', 'najem', 'login', 'register']),
+    avto: new Set(['home', 'advanced-search', 'advanced-search-auctions', 'advanced-search-rental', 'najem', 'login', 'register']),
     navtika: new Set(['home', 'advanced-search', 'oglasi', 'drazbe', 'auction-listing']),
 };
 
@@ -132,12 +134,22 @@ export function restoreScrollPosition() {
 }
 
 // ── Programmatic navigation ───────────────────────────────────────────────────
-export async function navigateTo(path, { scrollToTop = true } = {}) {
+// A link to a form that is already open must not clear what was entered.
+const FORMS = ['/iskanje', '/iskanje-drazbe', '/iskanje-najem', '/profil', '/garaža'];
+
+export async function navigateTo(path, { scrollToTop = true, replace = false } = {}) {
     const base = import.meta.env.BASE_URL;
     const cleanBase = base.endsWith('/') ? base.slice(0, -1) : base;
     const targetPath = (base !== '/' && path.startsWith('/')) ? `${cleanBase}${path}` : path;
+    const { href, pathname } = window.location;
+    const sameAddress = new URL(targetPath, href).href === href;
+    // After Back, while a form asks about unsaved input, the address is already that of another page.
+    if (sameAddress && decodeURIComponent(pathname) === _lastLoadedPath && FORMS.includes(_lastLoadedPath)) {
+        if (scrollToTop) restoreScrollPosition();
+        return;
+    }
     if(!await mayNavigate(targetPath))return;
-    history.pushState({}, '', targetPath);
+    history[replace || sameAddress ? 'replaceState' : 'pushState']({}, '', targetPath);
     const result = await router(true);
     if (scrollToTop) {
         restoreScrollPosition();
@@ -232,7 +244,6 @@ async function loadView(viewName) {
         applyLegalPlatformTokens(APP);
         if (PLATFORM.id === 'avto' && viewName === 'contact') setupSupport(APP);
 
-        // Track the loaded path so filter-only param changes skip a full reload.
         _lastLoadedPath = decodeURIComponent(window.location.pathname);
         lastLoadedUrl=window.location.pathname+window.location.search;
 
@@ -250,7 +261,7 @@ async function loadView(viewName) {
     }
 }
 
-// Track the last loaded path so same-path navigations (filter params) don't reload the view.
+// The path on screen; a page that follows its address itself is not loaded again for it.
 let _lastLoadedPath = null;
 
 // ── Main router function ──────────────────────────────────────────────────────
@@ -289,10 +300,9 @@ async function router(guardApproved=false) {
         history.replaceState(null, '', path + (params.size ? `?${params}` : '') + window.location.hash);
     }
 
-    // If only query params changed (same path already loaded), let the page
-    // handle the update itself rather than reloading the whole view.
-    if (path === _lastLoadedPath && ['/oglasi','/iskanje','/iskanje-drazbe','/iskanje-najem','/drazbe','/najem','/profil','/garaža'].includes(path)) {
-        document.dispatchEvent(new CustomEvent('routeParamsChanged', { detail: { path, search: window.location.search } }));
+    // Only the choices in the address changed: a page that follows them itself says so with
+    // preventDefault(). Any other page is loaded again, so that the link does what it says.
+    if (path === _lastLoadedPath && !document.dispatchEvent(new CustomEvent('routeParamsChanged', { cancelable: true }))) {
         lastLoadedUrl=window.location.pathname+window.location.search;
         restoreScrollPosition();
         return;
@@ -304,6 +314,8 @@ async function router(guardApproved=false) {
     document.body.classList.toggle('is-b2b-route', isB2BRoute);
     document.body.classList.toggle('is-b2b', isB2BRoute);
 
+    // A page still loading would open after this cleanup and never be cleaned up itself.
+    viewLoadSequence++;
     // Dispatch event to allow cleanup (e.g. unmounting React) before replacing content
     document.dispatchEvent(new CustomEvent('beforeRouteChange', { detail: { path } }));
 
@@ -317,7 +329,10 @@ async function router(guardApproved=false) {
         const { data: { session } } = await supabase.auth.getSession();
         const user = session?.user ?? null;
         if (!user) {
-            navigateTo(authCallbackPath(window.location.search, window.location.hash) || PROTECTED_REDIRECT);
+            // Every refusal replaces the address: Back must lead to the page before it.
+            const here = path + window.location.search;
+            navigateTo(authCallbackPath(window.location.search, window.location.hash)
+                || (here === '/dashboard' ? PROTECTED_REDIRECT : `${PROTECTED_REDIRECT}?next=${encodeURIComponent(here)}`), { replace: true });
         } else if (route.adminOnly) {
             // Only a trusted, time-limited invitation for this exact user can be redeemed.
             if (user.email_confirmed_at) {
@@ -329,24 +344,27 @@ async function router(guardApproved=false) {
                 .eq('id', user.id)
                 .maybeSingle();
             if (!prof?.is_admin && prof?.prefs?.role !== 'moderator') {
-                navigateTo('/');
+                navigateTo('/', { replace: true });
             } else {
                 await loadView(route.view);
             }
         } else if (route.b2bOnly) {
             // An administrator may have verified the business since the last page.
-            const profile = await fetchB2BProfile(user, { force: true });
+            const profile = await accountProfile(user, { force: true });
             if (profile?.sellerType !== 'business') {
-                navigateTo('/dashboard');
+                navigateTo('/dashboard', { replace: true });
             } else {
                 await loadView(route.view);
             }
         } else if (route.view === 'dashboard') {
-            const profile = await fetchB2BProfile(user);
+            const profile = await accountProfile(user);
             const params = new URLSearchParams(window.location.search);
             const explicitPersonal = params.get('view') === 'personal' || params.has('tab');
-            if (profile?.sellerType === 'business' && !explicitPersonal) {
-                navigateTo('/b2b');
+            if (params.has('next')) {
+                // MojaNavtika opens this page for /zacetek, where Google and e-mailed links return.
+                navigateTo(safeReturnTo(params.get('next'), '/dashboard'), { replace: true });
+            } else if (profile?.sellerType === 'business' && !explicitPersonal) {
+                navigateTo('/b2b', { replace: true });
             } else {
                 await loadView(route.view);
             }
@@ -355,8 +373,27 @@ async function router(guardApproved=false) {
         }
         return;
     } else {
+        // Google brings the person back to the home page; if the sign-in failed, the sign-in page says why.
+        const failed = path === '/' && authCallbackPath(window.location.search, window.location.hash);
+        if (failed && !(await supabase.auth.getSession()).data.session) {
+            navigateTo(failed, { replace: true });
+            return;
+        }
         await loadView(route.view);
     }
+}
+
+/** The profile; a company entered at registration is stored on the first signed-in visit. */
+async function accountProfile(user, options) {
+    const profile = await fetchB2BProfile(user, options);
+    if (profile?.sellerType === 'business' || !user.user_metadata?.company) return profile;
+    try {
+        await (await import('./services/accountFlowService.js')).finishBusinessSignup(user);
+    } catch (error) {
+        console.error('[Router] The company from registration was not stored:', error);
+        showToast(t('register_company_unsaved', 'Podatkov podjetja še ni bilo mogoče shraniti. Osvežite stran.'), 'alert-circle');
+    }
+    return fetchB2BProfile(user, { force: true });
 }
 
 // ── Boot ──────────────────────────────────────────────────────────────────────

@@ -8,6 +8,7 @@ body.platform-avto {
   --ah-blue: #2563eb;
   --ah-link: #1d4ed8;
   --ah-positive: #0f766e;
+  --ah-danger: #b91c1c;
   --ah-bar-strong: #0b1f3f;
   color-scheme: light;
   --ah-blue-hover: #1d4ed8;
@@ -33,6 +34,7 @@ body.platform-avto.dark-mode {
   color-scheme: dark;
   --ah-link: #93bbff;
   --ah-positive: #5eead4;
+  --ah-danger: #fca5a5;
   --ah-bar-strong: #edf4ff;
   --ah-bg: #0b1628;
   --ah-surface: #13233a;

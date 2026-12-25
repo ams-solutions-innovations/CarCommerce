@@ -27,6 +27,8 @@ let userMarker = null;
 let filterDebounce = null;
 let selectedBrands = [];
 let businesses = [];
+// What the controls of a freshly opened page show.
+const NO_FILTERS = { types: ['dealer', 'service', 'vulcanizer'], brands: [], authorized: false, leasing: false, tyreStorage: false, dryStorage: false, minRating: 0, radius: 0 };
 
 // ── Helpers ──────────────────────────────────────────────────
 function getStars(rating) {
@@ -235,7 +237,7 @@ function updateActiveFiltersCount() {
     if (f.tyreStorage) count++;
     if (f.dryStorage) count++;
     if (f.minRating > 0) count++;
-    if (f.radius !== 20) count++;
+    if (f.radius > 0) count++;
 
     const badge = document.getElementById('activeFiltersCount');
     if (badge) {
@@ -399,7 +401,7 @@ function setupFilters() {
 
 // ── Reset all filters ─────────────────────────────────────────
 function resetFilters() {
-    store.updateFilters({ types: ['dealer', 'service', 'vulcanizer'], brands: [], authorized: false, leasing: false, tyreStorage: false, dryStorage: false, minRating: 0, radius: 20 });
+    store.updateFilters(NO_FILTERS);
 
     document.querySelectorAll('.type-pill').forEach(p => { p.classList.add('active'); p.setAttribute('aria-pressed', 'true'); });
     // Reset brand dropdown pills and select trigger
@@ -431,10 +433,29 @@ function resetFilters() {
     if (ratingSlider) ratingSlider.value = 0;
     if (ratingVal) ratingVal.textContent = '0';
 
-    const dist20 = document.getElementById('dist20');
-    if (dist20) dist20.checked = true;
+    document.getElementById('distAny').checked = true;
 
     applyFilters();
+}
+
+/** The visitor's place and the nearest business in one view. */
+function showUserOnMap() {
+    if (!leafletMap) return;
+    userMarker?.remove();
+    userMarker = null;
+    const loc = store.userLocation;
+    if (!loc) return;
+    userMarker = window.L.marker([loc.lat, loc.lng], {
+        icon: window.L.divIcon({
+            className: '',
+            html: `<div class="user-location-pulse"></div>`,
+            iconSize: [16, 16],
+            iconAnchor: [8, 8]
+        })
+    }).addTo(leafletMap).bindPopup('📍 Vaša lokacija');
+    const [nearest] = sortBusinesses(store.filteredBusinesses, 'distance');
+    const points = [loc, ...(nearest?._distance != null ? [nearest.location] : [])].map(p => [p.lat, p.lng]);
+    leafletMap.flyToBounds(points, { padding: [60, 60], maxZoom: 12, duration: 1.2 });
 }
 
 // ── Geolocate user ────────────────────────────────────────────
@@ -449,39 +470,20 @@ function locateUser() {
 
     navigator.geolocation.getCurrentPosition(
         pos => {
-            if (!leafletMap) return;
+            if (!labelEl?.isConnected) return;
             const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
             store.setUserLocation(loc);
-            if (labelEl) labelEl.textContent = `Moja lokacija (${loc.lat.toFixed(3)}, ${loc.lng.toFixed(3)})`;
-
-            // Add/update user marker
-            if (userMarker) leafletMap.removeLayer(userMarker);
-            userMarker = window.L.marker([loc.lat, loc.lng], {
-                icon: window.L.divIcon({
-                    className: '',
-                    html: `<div class="user-location-pulse"></div>`,
-                    iconSize: [16, 16],
-                    iconAnchor: [8, 8]
-                })
-            }).addTo(leafletMap).bindPopup('📍 Vaša lokacija');
-
-            leafletMap.flyTo([loc.lat, loc.lng], 12, { animate: true, duration: 1.2 });
+            labelEl.textContent = `Moja lokacija (${loc.lat.toFixed(3)}, ${loc.lng.toFixed(3)})`;
             applyFilters();
+            showUserOnMap();
         },
         err => {
-            if (!leafletMap) return;
+            if (!labelEl?.isConnected) return;
             console.warn('[MapPage] Geolocation error:', err.message);
-            // MojaNavtika businesses are spread along the coast (and Croatia), so a
-            // tight default radius around an inland point would hide them all —
-            // leave location unset to show every marina/seller. Carcommerce defaults to
-            // Ljubljana center as before.
-            if (PLATFORM.id === 'navtika') {
-                if (labelEl) labelEl.textContent = 'Vsa podjetja (vse lokacije)';
-            } else {
-                if (labelEl) labelEl.textContent = 'Ljubljana (privzeto)';
-                store.setUserLocation({ lat: 46.0511, lng: 14.5051 });
-            }
+            labelEl.textContent = 'Vsa podjetja (vse lokacije)';
+            store.setUserLocation(null);
             applyFilters();
+            showUserOnMap();
         },
         { timeout: 8000 }
     );
@@ -541,7 +543,6 @@ function patchMapUIForPlatform() {
 
 // ── Map Page Init ─────────────────────────────────────────────
 export async function initMapPage() {
-    if(PLATFORM.id==='avto')return import('./business-directory.js').then(module=>module.initBusinessDirectoryPage({mapPage:true}));
     const host = document.getElementById('mapBusinessList');
     markers = {};
     userMarker = null;
@@ -558,38 +559,17 @@ export async function initMapPage() {
         : businesses.length ? 'Prikazana so potrjena podjetja. Mesto na zemljevidu je središče kraja.' : 'Na zemljevidu še ni potrjenih podjetij.';
     document.getElementById('app-container')?.prepend(notice);
 
-    // Make sure Leaflet is available
-    await leaflet;
-    if (!host.isConnected) return;
-    if (!window.L) {
-        console.error('[MapPage] Leaflet not loaded!');
-        return;
-    }
-
     // Load all businesses into store
     store.setBusinesses(businesses);
-
-    // Init Leaflet map
-    leafletMap = window.L.map('businessMap', {
-        // MojaNavtika centers on the Adriatic coast; Carcommerce on Slovenia's centre.
-        center: PLATFORM.id === 'navtika' ? [45.3, 13.9] : [46.1512, 14.9955],
-        zoom: PLATFORM.id === 'navtika' ? 8 : 8,
-        zoomControl: false
-    });
-
-    document.addEventListener('beforeRouteChange', () => { leafletMap?.remove(); leafletMap = null; }, { once: true });
-
-    // OpenStreetMap tiles
-    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© OpenStreetMap contributors',
-        maxZoom: 19
-    }).addTo(leafletMap);
 
     // Patch UI labels for navtika (must run before setupFilters wires listeners)
     patchMapUIForPlatform();
 
     // Setup filter sidebar
     setupFilters();
+
+    // The controls start empty, so nothing chosen on an earlier visit may stay in force.
+    store.updateFilters(NO_FILTERS);
 
     // Pre-filter from URL query param (e.g. #/zemljevid?type=service from header links)
     const typeParam = new URLSearchParams(window.location.search).get('type');
@@ -600,7 +580,6 @@ export async function initMapPage() {
     } else {
         // Default: select all types
         document.querySelectorAll('.type-pill').forEach(p => { p.classList.add('active'); p.setAttribute('aria-pressed', 'true'); });
-        store.updateFilters({ types: ['dealer', 'service', 'vulcanizer'] });
     }
 
     // Initial render
@@ -617,4 +596,28 @@ export async function initMapPage() {
 
     // Auto-detect location
     setTimeout(locateUser, 500);
+
+    // The map library comes from another server: the list above does not wait for it.
+    await leaflet;
+    if (!host.isConnected) return;
+    if (!window.L) {
+        document.querySelector('.map-page').classList.add('no-map');
+        document.getElementById('businessMap').innerHTML = `<p class="map-no-results" role="status">${t('map_unavailable', 'Zemljevida trenutno ni mogoče naložiti. Podjetja so na seznamu.')}</p>`;
+        return;
+    }
+    leafletMap = window.L.map('businessMap', {
+        // MojaNavtika centers on the Adriatic coast; Carcommerce on Slovenia's centre.
+        center: PLATFORM.id === 'navtika' ? [45.3, 13.9] : [46.1512, 14.9955],
+        zoom: PLATFORM.id === 'navtika' ? 8 : 8,
+        zoomControl: false
+    });
+    document.addEventListener('beforeRouteChange', () => { leafletMap?.remove(); leafletMap = null; }, { once: true });
+
+    // OpenStreetMap tiles
+    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors',
+        maxZoom: 19
+    }).addTo(leafletMap);
+    renderMarkers(store.filteredBusinesses);
+    showUserOnMap();
 }

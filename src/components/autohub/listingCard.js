@@ -12,11 +12,10 @@ import {
     kwToHp,
     fuelLabel,
     formatDisplacement,
-    getCardDisplayPrefs,
-    deriveCarEngineLayout,
-    deriveCarOwnersLabel,
-    deriveCarBatteryHealth
+    getCardDisplayPrefs
 } from '../../utils/listingUtils.js';
+import { isVehicle, itemFacts, ownersLabel, usageLabel } from '../../utils/listingFacts.js';
+import { isUnpoweredTrailer } from '../../data/listingCategories.js';
 import { icon } from './icons.js';
 import { cardPhotos } from '../../utils/cardPhotos.js';
 
@@ -32,6 +31,7 @@ const spec = (glyph, text, prefs, fieldKey, extraCls = '', extraAttrs = '') =>
     `<span class="ah-spec${extraCls ? ' ' + extraCls : ''}" ${visAttr(prefs, fieldKey)}${extraAttrs ? ' ' + extraAttrs : ''}>${icon(glyph)}${escHtml(text)}</span>`;
 
 export function listingDisplayPrice(car) {
+    if(car.callForPrice)return 0;
     const original=Number(car.priceEur||car.priceRaw||(typeof car.price==='number'?car.price:0));
     const sale=Number(car.salePriceEur);
     return sale>0&&sale<original?sale:original;
@@ -43,19 +43,17 @@ export function renderAutoHubListingCard(car, { images: allImages, inCompare, fa
     const images = allImages;
     const prefs = getCardDisplayPrefs();
     const id = escHtml(String(car.id));
-    const originalPrice = Number(car.priceEur || car.priceRaw || (typeof car.price === 'number' ? car.price : 0));
+    const originalPrice = car.callForPrice ? 0 : Number(car.priceEur || car.priceRaw || (typeof car.price === 'number' ? car.price : 0));
     const salePrice = Number(car.salePriceEur);
     const discounted = salePrice > 0 && salePrice < originalPrice;
     const displayPrice = discounted ? salePrice : originalPrice;
-    const mileage = car.mileageKm ?? car.mileage;
-    const mileageText = typeof mileage === 'number' ? `${fmt(mileage)} km` : (mileage || '—');
     const fuel = fuelLabel(car.fuel);
     const logo = getBrandLogo(car.make || car.brand);
     const location = typeof car.location === 'object' ? car.location?.city || car.location?.region || '' : car.location || '';
     const seller = typeof car.seller === 'object' ? car.seller?.name || car.seller?.companyName || '' : car.seller || '';
     const ratingColor = rating?.stars >= 4 ? '#0f766e' : rating?.stars <= 2 ? '#c2410c' : '#475569';
     const marker = rating?.stars >= 4 ? '22%' : rating?.stars <= 2 ? '78%' : '49%';
-    const title = [car.make || car.brand, car.model].filter(Boolean).join(' ') || car.title;
+    const title = (!isVehicle(car) && car.title) || [car.make || car.brand, car.model].filter(Boolean).join(' ') || car.title;
     const isAuction = !!auction || car.entryType === 'auction';
     const isRental = car.listingType === 'rental' || Boolean(car.isRental);
     const electrified = isElectrifiedVehicle(car);
@@ -68,14 +66,14 @@ export function renderAutoHubListingCard(car, { images: allImages, inCompare, fa
     // Consumption values (Combined, City, Highway)
     const consCombRaw = Number(car.fuelL100kmCombined || car.fuelL100km);
     const hasComb = !electric && !isNaN(consCombRaw) && consCombRaw > 0;
-    const consCityRaw = Number(car.fuelL100kmCity || (hasComb ? (consCombRaw * 1.18).toFixed(1) : 0));
-    const consHwyRaw = Number(car.fuelL100kmHighway || (hasComb ? Math.max(0.8, consCombRaw * 0.85).toFixed(1) : 0));
+    const consCityRaw = electric ? 0 : Number(car.fuelL100kmCity) || 0;
+    const consHwyRaw = electric ? 0 : Number(car.fuelL100kmHighway) || 0;
 
     // Additional optional fields
-    const ownersText = deriveCarOwnersLabel(car);
-    const engineLayoutText = deriveCarEngineLayout(car);
+    const ownersText = ownersLabel(car);
+    const engineLayoutText = car.engineConfig || car.engineLayout || car.cylinderLayout || car.engineType || '';
     const driveText = car.driveType || '';
-    const batteryHealthText = deriveCarBatteryHealth(car);
+    const batteryHealthText = Number(car.batteryHealth) > 0 ? `${Number(car.batteryHealth)} %` : '';
     const dispUnit = localStorage.getItem(lsKey('displacement_unit')) || 'cc';
     const dispText = car.engineCc ? formatDisplacement(car.engineCc, dispUnit, getCurrentLang()) : '';
 
@@ -90,13 +88,13 @@ export function renderAutoHubListingCard(car, { images: allImages, inCompare, fa
         </div>
         <div class="ah-card-content">
             <div class="ah-card-heading"><div><h2><a href="${detailHref}">${escHtml(title)}</a></h2><p class="ah-card-subtitle">${escHtml(car.variant || car.subtitle || (car.powerKw ? `${car.powerKw} kW` : ''))}</p></div>${logo ? `<img class="ah-card-brand" src="${escHtml(logo)}" alt="">` : ''}</div>
-            <div class="ah-card-price"><strong>${displayPrice ? price(displayPrice) : escHtml(car.price || t('price_on_request','Cena po dogovoru'))}</strong>${discounted ? `<del>${price(originalPrice)}</del>` : ''}</div>
+            <div class="ah-card-price"><strong>${displayPrice ? price(displayPrice) : escHtml(t('cl_label_call_for_price','Cena na vpogled'))}</strong>${discounted ? `<del>${price(originalPrice)}</del>` : ''}</div>
             ${rating ? `<div class="ah-card-rating" ${visAttr(prefs, 'fairPrice')} style="--ah-rating-color:${ratingColor};--ah-rating-position:${marker}${prefs.fairPrice ? '' : ';display:none'}"><span>${escHtml(rating.label)}</span><div class="ah-rating-track"><i></i></div></div>` : ''}
             ${auctionBadges}
             <div class="ah-card-specs">${
-                spec('calendar', car.year || '—', prefs, 'year')
+                isVehicle(car) ? spec('calendar', car.year || '—', prefs, 'year') : itemFacts(car).slice(0, 4).map(([, value]) => `<span class="ah-spec">${escHtml(value)}</span>`).join('')
             }${
-                spec('gauge', mileageText, prefs, 'mileage')
+                !isVehicle(car) || isUnpoweredTrailer(car) ? '' : spec('gauge', usageLabel(car) || '—', prefs, 'mileage')
             }${
                 fuel ? spec(electric ? 'bolt' : 'fuel', fuel, prefs, 'fuel') : ''
             }${
@@ -118,9 +116,9 @@ export function renderAutoHubListingCard(car, { images: allImages, inCompare, fa
             }${
                 hasComb ? spec('drop', `${decimalLabel(consCombRaw)} L/100 km`, prefs, 'consumptionCombined') : ''
             }${
-                hasComb && consCityRaw > 0 ? spec('drop', `Mesto ${decimalLabel(consCityRaw)} L`, prefs, 'consumptionCity') : ''
+                consCityRaw > 0 ? spec('drop', `Mesto ${decimalLabel(consCityRaw)} L`, prefs, 'consumptionCity') : ''
             }${
-                hasComb && consHwyRaw > 0 ? spec('drop', `AC ${decimalLabel(consHwyRaw)} L`, prefs, 'consumptionHighway') : ''
+                consHwyRaw > 0 ? spec('drop', `AC ${decimalLabel(consHwyRaw)} L`, prefs, 'consumptionHighway') : ''
             }${
                 ownersText ? spec('user', ownersText, prefs, 'owners') : ''
             }${

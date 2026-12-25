@@ -32,3 +32,38 @@ test('create-listing page renders wizard', async ({ page }) => {
     // typeSelect step renders a .cl-card; auth redirect would show #loginForm
     await expect(page.locator('.cl-card, #loginForm').first()).toBeVisible({ timeout: 10_000 });
 });
+
+for (const [portal, address] of [['CarCommerce', '/'], ['MojaNavtika', 'http://localhost:4174/']]) {
+    test(`${portal} opens while the server with the icons does not answer, and draws them later`, async ({ page }) => {
+        let answer;
+        const waiting = new Promise(resolve => { answer = resolve; });
+        await page.route(/unpkg\.com/, async route => {
+            await waiting;
+            await route.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: 'window.lucide = { createIcons: () => { document.body.dataset.icons = "drawn"; } };' });
+        });
+        await page.goto(address, { waitUntil: 'commit' });
+        await expect(page.locator('#app-container')).toHaveAttribute('data-view', 'home');
+        answer();
+        await expect(page.locator('body')).toHaveAttribute('data-icons', 'drawn');
+    });
+
+    test(`${portal}: a page left before its code arrives does not draw over the next one`, async ({ page }) => {
+        await page.goto(address);
+        await page.waitForFunction(() => typeof window.navigateTo === 'function');
+        let arrive;
+        const waiting = new Promise(resolve => { arrive = resolve; });
+        await page.route(/\/assets\/accounts\.autohub-.*\.js/, async route => { await waiting; await route.continue(); });
+
+        const code = page.waitForEvent('requestfinished', request => request.url().includes('/assets/accounts.autohub-'));
+        await page.evaluate(() => { void window.navigateTo('/pozabljeno-geslo'); });
+        await expect(page.locator('#app-container')).toHaveAttribute('data-view', 'account-forgot');
+        await page.evaluate(() => { void window.navigateTo('/faq'); });
+        const questions = page.getByRole('heading', { level: 1, name: 'Pogosta vprašanja' });
+        await expect(questions).toBeVisible();
+        arrive();
+        await code;
+        await page.waitForTimeout(400); // the late page would draw itself now
+        await expect(questions).toBeVisible();
+        await expect(page.locator('[data-account-form]')).toHaveCount(0);
+    });
+}

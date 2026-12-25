@@ -185,7 +185,7 @@ test('Moto: 9 functional profiles (road, offroad, enduro, scooter, snowmobile, E
     assert.ok(kart.dimensionFields.includes('kartClass'));
 });
 
-test('MojaNavtika: all 6 categories hide irrelevant sections and expose domain fields', () => {
+test('MojaNavtika: every kind of vessel hides irrelevant sections and expose domain fields', () => {
     const jetski = resolveNavtikaFilterSpec('jet-ski');
     assert.equal(jetski.showHullAccordion, false);
     assert.equal(jetski.showCabinsBerths, false);
@@ -200,14 +200,6 @@ test('MojaNavtika: all 6 categories hide irrelevant sections and expose domain f
     assert.equal(outboard.showEngineHours, true, 'outboard engines MUST show engineHoursTo');
     assert.equal(outboard.showOutboardFields, true);
     assert.equal(outboard.showHullAccordion, false);
-
-    const oprema = resolveNavtikaFilterSpec('oprema');
-    assert.equal(oprema.showEngineAccordion, false, 'oprema must not show Motor in pogon');
-    assert.equal(oprema.showTrailerFields, false);
-
-    const boatTrailer = resolveNavtikaFilterSpec('oprema', ['PrikoliceZaPlovila']);
-    assert.equal(boatTrailer.showEngineAccordion, false);
-    assert.equal(boatTrailer.showTrailerFields, true);
 
     const sail = resolveNavtikaFilterSpec('jadrnice');
     assert.equal(sail.showSailFields, true);

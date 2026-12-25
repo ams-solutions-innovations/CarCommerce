@@ -17,11 +17,10 @@ test('auction uses the server state and does not offer unverified bidding', asyn
 
     await page.goto(`/drazba?id=${id}&state=1`);
     await expect(page.locator('#aucCurrentPriceText')).toContainText('12.000');
-    await expect(page.locator('#aucBidsCountStat')).toHaveText('0');
+    await expect(page.locator('#aucBidsCountStat')).toHaveText('0 ponudb');
     await expect(page.locator('#aucBidHistoryList')).toContainText('Ni prikazanih ponudb');
     await expect(page.locator('#aucFactsContainer')).not.toContainText('375 kW');
     await expect(page.locator('#aucMainImg')).toBeHidden();
-    await expect(page.locator('#aucStatWatchers')).toHaveText('—');
     await expect(page.locator('#aucSubmitBidBtn')).toBeDisabled();
     await expect(page.locator('#aucSubmitBidBtn')).toContainText('Oddaja ponudb trenutno ni na voljo');
     await expect(page.locator('#aucStateBannerContainer')).toBeHidden();

@@ -7,6 +7,7 @@ import { authCallbackPath } from '../lib/authCallback.js';
 import { REGIONS } from '../data/locationData.js';
 import { text, icon, escHtml } from '../components/autohub/vehicleUi.js';
 import { brandAsset, AUTOHUB_LOGO } from '../components/autohub/icons.js';
+import { failureText } from '../utils/errorMap.js';
 
 const intents = [
     ['buy', 'car', 'ob_buy', 'Iščem vozilo'],
@@ -221,7 +222,7 @@ export async function initAutoHubOnboardingPage() {
     } catch (error) {
         if (!signal.aborted) host.innerHTML = `<div class="ah-container ah-workspace ah-vehicle-empty">
             <h1>${text('ob_load_failed', 'Nastavitve računa ni mogoče odpreti')}</h1>
-            <p role="alert">${escHtml(error.message)}</p>
+            <p role="alert">${escHtml(failureText(error))}</p>
             <a class="ah-blue-button" href="/prijava">${text('login_title', 'Prijava')}</a>
         </div>`;
         return;
@@ -253,7 +254,7 @@ export async function initAutoHubOnboardingPage() {
             await navigateTo(returnTo || search);
         } catch (error) {
             if (signal.aborted) return;
-            errorArea.textContent = error.message;
+            errorArea.textContent = failureText(error);
             errorArea.hidden = false;
             errorArea.focus();
         } finally {

@@ -1,10 +1,9 @@
 import { t } from '../core/i18n.js';
+import { escHtml } from './escHtml.js';
 import { icon } from '../components/autohub/icons.js';
 import { getBrandLogo, getBrandInitial, isBrandMonochrome } from '../data/brandLogos.js';
 import { getBrandRgb } from '../data/brandColors.js';
 import { getCountryRgb, getCountryOptionHtml, getCountryTriggerHtml } from '../data/countryFlags.js';
-import { PLATFORM } from '../config/platform.js';
-import { getBrandCount } from '../data/popularBrands.js';
 import { isPhone } from './viewport.js';
 import '../../css/custom-select-sheet.css';
 
@@ -20,7 +19,8 @@ function getVehicleArtHtml(option) {
     return art ? `<span class="custom-select-vehicle-art" data-vehicle-art="${safeFile}">${art}</span><span>${name}</span>` : name;
 }
 
-function getIconTriggerHtml(text, iconName, isIconOnly = false) {
+function getIconTriggerHtml(label, iconName, isIconOnly = false) {
+    const text = escHtml(label);
     if (!iconName) return text;
     if (isIconOnly) {
         return `<span class="custom-select-trigger-icon is-icon-only" title="${text}" aria-label="${text}">${icon(iconName, 'custom-select-active-icon')}</span>`;
@@ -28,34 +28,33 @@ function getIconTriggerHtml(text, iconName, isIconOnly = false) {
     return `<span class="custom-select-trigger-icon">${icon(iconName, 'custom-select-active-icon')}</span><span class="custom-select-trigger-text">${text}</span>`;
 }
 
-function getBrandOptionHtml(optText, optValue, customCount, brandContext) {
-    if (!optValue) return optText;
+function getBrandOptionHtml(optText, optValue, count, brandContext) {
+    if (!optValue) return escHtml(optText);
     const logoUrl = getBrandLogo(optValue, brandContext);
     const brandRgb = getBrandRgb(optValue || optText);
-    const initial = getBrandInitial(optText);
+    const initial = escHtml(getBrandInitial(optText));
     const isAdaptive = isBrandMonochrome(optValue || optText, brandContext);
     const adaptiveClass = isAdaptive ? 'logo-adaptive' : '';
-    const formattedCount = customCount || (PLATFORM.id === 'navtika' && getBrandCount(optValue || optText)) || '';
-    const countHtml = formattedCount ? `<span class="custom-select-brand-count">${formattedCount}</span>` : '';
+    const countHtml = count ? `<span class="custom-select-brand-count">${escHtml(count)}</span>` : '';
     const watermarkHtml = logoUrl 
         ? `<div class="custom-select-brand-watermark"><img src="${logoUrl}" class="custom-select-brand-logo ${adaptiveClass}" alt="" loading="lazy" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" /><span class="custom-select-brand-badge" style="display:none;">${initial}</span></div>`
         : `<div class="custom-select-brand-watermark"><span class="custom-select-brand-badge">${initial}</span></div>`;
 
-    return `<div class="custom-select-brand-item" style="--brand-rgb: ${brandRgb};"><span class="custom-select-brand-name">${optText}</span><div class="custom-select-brand-right">${countHtml}${watermarkHtml}</div></div>`;
+    return `<div class="custom-select-brand-item" style="--brand-rgb: ${brandRgb};"><span class="custom-select-brand-name">${escHtml(optText)}</span><div class="custom-select-brand-right">${countHtml}${watermarkHtml}</div></div>`;
 }
 
 function getBrandTriggerHtml(optText, optValue, brandContext) {
-    if (!optValue) return optText;
+    if (!optValue) return escHtml(optText);
     const logoUrl = getBrandLogo(optValue, brandContext);
     const brandRgb = getBrandRgb(optValue || optText);
-    const initial = getBrandInitial(optText);
+    const initial = escHtml(getBrandInitial(optText));
     const isAdaptive = isBrandMonochrome(optValue || optText, brandContext);
     const adaptiveClass = isAdaptive ? 'logo-adaptive' : '';
     const watermarkHtml = logoUrl 
         ? `<div class="custom-select-brand-watermark"><img src="${logoUrl}" class="custom-select-brand-logo ${adaptiveClass}" alt="" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" /><span class="custom-select-brand-badge" style="display:none;">${initial}</span></div>`
         : `<div class="custom-select-brand-watermark"><span class="custom-select-brand-badge">${initial}</span></div>`;
 
-    return `<div class="custom-select-brand-item trigger-item" style="--brand-rgb: ${brandRgb};"><span class="custom-select-brand-name">${optText}</span>${watermarkHtml}</div>`;
+    return `<div class="custom-select-brand-item trigger-item" style="--brand-rgb: ${brandRgb};"><span class="custom-select-brand-name">${escHtml(optText)}</span>${watermarkHtml}</div>`;
 }
 
 function getColorDotHtml(colorName) {
@@ -156,14 +155,14 @@ function getBodyTypeIconHtml(val, text) {
 
 function getBodyTypeOptionHtml(optText, optValue) {
     const iconHtml = getBodyTypeIconHtml(optValue, optText);
-    if (!iconHtml) return optText;
-    return `<div class="custom-select-body-item">${iconHtml}<span class="custom-select-body-name">${optText}</span></div>`;
+    if (!iconHtml) return escHtml(optText);
+    return `<div class="custom-select-body-item">${iconHtml}<span class="custom-select-body-name">${escHtml(optText)}</span></div>`;
 }
 
 function getBodyTypeTriggerHtml(optText, optValue) {
     const iconHtml = getBodyTypeIconHtml(optValue, optText);
-    if (!iconHtml) return optText;
-    return `<div class="custom-select-body-item trigger-item">${iconHtml}<span class="custom-select-body-name">${optText}</span></div>`;
+    if (!iconHtml) return escHtml(optText);
+    return `<div class="custom-select-body-item trigger-item">${iconHtml}<span class="custom-select-body-name">${escHtml(optText)}</span></div>`;
 }
 
 /**
@@ -256,9 +255,9 @@ export function createCustomSelect(select) {
                              select.id === 'fBodyType' ||
                              select.dataset.type === 'bodyType';
     const initialOpt = select.options[select.selectedIndex];
-    let initialValHtml = initialOpt?.text || '';
+    let initialValHtml = escHtml(initialOpt?.text);
     if (isColorSelect && initialOpt && initialOpt.value) {
-        initialValHtml = `<div style="display:flex;align-items:center;gap:4px;">${getColorDotHtml(initialOpt.value)}<span>${initialOpt.text}</span></div>`;
+        initialValHtml = `<div style="display:flex;align-items:center;gap:4px;">${getColorDotHtml(initialOpt.value)}<span>${escHtml(initialOpt.text)}</span></div>`;
     } else if (isBrandSelect && initialOpt && initialOpt.value) {
         initialValHtml = getBrandTriggerHtml(initialOpt.text, initialOpt.value, brandContext);
     } else if (isCountrySelect && initialOpt && initialOpt.value) {
@@ -733,11 +732,11 @@ export function createCustomSelect(select) {
                 optionElem.classList.add('body-type-option');
                 optionElem.innerHTML = getBodyTypeOptionHtml(opt.text, opt.value);
             } else if (isColorSelect && opt.value) {
-                optionElem.innerHTML = `<div style="display:flex;align-items:center;gap:4px;">${getColorDotHtml(opt.value)}<span>${opt.text}</span></div>`;
+                optionElem.innerHTML = `<div style="display:flex;align-items:center;gap:4px;">${getColorDotHtml(opt.value)}<span>${escHtml(opt.text)}</span></div>`;
             } else if (opt.dataset.vehicleArt) {
                 optionElem.innerHTML = getVehicleArtHtml(opt);
             } else if (opt.dataset.icon) {
-                optionElem.innerHTML = `<div class="custom-select-icon-row">${icon(opt.dataset.icon, 'custom-select-opt-icon')}<span>${opt.text}</span></div>`;
+                optionElem.innerHTML = `<div class="custom-select-icon-row">${icon(opt.dataset.icon, 'custom-select-opt-icon')}<span>${escHtml(opt.text)}</span></div>`;
             } else {
                 optionElem.textContent = opt.text;
             }
@@ -761,7 +760,7 @@ export function createCustomSelect(select) {
                 select.selectedIndex = index;
                 trigger.classList.toggle('has-value', Boolean(opt && opt.value));
                 if (isColorSelect && opt.value) {
-                    trigger.querySelector('.custom-select-value').innerHTML = `<div style="display:flex;align-items:center;gap:4px;">${getColorDotHtml(opt.value)}<span>${opt.text}</span></div>`;
+                    trigger.querySelector('.custom-select-value').innerHTML = `<div style="display:flex;align-items:center;gap:4px;">${getColorDotHtml(opt.value)}<span>${escHtml(opt.text)}</span></div>`;
                 } else if (isBrandSelect && opt.value) {
                     trigger.querySelector('.custom-select-value').innerHTML = getBrandTriggerHtml(opt.text, opt.value, brandContext);
                     syncTriggerBrand(opt);
@@ -795,7 +794,7 @@ export function createCustomSelect(select) {
             const selectedOpt = select.options[select.selectedIndex];
             trigger.classList.toggle('has-value', Boolean(selectedOpt && selectedOpt.value));
             if (isColorSelect && selectedOpt && selectedOpt.value) {
-                trigger.querySelector('.custom-select-value').innerHTML = `<div style="display:flex;align-items:center;gap:4px;">${getColorDotHtml(selectedOpt.value)}<span>${selectedOpt.text}</span></div>`;
+                trigger.querySelector('.custom-select-value').innerHTML = `<div style="display:flex;align-items:center;gap:4px;">${getColorDotHtml(selectedOpt.value)}<span>${escHtml(selectedOpt.text)}</span></div>`;
             } else if (isBrandSelect && selectedOpt && selectedOpt.value) {
                 trigger.querySelector('.custom-select-value').innerHTML = getBrandTriggerHtml(selectedOpt.text, selectedOpt.value, brandContext);
                 syncTriggerBrand(selectedOpt);
@@ -986,7 +985,7 @@ export function createCustomSelect(select) {
         trigger.classList.toggle('has-value', Boolean(selectedOpt && selectedOpt.value));
         if (trigger.querySelector('.custom-select-value')) {
             if (isColorSelect && selectedOpt && selectedOpt.value) {
-                trigger.querySelector('.custom-select-value').innerHTML = `<div style="display:flex;align-items:center;gap:4px;">${getColorDotHtml(selectedOpt.value)}<span>${selectedOpt.text}</span></div>`;
+                trigger.querySelector('.custom-select-value').innerHTML = `<div style="display:flex;align-items:center;gap:4px;">${getColorDotHtml(selectedOpt.value)}<span>${escHtml(selectedOpt.text)}</span></div>`;
             } else if (isBrandSelect && selectedOpt && selectedOpt.value) {
                 trigger.querySelector('.custom-select-value').innerHTML = getBrandTriggerHtml(selectedOpt.text, selectedOpt.value, brandContext);
                 syncTriggerBrand(selectedOpt);

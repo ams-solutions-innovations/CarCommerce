@@ -2,13 +2,16 @@
 // Only accessible to verified business users.
 
 import { mountB2BShell } from '../layouts/b2b-layout.js';
-import { isVerifiedBusiness } from '../core/b2bContext.js';
+import { getB2BProfile, isVerifiedBusiness } from '../core/b2bContext.js';
+import { getMyBusiness } from '../services/b2bService.js';
 import { createListing } from '../services/listingService.js';
+import { BOAT_CATEGORIES, draftProblems } from '../lib/listingDraft.js';
 import { ALL_EQUIPMENT_VALUES } from '../data/equipment.js';
 import { currentUser } from '../lib/currentUser.js';
 import { getCurrentLang, t } from '../core/i18n.js';
 import { PLATFORM } from '../config/platform.js';
-import { errorText, notifyError, plural } from '../utils/b2bUi.js';
+import { notifyError, plural } from '../utils/b2bUi.js';
+import { failureText } from '../utils/errorMap.js';
 
 const REQUIRED_FORMAT = 'mojavto-bulk-v1';
 
@@ -18,54 +21,37 @@ function editListingUrl(id) {
     return `${base}/novi-oglas?edit=${encodeURIComponent(id)}`;
 }
 
-// Required fields for vehicle itemType (same gate as createListing)
-const VEHICLE_REQUIRED = ['priceEur', 'make', 'model', 'fuel'];
-const fieldLabel = (k) => ({
-    priceEur: t('bi_col_price', 'Cena'), make: t('bi_field_make', 'Znamka'), model: t('bi_field_model', 'Model'), fuel: t('bi_col_fuel', 'Gorivo'),
-}[k] || k);
+const BOATS = PLATFORM.id === 'navtika';
+
+const SAMPLE = BOATS ? [
+    {
+        category: 'colni', subcategory: 'motorni-coln', bodyType: 'Gliser', make: 'Quicksilver', model: 'Activ 675', year: 2021, condition: 'Rabljeno',
+        lengthM: 6.45, beamM: 2.55, draughtM: 0.5, hullMaterial: 'Poliester', color: 'Bela',
+        fuel: 'Bencin', engineBrand: 'Mercury', powerKw: 147, engineHoursUsed: 180, priceEur: 54900, priceInclVat: true,
+        description: 'Redno servisirano plovilo, prvi lastnik, pripravljeno na sezono.', equipment: ['bimini', 'vhf_radio'],
+    },
+    {
+        category: 'jadrnice', subcategory: 'jadrnica', bodyType: 'jadrnica', make: 'Bavaria', model: 'Cruiser 37', year: 2016, condition: 'Rabljeno',
+        lengthM: 11.3, beamM: 3.67, draughtM: 1.95, cabins: 3, berths: 6, hullMaterial: 'Poliester', color: 'Bela',
+        fuel: 'Dizel', engineBrand: 'Volvo Penta', powerKw: 14, engineHoursUsed: 1450, priceEur: 82000,
+        description: 'Jadrnica z novimi jadri, teak palubo in obnovljenim salonom.', equipment: ['autopilot'],
+    },
+] : [
+    {
+        make: 'Volkswagen', model: 'Passat', variant: '2.0 TDI Business DSG', year: 2022, mileageKm: 64500, fuel: 'Dizel',
+        transmission: 'Avtomatski', powerKw: 110, engineCc: 1968, bodyType: 'Karavan', color: 'Srebrna', condition: 'Rabljeno',
+        priceEur: 24900, priceInclVat: true, previousOwnersCount: 1,
+        description: 'Odlično ohranjeno službeno vozilo s potrjeno servisno knjigo.', equipment: ['Climate', 'AdaptiveCruise', 'LED'],
+    },
+    {
+        make: 'Škoda', model: 'Octavia', variant: '1.5 TSI Style', year: 2023, mileageKm: 28900, fuel: 'Petrol',
+        transmission: 'Ročni', powerKw: 110, engineCc: 1498, bodyType: 'Kombilimuzina', color: 'Modra', condition: 'Rabljeno',
+        priceEur: 22400, priceInclVat: true, description: 'Slovensko poreklo, tovarniška garancija do konca leta.', equipment: ['CruiseControl'],
+    },
+];
 
 function downloadSampleJson() {
-    const sample = {
-        format: REQUIRED_FORMAT,
-        generatedAt: new Date().toISOString(),
-        listings: [
-            {
-                make: 'Volkswagen',
-                model: 'Passat',
-                variant: '2.0 TDI Business DSG',
-                year: 2022,
-                mileageKm: 64500,
-                fuel: 'Dizel',
-                transmission: 'Avtomatski',
-                powerKw: 110,
-                engineCc: 1968,
-                bodyType: 'Karavan',
-                color: 'Srebrna',
-                condition: 'Rabljeno',
-                priceEur: 24900,
-                priceInclVat: true,
-                description: 'Odlično ohranjeno službeno vozilo, 1. lastnik, potrjena servisna knjiga.',
-                equipment: ['Avtomatska klimatska naprava', 'Tempomat (aktivni / ACC)', 'LED žarometi']
-            },
-            {
-                make: 'Škoda',
-                model: 'Octavia',
-                variant: '1.5 TSI Style',
-                year: 2023,
-                mileageKm: 28900,
-                fuel: 'Bencin',
-                transmission: 'Ročni',
-                powerKw: 110,
-                engineCc: 1498,
-                bodyType: 'Kombilimuzina',
-                color: 'Modra',
-                condition: 'Rabljeno',
-                priceEur: 22400,
-                priceInclVat: true,
-                description: 'Slovensko poreklo, tovarniška garancija.'
-            }
-        ]
-    };
+    const sample = { format: REQUIRED_FORMAT, generatedAt: new Date().toISOString(), listings: SAMPLE };
     const blob = new Blob([JSON.stringify(sample, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -186,22 +172,21 @@ function showError(el, msg) {
 
 // ── Step 2: preview table ─────────────────────────────────────────────────────
 
-function validateDraft(draft) {
-    const missing = VEHICLE_REQUIRED.filter(k => !draft[k]);
-    return missing;
-}
-
-function filterEquipment(eq) {
-    if (!Array.isArray(eq)) return [];
-    return eq.filter(v => v && ALL_EQUIPMENT_VALUES.includes(v));
+/** Why a listing from the file cannot be published; empty when it can. */
+function problemsOf(draft) {
+    const problems = draftProblems(draft);
+    // Without its type a vessel would appear in no search.
+    if (BOATS && !BOAT_CATEGORIES.includes(draft.category)) problems.unshift(t('bi_boat_category', { types: BOAT_CATEGORIES.join(', ') }));
+    return problems;
 }
 
 function renderPreviewStep(main, rawListings) {
-    // Annotate each draft with validity info and cleaned equipment
-    const rows = rawListings.map((draft, idx) => {
-        const missing = validateDraft(draft);
-        const cleanDraft = { ...draft, equipment: filterEquipment(draft.equipment) };
-        return { idx, draft: cleanDraft, missing, selected: missing.length === 0 };
+    const rows = rawListings.map((listing, idx) => {
+        const draft = listing && typeof listing === 'object' ? listing : {};
+        const problems = problemsOf(draft);
+        const unknown = [draft.equipment].flat().filter(value => value && !ALL_EQUIPMENT_VALUES.includes(value));
+        return { idx, draft, valid: !problems.length, selected: !problems.length,
+            notes: [...problems, ...(unknown.length ? [`${t('bi_unknown_equipment', 'Neznana oprema, ki ne bo uvožena')}: ${unknown.join(', ')}.`] : [])] };
     });
 
     main.innerHTML = `
@@ -244,7 +229,7 @@ function renderPreviewStep(main, rawListings) {
     updateSelCount(rows);
 
     document.getElementById('biSelectAll').addEventListener('click', () => {
-        rows.forEach(r => { if (r.missing.length === 0) r.selected = true; });
+        rows.forEach(r => { if (r.valid) r.selected = true; });
         renderTableRows(rows);
         updateSelCount(rows);
     });
@@ -259,11 +244,7 @@ function renderTableRows(rows) {
     const tbody = document.getElementById('biTableBody');
     if (!tbody) return;
     tbody.innerHTML = rows.map(r => {
-        const valid = r.missing.length === 0;
-        const badgeClass = valid ? 'bi-badge-ok' : 'bi-badge-err';
-        const badgeLabel = valid
-            ? t('bi_valid', 'Veljavno')
-            : `${t('bi_missing', 'Manjka')}: ${r.missing.map(fieldLabel).join(', ')}`;
+        const { valid } = r;
         const vehicleName = [r.draft.make, r.draft.model, r.draft.variant].filter(Boolean).join(' ') || '—';
         const price = r.draft.priceEur ? `${Number(r.draft.priceEur).toLocaleString('sl-SI', { useGrouping: 'always' })} €` : '—';
         return `
@@ -276,7 +257,10 @@ function renderTableRows(rows) {
                 <td>${esc(String(r.draft.year || '—'))}</td>
                 <td>${esc(r.draft.fuel || '—')}</td>
                 <td>${esc(price)}</td>
-                <td><span class="bi-badge ${badgeClass}">${esc(badgeLabel)}</span></td>
+                <td>
+                    <span class="bi-badge ${valid ? 'bi-badge-ok' : 'bi-badge-err'}">${valid ? t('bi_valid', 'Veljavno') : t('bi_invalid', 'Neveljavno')}</span>
+                    ${r.notes.map(note => `<small class="bi-row-note">${esc(note)}</small>`).join('')}
+                </td>
             </tr>`;
     }).join('');
 
@@ -297,7 +281,7 @@ function renderTableRows(rows) {
 function updateSelCount(rows) {
     const sel = rows.filter(r => r.selected).length;
     const total = rows.length;
-    const invalid = rows.filter(r => r.missing.length > 0).length;
+    const invalid = rows.filter(r => !r.valid).length;
     const countEl = document.getElementById('biSelCount');
     const btnEl = document.getElementById('biImportBtn');
     const btnLabel = document.getElementById('biImportBtnLabel');
@@ -319,7 +303,7 @@ function updateSelCount(rows) {
 async function runImport(main, drafts) {
     const user = currentUser();
     if (!user) {
-        notifyError(new Error('Sign in required.'));
+        notifyError(new Error(t('bi_err_auth', 'Niste prijavljeni. Prosimo, prijavite se in poskusite znova.')));
         return;
     }
 
@@ -333,19 +317,27 @@ async function runImport(main, drafts) {
             </div>
         </div>`;
 
+    // The same starting data as in the listing form of a business.
+    const business = await getMyBusiness().catch(() => null);
+    const own = draft => ({
+        ...draft, entryType: 'bulk-import', sellerType: 'business',
+        contact: { ...draft.contact, name: draft.contact?.name || business?.name },
+        location: { ...draft.location, country: draft.location?.country || 'SI', region: draft.location?.region || getB2BProfile()?.region },
+    });
+
     const results = [];
     const fillEl = document.getElementById('biProgressFill');
     const labelEl = document.getElementById('biProgressLabel');
     const listEl = document.getElementById('biResultsList');
 
     for (let i = 0; i < drafts.length; i++) {
-        const draft = { ...drafts[i], entryType: 'bulk-import' };
+        const draft = own(drafts[i]);
         let id = null;
         let err = null;
         try {
             id = await createListing(draft, [], [], user);
         } catch (e) {
-            err = errorText(e);
+            err = failureText(e);
         }
         results.push({ draft, id, err });
 

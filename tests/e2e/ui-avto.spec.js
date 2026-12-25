@@ -131,6 +131,18 @@ test('legal pages are readable in the dark theme and the phone footer in the lig
     await expect(page.locator('.ah-footer-toggle').first()).toHaveCSS('color', 'rgb(255, 255, 255)');
 });
 
+test('a saved dark theme does not fade in from the light one', async ({ page }) => {
+    await open(page, { width: 390, dark: true });
+    await page.addInitScript(() => {
+        window.bodyFades = [];
+        addEventListener('transitionrun', event => { if (event.target === document.body) window.bodyFades.push(event.propertyName); }, true);
+    });
+    await page.goto('/piskotki');
+    await expect(page.locator('.legal-doc section p').first()).toBeVisible();
+    await expect(page.locator('body')).toHaveClass(/dark-mode/);
+    expect(await page.evaluate(() => window.bodyFades)).toEqual([]);
+});
+
 test('dashboard listings toolbar is labelled, readable and aligned', async ({ page }) => {
     await open(page, { signed: true, dark: true });
     await page.route(/supabase\.co\/rest\/v1\/listings/, route => route.fulfill({ json: [{ ...listing, owner_id: user.id }] }));

@@ -90,8 +90,16 @@ const rows = [
     }
 }));
 
+/** The public state of an auction, as the API sends it. */
+const auctionOf = ({ id, data }) => ({
+    id, status: 'active', auction_type: data.auctionType, starting_bid: data.startPriceEur, ends_at: data.endsAt, cash_allowed: data.cashAllowed,
+    bid_count: data.auctionType === 'silent' ? null : data.bidCount, current_bid: data.auctionType === 'silent' ? null : data.currentBidEur,
+});
+
 test.beforeEach(async ({ page }) => {
     page.on('pageerror', error => console.error('Page error:', error.message));
+    await page.route(/\/api\/auctions\/auction-/, route =>
+        route.fulfill({ json: auctionOf(rows.find(row => route.request().url().includes(row.id))) }));
     await page.route(/supabase\.co/, route => route.fulfill({
         contentType: 'application/json',
         body: JSON.stringify(new URL(route.request().url()).pathname === '/rest/v1/listings' ? rows : [])
@@ -160,4 +168,33 @@ test('homepage search mode toggle changes "Več filtrov" target to /iskanje-draz
     // Click "Išči dražbe" mode pill on home
     await page.locator('#homeSearchMode [data-search-mode="drazbe"]').click();
     await expect(moreFilters).toHaveAttribute('href', '/iskanje-drazbe?cat=avto');
+});
+
+test('every choice of the auction search reaches the board', async ({ page }) => {
+    const [normal, live, silent] = rows;
+    const data = { doorsCount: 2, seatsCount: 4, equipment: ['Leather'], fuel: 'Petrol', driveType: 'RWD (zadnji)', location: { country: 'SI', region: 'Gorenjska' } };
+    const listings = [normal, { ...live, data: { ...live.data, ...data } }, { ...silent, data: { ...silent.data, ...data, doorsCount: 5 } }];
+    await page.route(/\/rest\/v1\/listings/, route => route.fulfill({ json: listings }));
+    const count = page.locator('#searchBtnText');
+    await page.goto('/iskanje-drazbe');
+    await expect(count).toHaveText('Prikaži dražbe · 2');
+    for (const [name, field, value, expected] of [
+        ['doors', '[name="doors"][value="2/3"]', true, 1],
+        ['interior', '[name="interior"][value="Usnje"]', true, 1],
+        ['cash', '[name="aucCash"]', true, 1],
+    ]) {
+        await page.locator(field).evaluate((input, checked) => { input.checked = checked; input.dispatchEvent(new Event('change', { bubbles: true })); }, value);
+        await expect(count, name).toHaveText(`Prikaži dražbe · ${expected}`);
+    }
+    await page.locator('[name="bidPriceFrom"]').fill('50000');
+    await expect(count).toHaveText('Prikaži dražbe · 1');
+    await page.locator('#searchBtn').click();
+    await expect(page.locator('#drazbeCount')).toHaveText('1 dražba');
+    await expect(page.locator('article.az-c')).toHaveAttribute('data-id', 'auction-live-1');
+    const sent = new URL(page.url()).searchParams;
+    expect(Object.fromEntries(['doors', 'interior', 'aucCash', 'bidPriceFrom'].map(name => [name, sent.get(name)])))
+        .toEqual({ doors: '2/3', interior: 'Usnje', aucCash: 'yes', bidPriceFrom: '50000' });
+    await page.goBack();
+    await expect(page.locator('[name="doors"][value="2/3"]')).toBeChecked();
+    await expect(count).toHaveText('Prikaži dražbe · 1');
 });

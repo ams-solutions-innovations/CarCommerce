@@ -265,18 +265,14 @@ body.dark-mode .btn-cancel:hover {
 #print-template { display: none; }
 
 /* ── Print-to-Sell: A4 tiskalna predloga ───────────────────── */
+/* The rest of the page is left out only while a sheet is printed. */
 @media print {
-    body * { visibility: hidden !important; }
+    body.prints-listing { background: #fff; }
+    body.prints-listing > *:not(#print-template) { display: none !important; }
 
-    #print-template,
-    #print-template * { visibility: visible !important; }
-
-    #print-template {
-        display: block !important;
-        position: fixed;
-        inset: 0;
-        width: 100%;
-        padding: 2cm;
+    body.prints-listing #print-template {
+        display: block;
+        padding: 1cm;
         font-family: 'Inter', sans-serif;
         background: #fff;
         color: #0f172a;

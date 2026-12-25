@@ -1207,7 +1207,7 @@ export const EQUIPMENT_GROUPS = [
         categories: ['avto'],
         items: [
             { value: 'Kadilski',       label: 'eq_smoking', icon: 'cigarette' },
-            { value: 'Taxi',           label: 'eq_taxi', icon: 'taxi' },
+            { value: 'Taxi',           label: 'eq_taxi', icon: 'car-taxi-front' },
             { value: 'DrivingSchool',  label: 'eq_driving_school', icon: 'graduation-cap' },
         ],
     }

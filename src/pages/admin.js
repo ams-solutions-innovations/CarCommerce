@@ -8,7 +8,7 @@ import { scoreCases } from '../services/trust.js';
 import { escHtml } from '../utils/escHtml.js';
 import {
     checkAdminRole, getUserRole, getDashboardStats, getRecentListings,
-    getAllListings, adminUpdateListingStatus, adminDeleteListing, adminSetFeatured,
+    getAllListings, adminUpdateListingStatus, adminDeleteListing,
     getAllUsers, getBusinessesForReview, setBusinessVerified, getFeaturedListings,
     getAdminCatalog, saveCatalogEntries, removeCatalogEntry, resetCatalog,
     prepareTaxonomyImport, importTaxonomyRows, getReports, resolveReport,
@@ -526,7 +526,6 @@ async function loadListingsTable() {
                   <td class="adm-actions">
                     <button class="adm-btn adm-btn-xs adm-btn-green" title="Odobri" aria-label="Odobri" onclick="window.__lstApprove('${l.id}')">✓</button>
                     <button class="adm-btn adm-btn-xs adm-btn-yellow" title="Odstrani iz javnega prikaza" aria-label="Odstrani iz javnega prikaza" onclick="window.__lstReject('${l.id}')">✗</button>
-                    <button class="adm-btn adm-btn-xs" title="Izpostavi oglas" aria-label="Izpostavi oglas" onclick="window.__lstFeatured('${l.id}')">⭐</button>
                     <button class="adm-btn adm-btn-xs adm-btn-red" title="Izbriši" aria-label="Izbriši" onclick="window.__lstDelete('${l.id}')">🗑</button>
                   </td>
                 </tr>`).join('')}
@@ -544,7 +543,6 @@ async function loadListingsTable() {
 
         window.__lstApprove  = id => quickStatus(id, 'active');
         window.__lstReject   = id => openRejectModal(id);
-        window.__lstFeatured = id => openFeaturedModal(id);
         window.__lstDelete   = id => confirmAction(`Trajno izbrisati oglas »${docs.find(l => l.id === id)?.title || id}«?`, () => doDeleteListing(id));
         window.__lstStatusChange = (id, st) => quickStatus(id, st);
 
@@ -2110,6 +2108,7 @@ function downloadVozilaTemplate(cat) {
 // ── Static taxonomy reference lists ──────────────────────────────────────────
 
 // ── 5. FEATURED / SPONSORED ───────────────────────────────────────────────────
+// Read-only: the database lets only trusted payment processing change a promotion.
 async function renderFeatured() {
     const c = document.getElementById('adm-content');
     c.innerHTML = `
@@ -2129,7 +2128,7 @@ async function renderFeatured() {
         if (!featured.length) { wrap.innerHTML = '<div class="adm-empty">Ni sponzoriranih oglasov.</div>'; return; }
         wrap.innerHTML = `
           <table class="adm-table">
-            <thead><tr><th>Oglas</th><th>Tip</th><th>Aktiviran</th><th>Poteče</th><th>Akcije</th></tr></thead>
+            <thead><tr><th>Oglas</th><th>Tip</th><th>Aktiviran</th><th>Poteče</th></tr></thead>
             <tbody>
               ${featured.map(l => `
                 <tr>
@@ -2137,23 +2136,9 @@ async function renderFeatured() {
                   <td>${tierBadge(l.promotion?.tier)}</td>
                   <td class="adm-sub">${fmtDate(l.promotion?.activatedAt)}</td>
                   <td class="adm-sub">${l.promotion?.expiresAt ? fmtDate(l.promotion.expiresAt) : 'Brez roka'}</td>
-                  <td>
-                    <button class="adm-btn adm-btn-xs adm-btn-red" onclick="window.__featRemove('${l.id}')">Odstrani</button>
-                    <button class="adm-btn adm-btn-xs" onclick="window.__featEdit('${l.id}')">Uredi</button>
-                  </td>
                 </tr>`).join('')}
             </tbody>
           </table>`;
-
-        window.__featRemove = id => confirmAction('Odstraniti sponzoring?', async () => {
-            try {
-                await adminSetFeatured(id, 'free', 0);
-                await addAuditLog(null, null, 'LISTING_FEATURED', id, { tier: 'free' });
-                showToast('Sponzoring odstranjen.', 'success');
-            } catch (e) { showToast('Napaka: ' + e.message, 'error'); }
-            renderFeatured();
-        });
-        window.__featEdit = id => openFeaturedModal(id);
     } catch (e) {
         document.getElementById('featured-table')?.replaceChildren(document.createRange().createContextualFragment(errBox(e)));
     }
@@ -2501,7 +2486,7 @@ async function renderPayments() {
           </div>
           <div class="adm-card">
             <div class="adm-card-header"><h3>Plačila</h3></div>
-            <p class="adm-sub" style="margin:0;padding:14px 20px">Zadnjih 200 plačil oglasov in 200 plačil dražb, ki jih je potrdil ponudnik plačil.</p>
+            <p class="adm-sub" style="margin:0;padding:14px 20px">Zadnjih 200 plačil dražb: strošek objave in kupčeva premija.</p>
             <div class="adm-table-wrap">${payments.length ? `<table class="adm-table">
               <thead><tr><th>Datum</th><th>Vrsta</th><th>Za</th><th>Znesek</th><th>Stanje</th><th>Sklic</th></tr></thead>
               <tbody>${payments.map(p => { const [label, color] = badgeEntry(PAYMENT_STATUS, p.status); return `<tr>
@@ -3149,32 +3134,6 @@ document.addEventListener('keydown', e => {
 
 function openRejectModal(listingId) {
     if (window.confirm('Odstranim oglas iz javnega prikaza?')) quickStatus(listingId,'removed');
-}
-
-function openFeaturedModal(listingId) {
-    openModal('Nastavi sponzoring', `
-      <div class="adm-form-row">
-        <label>Tip sponzoringa</label>
-        <select id="feat-tier" class="adm-select">
-          <option value="homepage">Naslovna stran (premium)</option>
-          <option value="sponsored">Na vrhu seznama</option>
-          <option value="free">Odstrani sponzoring</option>
-        </select>
-      </div>
-      <div class="adm-form-row">
-        <label>Trajanje (dni)</label>
-        <input id="feat-days" type="number" class="adm-input" value="7" min="1" max="365">
-      </div>`, async (el, close) => {
-        const tier = document.getElementById('feat-tier').value;
-        const days = parseInt(document.getElementById('feat-days').value) || 7;
-        try {
-            await adminSetFeatured(listingId, tier, Math.min(Math.max(days, 1), 365));
-            await addAuditLog(null, null, 'LISTING_FEATURED', listingId, { tier, days });
-            showToast('Sponzoring nastavljen.', 'success');
-            close();
-            if (_activeSection === 'featured') renderFeatured();
-        } catch (e) { showToast('Napaka: ' + e.message, 'error'); }
-    });
 }
 
 function openSeoModal(page) {

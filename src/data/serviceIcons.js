@@ -29,7 +29,7 @@ export const SERVICE_ICONS = [
     // ── Zavore & podvozje ──
     { id: 'brakes',       name: 'Zavore',              icon: 'disc',           group: 'Zavore' },
     { id: 'suspension',   name: 'Vzmetenje',           icon: 'activity',       group: 'Zavore' },
-    { id: 'steering',     name: 'Volanski sistem',     icon: 'steering-wheel', group: 'Zavore' },
+    { id: 'steering',     name: 'Volanski sistem',     icon: 'ship-wheel',     group: 'Zavore' },
 
     // ── Karoserija & lak ──
     { id: 'bodywork',     name: 'Karoserija',          icon: 'car',            group: 'Karoserija' },

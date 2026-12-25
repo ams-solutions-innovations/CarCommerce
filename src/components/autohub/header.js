@@ -59,8 +59,8 @@ export function initAutoHubHeader() {
                                     ${menuLink('/drazbe','gavel',label('all_auctions','Aktivne dražbe'))}
                                     ${menuLink('/iskanje-drazbe','sliders',label('adv_search_auctions','Napredno iskanje dražb'))}
                                     <div class="ah-menu-divider"></div>
-                                    ${menuLink('/drazbe?type=live','radio',label('live_auctions','Žive dražbe'))}
-                                    ${menuLink('/drazbe?type=silent','lock',label('silent_auctions','Tihe dražbe'))}
+                                    ${menuLink('/drazbe?aucType=live','radio',label('live_auctions','Žive dražbe'))}
+                                    ${menuLink('/drazbe?aucType=silent','lock',label('silent_auctions','Tihe dražbe'))}
                                 </div>
                             </div>
                             <div class="ah-submenu-anchor">

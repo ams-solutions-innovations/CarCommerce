@@ -17,6 +17,9 @@
 @media (max-width: 1024px) { #header:empty { height: 76px; } }
 @media (max-width: 768px) { #header:empty { height: 66px; } }
 
+/* What the keyboard or a link brings to the top must not end under the sticky header. */
+@media (max-width: 1024px) { html { scroll-padding-top: 84px; } }
+
 /* ── MojaNavtika Platform Marine Vibes overrides ── */
 body.platform-navtika {
   --color-bg-base: #e0f2fe; /* Light sky blue (ocean tint) */
@@ -75,6 +78,13 @@ body.platform-navtika .adv-chip {
 body.platform-navtika .adv-chip:hover {
   background: #ffffff;
   border-color: var(--color-primary-start);
+}
+
+/* A chosen option must not look like the others */
+body.platform-navtika:not(.dark-mode) .adv-chip:has(input:checked) {
+  background: #0369a1;
+  border-color: #0369a1;
+  color: #ffffff;
 }
 
 body.platform-navtika.dark-mode {
@@ -413,7 +423,7 @@ body.platform-navtika :is(
   [style*="color:var(--text-muted"], [style*="color: var(--text-muted"],
   .nh-field label, .nh-slider-labels, .nh-section-label, .sponsored-badge, .sea-joke-quote,
   .toggle-label, .home-search-mode-pill:not(.active), .price-rating-label, .page-dots,
-  .cl-equipment-group-title, .cl-media-tab:not(.active), #clStepContainer small, .cl-review-section-title, .cl-review-item-label, .cl-review-eq-empty, .cl-promo-note, .cl-progress-label, .cl-unit-btn:not(.active), .cl-input-unit, .cl-price-currency, .cl-mileage-unit, .cl-btn--ghost, .cl-hint, .lp-bc-sep, .lp-breadcrumb, .lp-spec-item-label, .lp-seller-pill-badge--private, .lp-report-text-btn,
+  .cl-equipment-group-title, .cl-media-tab:not(.active), #clStepContainer small, .cl-review-section-title, .cl-review-item-label, .cl-review-eq-empty, .cl-review-eq-group-label, .cl-promo-note, .cl-promo-desc, .cl-thumb-hint, .cl-progress-label, .cl-unit-btn:not(.active), .cl-input-unit, .cl-price-currency, .cl-mileage-unit, .cl-btn--ghost, .cl-hint, .lp-bc-sep, .lp-breadcrumb, .lp-spec-item-label, .lp-price-sub, .lp-seller-pill-badge--private, .lp-report-text-btn,
   .lp-similar-meta, .lp-views-title, .lp-view-label, .cost-panel__toggle, .cost-panel__chevron,
   .filter-section-label, #mapListCount, .biz-card-desc, .biz-card-rating .count, .biz-empty,
   .biz-tab-btn:not(.active), .cl-step-sub, .cl-mode-hint, .cl-entry-card-desc, .card-desc,
@@ -425,7 +435,7 @@ body.platform-navtika :is(
 }
 
 body.platform-navtika :is(
-  .cl-chip:not(.active):not(.selected), .cl-btn-inline--add, .cl-media-tab:not(.active) .cl-media-tab-count, .cl-review-edit-btn, .cl-label .req, .cl-unit-btn.active, .sticky-nav .logo-accent, .nav-pill.active-pill, .tab-btn.active .hidden-md, .tab-btn.active svg, .lp-breadcrumb a, .lp-view-num, .nv-price,
+  .cl-chip:not(.active):not(.selected), .cl-btn-inline--add, .cl-media-tab:not(.active) .cl-media-tab-count, .cl-review-edit-btn, .cl-label .req, .cl-promo-price, .sticky-nav .logo-accent, .nav-pill.active-pill, .tab-btn.active .hidden-md, .tab-btn.active svg, .lp-breadcrumb a, .lp-view-num, .nv-price,
   .nh-slider-val, .nh-slider-val strong, .biz-tab-btn.active, .forgot-link, .auth-switch a, .auth-consent-check a,
   .auth-tab.active, .text-gradient, .booking-error a, .legal-doc a, .legal-doc a span,
   [style*="color:#2563eb"]:not([style*="background"]), [style*="color:#0ea5e9"]:not([style*="background"]), [style*="color:var(--color-primary-start)"]:not([style*="background"])
@@ -434,6 +444,8 @@ body.platform-navtika :is(
 }
 body.platform-navtika .text-gradient { background: none; -webkit-text-fill-color: currentColor; }
 body.platform-navtika .forgot-link { opacity: 1; }
+body.platform-navtika:not(.dark-mode) .cl-unit-btn.active { color: var(--nv-link) !important; }
+body.platform-navtika.dark-mode .cl-unit-btn.active { background: #0369a1; }
 body.platform-navtika .tab-btn.active .hidden-md,
 body.platform-navtika .tab-btn.active svg { color: #0369a1 !important; }
 body.platform-navtika:not(.dark-mode) .nav-pill:not(.active-pill) { color: #475569; }
@@ -469,6 +481,7 @@ body.platform-navtika.dark-mode .adv-chip {
 }
 body.platform-navtika.dark-mode .adv-chip:hover { background: rgba(14, 165, 233, 0.2); }
 body.platform-navtika.dark-mode .adv-chip:has(input:checked) { background: #0369a1; color: #ffffff; }
+body.platform-navtika.dark-mode :is(.drazbe-page, [role="alert"]) a:not([class]) { color: #7dd3fc; }
 body.platform-navtika.dark-mode :is(
   .auth-logo a, .auth-title, .wizard-step-title, .role-label, .booking-error h2, .legal-doc p, .legal-doc li,
   .legal-doc strong, .legal-doc em, .legal-doc p span, .legal-doc li span, .legal-doc h2, .legal-doc h3, .legal-contact-box h3,
@@ -598,7 +611,7 @@ body.platform-navtika .cl-label > span:not(.req) { margin-left: 0.35em; }
 body.platform-navtika.dark-mode :is(.cl-input--error, .cl-select--error) { outline-color: #f87171 !important; }
 
 /* New listing: error message inside the step */
-body.platform-navtika [data-wizard-error] {
+body.platform-navtika :is([data-wizard-error], [data-redit-error]) {
   margin: 1rem 0 0;
   padding: 0.85rem 1rem;
   border: 1px solid #fca5a5;
@@ -677,6 +690,11 @@ body.platform-navtika .ah-account-panel button:disabled { opacity: 0.6; cursor: 
 body.platform-navtika .ah-account-panel .ah-account-error { padding: 0.75rem 1rem; border-radius: 1rem; background: #fef2f2; color: #991b1b; }
 body.platform-navtika .ah-account-bottom { display: inline-block; margin-top: 1.25rem; }
 
+/* Chosen filters without a field in the sidebar */
+#activeExtraFilters { justify-content: flex-start; margin: 0 0 1.25rem; }
+#activeExtraFilters:empty { display: none; }
+#activeExtraFilters p { flex: 1 1 100%; margin: 0.25rem 0 0; font-size: 0.85rem; color: var(--nv-muted); }
+
 /* Results on phones and tablets: filters and sorting stay available */
 @media (max-width: 1024px) {
   body.platform-navtika .results-header .mobile-filter-toggle {
@@ -694,13 +712,15 @@ body.platform-navtika .ah-account-bottom { display: inline-block; margin-top: 1.
     cursor: pointer;
   }
   body.platform-navtika .mobile-filter-toggle svg { width: 18px; height: 18px; }
-  body.platform-navtika .mft-active-pills { display: none; }
   body.platform-navtika .results-header { display: flex !important; flex-direction: row !important; flex-wrap: wrap; align-items: center !important; justify-content: space-between !important; gap: 0.75rem; }
   body.platform-navtika .results-header h1 { flex: 1 1 100%; }
   body.platform-navtika .results-header .sort-wrap { display: flex !important; width: auto !important; align-items: center; gap: 0.5rem; margin: 0; }
   body.platform-navtika .results-header :is(.view-toggle-group, .legend-btn) { display: none; }
   body.platform-navtika .results-header .custom-select-trigger { min-height: 44px; }
   body.platform-navtika .oglasi-main { padding-bottom: 1.5rem !important; }
+  /* The sheet has a title of its own. */
+  #gdFilters .gd-filter-header { justify-content: flex-end; }
+  #gdFilters .gd-filter-header h3 { display: none; }
   body.platform-navtika .oglasi-sidebar:not(.sheet-open) { visibility: hidden; }
   body.platform-navtika .mobile-sheet-close { transition: none; width: 44px; height: 44px; right: 0.75rem; }
   body.platform-navtika .mobile-filter-footer-apply { background: #0369a1; box-shadow: none; }

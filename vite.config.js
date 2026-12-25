@@ -28,7 +28,7 @@ const HTML_META = {
   },
 };
 
-// Replace %APP_TITLE% / %APP_DESCRIPTION% / %APP_BASE_URL% placeholders in index.html.
+// Replace the %APP_…% placeholders in index.html.
 function injectHtmlMeta() {
   const meta = HTML_META[PLATFORM] || HTML_META.avto;
   return {
@@ -40,7 +40,8 @@ function injectHtmlMeta() {
       return html
         .replaceAll('%APP_TITLE%', meta.title)
         .replaceAll('%APP_DESCRIPTION%', meta.description)
-        .replaceAll('%APP_BASE_URL%', BASE_URL);
+        .replaceAll('%APP_BASE_URL%', BASE_URL)
+        .replaceAll('%APP_PLATFORM%', PLATFORM);
     },
   };
 }

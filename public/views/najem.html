@@ -126,7 +126,7 @@
                         <div class="adv-acc-body">
                             <div class="adv-acc-body-inner">
                                 <div class="form-group">
-                                    <select id="rentalCategorySelect" class="pill-input" data-no-search="true">
+                                    <select id="rentalCategorySelect" aria-label="Kategorija vozila" class="pill-input" data-no-search="true">
                                         <option value="">Vse kategorije</option>
                                         <option value="avto">Osebni avtomobili</option>
                                         <option value="suv">SUV in Terenska vozila</option>
@@ -151,8 +151,8 @@
                         <div class="adv-acc-body">
                             <div class="adv-acc-body-inner">
                                 <div style="display:flex; gap:0.4rem; width:100%;">
-                                    <input type="number" id="rentalPriceFrom" placeholder="Od €" class="pill-input" min="0" step="5">
-                                    <input type="number" id="rentalPriceTo" placeholder="Do €" class="pill-input" min="0" step="5">
+                                    <input type="number" id="rentalPriceFrom" aria-label="Cena na dan od (€)" placeholder="Od €" class="pill-input" min="0" step="5">
+                                    <input type="number" id="rentalPriceTo" aria-label="Cena na dan do (€)" placeholder="Do €" class="pill-input" min="0" step="5">
                                 </div>
                                 <div class="adv-chip-group" style="margin-top:0.25rem;">
                                     <label class="adv-chip"><input type="radio" name="quickPrice" value="50"> do 50 €/dan</label>
@@ -226,7 +226,7 @@
                         <div class="adv-acc-body" style="display:none;">
                             <div class="adv-acc-body-inner">
                                 <div class="form-group">
-                                    <select id="rentalLocationSelect" class="pill-input" data-no-search="true">
+                                    <select id="rentalLocationSelect" aria-label="Lokacija prevzema" class="pill-input" data-no-search="true">
                                         <option value="">Vse lokacije</option>
                                         <option value="Ljubljana">Ljubljana</option>
                                         <option value="Maribor">Maribor</option>
@@ -305,15 +305,15 @@
 
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:1rem;">
                 <div class="form-group" style="text-align:left;">
-                    <label style="font-size:0.8rem; font-weight:700; text-transform:uppercase; color:#64748b; margin-bottom:0.3rem; display:block;">Datum prevzema</label>
+                    <label for="rentalDateFrom" style="font-size:0.8rem; font-weight:700; text-transform:uppercase; color:#64748b; margin-bottom:0.3rem; display:block;">Datum prevzema</label>
                     <input type="date" id="rentalDateFrom" class="pill-input" style="width:100%; box-sizing:border-box;">
                 </div>
                 <div class="form-group" style="text-align:left;">
-                    <label style="font-size:0.8rem; font-weight:700; text-transform:uppercase; color:#64748b; margin-bottom:0.3rem; display:block;">Datum vračila</label>
+                    <label for="rentalDateTo" style="font-size:0.8rem; font-weight:700; text-transform:uppercase; color:#64748b; margin-bottom:0.3rem; display:block;">Datum vračila</label>
                     <input type="date" id="rentalDateTo" class="pill-input" style="width:100%; box-sizing:border-box;">
                 </div>
                 <div class="form-group" style="text-align:left;">
-                    <label style="font-size:0.8rem; font-weight:700; text-transform:uppercase; color:#64748b; margin-bottom:0.3rem; display:block;">Prevzemno mesto</label>
+                    <label for="rentalHeroLocation" style="font-size:0.8rem; font-weight:700; text-transform:uppercase; color:#64748b; margin-bottom:0.3rem; display:block;">Prevzemno mesto</label>
                     <select id="rentalHeroLocation" class="pill-input" style="width:100%;">
                         <option value="">Vse lokacije v SLO</option>
                         <option value="Ljubljana">Ljubljana (Center / Železniška)</option>
@@ -345,7 +345,7 @@
                 <a href="/iskanje-najem" id="najemHeaderAdvBtn" class="ah-pill" style="text-decoration:none; display:inline-flex; align-items:center; gap:0.4rem; font-weight:600;"><i data-lucide="sliders-horizontal" style="width:15px;height:15px;"></i><span>Napredno iskanje</span></a>
                 <span class="sort-label">Razvrsti:</span>
                 <div class="pill-select-wrapper">
-                    <select class="pill-input" id="najemSortSelect" data-no-search="true">
+                    <select class="pill-input" id="najemSortSelect" aria-label="Razvrsti" data-no-search="true">
                         <option value="">Priporočeno</option>
                         <option value="price-asc">Cena/dan: najnižja</option>
                         <option value="price-desc">Cena/dan: najvišja</option>
@@ -353,10 +353,10 @@
                     </select>
                 </div>
                 <div class="view-toggle-group">
-                    <button class="view-toggle-btn active" data-view="list" title="Seznam" aria-label="List view">
+                    <button class="view-toggle-btn active" data-view="list" title="Seznam" data-i18n-key="list_view" data-i18n-target="title">
                         <i data-lucide="list"></i>
                     </button>
-                    <button class="view-toggle-btn" data-view="grid" title="Mreža" aria-label="Grid view">
+                    <button class="view-toggle-btn" data-view="grid" title="Mreža" data-i18n-key="grid_view" data-i18n-target="title">
                         <i data-lucide="layout-grid"></i>
                     </button>
                 </div>

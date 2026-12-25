@@ -4,7 +4,7 @@ import { hasConsent } from '../lib/consent.js';
 export const VEHICLE_COMPARE_LIMIT=4;
 const read=(key,fallback=[])=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
 export function vehicleSnapshot(car){
- const keys=['id','title','make','model','variant','subtitle','year','priceEur','salePriceEur','priceRaw','price','mileageKm','mileage','powerKw','power','fuel','transmission','fuelL100km','kwhPer100km','kWhPer100km','engineType','engineStroke','previousOwners','owners','category','vehicleCategory','status','entryType','sellerType','tcoMonthly'];
+ const keys=['id','title','make','model','variant','subtitle','year','priceEur','salePriceEur','priceRaw','price','mileageKm','mileage','powerKw','power','fuel','transmission','fuelL100km','kwhPer100km','kWhPer100km','engineType','engineStroke','previousOwnersCount','previousOwners','owners','category','vehicleCategory','status','entryType','sellerType','tcoMonthly'];
  const result=Object.fromEntries(keys.filter(key=>car[key]!=null).map(key=>[key,car[key]]));
  result.image=car.images?.exterior?.[0]||car.image||'';
  result.location=typeof car.location==='object'?car.location.city||car.location.region||'':car.location;

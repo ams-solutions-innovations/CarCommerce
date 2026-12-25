@@ -3,8 +3,8 @@ test.setTimeout(30000);
 test.describe.configure({mode:'parallel'});
 test('MojaNavtika retains its existing login and registration',async({page})=>{await page.route(/supabase\.co/,route=>route.abort());await page.goto('http://localhost:4174/prijava');await expect(page.locator('#loginForm')).toBeVisible();await expect(page.locator('.ah-account-page')).toHaveCount(0);await page.goto('http://localhost:4174/registracija');await expect(page.locator('#registerForm')).toBeVisible();await expect(page.locator('.ah-account-page')).toHaveCount(0);});
 const uid='99999999-8888-4777-a666-555555555555';
-async function fixture(page,{signed=false,intro='',confirm=true,fail='',google=false,mfa=false,failSave=false,partialServices=false}={}){
- const user={id:uid,email:'account@example.test',aud:'authenticated',role:'authenticated',email_confirmed_at:confirm?'2026-10-13T00:00:00Z':null,factors:mfa?[{id:'factor-1',factor_type:'totp',status:'verified'}]:[],user_metadata:{display_name:'Testni uporabnik',...(intro?{autohub_intro:intro}:{}),...(google?{}:{terms_accepted_at:'2026-10-13T00:00:00Z',region:'Osrednjeslovenska'})}};
+async function fixture(page,{signed=false,intro='',confirm=true,fail='',google=false,mfa=false,failSave=false,partialServices=false,company}={}){
+ const user={id:uid,email:'account@example.test',aud:'authenticated',role:'authenticated',email_confirmed_at:confirm?'2026-10-13T00:00:00Z':null,factors:mfa?[{id:'factor-1',factor_type:'totp',status:'verified'}]:[],user_metadata:{display_name:'Testni uporabnik',...(company?{company}:{}),...(intro?{autohub_intro:intro}:{}),...(google?{}:{terms_accepted_at:'2026-10-13T00:00:00Z',region:'Osrednjeslovenska'})}};
  const session=()=>{const enc=value=>Buffer.from(JSON.stringify(value)).toString('base64url'),exp=Math.floor(Date.now()/1000)+3600;return {access_token:`${enc({alg:'HS256',typ:'JWT'})}.${enc({sub:uid,aud:'authenticated',role:'authenticated',exp,aal:verified?'aal2':'aal1',amr:[{method:'password',timestamp:Math.floor(Date.now()/1000)}]})}.test`,refresh_token:'fixture',expires_at:exp,expires_in:3600,token_type:'bearer',user};};
  let rejectedService=false;let prefs={sentinel:'keep',vehicles:[{id:'car-keep'}],favourites:[{listingId:'keep'}]},stamp=0,business=null,services=[],verified=false;const requests=[];
  await page.setViewportSize({width:1440,height:1100});await page.addInitScript(({signed,session})=>{if(!localStorage.getItem('avto_lang'))localStorage.setItem('avto_lang','sl');localStorage.removeItem('theme');if(signed)localStorage.setItem('sb-placeholder-auth-token',JSON.stringify(session));},{signed,session:session()});
@@ -38,7 +38,32 @@ for(const [name,from,to,message] of [
  ['expired sign-in link','/zacetek?next=%2Fprofil'+expired,/\/prijava\?/,'je potekla'],
  ['expired password link','/ponastavi-geslo'+expired,/\/ponastavi-geslo/,'je potekla'],
  ['MojaNavtika cancelled sign-in','http://localhost:4174/zacetek?'+denied,/4174\/prijava\?/,'Prijava z Googlom je bila preklicana'],
+ ['Google cancelled in a sign-in dialog','/?'+denied+'#'+denied+'&sb=',/\/prijava\?/,'Prijava z Googlom je bila preklicana'],
 ])test(`failed callback is explained: ${name}`,async({page})=>{await fixture(page);await page.goto(from);await expect(page).toHaveURL(to);await expect(page.locator('[data-account-error],#error-message').first()).toContainText(message);if(name.includes('business'))await expect(page.locator('[data-account-kind="business"]')).toHaveAttribute('aria-selected','true');});
+for (const [name, start, button] of [
+    ['sign-in', '/prijava', '#googleLoginBtn'],
+    ['registration', '/registracija', '#googleRegisterBtn'],
+]) test(`MojaNavtika explains a Google ${name} the person cancelled`, async ({page}) => {
+    await fixture(page);
+    // Supabase sends the person back to the address the button asked for.
+    await page.route(/\/auth\/v1\/authorize/, route => {
+        const back = new URL(route.request().url()).searchParams.get('redirect_to') + '?' + denied + '#' + denied + '&sb=';
+        return route.fulfill({contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(back)})</script>`});
+    });
+    await page.goto('http://localhost:4174' + start);
+    await page.locator(button).click();
+    await expect(page.locator('#error-message')).toHaveText('Prijava z Googlom je bila preklicana. Poskusite znova.');
+    await expect(page).toHaveURL('http://localhost:4174/prijava?error=access_denied');
+    // The message must not catch the person who goes back.
+    await page.goBack();
+    await expect(page).not.toHaveURL(/error=/);
+});
+test('a signed-in person stays on the home page after a cancelled Google sign-in', async ({page}) => {
+    await fixture(page, {signed: true});
+    await page.goto('/?' + denied + '#' + denied);
+    await expect(page.locator('#app-container')).toHaveAttribute('data-view', 'home');
+    await expect(page).toHaveURL(/\/\?error=access_denied/);
+});
 test('session-only login stays out of persistent storage and rejects an external return',async({page})=>{await fixture(page);await page.goto('/prijava?next=https%3A%2F%2Fevil.example');await page.locator('#email').fill('account@example.test');await page.locator('#password').fill('password');await page.locator('[name="remember"]').uncheck();await page.locator('#loginForm [type="submit"]').click();await expect(page).toHaveURL(/dashboard/);expect(await page.evaluate(()=>localStorage.getItem('sb-placeholder-auth-token'))).toBeNull();expect(await page.evaluate(()=>sessionStorage.getItem('sb-placeholder-auth-token'))).toBeTruthy();});
 test('magic login does not create accounts and recovery only reports accepted sending',async({page})=>{const f=await fixture(page);await page.goto('/prijava');await page.locator('#email').fill('account@example.test');await page.locator('[data-email-link]').click();await expect(page.locator('[data-account-status]')).toContainText('povezavo');expect(f.requests.find(r=>r.path.endsWith('/otp')).body.create_user).toBe(false);await page.goto('/pozabljeno-geslo');await page.locator('#email').fill('account@example.test');await page.locator('[type="submit"]').click();await expect(page.locator('[data-account-status]')).toContainText('Če račun obstaja');expect(f.requests.some(r=>r.path.endsWith('/recover'))).toBe(true);});
 test('password reset checks session and confirmation before updating',async({page})=>{const f=await fixture(page,{signed:true});await page.goto('/ponastavi-geslo');await page.locator('#password').fill('NewPassword123!');await page.locator('#confirmPassword').fill('OtherPassword123!');await page.locator('[type="submit"]').click();await expect(page.locator('[data-account-error]')).toContainText('ujemata');expect(f.requests.filter(r=>r.path==='/auth/v1/user'&&r.method==='PUT')).toHaveLength(0);await page.locator('#confirmPassword').fill('NewPassword123!');await page.locator('[type="submit"]').click();await expect(page.locator('[data-account-status]')).toContainText('shranjeno');expect(f.requests.find(r=>r.method==='PUT').body.password).toBe('NewPassword123!');});
@@ -133,4 +158,45 @@ test('a different signed-in account cannot confirm the pending registration', as
   await page.waitForLoadState('networkidle');
   await expect(page.locator('.ah-account-email')).toHaveText('new@example.test');
   await expect(page.locator('[data-resend]')).toBeVisible();
+});
+const navtika = 'http://localhost:4174';
+const marina = { name: 'Marina Test', taxId: 'SI12345678', address: 'Obala 1, Koper', roles: ['dealer'] };
+test('MojaNavtika registration waits for the confirmed e-mail and keeps the company', async ({page}) => {
+    const f = await fixture(page);
+    await page.goto(navtika + '/registracija');
+    await page.locator('#tab-business').click();
+    for (const [id, value] of Object.entries({
+        fullname: 'Testna oseba', email: 'marina@example.test', password: 'StrongPassword123!', 'confirm-password': 'StrongPassword123!',
+        'company-name': marina.name, 'tax-id': marina.taxId, address: marina.address,
+    })) await page.locator('#biz-' + id).fill(value);
+    await page.locator('#bizTerms').check();
+    await page.locator('#bizNext1').click();
+    await page.locator('label[for="role-dealer"]').click();
+    await page.locator('#bizSubmit').click();
+    await expect(page).toHaveURL(navtika + '/potrdi-eposto?kind=business');
+    const {data} = f.requests.find(r => r.path.endsWith('/signup')).body;
+    expect(data).toMatchObject({autohub_intro: 'business', company: marina});
+    expect(data.terms_accepted_at).toBeTruthy();
+    // The database refuses every write of a person without a session.
+    expect(f.requests.filter(r => r.method !== 'GET' && /profiles|businesses/.test(r.path))).toHaveLength(0);
+});
+test('the first signed-in visit stores the company from registration, once', async ({page}) => {
+    const f = await fixture(page, {signed: true, intro: 'business', company: marina});
+    await page.goto(navtika + '/zacetek?kind=business');
+    await expect(page).toHaveURL(navtika + '/b2b');
+    expect(f.business()).toMatchObject({id: uid, owner_id: uid, platform: 'navtika', name: marina.name, data: {taxId: marina.taxId, contact: {address: marina.address}}});
+    expect(f.prefs()).toMatchObject({sentinel: 'keep', sellerType: 'business', businessRoles: ['dealer']});
+    await page.goto(navtika + '/dashboard');
+    await expect(page).toHaveURL(navtika + '/b2b');
+    expect(f.requests.filter(r => r.path === '/rest/v1/businesses' && r.method === 'POST')).toHaveLength(1);
+});
+test('MojaNavtika tells an unconfirmed person what to do', async ({page}) => {
+    await fixture(page, {fail: 'unconfirmed'});
+    await page.goto(navtika + '/prijava');
+    await page.locator('#email').fill('account@example.test');
+    await page.locator('#password').fill('StrongPassword123!');
+    await page.locator('#loginForm [type="submit"]').click();
+    await expect(page.locator('#error-message')).toContainText('še ni potrjena');
+    await page.locator('#error-message a').click();
+    await expect(page.locator('.ah-account-email')).toHaveText('account@example.test');
 });

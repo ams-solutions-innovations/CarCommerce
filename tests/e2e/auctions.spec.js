@@ -104,6 +104,12 @@ test('switched off: both portals behave as before', async ({ page, baseURL }) =>
     await expect(page.getByRole('note')).toHaveText('Ogled dražb je informativen. Oddaja ponudb in obvestila trenutno niso na voljo.');
     await page.goto(`${navtika(baseURL)}/drazbe`);
     await expect(page.locator('#pilotAuctionsNotice')).toBeVisible();
+    // An auction from before the switch stays readable. The platform never holds the price.
+    await page.route(/\/rest\/v1\/listings/, route => route.fulfill({ json: [listing()] }));
+    await page.goto(`/drazba?id=${ID}`);
+    await expect(page.locator('.auction-detail-page h1')).toHaveText('Toyota RAV4');
+    await expect(page.getByText('platforma je ne prejme in ne hrani')).toBeVisible();
+    expect(await page.locator('.auction-detail-page').evaluate(el => el.textContent)).not.toMatch(/zadrži|48 ur/);
     expect(api.sent('GET ')).toHaveLength(0);
     expect(api.errors).toEqual([]);
 });

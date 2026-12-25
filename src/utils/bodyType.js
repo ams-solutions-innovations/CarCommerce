@@ -38,7 +38,12 @@ export const BODY_TYPE_MAP = {
     // Commercial types
     'dostavna': 'Dostavna', 'tovorna': 'Tovorna', 'avtobusi': 'Avtobusi', 'prikolice': 'Prikolice',
     'kmetijska': 'Kmetijska', 'gradbena': 'Gradbena', 'vilicari': 'Vilicari', 'gozdarska': 'Gozdarska',
-    'komunalna': 'Komunalna', 'ostalo': 'Ostalo'
+    'komunalna': 'Komunalna', 'ostalo': 'Ostalo',
+
+    // Until 24 December 2026 the listing form stored the translation key instead.
+    'cl_sub_dostavna': 'Dostavna', 'cl_sub_tovorna': 'Tovorna', 'cl_sub_avtobus': 'Avtobus', 'cl_sub_prikolice': 'TovornePrikolice',
+    'cl_sub_construction': 'Gradbena', 'cl_sub_agricultural': 'Kmetijska', 'cl_sub_forklifts': 'Vilicarji', 'cl_sub_municipal': 'Komunalna',
+    'cl_sub_avtodom': 'Avtodom', 'cl_sub_pocitniska': 'PocitniiskaPrikolica', 'cl_sub_mobilna': 'MobilnaHisica', 'cl_sub_sotorska': 'SotorskaPrikolica'
 };
 
 /**

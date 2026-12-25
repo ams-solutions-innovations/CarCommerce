@@ -13,6 +13,8 @@
 //   const mapped = mapError(err);
 //   renderError(container, { mapped, onRetry: load });
 
+import { t } from '../core/i18n.js';
+
 /**
  * @typedef {Object} MappedError
  * @property {'info'|'warning'|'error'} severity
@@ -66,7 +68,7 @@ export function mapError(err) {
         return {
             severity: 'error',
             titleKey: 'err_server_title',
-            messageKey: 'err_server_msg',
+            messageKey: data?.errorId ? 'err_server_msg' : 'err_generic_msg',
             action: 'support',
             errorId: typeof data?.errorId === 'string' ? data.errorId : undefined,
             status,
@@ -75,6 +77,28 @@ export function mapError(err) {
 
     // Unknown / client-side thrown Error with no status.
     return { severity: 'error', titleKey: 'err_generic_title', messageKey: 'err_generic_msg', action: 'support' };
+}
+
+// The API and the database answer people in Slovenian; browsers, programs and the sign-in service answer in English.
+const FOR_PEOPLE = /[čšž]|\b(ni|niso|ne|na|se|je|lahko|mora|ali|stanje)\b|neveljav|neznan|zavrnjen|izberite|predlagajte/i;
+
+/**
+ * What a person reads about a failure: the sentence written for people when there is one, never a technical one.
+ * @param {any} err
+ * @param {string=} fallback  what could not be done, when nothing more is known
+ */
+export function failureText(err, fallback) {
+    const message = typeof err?.message === 'string' ? err.message.trim() : '';
+    if (/failed to fetch|fetch failed|networkerror|load failed/i.test(message)) return t('err_network_msg', 'Preverite internetno povezavo in poskusite znova.');
+    if (/\bjwt\b|sign in required|not authenticated|session missing/i.test(message)) return t('err_auth_msg', 'Za nadaljevanje se prijavite v vaš račun.');
+    if (/row-level security|permission denied|access denied/i.test(message)) return t('err_forbidden_msg', 'Za to dejanje nimate dovoljenja.');
+    // An unexpected failure of the server carries a code that support can look up.
+    if (err?.data?.errorId) return `${t('err_server_title', 'Prišlo je do napake')}. ${t('err_server_msg', { errorId: err.data.errorId })}`;
+    // An error without a status and a code is a sentence of the portal itself.
+    const technical = err instanceof TypeError || err instanceof SyntaxError || err?.status || err?.code || err?.hint;
+    if (message && (!technical || FOR_PEOPLE.test(message))) return message;
+    const { messageKey } = mapError(err);
+    return /generic|server/.test(messageKey) ? fallback || t('b2b_err_generic', 'Prišlo je do napake. Poskusite znova.') : t(messageKey);
 }
 
 function errStatus(err) {

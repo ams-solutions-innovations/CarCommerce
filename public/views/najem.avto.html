@@ -83,7 +83,7 @@
                 border-color: rgba(255,255,255,0.15);
                 color: #e2e8f0;
             }
-            .rental-quick-day-btn.active, .rental-quick-day-btn:hover {
+            body .rental-quick-day-btn:is(.active, :hover), body.dark-mode .rental-quick-day-btn:is(.active, :hover) {
                 background: #2563eb;
                 border-color: #2563eb;
                 color: #ffffff;
@@ -94,7 +94,7 @@
                 gap: 0.4rem;
                 font-size: 0.85rem;
                 font-weight: 700;
-                color: #10b981;
+                color: var(--ah-positive, #0f766e);
                 background: rgba(16,185,129,0.12);
                 padding: 0.25rem 0.6rem;
                 border-radius: 0.5rem;
@@ -126,7 +126,7 @@
                         <div class="adv-acc-body">
                             <div class="adv-acc-body-inner">
                                 <div class="form-group">
-                                    <select id="rentalCategorySelect" class="pill-input" data-no-search="true">
+                                    <select id="rentalCategorySelect" aria-label="Kategorija vozila" class="pill-input" data-no-search="true">
                                         <option value="">Vse kategorije</option>
                                         <option value="avto" data-vehicle-art="dac15b24c64a4c96063768274c2416d1.svg">Osebni avtomobili</option>
                                         <option value="suv" data-vehicle-art="a2007272c1633d9ea61164607b88d5de.svg">SUV in Terenska vozila</option>
@@ -151,8 +151,8 @@
                         <div class="adv-acc-body">
                             <div class="adv-acc-body-inner">
                                 <div style="display:flex; gap:0.4rem; width:100%;">
-                                    <input type="number" id="rentalPriceFrom" placeholder="Od €" class="pill-input" min="0" step="5">
-                                    <input type="number" id="rentalPriceTo" placeholder="Do €" class="pill-input" min="0" step="5">
+                                    <input type="number" id="rentalPriceFrom" aria-label="Cena na dan od (€)" placeholder="Od €" class="pill-input" min="0" step="5">
+                                    <input type="number" id="rentalPriceTo" aria-label="Cena na dan do (€)" placeholder="Do €" class="pill-input" min="0" step="5">
                                 </div>
                                 <div class="adv-chip-group" style="margin-top:0.25rem;">
                                     <label class="adv-chip"><input type="radio" name="quickPrice" value="50"> do 50 €/dan</label>
@@ -226,7 +226,7 @@
                         <div class="adv-acc-body" style="display:none;">
                             <div class="adv-acc-body-inner">
                                 <div class="form-group">
-                                    <select id="rentalLocationSelect" class="pill-input" data-no-search="true">
+                                    <select id="rentalLocationSelect" aria-label="Lokacija prevzema" class="pill-input" data-no-search="true">
                                         <option value="">Vse lokacije</option>
                                         <option value="Ljubljana">Ljubljana</option>
                                         <option value="Maribor">Maribor</option>
@@ -296,24 +296,24 @@
                         <i data-lucide="calendar-range" style="color:#2563eb;"></i>
                         <span>Izberite obdobje najema</span>
                     </h2>
-                    <p style="margin:0.25rem 0 0 0; font-size:0.85rem; color:#64748b;">Cene vseh vozil se avtomatsko preračunajo za izbrano število dni.</p>
+                    <p style="margin:0.25rem 0 0 0; font-size:0.85rem; color:var(--ah-muted,#64748b);">Cene vseh vozil se avtomatsko preračunajo za izbrano število dni.</p>
                 </div>
-                <div id="rentalPeriodSummary" style="font-size:0.9rem; font-weight:700; color:#2563eb; background:rgba(37,99,235,0.1); padding:0.4rem 0.8rem; border-radius:999px;">
+                <div id="rentalPeriodSummary" style="font-size:0.9rem; font-weight:700; color:var(--ah-link,#1d4ed8); background:rgba(37,99,235,0.1); padding:0.4rem 0.8rem; border-radius:999px;">
                     Obdobje: 3 dni
                 </div>
             </div>
 
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:1rem;">
                 <div class="form-group" style="text-align:left;">
-                    <label style="font-size:0.8rem; font-weight:700; text-transform:uppercase; color:#64748b; margin-bottom:0.3rem; display:block;">Datum prevzema</label>
+                    <label for="rentalDateFrom" style="font-size:0.8rem; font-weight:700; text-transform:uppercase; color:var(--ah-muted,#64748b); margin-bottom:0.3rem; display:block;">Datum prevzema</label>
                     <input type="date" id="rentalDateFrom" class="pill-input" style="width:100%; box-sizing:border-box;">
                 </div>
                 <div class="form-group" style="text-align:left;">
-                    <label style="font-size:0.8rem; font-weight:700; text-transform:uppercase; color:#64748b; margin-bottom:0.3rem; display:block;">Datum vračila</label>
+                    <label for="rentalDateTo" style="font-size:0.8rem; font-weight:700; text-transform:uppercase; color:var(--ah-muted,#64748b); margin-bottom:0.3rem; display:block;">Datum vračila</label>
                     <input type="date" id="rentalDateTo" class="pill-input" style="width:100%; box-sizing:border-box;">
                 </div>
                 <div class="form-group" style="text-align:left;">
-                    <label style="font-size:0.8rem; font-weight:700; text-transform:uppercase; color:#64748b; margin-bottom:0.3rem; display:block;">Prevzemno mesto</label>
+                    <label for="rentalHeroLocation" style="font-size:0.8rem; font-weight:700; text-transform:uppercase; color:var(--ah-muted,#64748b); margin-bottom:0.3rem; display:block;">Prevzemno mesto</label>
                     <select id="rentalHeroLocation" class="pill-input" style="width:100%;">
                         <option value="">Vse lokacije v SLO</option>
                         <option value="Ljubljana">Ljubljana (Center / Železniška)</option>
@@ -327,7 +327,7 @@
             </div>
 
             <div class="rental-quick-days">
-                <span style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:#64748b; display:flex; align-items:center; margin-right:0.25rem;">Hitra izbira:</span>
+                <span style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--ah-muted,#64748b); display:flex; align-items:center; margin-right:0.25rem;">Hitra izbira:</span>
                 <button type="button" class="rental-quick-day-btn" data-days="1">1 dan</button>
                 <button type="button" class="rental-quick-day-btn active" data-days="3">Vikend (3 dni)</button>
                 <button type="button" class="rental-quick-day-btn" data-days="7">1 teden (7 dni)</button>
@@ -339,13 +339,13 @@
         <div class="results-header">
             <h1 style="display:flex; align-items:center; gap:0.5rem;">
                 <span>🔑 Najem vozil</span>
-                <span id="najemCount" style="font-size:1.1rem; color:#64748b; font-weight:500;"></span>
+                <span id="najemCount" style="font-size:1.1rem; color:var(--ah-muted,#64748b); font-weight:500;"></span>
             </h1>
             <div class="sort-wrap">
                 <a href="/iskanje-najem" id="najemHeaderAdvBtn" class="ah-pill" style="text-decoration:none; display:inline-flex; align-items:center; gap:0.4rem; font-weight:600;"><i data-lucide="sliders-horizontal" style="width:15px;height:15px;"></i><span>Napredno iskanje</span></a>
                 <span class="sort-label">Razvrsti:</span>
                 <div class="pill-select-wrapper">
-                    <select class="pill-input" id="najemSortSelect" data-no-search="true">
+                    <select class="pill-input" id="najemSortSelect" aria-label="Razvrsti" data-no-search="true">
                         <option value="">Priporočeno</option>
                         <option value="price-asc">Cena/dan: najnižja</option>
                         <option value="price-desc">Cena/dan: najvišja</option>
@@ -353,10 +353,10 @@
                     </select>
                 </div>
                 <div class="view-toggle-group">
-                    <button class="view-toggle-btn active" data-view="list" title="Seznam" aria-label="List view">
+                    <button class="view-toggle-btn active" data-view="list" title="Seznam" data-i18n-key="list_view" data-i18n-target="title">
                         <i data-lucide="list"></i>
                     </button>
-                    <button class="view-toggle-btn" data-view="grid" title="Mreža" aria-label="Grid view">
+                    <button class="view-toggle-btn" data-view="grid" title="Mreža" data-i18n-key="grid_view" data-i18n-target="title">
                         <i data-lucide="layout-grid"></i>
                     </button>
                 </div>

@@ -57,6 +57,23 @@ test('browser back preserves unsaved garage input until it is explicitly discard
  await fixtures(page);await page.goto('/primerjava');await page.evaluate(()=>window.navigateTo('/profil?tab=garage'));await page.locator('[name="nickname"]').fill('Neshranjen vnos');await page.goBack();await expect(page.locator('dialog')).toContainText('neshranjene');await page.keyboard.press('Escape');await expect(page.locator('dialog')).toHaveCount(0);await expect(page.locator('[name="nickname"]')).toHaveValue('Neshranjen vnos');await page.evaluate(()=>{window.navigateTo('/primerjava');});await page.locator('dialog [data-discard]').click();await expect(page.locator('.ah-compare-page')).toBeVisible();
 });
 
+test('a link followed the moment the question about unsaved input disappears asks again',async({page})=>{
+ await fixtures(page);await page.goto('/primerjava');
+ await page.evaluate(()=>window.navigateTo('/profil?tab=garage'));
+ await page.locator('[name="nickname"]').fill('Neshranjen vnos');
+ await page.goBack();
+ await expect(page.locator('dialog')).toBeVisible();
+ // The address is put back only after the window is gone.
+ await page.evaluate(()=>new Promise(resolve=>{
+  const dialog=document.querySelector('dialog');
+  new MutationObserver((_,observer)=>{if(dialog.isConnected)return;observer.disconnect();window.navigateTo('/primerjava');resolve();}).observe(document.body,{childList:true});
+  dialog.querySelector('[data-close-dialog]').click();
+ }));
+ await page.locator('dialog [data-discard]').click();
+ await expect(page.locator('.ah-compare-page')).toBeVisible();
+ await expect(page).toHaveURL(/\/primerjava$/);
+});
+
 test('signing out closes the private workspace even with an unsaved form',async({page})=>{
  await fixtures(page);await page.goto('/profil?tab=garage');await page.locator('[name="nickname"]').fill('Ne shranjuj');await page.locator('#ahAccountButton').click();await page.locator('#ahLogout').click();await expect(page).toHaveURL('http://localhost:4173/');await expect(page.locator('.ah-profile-page')).toHaveCount(0);await expect(page.locator('dialog[open]')).toHaveCount(0);
 });
@@ -116,4 +133,23 @@ test('sharing uses the portal origin and listing ID without private query or fra
     await expect.poll(() => page.evaluate(() => window.sharedListing)).toBe(expected);
     await page.goto(expected);
     await expect(page.locator('.ah-listing-summary')).toBeVisible();
+});
+
+test('makes that arrive late do not replace those of the chosen kind of vehicle', async ({ page }) => {
+    await fixtures(page);
+    let release;
+    const late = new Promise(resolve => { release = resolve; });
+    await page.route(/brands_models_moto[^/]*\.json/, async route => { await late; await route.continue(); });
+    await page.goto('/oceni-vrednost');
+    const kind = name => page.locator('.ah-eval-cat-btn', { hasText: name });
+    await kind('Motorna kolesa').click();
+    await kind('Avtomobili').click();
+    const make = page.locator('#eval-make');
+    await expect(make.locator('option[value="Škoda"]')).toHaveCount(1);
+    const loaded = page.waitForResponse(/brands_models_moto/);
+    release();
+    await loaded;
+    await page.waitForTimeout(300); // the late list has been read by now
+    await expect(make.locator('option[value="Škoda"]')).toHaveCount(1);
+    await expect(make.locator('option[value="Ducati"]')).toHaveCount(0);
 });

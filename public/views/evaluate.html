@@ -71,7 +71,7 @@
             <div class="form-group" style="display: flex; flex-direction: column; gap: 0.5rem;">
                 <label for="eval-mileage" style="font-weight: 600; font-size: 0.875rem;" data-i18n-key="eval_mileage_label">Prevoženi kilometri (približno)</label>
                 <div class="pill-input-wrapper">
-                    <input type="text" id="eval-mileage" name="mileage" class="pill-input js-format-number" placeholder="npr. 150,000" data-i18n-key="eval_mileage_placeholder" data-i18n-target="placeholder" inputmode="numeric" required>
+                    <input type="text" id="eval-mileage" name="mileage" class="pill-input js-format-number" placeholder="npr. 150.000" data-i18n-key="eval_mileage_placeholder" data-i18n-target="placeholder" inputmode="numeric" required>
                 </div>
             </div>
         </div>
@@ -87,15 +87,16 @@
     <!-- Evaluation Results -->
     <div id="evaluation-results" style="display: none; animation: slideDown 0.3s ease-out;">
         <div class="glass-card text-center" style="padding: 3rem 2rem; border-radius: 2.5rem; background: linear-gradient(135deg, rgba(234, 88, 12, 0.05), rgba(79, 70, 229, 0.05)); border: 2px solid rgba(234, 88, 12, 0.2);">
-            <h2 style="font-size: 1.5rem; color: #374151; margin-bottom: 0.5rem;" data-i18n-key="eval_results_title">Ocenjena tržna vrednost:</h2>
-            <div id="est-price-container" style="font-size: 3.5rem; font-weight: 800; color: var(--color-primary-start); margin-bottom: 1rem; text-shadow: 0 2px 10px rgba(234,88,12,0.2);">
+            <h2 data-estimate style="font-size: 1.5rem; color: #374151; margin-bottom: 0.5rem;" data-i18n-key="eval_results_title">Ocenjena tržna vrednost:</h2>
+            <div id="est-price-container" data-estimate style="font-size: 3.5rem; font-weight: 800; color: var(--color-primary-start); margin-bottom: 1rem; text-shadow: 0 2px 10px rgba(234,88,12,0.2);">
                 -- €
             </div>
-            <p id="est-details" style="color: #6b7280; font-size: 1rem; margin-bottom: 2rem;">
+            <p data-no-estimate hidden role="status" style="font-size: 1.1rem; margin: 0 0 1.5rem;" data-i18n-key="eval_no_comparables">Na portalu je premalo podobnih vozil za oceno. Potrebujemo vsaj tri oglase istega modela in podobnega letnika.</p>
+            <p id="est-details" data-estimate style="color: #6b7280; font-size: 1rem; margin-bottom: 2rem;">
                 <span data-i18n-key="eval_results_desc_prefix">Na podlagi primerjave </span><span id="est-count" style="font-weight:bold;">0</span><span data-i18n-key="eval_results_desc_suffix"> podobnih vozil (+/- 2 leti).</span>
             </p>
             
-            <h3 style="font-size: 1.25rem; font-weight: 600; color: #374151; margin-bottom: 1rem; text-align: left;" data-i18n-key="eval_similar_title">Podobna vozila na portalu:</h3>
+            <h3 style="font-size: 1.25rem; font-weight: 600; color: #374151; margin-bottom: 1rem; text-align: left;" data-similar data-i18n-key="eval_similar_title">Podobna vozila na portalu:</h3>
             <div class="listings-grid" id="comp-results-container" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:1rem; text-align: left;">
                 <!-- Injected via JS -->
             </div>

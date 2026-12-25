@@ -1,4 +1,5 @@
 import { readProfilePrefs, mutateProfilePrefs } from './profilePrefsService.js';
+import { savedListing } from '../lib/listingDisplay.js';
 
 export const COLLECTION_COLORS=['#2563eb','#16a34a','#e11d48','#d97706','#0284c7','#64748b'];
 export const BOARD_COLUMNS=['interesting','viewing','finalists','rejected'];
@@ -12,12 +13,9 @@ function workspace(prefs) {
     const data=prefs.autohubCollections||{};
     return {version:1,folders:Array.isArray(data.folders)?data.folders:[],boards:Array.isArray(data.boards)?data.boards:[],notes:data.notes&&typeof data.notes==='object'?data.notes:{}};
 }
-function favourite(listing) {
-    return {listingId:String(listing.id),title:listing.title||[listing.make,listing.model].filter(Boolean).join(' '),price:listing.price||'',priceEur:Number(listing.salePriceEur||listing.priceEur||listing.priceRaw)||null,image:listing.images?.exterior?.[0]||listing.image||'',savedAt:timestamp()};
-}
 function ensureSaved(prefs,listing) {
     const favourites=Array.isArray(prefs.favourites)?prefs.favourites:[];
-    if (!favourites.some(item=>String(item.listingId)===String(listing.id))) favourites.unshift(favourite(listing));
+    if (!favourites.some(item=>String(item.listingId)===String(listing.id))) favourites.unshift(savedListing(listing));
     prefs.favourites=favourites;
 }
 export async function getCollections(uid) {

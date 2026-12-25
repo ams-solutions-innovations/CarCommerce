@@ -25,10 +25,9 @@
         <input type="hidden" id="hiddenCat" name="cat" value="">
         <input type="hidden" id="hiddenSub" name="sub" value="">
         <input type="hidden" id="hiddenSearchType" name="searchType" value="">
-        <input type="hidden" id="hiddenVType" name="vtype" value="">
         <input type="hidden" id="hiddenNajem" name="najem" value="">
         <input type="hidden" id="hiddenProdaja" name="prodaja" value="">
-        <input type="hidden" id="bodyTypeHidden" name="bodyType" value="">
+        <input type="hidden" id="bodyTypeHidden" name="vtype" value="">
 
         <!-- ══ 1. OSNOVNI PODATKI ══ -->
         <div class="adv-accordion glass-card persistent-open" style="border-radius:2rem; margin-bottom:1rem;">
@@ -171,34 +170,6 @@
                     </div>
                 </div>
 
-                <!-- Boat trailer specs — oprema: PrikoliceZaPlovila -->
-                <div id="navTrailerGroup" style="display:none;">
-                    <div class="adv-grid-2">
-                        <div class="adv-field-group">
-                            <label class="adv-label" for="nv-trailerGvwTo">NDM prikolice do (kg)</label>
-                            <input type="number" step="50" id="nv-trailerGvwTo" name="trailerGvwTo" placeholder="npr. 1500" class="adv-input">
-                        </div>
-                        <div class="adv-field-group">
-                            <label class="adv-label" for="nv-trailerBoatLenTo">Dolžina plovila do (m)</label>
-                            <input type="number" step="0.1" id="nv-trailerBoatLenTo" name="trailerBoatLenTo" placeholder="npr. 7.5" class="adv-input">
-                        </div>
-                    </div>
-                    <div class="adv-field-group">
-                        <span class="adv-label" id="nv-grp-2">Število osi prikolice</span>
-                        <div class="adv-chip-group" role="group" aria-labelledby="nv-grp-2">
-                            <label class="adv-chip"><input type="checkbox" name="trailerAxles" value="1"> 1 os</label>
-                            <label class="adv-chip"><input type="checkbox" name="trailerAxles" value="2"> 2 osi</label>
-                            <label class="adv-chip"><input type="checkbox" name="trailerAxles" value="3"> 3 osi</label>
-                        </div>
-                    </div>
-                    <div class="adv-field-group">
-                        <span class="adv-label" id="nv-grp-3">Zavore prikolice</span>
-                        <div class="adv-chip-group" role="group" aria-labelledby="nv-grp-3">
-                            <label class="adv-chip"><input type="checkbox" name="trailerBraked" value="Brez"> Brez zavor (do 750 kg)</label>
-                            <label class="adv-chip"><input type="checkbox" name="trailerBraked" value="Naletna"> Naletna zavora</label>
-                        </div>
-                    </div>
-                </div>
             </div>
         </div>
 

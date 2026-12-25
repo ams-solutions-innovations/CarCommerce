@@ -96,7 +96,7 @@ export function fuelLabel(fuel) {
 }
 
 /** Neutral picture for a listing without photos. */
-export const NO_PHOTO = '/images/car-placeholder.svg';
+export const NO_PHOTO = PLATFORM.id === 'navtika' ? '/images/boat-placeholder.svg' : '/images/car-placeholder.svg';
 
 export function getFuelPill(car) {
     if (!car) return '';
@@ -368,93 +368,6 @@ export function applyCardDisplayPrefsToDOM(prefs = getCardDisplayPrefs(), root =
         el.hidden = !visible;
         el.style.display = visible ? '' : 'none';
     });
-}
-
-export function deriveCarEngineLayout(l = {}) {
-    if (l.engineLayout) return l.engineLayout;
-    if (l.cylinderLayout) return l.cylinderLayout;
-    if (l.engineConfig) return l.engineConfig;
-    if (l.engineType) return l.engineType;
-
-    const isElectric = isElectricVehicle(l);
-    const title = `${l.title || ''} ${l.subtitle || ''} ${l.variant || ''}`.toLowerCase();
-    const make = (l.make || '').toLowerCase();
-    const model = (l.model || '').toLowerCase();
-
-    if (isElectric) {
-        if (title.includes('tri-motor') || title.includes('tri motor')) return '3x Elektromotor';
-        if (title.includes('dual') || title.includes('4x4') || title.includes('awd') || (l.driveType && String(l.driveType).includes('4'))) return '2x Elektromotor';
-        return 'Elektromotor';
-    }
-
-    if (/\bv12\b/i.test(title)) return 'V12';
-    if (/\bv10\b/i.test(title)) return 'V10';
-    if (/\bv8\b/i.test(title)) return 'V8';
-    if (/\bv6\b/i.test(title)) return 'V6';
-    if (/\bboxer[- ]?6\b|\bb6\b/i.test(title)) return 'Boxer-6';
-    if (/\bboxer[- ]?4\b|\bb4\b/i.test(title)) return 'Boxer-4';
-    if (/\b(?:inline|vrstni)[- ]?6\b|\br6\b/i.test(title)) return 'Vrstni 6';
-    if (/\b(?:inline|vrstni)[- ]?5\b|\br5\b/i.test(title)) return 'Vrstni 5';
-    if (/\b(?:inline|vrstni)[- ]?4\b|\br4\b/i.test(title)) return 'Vrstni 4';
-    if (/\b(?:inline|vrstni)[- ]?3\b|\br3\b/i.test(title)) return 'Vrstni 3';
-
-    if (make === 'porsche') {
-        if (model.includes('911')) return 'Boxer-6';
-        if (model.includes('718') || model.includes('cayman') || model.includes('boxster')) return 'Boxer-4';
-        if (model.includes('cayenne') || model.includes('panamera')) {
-            return (l.powerKw && l.powerKw > 340) ? 'V8' : 'V6';
-        }
-    }
-    if (make === 'subaru') {
-        return (l.engineCc && l.engineCc > 2500) ? 'Boxer-6' : 'Boxer-4';
-    }
-
-    const cyl = parseInt(l.cylinders, 10);
-    if (cyl === 12) return 'V12';
-    if (cyl === 10) return 'V10';
-    if (cyl === 8) return 'V8';
-    if (cyl === 6) return make === 'bmw' ? 'Vrstni 6' : 'V6';
-    if (cyl === 5) return 'Vrstni 5';
-    if (cyl === 4) return 'Vrstni 4';
-    if (cyl === 3) return 'Vrstni 3';
-
-    const cc = Number(l.engineCc) || 0;
-    if (cc >= 4000) return 'V8';
-    if (cc >= 2800) {
-        if (make === 'bmw') return 'Vrstni 6';
-        if (make === 'porsche') return 'Boxer-6';
-        return 'V6';
-    }
-    if (cc >= 1300) return 'Vrstni 4';
-    if (cc > 0 && cc < 1300) return 'Vrstni 3';
-
-    return '';
-}
-
-export function deriveCarOwnersLabel(l = {}) {
-    if (l.condition === 'Novo vozilo' || (l.isNew && !l.previousOwnersCount && !l.previousOwners)) {
-        return 'Novo (0 last.)';
-    }
-    if (l.previousOwnersCount) {
-        return `${l.previousOwnersCount}. lastnik`;
-    }
-    if (l.previousOwners) {
-        return String(l.previousOwners);
-    }
-    return '1. lastnik';
-}
-
-export function deriveCarBatteryHealth(l = {}) {
-    if (l.batteryHealth !== undefined && l.batteryHealth !== null && l.batteryHealth !== '') {
-        return `${Number(l.batteryHealth)} %`;
-    }
-    if (!isElectrifiedVehicle(l)) return '';
-    // Deterministic realistic SoH fallback for electrified sample vehicles without explicit batteryHealth
-    const yr = parseInt(l.year, 10) || 2022;
-    const km = Number(l.mileageKm) || 20000;
-    const age = Math.max(0, 2025 - yr);
-    const soh = Math.max(86, Math.min(100, Math.round(100 - age * 1.2 - (km / 35000) * 1.1)));
-    return `${soh} %`;
 }
 
 export function showCompareLimitToast() {

@@ -6,7 +6,7 @@ import { fetchStatic } from '../core/staticFiles.js';
 import { currentUser } from '../lib/currentUser.js';
 import { escHtml } from '../utils/escHtml.js';
 import { showToast } from '../utils/toast.js';
-import { auctionMode, bidsLabel, countdown, eur, parseEuro, pollDelay } from '../utils/auctionView.js';
+import { AUCTION_TYPES, auctionMode, bidsLabel, countdown, eur, parseEuro, pollDelay } from '../utils/auctionView.js';
 import {
     buildAuctionContract, contractScenario, contractSignature, contractWidgetHtml,
     generateContractPdf, isContractComplete, mountContractWidget,
@@ -16,18 +16,14 @@ import {
     payAuction, placeBid, setAuctionNotifications, watchAuction,
 } from '../services/auctionService.js';
 import { normalizeListingRow } from '../services/listingService.js';
-import { hydrateFacts, hydrateGallery, hydrateHeaderAndBreadcrumbs, hydratePriceChart } from './auction-listing.js';
+import { hydrateBids, hydrateFacts, hydrateGallery, hydrateHeaderAndBreadcrumbs, hydrateTermsAndSeller } from './auction-listing.js';
+import { failureText } from '../utils/errorMap.js';
 
 const $ = id => document.getElementById(id);
 const svg = name => `<svg class="i" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
 const banner = (tone, icon, title, text) => `<div class="az-st ${tone}" data-auction-state><span class="ic">${svg(icon)}</span><div><b>${title}</b>${text}</div></div>`;
 const dateTime = value => new Date(value).toLocaleString('sl-SI', { dateStyle: 'medium', timeStyle: 'short' });
 const BID_SENT = 'Ponudba je oddana.';
-const TYPES = {
-    live: ['liv', 'eye', 'Živa dražba'],
-    prebid: ['pre', 'clock', 'Pred-dražba'],
-    silent: ['sil', 'lockk', 'Tiha dražba'],
-};
 
 let stop = null;
 
@@ -79,14 +75,15 @@ export async function initLiveAuction(id) {
     if (signal.aborted) return;
     if (shell !== root) root.replaceWith(shell);
     shell.removeAttribute('aria-busy');
-    prepareMarkup();
+    // Only the read-only page needs these.
+    for (const field of ['aucDeltaPill', 'aucCommitmentBackdrop']) $(field)?.remove();
     hydrateHeaderAndBreadcrumbs(listing);
     hydrateGallery(listing);
     if (document.querySelectorAll('#aucThumbnailsGrid .az-th').length < 2) {
         for (const field of ['aucThumbnailsGrid', 'aucPrevPhotoBtn', 'aucNextPhotoBtn']) $(field).remove();
     }
     hydrateFacts(listing);
-    hydrateSeller();
+    hydrateTermsAndSeller(listing, auction.cash_allowed);
     hydrateSimilar();
     paint();
 
@@ -153,7 +150,7 @@ export async function initLiveAuction(id) {
             busy = false;
             if (signal.aborted) return false;
             if (button?.isConnected) button.disabled = false;
-            say(error.status === 429 ? 'Preveč poskusov. Počakajte minuto in poskusite znova.' : error.message);
+            say(error.status === 429 ? 'Preveč poskusov. Počakajte minuto in poskusite znova.' : failureText(error));
             return false;
         } finally {
             schedule();
@@ -205,29 +202,16 @@ export async function initLiveAuction(id) {
     }
 
     function paintBids() {
-        const bids = auction.bids.map(normalizeBidRow);
-        $('aucTabBidsCount').textContent = auction.sealed ? '' : auction.bid_count;
-        $('aucHistoryHeaderStats').textContent = auction.sealed ? 'Skrito' : bidsLabel(auction.bid_count);
-        $('aucBidHistoryList').innerHTML = auction.sealed
-            ? '<p class="az-empty">Pri tihi dražbi zneski in število ponudb niso javni.</p>'
-            : bids.map((bid, index) => `
-                <div class="az-bh ${index ? '' : 'top'}">
-                    <span class="av" aria-hidden="true">${escHtml(bid.bidderName.replace(/\D/g, '') || '–')}</span>
-                    <div class="nm">${escHtml(bid.isMine ? 'Vi' : bid.bidderName)}${index ? '' : ' <span class="bgx lead">najvišja</span>'}<div class="tm">${dateTime(bid.createdAt.toMillis())}</div></div>
-                    <b class="am num">${eur(bid.amountEur)}</b>
-                </div>`).join('') || '<p class="az-empty">Ni prikazanih ponudb.</p>';
-        const chart = $('sec-potek');
-        chart.hidden = auction.sealed || !bids.length;
-        if (!chart.hidden) {
-            hydratePriceChart({ startPriceEur: auction.starting_bid, currentBidEur: auction.current_bid },
-                [{ amountEur: auction.starting_bid }, ...bids.slice().reverse()], 'Izklicna cena');
-        }
+        hydrateBids({
+            sealed: auction.sealed, count: auction.bid_count, bids: auction.bids.map(normalizeBidRow),
+            startPriceEur: auction.starting_bid, currentBidEur: auction.current_bid,
+        });
     }
 
     function boxHtml() {
         const me = auction.viewer;
         const current = mode();
-        const [tone, icon, label] = TYPES[auction.auction_type] ?? TYPES.live;
+        const [tone, icon, label] = AUCTION_TYPES[auction.auction_type] ?? AUCTION_TYPES.live;
         const running = current === 'open' || current === 'closing';
         return `
             <div class="az-row">
@@ -473,7 +457,7 @@ export async function initLiveAuction(id) {
             } catch (failure) {
                 busy = false;
                 if (signal.aborted) return;
-                error.textContent = failure.status === 429 ? 'Preveč poskusov. Počakajte minuto in poskusite znova.' : failure.message;
+                error.textContent = failure.status === 429 ? 'Preveč poskusov. Počakajte minuto in poskusite znova.' : failureText(failure);
                 error.hidden = false;
                 check();
                 void refresh(); // Somebody may have bid in the meantime.
@@ -502,54 +486,6 @@ export async function initLiveAuction(id) {
         const holder = document.createElement('div');
         holder.innerHTML = await response.text();
         return holder.querySelector('.auction-detail-page');
-    }
-
-    /** The shared page is a design prototype: drop what no real data stands behind. */
-    function prepareMarkup() {
-        for (const field of ['aucToastBanner', 'aucReserveBadge', 'aucDeltaPill', 'aucViewSeg', 'aucFullscreenBtn', 'aucCommitmentBackdrop', 'aucExpandBidsBtn']) $(field)?.remove();
-        $('aucStatWatchers')?.closest('.card')?.remove();
-        document.querySelector('#sec-podatki h2 + span')?.remove();
-        document.querySelector('[aria-label="Galerija"] span')?.remove();
-        $('aucBiddingBox').closest('aside').parentElement.classList.add('az-live-columns');
-        for (const field of ['aucTitleCard', 'aucBiddingBox']) $(field).classList.add('az-first');
-        $('aucBidHistoryList').classList.add('az-hist');
-        document.querySelector('#sec-ponudbe h2 + p').textContent = 'Ponudniki so označeni s številkami. Seznam se osvežuje sproti.';
-        document.querySelector('#sec-potek p').textContent = 'Zadnje oddane ponudbe od izklicne cene naprej.';
-        document.querySelector('.tab[href="#sec-pregled"]').href = '#aucTitleCard';
-        document.querySelector('.tab[href="#sec-prodajalec"]').href = '#aucDealerCard';
-        const terms = [...document.querySelectorAll('#sec-pogoji .az-cd')];
-        terms[1].querySelector('p').textContent = auction.cash_allowed ? 'Kupnino lahko plačate z gotovino ob prevzemu vozila.' : 'Prodajalec gotovine ne sprejema.';
-        terms[1].querySelector('.rt').textContent = auction.cash_allowed ? 'Da' : 'Ne';
-        terms[0].querySelector('p').textContent = 'Ponudba in prodaja sta zavezujoči. Pogodbo potrdita prodajalec ob objavi in ponudnik ob ponudbi.';
-        terms[2].querySelector('b').textContent = 'Kupčeva premija';
-        terms[2].querySelector('p').textContent = 'Zmagovalec plača platformi 3 % končne cene. Kupnino vozila uredi neposredno s prodajalcem, platforma je ne prejme in ne hrani.';
-        terms[2].querySelector('.rt').textContent = '3 %';
-        terms[3].querySelector('p').textContent = 'Kontakta prodajalca in zmagovalca si izmenjata po prodaji. Pred ponudbo preverite opis in fotografije.';
-        terms[3].querySelector('b').textContent = 'Kontakt in prevzem';
-        terms[3].querySelector('.rt').textContent = 'Po prodaji';
-        const answers = [
-            'Če imate vključeno obvestilo, prejmete e-pošto. Oddate lahko novo, višjo ponudbo.',
-            'Pri pred-dražbi najprej zbiramo javne ponudbe, zadnji 2 uri pa poteka živa faza z zaščito pred ponudbami v zadnjem trenutku.',
-            'Kupnino in prevzem uredita s prodajalcem neposredno po pogodbi. Premijo 3 % plačate platformi na spletu po zmagi.',
-            'Vsaka ponudba v zadnjih 2 minutah podaljša dražbo za 2 minuti. Pri tihi dražbi podaljšanja ni.',
-        ];
-        const questions = document.querySelectorAll('.auction-detail-page aside details');
-        questions[1].querySelector('summary').firstChild.textContent = 'Kaj je pred-dražba? ';
-        questions.forEach((item, index) => { item.querySelector('p').textContent = answers[index]; });
-        $('sec-podatki').insertAdjacentHTML('afterend', listing.description
-            ? `<section class="card az-about" aria-label="Opis"><h2 class="h3">Opis</h2><p>${escHtml(listing.description)}</p></section>` : '');
-    }
-
-    function hydrateSeller() {
-        const card = $('aucDealerCard');
-        const name = listing.contact?.name || 'Prodajalec';
-        const place = [listing.location?.region, listing.location?.country].filter(Boolean).join(', ');
-        $('aucDealerInitials').textContent = name.charAt(0).toUpperCase();
-        $('aucDealerName').textContent = name;
-        $('aucDealerAddress').textContent = place || 'Kraj ni naveden';
-        card.querySelector('[href="#i-clock"]')?.closest('div').remove();
-        card.querySelector('a[href="/oglasi"]')?.remove();
-        card.querySelector('a[href="#"]').href = '/kontakt';
     }
 
     async function hydrateSimilar() {

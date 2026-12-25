@@ -2,6 +2,8 @@
 import { getRentalListings } from '../services/listingService.js';
 import { navigateTo } from '../router.js';
 import { resolveRentalFilterSpec } from '../data/categoryFilters.js';
+import { countLabel } from '../utils/countLabels.js';
+import { localDate } from '../utils/localDate.js';
 
 let _rentalListingsCache = [];
 
@@ -41,8 +43,7 @@ function countRentalMatches(form) {
         if (priceTo > 0 && dailyPrice > priceTo) return false;
 
         if (maxDeposit !== '' && maxDeposit !== null && maxDeposit !== undefined) {
-            const curDep = Number(rp.deposit || 0);
-            if (curDep > Number(maxDeposit)) return false;
+            if (typeof rp.deposit !== 'number' || rp.deposit > Number(maxDeposit)) return false;
         }
 
         if (kmLimit === 'unlimited' && rp.includedKmPerDay !== 'unlimited') return false;
@@ -79,11 +80,10 @@ function updateSubmitCount(form) {
     const textEl = document.getElementById('advRentalSubmitText');
     if (!textEl) return;
     const count = countRentalMatches(form);
-    textEl.textContent = `Prikaži ponudbo najema (${count} ${count === 1 ? 'vozilo' : (count === 2 ? 'vozili' : (count < 5 ? 'vozila' : 'vozil'))})`;
+    textEl.textContent = `Prikaži ponudbo najema (${countLabel(count, 'vehicles')})`;
 }
 
 export async function initAdvancedSearchRentalPage() {
-    console.log('[AdvancedSearchRental] init page');
     const form = document.getElementById('advancedRentalSearchForm');
     if (!form) return;
 
@@ -98,12 +98,8 @@ export async function initAdvancedSearchRentalPage() {
     const dateFromEl = document.getElementById('advRentalDateFrom');
     const dateToEl = document.getElementById('advRentalDateTo');
     if (dateFromEl && dateToEl) {
-        const today = new Date();
-        const toDate = new Date();
-        toDate.setDate(today.getDate() + 3);
-        const formatIso = d => d.toISOString().split('T')[0];
-        dateFromEl.value = formatIso(today);
-        dateToEl.value = formatIso(toDate);
+        dateFromEl.value = localDate();
+        dateToEl.value = localDate(3);
     }
 
     // 1. Vehicle category tabs

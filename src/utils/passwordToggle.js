@@ -1,4 +1,5 @@
 import { t } from '../core/i18n.js';
+import { icon } from '../components/autohub/icons.js';
 
 /** Wire every "show password" eye button inside `root`. */
 export function initPasswordToggles(root = document) {
@@ -11,7 +12,7 @@ export function initPasswordToggles(root = document) {
             input.type = show ? 'text' : 'password';
             button.setAttribute('aria-pressed', String(show));
             label(show);
-            button.querySelector('i').className = show ? 'fas fa-eye-slash' : 'fas fa-eye';
+            button.innerHTML = icon(show ? 'eyeOff' : 'eye', 'ico');
         });
     });
 }

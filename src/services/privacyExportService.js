@@ -1,5 +1,6 @@
 // Self-service GDPR Art. 15 / Art. 20 personal data JSON export.
 import { supabase } from '../lib/supabase.js';
+import { allRows } from '../lib/allRows.js';
 import { PLATFORM } from '../config/platform.js';
 import { getConsent } from '../lib/consent.js';
 import { recentVehicles, readVehicleComparison } from './vehicleWorkspaceService.js';
@@ -8,35 +9,45 @@ export function incompleteExportMessage(failedRecords) {
   const labels = {
     profile: 'profil', listings: 'oglasi', businesses: 'podjetja', leads: 'povpraševanja',
     bookings: 'rezervacije', reviews: 'ocene', tireOrders: 'naročila gum',
+    services: 'storitve', inventory: 'zaloga', tireStorage: 'hramba pnevmatik',
+    otherData: 'dražbe, kontakti oglasov, servisni vnosi, prijave in ocene prodajalcev',
   };
   return `Izvoz je nepopoln. Podatkov za naslednje sklope ni bilo mogoče pridobiti: ${failedRecords.map(name => labels[name] || name).join(', ')}. Poskusite znova.`;
 }
 
-/** Collects the signed-in user's accessible records (via RLS) and downloads JSON. */
+/** Collects the signed-in user's records and downloads JSON. What the account cannot read directly comes from my_data_export(). */
 export async function downloadMyGdprExport(user) {
   const uid = user?.id || user?.uid;
   if (!uid) throw new Error('Prijava je obvezna za izvoz podatkov.');
 
   const failedRecords = [];
-  const safeQuery = async (name, promise, emptyValue = []) => {
+  const collect = async (name, records) => {
     try {
-      const { data, error } = await promise;
-      if (error) throw error;
-      return data ?? emptyValue;
+      return await records();
     } catch {
       failedRecords.push(name);
       return null;
     }
   };
+  const single = async query => {
+    const { data, error } = await query;
+    if (error) throw error;
+    return data;
+  };
+  const own = (table, narrow) => () => allRows(() => narrow(supabase.from(table).select('*')).order('id'));
 
-  const [profile, listings, businesses, leads, bookings, reviews, tireOrders] = await Promise.all([
-    safeQuery('profile', supabase.from('profiles').select('*').eq('id', uid).maybeSingle(), null),
-    safeQuery('listings', supabase.from('listings').select('*').eq('owner_id', uid)),
-    safeQuery('businesses', supabase.from('businesses').select('*').eq('owner_id', uid)),
-    safeQuery('leads', supabase.from('leads').select('*').or(`from_user.eq.${uid},provider_id.eq.${uid}`)),
-    safeQuery('bookings', supabase.from('bookings').select('*').or(`customer_id.eq.${uid},provider_id.eq.${uid}`)),
-    safeQuery('reviews', supabase.from('reviews').select('*').eq('author_id', uid)),
-    safeQuery('tireOrders', supabase.from('tire_orders').select('*').or(`buyer_id.eq.${uid},vulcanizer_id.eq.${uid}`)),
+  const [profile, listings, businesses, leads, bookings, reviews, tireOrders, services, inventory, tireStorage, otherData] = await Promise.all([
+    collect('profile', () => single(supabase.from('profiles').select('*').eq('id', uid).maybeSingle())),
+    collect('listings', own('listings', query => query.eq('owner_id', uid))),
+    collect('businesses', own('businesses', query => query.eq('owner_id', uid))),
+    collect('leads', own('leads', query => query.or(`from_user.eq.${uid},provider_id.eq.${uid}`))),
+    collect('bookings', own('bookings', query => query.or(`customer_id.eq.${uid},provider_id.eq.${uid}`))),
+    collect('reviews', own('reviews', query => query.eq('author_id', uid))),
+    collect('tireOrders', own('tire_orders', query => query.or(`buyer_id.eq.${uid},vulcanizer_id.eq.${uid}`))),
+    collect('services', own('services', query => query.eq('provider_id', uid))),
+    collect('inventory', own('inventory', query => query.eq('provider_id', uid))),
+    collect('tireStorage', own('tire_storage', query => query.eq('provider_id', uid))),
+    collect('otherData', () => single(supabase.rpc('my_data_export'))),
   ]);
 
   const payload = {
@@ -66,6 +77,10 @@ export async function downloadMyGdprExport(user) {
       bookings,
       reviews,
       tireOrders,
+      services,
+      inventory,
+      tireStorage,
+      ...otherData,
     },
   };
 

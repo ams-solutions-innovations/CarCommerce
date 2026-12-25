@@ -6,10 +6,19 @@ import { priceLabel } from '../services/bookingService.js';
 import { openBusinessContact } from '../components/autohub/contact.js';
 import { showToast } from '../utils/toast.js';
 import { supabase } from '../lib/supabase.js';
-import { initBusinessListingsFilters } from './oglasi.js';
+import { fetchStatic } from '../core/staticFiles.js';
+import { t, translatePage } from '../core/i18n.js';
+import { failureText, mapError } from '../utils/errorMap.js';
+import { renderError, renderLoading } from '../utils/uiState.js';
 import { getBrandLogo, getBrandInitial, isBrandMonochrome } from '../data/brandLogos.js';
 import { getBrandRgb } from '../data/brandColors.js';
 import { countLabel, decimalLabel } from '../utils/countLabels.js';
+
+// Each portal lists a dealer's stock with the filters and cards of its own results page.
+const marine = import.meta.env.VITE_PLATFORM === 'navtika';
+const loadResultsPage = marine
+    ? () => Promise.all([import('./oglasi.navtika.js'), fetchStatic('views/oglasi.navtika.html').then(response => response.text())])
+    : () => Promise.all([import('./oglasi.js')]);
 
 // ── Helpers ──────────────────────────────────────────────────
 function getStars(rating) {
@@ -149,10 +158,25 @@ function showTab(tabId) {
 }
 
 // ── Build Listings Tab ────────────────────────────────────────
-// Reuses the full /oglasi sidebar, filters and card renderer for the dealer's own listings.
-function buildListingsTab(listings) {
-    if (listings.length) initBusinessListingsFilters(listings);
-    else document.getElementById('tab-oglasi').innerHTML = '<div class="biz-empty">Podjetje trenutno nima aktivnih oglasov.</div>';
+async function buildListingsTab(listings, resultsPage) {
+    const tab = document.getElementById('tab-oglasi');
+    if (!listings.length) {
+        tab.innerHTML = `<div class="biz-empty">${escHtml(t('biz_no_listings', 'Ta prodajalec nima aktivnih oglasov.'))}</div>`;
+        return;
+    }
+    if (marine) renderLoading(tab); // this view holds the filters for cars
+    try {
+        const [page, view] = await resultsPage;
+        if (!tab.isConnected) return;
+        if (!marine) { page.initBusinessListingsFilters(listings); return; }
+        document.getElementById('legendOverlay').remove(); // the boat results bring their own
+        tab.innerHTML = view;
+        translatePage(tab);
+        page.initNavtikaOglasiPage(listings);
+    } catch (failure) {
+        console.error('[BusinessProfile] listings', failure);
+        if (tab.isConnected) renderError(tab, { mapped: mapError(failure), onRetry: () => window.location.reload() });
+    }
 }
 
 // ── Build Services Tab ────────────────────────────────────────
@@ -232,7 +256,7 @@ function buildReviewsTab(biz, reviews, user, mayReview) {
             if (window.lucide) window.lucide.createIcons();
             showToast('Hvala, ocena je objavljena.');
         } catch (error) {
-            alert.textContent = error.message;
+            alert.textContent = failureText(error);
             alert.hidden = false;
             button.disabled = false;
         }
@@ -269,6 +293,8 @@ export async function initBusinessProfilePage() {
     const error = document.getElementById('bizProfileError');
     const content = document.getElementById('bizProfileContent');
     const id = new URLSearchParams(location.search).get('id');
+    const resultsPage = loadResultsPage();
+    resultsPage.catch(() => {}); // the tab with the listings reports it
 
     let biz, listings = [], reviews = [], user = null, mayReview = false;
     try {
@@ -296,7 +322,7 @@ export async function initBusinessProfilePage() {
     }
     buildHero(biz);
     buildInfoBar(biz);
-    buildListingsTab(listings);
+    void buildListingsTab(listings, resultsPage);
     buildServicesTab(biz);
     buildReviewsTab(biz, reviews, user, mayReview);
     buildAboutTab(biz);

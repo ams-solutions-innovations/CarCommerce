@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 
 // Regressions of the admin panel, the business workspace and the boat portal shell.
@@ -60,6 +61,7 @@ test.describe('phone', () => {
         const menu = page.locator('#adm-toggle-sidebar');
         await menu.click();
         await expect(sidebar).toHaveClass(/adm-sidebar--open/);
+        await expect(sidebar.locator('.adm-nav-item.active')).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(sidebar).not.toHaveClass(/adm-sidebar--open/);
         await expect(menu).toBeFocused();
@@ -117,6 +119,21 @@ test('admin command palette finds a section without the mouse', async ({ page })
     await expect(page.locator('#biz-filter')).toBeVisible();
 });
 
+test('admin shows auction payments and no promotion the database refuses', async ({ page }) => {
+    const payment = { id: 'p1', auction_id: 'dddddddd-0000-4000-8000-000000000001', price_amount: 49.99, premium_amount: 0, currency: 'EUR',
+        status: 'paid', payment_intent_id: 'pi_qa_1', created_at: when, paid_at: when };
+    await open(page, { admin: true, tables: { listings: [boat], auction_payments: [payment] } });
+    await page.goto('/admin');
+    await page.locator('[data-section="listings"]').click();
+    const row = page.locator('#lst-tbody tr');
+    await expect(row).toContainText('Bavaria Cruiser 34');
+    await expect(row.locator('.adm-actions button')).toHaveText(['✓', '✗', '🗑']);
+    await page.locator('[data-section="payments"]').click();
+    const paid = page.locator('#adm-content tbody tr');
+    await expect(paid).toHaveCount(1);
+    await expect(paid).toContainText(/Dražba.*49,99\s€.*Plačano.*pi_qa_1/s);
+});
+
 test('editing picked-up tyres does not return them to storage', async ({ page }) => {
     const writes = await open(page);
     await page.goto('/b2b/hotel-gum');
@@ -170,3 +187,35 @@ test('boat listing form names the missing fields', async ({ page }) => {
     await expect(page.locator('.custom-select-trigger.cl-select--error').first()).toBeVisible();
     await expect(page.getByLabel('Dolžina plovila (m)')).toHaveClass(/cl-input--error/);
 });
+
+for (const [platform, base] of [['avto', ''], ['navtika', NAVTIKA]]) {
+    test(`bulk import explains a faulty row and publishes the sample file for the business (${platform})`, async ({ page }) => {
+        await open(page, { platform });
+        const published = [];
+        await page.route(/\/api\/listings$/, route => {
+            published.push(route.request().postDataJSON());
+            return route.fulfill({ json: { id: boat.id, status: 'active' } });
+        });
+        await page.goto(base + '/b2b/bulk-import');
+        const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#biDownloadSample').click()]);
+        const sample = JSON.parse(await readFile(await download.path(), 'utf8'));
+        const faulty = { make: 'Elan', model: 'Impression', fuel: 'Dizel', priceEur: '24.900 €', description: 'Prekratko.', equipment: ['Klima'] };
+        await page.locator('#biFileInput').setInputFiles({ name: 'zaloga.json', mimeType: 'application/json',
+            buffer: Buffer.from(JSON.stringify({ ...sample, listings: [...sample.listings, faulty] })) });
+
+        const rows = page.locator('#biTableBody tr');
+        await expect(rows).toHaveCount(3);
+        for (const index of [0, 1]) await expect(rows.nth(index).locator('td').last()).toHaveText('Veljavno');
+        for (const text of ['Neveljavno', 'cena', 'Opis mora imeti od 30 do 5000 znakov.', 'Klima']) await expect(rows.nth(2)).toContainText(text);
+        await expect(rows.nth(2).getByRole('checkbox')).toBeDisabled();
+        await page.locator('#biImportBtn').click();
+        await expect(page.locator('.bi-done-summary')).toContainText('2 uspešno');
+
+        expect(published).toHaveLength(2);
+        for (const [index, own] of sample.listings.entries()) {
+            expect(published[index]).toMatchObject({ platform, brand: own.make, price: own.priceEur });
+            expect(published[index].data).toMatchObject({ category: platform === 'avto' ? 'avto' : own.category, sellerType: 'business', equipment: own.equipment,
+                location: { country: 'SI' }, contact: { name: 'Servis z zelo dolgim imenom in podružnicami d.o.o.' } });
+        }
+    });
+}

@@ -68,11 +68,13 @@ export function toggleDialog(overlay, { onClose } = {}) {
     };
     overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) close(); });
     return {
+        // May be used as a click listener: an event is not a place for the focus.
         open(initial) {
+            const start = typeof initial === 'string' ? card.querySelector(initial) : initial instanceof HTMLElement ? initial : null;
             overlay.hidden = false;
             const heading = card.querySelector('h2,h3');
             release?.();
-            release = openDialogFocus(card, { onClose: close, label: heading?.textContent.trim(), initial: typeof initial === 'string' ? card.querySelector(initial) : initial });
+            release = openDialogFocus(card, { onClose: close, label: heading?.textContent.trim(), initial: start });
         },
         close,
     };

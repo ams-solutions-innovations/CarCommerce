@@ -8,10 +8,11 @@ import { currentUser } from '../../lib/currentUser.js';
 import { withTurnstile } from '../../lib/turnstile.js';
 import { showToast } from '../../utils/toast.js';
 import './contact.css';
+import { failureText } from '../../utils/errorMap.js';
 
 export function openSellerContact(listing, initialMessage = '') {
     if (listing.status && listing.status !== 'active') {
-        showToast(t('contact_unavailable', 'Oglas ni več aktiven.'), 'error');
+        showToast(t('contact_unavailable', 'Oglas ni več aktiven.'), 'alert-circle');
         return;
     }
     const available = listing.contact?.showPhone === true;
@@ -61,7 +62,7 @@ export function openSellerContact(listing, initialMessage = '') {
             link.href = 'tel:' + result.phone.replace(/[^\d+]/g,'');
             modal.dialog.querySelector('[data-phone-number]').replaceChildren(link);
             button.hidden = true;
-        } catch (error) { showToast(error.message,'error'); }
+        } catch (error) { showToast(failureText(error),'alert-circle'); }
         finally { button.disabled = false; }
     });
     const textarea = modal.dialog.querySelector('textarea');

@@ -5,13 +5,18 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 import { MAIN_CATEGORIES } from '../data/categories.js';
 import { t, getCurrentLang } from '../core/i18n.js';
-import { initWordSlider } from './home.js';
 import { navigateTo } from '../router.js';
-import { initCustomSelects, createCustomSelect } from '../utils/customSelect.js';
+import { initCustomSelects } from '../utils/customSelect.js';
+import { escHtml } from '../utils/escHtml.js';
 import { brandsFileFor, loadCatalog } from '../data/brandFiles.js';
-import { popularBrandsFor } from '../data/popularBrands.js';
-import { getListings, formatPrice } from '../services/listingService.js';
-import { formatMetres } from '../utils/boatUi.js';
+import { getPartGroups } from '../data/partTypes.js';
+import { appendBrandOptions } from '../data/popularBrands.js';
+import { appendModelOptions } from '../data/popularModels.js';
+import { getListings } from '../services/listingService.js';
+import { enginePowerLabel, formatMetres } from '../utils/boatUi.js';
+import { priceLabel } from '../utils/listingFacts.js';
+import { NO_PHOTO } from '../utils/listingUtils.js';
+import { coverFirst } from '../lib/listingDisplay.js';
 
 const SEA_JOKES = {
     sl: [
@@ -80,142 +85,81 @@ export async function initNavtikaHomePage() {
     if (window.lucide) window.lucide.createIcons();
 }
 
-let _currentBrandModelData = null;
+// Equipment has a page and a list of makers of its own, and no model, engine or length.
+const isEquipment = category => category === 'oprema';
 
-function reloadNavtikaBrands(category) {
-    const brandSelect = document.getElementById("nav-home-make");
-    const modelSelect = document.getElementById("nav-home-model");
-    if (!brandSelect) return;
-
-    const jsonFile = brandsFileFor(category);
-
-    const applyBrandData = (brandModelData) => {
-        _currentBrandModelData = brandModelData;
-        brandSelect.innerHTML = `<option value="">${t('all_brands', 'Vse znamke')}</option>`;
-        if (modelSelect) {
-            modelSelect.innerHTML = `<option value="">${t('all_models', 'Vsi modeli')}</option>`;
-            modelSelect.disabled = true;
-        }
-
-        const popular = popularBrandsFor(category).filter(b => brandModelData[b]);
-        if (popular.length) {
-            const lbl = document.createElement('option');
-            lbl.value = ''; lbl.textContent = '— Najbolj priljubljene —';
-            lbl.disabled = true; lbl.dataset.popularLabel = 'true';
-            brandSelect.appendChild(lbl);
-            popular.forEach(brand => {
-                const o = document.createElement('option');
-                o.value = brand; o.textContent = brand;
-                o.dataset.popular = 'true';
-                brandSelect.appendChild(o);
-            });
-            const sep = document.createElement('option');
-            sep.value = ''; sep.textContent = '──────────────';
-            sep.disabled = true; sep.dataset.popularLabel = 'true';
-            brandSelect.appendChild(sep);
-        }
-
-        Object.keys(brandModelData).sort((a, b) => a.localeCompare(b, 'sl')).forEach(brand => {
-            const option = document.createElement("option");
-            option.value = brand;
-            option.textContent = brand;
-            brandSelect.appendChild(option);
-        });
-
-        createCustomSelect(brandSelect);
-        if (modelSelect) createCustomSelect(modelSelect);
-
-        brandSelect.onchange = function () {
-            const selectedMake = brandSelect.value;
-            if (!modelSelect) return;
-            modelSelect.innerHTML = `<option value="">${t('all_models', 'Vsi modeli')}</option>`;
-            modelSelect.disabled = true;
-
-            if (selectedMake && brandModelData[selectedMake]) {
-                const models = brandModelData[selectedMake];
-                const modelKeys = Array.isArray(models) ? models : Object.keys(models);
-                modelKeys.sort((a, b) => a.localeCompare(b, 'sl')).forEach(model => {
-                    const option = document.createElement("option");
-                    option.value = model;
-                    option.textContent = model;
-                    modelSelect.appendChild(option);
-                });
-                modelSelect.disabled = false;
-            }
-
-            createCustomSelect(modelSelect);
-            const form = document.getElementById('navtikaHomeSearch');
-            if (form) form.dispatchEvent(new Event('change'));
-        };
+let makesLoad = 0;
+function loadMakes(category) {
+    const load = ++makesLoad;
+    const makeSelect = document.getElementById('nav-home-make');
+    const modelSelect = document.getElementById('nav-home-model');
+    let catalog = {};
+    const showModels = () => {
+        const models = catalog[makeSelect.value] || [];
+        modelSelect.innerHTML = `<option value="">${t('all_models', 'Vsi modeli')}</option>`;
+        appendModelOptions(modelSelect, makeSelect.value, Array.isArray(models) ? models : Object.keys(models));
+        modelSelect.disabled = modelSelect.options.length < 2;
+        modelSelect._syncCustomSelect?.();
     };
+    const showMakes = names => {
+        makeSelect.innerHTML = `<option value="">${t('all_brands', 'Vse znamke')}</option>`;
+        appendBrandOptions(makeSelect, names, isEquipment(category) ? 'oprema_navtika' : category, { popularLabel: t('ah_popular_brands', 'Priljubljene znamke') });
+        makeSelect._syncCustomSelect?.();
+        showModels();
+    };
+    showMakes([]); // not the makes of the previous category while the list loads
+    makeSelect.onchange = showModels;
+    loadCatalog(isEquipment(category) ? 'oprema_navtika' : brandsFileFor(category)).then(list => {
+        if (load !== makesLoad || !makeSelect.isConnected) return; // an older list would reset what was chosen from this one
+        catalog = Array.isArray(list) ? {} : list;
+        showMakes(Array.isArray(list) ? list : Object.keys(list));
+    }).catch(err => console.error('[NavtikaHome] brand list load failed:', category, err));
+}
 
-    loadCatalog(jsonFile)
-        .then(applyBrandData)
-        .catch(err => console.error('[NavtikaHome] brand file load failed:', jsonFile, err));
+/** Fields that depend on the chosen "Vrsta plovila". */
+function showCategory() {
+    const select = document.getElementById('nav-home-cat');
+    select._syncCustomSelect?.();
+    fillSubcatSelect(select.value);
+    loadMakes(select.value);
+    for (const field of document.querySelectorAll('#navtikaHomeSearch [data-vessel-only]')) field.hidden = isEquipment(select.value);
+    document.querySelector('#navtikaHomeSearch [data-i18n-key="search_btn"]').textContent = isEquipment(select.value) ? t('cl_eq_search_label', 'Išči opremo') : t('search_btn', 'Išči plovila');
+}
+
+/** The chosen values as an address: boats go to `page`, equipment to its own page. */
+function searchAddress(page) {
+    const value = id => document.getElementById(id)?.value || '';
+    const ticked = id => (document.getElementById(id)?.checked ? '1' : '');
+    const cat = value('nav-home-cat') || 'colni';
+    const [group, make, priceTo] = [value('nav-home-subcat'), value('nav-home-make'), value('nav-home-price-to').replace(/\D/g, '')];
+    const [lengthFrom, lengthTo] = [value('nav-home-length-from'), value('nav-home-length-to')];
+    const chosen = isEquipment(cat) ? { partGroup: group, brand: make, priceTo } : {
+        cat, vtype: group, make, model: value('nav-home-model'), priceTo,
+        lengthFrom: Number(lengthFrom) > 3 ? lengthFrom : '',
+        lengthTo: Number(lengthTo) < 50 ? lengthTo : '',
+        powerTo: value('nav-home-power-to'), engineHoursTo: value('nav-home-hours-to'),
+        prodaja: ticked('homeNavProdajaToggle'), najem: ticked('homeNavNajemToggle'),
+    };
+    // Without any value the equipment page would open its form instead of the results.
+    const params = new URLSearchParams(Object.entries(chosen).filter(([name, given]) => given || name === 'partGroup'));
+    return `${isEquipment(cat) ? '/gume-in-deli' : page}?${params}`;
 }
 
 // "Vrsta plovila" select = the platform's main categories.
 function fillCategorySelect() {
-    const sel = document.getElementById('nav-home-cat');
-    if (!sel) return;
-    sel.innerHTML = Object.values(MAIN_CATEGORIES)
+    const select = document.getElementById('nav-home-cat');
+    if (!select) return;
+    select.innerHTML = Object.values(MAIN_CATEGORIES)
         .map(c => `<option value="${c.slug}">${t(c.label)}</option>`).join('');
-    const advLink = document.getElementById('navHomeAdvLink');
-    fillSubcatSelect(sel.value);
-    reloadNavtikaBrands(sel.value);
-
-    const form = document.getElementById('navtikaHomeSearch');
-
-    const updateAdvLink = () => {
-        if (!advLink) return;
-        const cat = sel.value;
-        const params = new URLSearchParams({ cat });
-        const sc = document.getElementById('nav-home-subcat')?.value;
-        if (sc) params.set('vtype', sc);
-        const mk = document.getElementById('nav-home-make')?.value;
-        if (mk) params.set('make', mk);
-        const md = document.getElementById('nav-home-model')?.value;
-        if (md) params.set('model', md);
-        const pr = document.getElementById('nav-home-price-to')?.value?.replace(/\D/g, '');
-        if (pr) params.set('priceTo', pr);
-        const lf = document.getElementById('nav-home-length-from')?.value;
-        const lt = document.getElementById('nav-home-length-to')?.value;
-        const pt = document.getElementById('nav-home-power-to')?.value;
-        const ht = document.getElementById('nav-home-hours-to')?.value;
-        if (lf && Number(lf) > 3) params.set('lengthFrom', lf);
-        if (lt && Number(lt) < 50) params.set('lengthTo', lt);
-        if (pt) params.set('powerTo', pt);
-        if (ht) params.set('engineHoursTo', ht);
-        const prodaja = document.getElementById('homeNavProdajaToggle')?.checked;
-        const najem = document.getElementById('homeNavNajemToggle')?.checked;
-        if (prodaja) params.set('prodaja', '1');
-        if (najem) params.set('najem', '1');
-        advLink.dataset.target = `#/iskanje?${params.toString()}`;
-    };
-
-    updateAdvLink();
-    advLink.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const target = advLink.dataset.target || '#/iskanje?cat=colni';
-        const hash = target.startsWith('#') ? target.slice(1) : target;
-        navigateTo(hash);
-    });
-    sel.addEventListener('change', () => {
-        fillSubcatSelect(sel.value);
-        reloadNavtikaBrands(sel.value);
-        updateAdvLink();
-    });
-
-    if (form) {
-        form.addEventListener('change', updateAdvLink);
-        form.addEventListener('input', updateAdvLink);
-    }
+    select.addEventListener('change', showCategory);
+    document.getElementById('navHomeAdvLink')?.addEventListener('click', () => navigateTo(searchAddress('/iskanje')));
+    showCategory();
 }
 
 // Returns the flat list of { value, label } vehicle types for a category slug.
 // jet_ski exposes vehicleTypes at the top level; others nest them under subcategories.
 function vehicleTypesForCat(catSlug) {
+    if (isEquipment(catSlug)) return getPartGroups('colni'); // what sellers choose from
     const cat = Object.values(MAIN_CATEGORIES).find(c => c.slug === catSlug);
     if (!cat) return [];
     if (Array.isArray(cat.vehicleTypes)) return cat.vehicleTypes;
@@ -318,58 +262,17 @@ function bindSearch() {
         updateSlider();
     }
 
-    // Reset: restore slider display & brand/model selects
-    form.addEventListener('reset', () => {
-        setTimeout(() => {
-            if (sliderFrom && sliderTo) {
-                sliderFrom.value = 3;
-                sliderTo.value = 50;
-                sliderFrom.dispatchEvent(new Event('input'));
-            }
-            const brandSelect = document.getElementById('nav-home-make');
-            const modelSelect = document.getElementById('nav-home-model');
-            if (brandSelect) {
-                brandSelect.value = '';
-                createCustomSelect(brandSelect);
-            }
-            if (modelSelect) {
-                modelSelect.value = '';
-                modelSelect.disabled = true;
-                createCustomSelect(modelSelect);
-            }
-        }, 0);
-    });
+    // The browser resets the values after this event; then the lists and the slider follow.
+    form.addEventListener('reset', () => setTimeout(() => {
+        showCategory();
+        sliderFrom?.dispatchEvent(new Event('input'));
+    }));
 
     form.addEventListener('submit', e => {
         e.preventDefault();
-        if (e.submitter?.id === 'navHomeAdvLink') return;
-        const cat = document.getElementById('nav-home-cat')?.value || 'colni';
-        const sc = document.getElementById('nav-home-subcat')?.value || '';
-        const mk = document.getElementById('nav-home-make')?.value || '';
-        const md = document.getElementById('nav-home-model')?.value || '';
-        const pr = document.getElementById('nav-home-price-to')?.value?.replace(/\D/g, '') || '';
-        const lf = sliderFrom?.value || '';
-        const lt = sliderTo?.value || '';
-        const pt = document.getElementById('nav-home-power-to')?.value || '';
-        const ht = document.getElementById('nav-home-hours-to')?.value || '';
-        const prodaja = document.getElementById('homeNavProdajaToggle')?.checked;
-        const najem = document.getElementById('homeNavNajemToggle')?.checked;
-        const params = new URLSearchParams({ cat });
-        if (sc) params.set('vtype', sc);
-        if (mk) params.set('make', mk);
-        if (md) params.set('model', md);
-        if (pr) params.set('priceTo', pr);
-        if (lf && Number(lf) > 3) params.set('lengthFrom', lf);
-        if (lt && Number(lt) < 50) params.set('lengthTo', lt);
-        if (pt) params.set('powerTo', pt);
-        if (ht) params.set('engineHoursTo', ht);
-        if (prodaja) params.set('prodaja', '1');
-        if (najem) params.set('najem', '1');
-        const dest = homeSearchMode === 'drazbe' ? '/drazbe' : '/oglasi';
-        navigateTo(`${dest}?${params.toString()}`);
+        navigateTo(searchAddress(homeSearchMode === 'drazbe' ? '/drazbe' : '/oglasi'));
     });
 }
-
 
 // ── Sections ──────────────────────────────────────────────────────────────────
 function renderFeatured(listings) {
@@ -392,16 +295,6 @@ function renderSponsored(listings) {
     if (window.lucide) window.lucide.createIcons();
 }
 
-function powerHp(l) {
-    return l.powerHp || l.enginePowerHp || (l.enginePowerKw ? Math.round(l.enginePowerKw * 1.35962) : (l.powerKw ? Math.round(l.powerKw * 1.35962) : null));
-}
-
-function fmt(n) { return new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(n); }
-
-function esc(s) {
-    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
 function initAutoScroll(trackId, prevId, nextId, speed = 0.5) {
     const track = document.getElementById(trackId);
     if (!track || !track.children.length) return;
@@ -411,6 +304,7 @@ function initAutoScroll(trackId, prevId, nextId, speed = 0.5) {
     requestAnimationFrame(() => {
         const half = track.scrollWidth / 2;
         function tick() {
+            if (!track.isConnected) return; // the page was left
             if (!paused) {
                 x += speed;
                 if (x >= half) x = 0;
@@ -430,24 +324,21 @@ function initAutoScroll(trackId, prevId, nextId, speed = 0.5) {
 }
 
 function card(l) {
-    const img = l.images?.exterior?.[0] || 'images/porsche.png';
-    const price = l.isRental
-        ? (l.rentalPricing?.perWeek ? `${fmt(l.rentalPricing.perWeek)} € / ${t('navtika_week', 'teden')}` : formatPrice(l.priceRaw || l.price, l.callForPrice))
-        : formatPrice(l.salePriceEur || l.priceEur || l.priceRaw || l.price, l.callForPrice);
+    const img = coverFirst(l)[0] || NO_PHOTO;
     const pills = [];
     if (l.lengthM) pills.push(formatMetres(l.lengthM));
-    const hp = powerHp(l); if (hp) pills.push(t('hp_val', { val: fmt(hp) }));
+    if (enginePowerLabel(l)) pills.push(enginePowerLabel(l));
     if (l.year) pills.push(l.year);
     return `
     <a href="/oglas?id=${encodeURIComponent(l.id)}" class="glass-card carousel-card" style="min-width:260px;max-width:280px;overflow:hidden;border-radius:1.25rem;text-decoration:none;color:inherit;display:flex;flex-direction:column;">
         <div style="position:relative;aspect-ratio:4/3;background:#e2e8f0;overflow:hidden;">
-            <img src="${esc(img)}" alt="${esc(l.title || '')}" style="width:100%;height:100%;object-fit:cover;" loading="lazy">
-            ${l.isRental ? `<span class="rental-badge" style="position:absolute;top:.6rem;left:.6rem;">${t('navtika_najem', 'Najem')}</span>` : ''}
+            <img src="${escHtml(img)}" alt="${escHtml(l.title || '')}" style="width:100%;height:100%;object-fit:cover;" loading="lazy">
+            ${l.isRental ? `<span class="rental-overlay-badge" style="position:absolute;top:.6rem;left:.6rem;">${t('navtika_najem', 'Najem')}</span>` : ''}
         </div>
         <div style="padding:.85rem 1rem;display:flex;flex-direction:column;gap:.3rem;">
-            <strong style="font-size:.95rem;">${esc(l.title || `${l.make} ${l.model}`)}</strong>
-            <div style="display:flex;flex-wrap:wrap;gap:.3rem;">${pills.map(p => `<span class="adv-chip adv-chip-sm" style="font-size:.7rem;padding:.18rem .5rem;">${esc(String(p))}</span>`).join('')}</div>
-            <strong class="nv-price">${esc(price)}</strong>
+            <strong style="font-size:.95rem;">${escHtml(l.title || `${l.make} ${l.model}`)}</strong>
+            <div style="display:flex;flex-wrap:wrap;gap:.3rem;">${pills.map(p => `<span class="adv-chip adv-chip-sm" style="font-size:.7rem;padding:.18rem .5rem;">${escHtml(p)}</span>`).join('')}</div>
+            <strong class="nv-price">${escHtml(priceLabel(l))}</strong>
         </div>
     </a>`;
 }

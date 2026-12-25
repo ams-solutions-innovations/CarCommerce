@@ -9,6 +9,7 @@ import { appendModelOptions } from '../data/popularModels.js';
 import { COUNTRIES, getRegions } from '../data/locationData.js';
 import { getVehicleSearchInventory } from '../services/vehicleSearchInventory.js';
 import { countOffers, searchPage } from '../services/marketplacePage.js';
+import { inCategory } from '../services/advancedSearchFilters.js';
 import { getSiteSettings } from '../services/adminService.js';
 import { recentVehicles, clearRecentVehicles } from '../services/vehicleWorkspaceService.js';
 import { renderCarCard, bindCardEvents } from './oglasi.js';
@@ -49,7 +50,7 @@ export async function initAutoHubHomePage() {
     const features = [['/drazbe','gavel','ah_auctions_title','Dražbe','ah_auctions_copy','Licitirajte v živo in spremljajte preostali čas.','ah_auctions_link','Oglej si dražbe'],['/avtohise','building','nav_dealers','Avtohiše','ah_dealers_copy','Saloni, servisi in vulkanizerji na zemljevidu z ocenami.','ah_dealers_link','Odpri zemljevid'],['/gume-in-deli','disc','header_tires_parts','Gume in deli','ah_parts_copy','Pnevmatike, deli in oprema za vaše vozilo.','ah_parts_link','Poišči po vozilu'],['/primerjava','scale','ah_compare_title','Primerjava','ah_compare_copy','Primerjajte oglase, opremo in realni mesečni strošek.','ah_compare_link','Odpri primerjavo']];
     host.innerHTML = `<section class="ah-home-hero ah-container">
         <div class="ah-hero"><div class="ah-hero-background" id="homeHeroBackground" style="background-image:url('${brandAsset(AUTOHUB_HERO)}')" aria-hidden="true"></div><div class="ah-hero-shade"></div>
-            <div class="ah-hero-copy"><span class="ah-hero-trust">${icon('verified')}${text('ah_price_promise','Ocena poštene cene pri vsakem oglasu')}</span><h1>${getCurrentLang() === 'en' ? 'Let your next <span id="ahHeroRotatingWord">car</span> find you.' : 'Naj te najde tvoj naslednji <span id="ahHeroRotatingWord">avto</span>'}</h1><p>${text('ah_hero_description','Primerjajte cene, realni mesečni strošek lastništva in zgodovino vozila na enem mestu.')}</p></div>
+            <div class="ah-hero-copy"><span class="ah-hero-trust">${icon('verified')}${text('ah_price_promise','Ocena cene glede na primerljive oglase')}</span><h1>${getCurrentLang() === 'en' ? 'Let your next <span id="ahHeroRotatingWord">car</span> find you.' : 'Naj te najde tvoj naslednji <span id="ahHeroRotatingWord">avto</span>'}</h1><p>${text('ah_hero_description','Primerjajte cene, opremo in realni mesečni strošek lastništva na enem mestu.')}</p></div>
             <a class="ah-hero-sponsored" id="ahHeroSponsored" hidden></a>
         </div>
     </section>
@@ -460,7 +461,7 @@ export async function initAutoHubHomePage() {
         navigateTo(`${searchMode === 'drazbe' ? '/drazbe' : (searchMode === 'najem' ? '/najem' : '/oglasi')}?${params}`);
     },options);
     function renderCards() {
-        let available = listings.filter(l=>category === 'motor' ? ['motor','moto'].includes(l.category) : l.category === category).filter(l=>l.entryType !== 'auction' && !l.isRental && l.listingType !== 'rental');
+        let available = listings.filter(l=>inCategory(l.category, category)).filter(l=>l.entryType !== 'auction' && !l.isRental && l.listingType !== 'rental');
         if (recommendMode === 'discount') available = available.filter(l=>l.salePriceEur > 0 && l.salePriceEur < Number(l.priceEur || l.priceRaw || l.price));
         if (recommendMode === 'today') available = available.filter(l=>{
             const created = l.createdAt?.toMillis?.() || (typeof l.createdAt === 'string' ? new Date(l.createdAt).getTime() : l.createdAt) || 0;

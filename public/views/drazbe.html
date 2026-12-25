@@ -52,13 +52,13 @@
     <!-- ═══ HEADER ROW: Breadcrumbs + Title + Action Toolbar ═════════ -->
     <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap">
         <div>
-            <nav aria-label="Pot" style="display:flex;align-items:center;gap:8px;font-size:13px;color:#4a5b73;font-weight:500">
-                <a href="/" style="color:#1d4ed8;text-decoration:none">Domov</a>
+            <nav aria-label="Pot" style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--az-muted);font-weight:500">
+                <a href="/" style="color:var(--az-link);text-decoration:none">Domov</a>
                 <svg class="i"><use href="#i-right"></use></svg>
                 <span>Dražbe</span>
             </nav>
             <h1 class="d" style="font-size:36px;font-weight:800;letter-spacing:-.025em;margin-top:10px">
-                Dražbe vozil <span class="num" id="drazbeCount" style="color:#5a6b83;font-weight:700;font-size:24px;margin-left:6px">—</span>
+                Dražbe vozil <span class="num" id="drazbeCount" style="color:var(--az-muted);font-weight:700;font-size:24px;margin-left:6px">—</span>
             </h1>
         </div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
@@ -72,10 +72,10 @@
                     <svg class="i"><use href="#i-sort"></use></svg> Razvrsti: <strong style="font-weight:700" id="currentSortLabel">Zaključek najprej</strong><svg class="i"><use href="#i-down"></use></svg>
                 </button>
                 <div class="drazbe-sort-dropdown" id="drazbeSortDropdown" style="display:none;position:absolute;top:calc(100% + 6px);right:0;background:#fff;border-radius:18px;border:1px solid #dbe5f1;box-shadow:0 12px 32px rgba(12,27,48,0.16);padding:6px;min-width:210px;z-index:60">
-                    <button type="button" class="drazbe-sort-item on" data-sort="ending-soon" style="display:flex;align-items:center;width:100%;height:38px;padding:0 14px;border:0;background:transparent;border-radius:12px;font-size:13.5px;font-weight:600;color:#0c1b30;cursor:pointer;text-align:left">Zaključek najprej</button>
-                    <button type="button" class="drazbe-sort-item" data-sort="price-asc" style="display:flex;align-items:center;width:100%;height:38px;padding:0 14px;border:0;background:transparent;border-radius:12px;font-size:13.5px;font-weight:600;color:#0c1b30;cursor:pointer;text-align:left">Cena: najprej nižja</button>
-                    <button type="button" class="drazbe-sort-item" data-sort="price-desc" style="display:flex;align-items:center;width:100%;height:38px;padding:0 14px;border:0;background:transparent;border-radius:12px;font-size:13.5px;font-weight:600;color:#0c1b30;cursor:pointer;text-align:left">Cena: najprej višja</button>
-                    <button type="button" class="drazbe-sort-item" data-sort="bids-desc" style="display:flex;align-items:center;width:100%;height:38px;padding:0 14px;border:0;background:transparent;border-radius:12px;font-size:13.5px;font-weight:600;color:#0c1b30;cursor:pointer;text-align:left">Največ ponudb</button>
+                    <button type="button" class="drazbe-sort-item on" data-sort="ending-soon" style="display:flex;align-items:center;width:100%;height:38px;padding:0 14px;border:0;background:transparent;border-radius:12px;font-size:13.5px;font-weight:600;color:var(--az-ink);cursor:pointer;text-align:left">Zaključek najprej</button>
+                    <button type="button" class="drazbe-sort-item" data-sort="price-asc" style="display:flex;align-items:center;width:100%;height:38px;padding:0 14px;border:0;background:transparent;border-radius:12px;font-size:13.5px;font-weight:600;color:var(--az-ink);cursor:pointer;text-align:left">Cena: najprej nižja</button>
+                    <button type="button" class="drazbe-sort-item" data-sort="price-desc" style="display:flex;align-items:center;width:100%;height:38px;padding:0 14px;border:0;background:transparent;border-radius:12px;font-size:13.5px;font-weight:600;color:var(--az-ink);cursor:pointer;text-align:left">Cena: najprej višja</button>
+                    <button type="button" class="drazbe-sort-item" data-sort="bids-desc" style="display:flex;align-items:center;width:100%;height:38px;padding:0 14px;border:0;background:transparent;border-radius:12px;font-size:13.5px;font-weight:600;color:var(--az-ink);cursor:pointer;text-align:left">Največ ponudb</button>
                 </div>
             </div>
         </div>
@@ -86,28 +86,28 @@
         <button type="button" class="az-ty all on" data-type="" aria-pressed="true">
             <span class="ic"><svg class="i"><use href="#i-gavel"></use></svg></span>
             <div>
-                <b>Vse dražbe<em id="badgeCntAll">14</em></b>
+                <b>Vse dražbe<em id="badgeCntAll"></em></b>
                 <p>Aktivne dražbe vozil, urejene po času zaključka.</p>
             </div>
         </button>
         <button type="button" class="az-ty liv" data-type="live" aria-pressed="false">
             <span class="ic"><svg class="i"><use href="#i-eye"></use></svg></span>
             <div>
-                <b>Živa dražba<em id="badgeCntLiv">9</em></b>
+                <b>Živa dražba<em id="badgeCntLiv"></em></b>
                 <p>Javne ponudbe, vidne vsem. Ponudba v zadnjih 2 minutah podaljša dražbo.</p>
             </div>
         </button>
         <button type="button" class="az-ty pre" data-type="prebid" aria-pressed="false">
             <span class="ic"><svg class="i"><use href="#i-clock"></use></svg></span>
             <div>
-                <b>Pred-dražba<em id="badgeCntPre">3</em></b>
+                <b>Pred-dražba<em id="badgeCntPre"></em></b>
                 <p>Najprej predponudbe, nato še 2 uri žive faze.</p>
             </div>
         </button>
         <button type="button" class="az-ty sil" data-type="silent" aria-pressed="false">
             <span class="ic"><svg class="i"><use href="#i-lockk"></use></svg></span>
             <div>
-                <b>Tiha dražba<em id="badgeCntSil">2</em></b>
+                <b>Tiha dražba<em id="badgeCntSil"></em></b>
                 <p>Ponudbe in minimalna cena ostanejo skrite do zaključka.</p>
             </div>
         </button>
@@ -134,20 +134,6 @@
                     </div>
                 </div>
 
-                <!-- Status dražbe -->
-                <div class="sec">
-                    <div class="sh">
-                        <span class="t">Status dražbe</span>
-                        <a href="#" class="rs" id="resetStatusBtn" style="text-decoration:none">Ponastavi</a>
-                        <svg class="i"><use href="#i-up"></use></svg>
-                    </div>
-                    <div class="sm" id="statusChipsGroup">
-                        <button type="button" class="chip on" data-status="active">Aktivne <span class="ct" id="cntStatusActive">14</span></button>
-                        <button type="button" class="chip" data-status="upcoming">Prihajajoče <span class="ct" id="cntStatusUpcoming">3</span></button>
-                        <button type="button" class="chip" data-status="ended">Končane <span class="ct" id="cntStatusEnded">126</span></button>
-                    </div>
-                </div>
-
                 <!-- Čas do zaključka -->
                 <div class="sec">
                     <div class="sh">
@@ -156,10 +142,10 @@
                         <svg class="i"><use href="#i-up"></use></svg>
                     </div>
                     <div class="sm" id="timeRemainingChipsGroup">
-                        <button type="button" class="chip" data-time="1h">Do 1 ure <span class="ct">1</span></button>
-                        <button type="button" class="chip" data-time="24h">Do 24 ur <span class="ct">4</span></button>
-                        <button type="button" class="chip" data-time="3d">Do 3 dni <span class="ct">8</span></button>
-                        <button type="button" class="chip on" data-time="7d">Do 7 dni <span class="ct">14</span></button>
+                        <button type="button" class="chip" data-time="1h">Do 1 ure</button>
+                        <button type="button" class="chip" data-time="24h">Do 24 ur</button>
+                        <button type="button" class="chip" data-time="3d">Do 3 dni</button>
+                        <button type="button" class="chip" data-time="7d">Do 7 dni</button>
                     </div>
                 </div>
 
@@ -171,20 +157,12 @@
                         <svg class="i"><use href="#i-up"></use></svg>
                     </div>
                     <div class="az-tg">
-                        <div>Obvezna prodaja<small>Pravno zavezujoča pogodba kupca in prodajalca</small></div>
-                        <button type="button" class="tsw on" id="swBinding" role="switch" aria-checked="true"></button>
-                    </div>
-                    <div class="az-tg">
                         <div>Gotovinsko plačilo ob prevzemu<small>Samo skupaj z obvezno prodajo</small></div>
-                        <button type="button" class="tsw" id="swCash" role="switch" aria-checked="false"></button>
-                    </div>
-                    <div class="az-tg">
-                        <div>Minimalna cena dosežena<small>Prikaži samo dražbe, ki bodo prodane</small></div>
-                        <button type="button" class="tsw" id="swReserveMet" role="switch" aria-checked="false"></button>
+                        <button type="button" class="tsw" id="swCash" role="switch" aria-label="Gotovinsko plačilo ob prevzemu" aria-checked="false"></button>
                     </div>
                     <div class="az-tg">
                         <div>Samo dražbe s ponudbami<small>Skrij dražbe brez ponudb</small></div>
-                        <button type="button" class="tsw" id="swHasBids" role="switch" aria-checked="false"></button>
+                        <button type="button" class="tsw" id="swHasBids" role="switch" aria-label="Samo dražbe s ponudbami" aria-checked="false"></button>
                     </div>
                 </div>
 
@@ -195,74 +173,41 @@
                         <a href="#" class="rs" id="resetBrandBtn" style="text-decoration:none">Ponastavi</a>
                         <svg class="i"><use href="#i-up"></use></svg>
                     </div>
-                    <div style="display:flex;flex-wrap:wrap;gap:8px" id="brandChipsWrapper">
-                        <button type="button" class="bchip" data-brand="Porsche" style="--rgb:100,116,139;cursor:pointer">Porsche<img src="assets/36f553c85be290121a3322634110dc19.png" alt=""><svg class="i bchip-x"><use href="#i-x"></use></svg></button>
-                        <button type="button" class="bchip" data-brand="Tesla" style="--rgb:225,29,72;cursor:pointer">Tesla<img src="assets/756e3f301221a44fb81c321926abf1f8.svg" alt=""><svg class="i bchip-x"><use href="#i-x"></use></svg></button>
-                        <button type="button" class="bchip" data-brand="Toyota" style="--rgb:225,29,72;cursor:pointer">Toyota<img src="assets/915082cca7b54e2bcce753b61333a212.svg" alt=""><svg class="i bchip-x"><use href="#i-x"></use></svg></button>
-                        <button type="button" class="chip" id="addBrandChipBtn" style="height:40px;border-style:dashed;cursor:pointer"><svg class="i"><use href="#i-plus"></use></svg> Dodaj znamko</button>
-                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px" id="brandChipsWrapper"></div>
                     <div style="margin-top:14px;position:relative">
-                        <select class="fld" id="sidebarModelSelect" style="width:100%;appearance:none;-webkit-appearance:none;cursor:pointer">
+                        <select class="fld" id="sidebarModelSelect" aria-label="Model" style="width:100%;appearance:none;-webkit-appearance:none;cursor:pointer">
                             <option value="">Vsi modeli</option>
                         </select>
-                        <svg class="i" style="position:absolute;right:16px;top:15px;pointer-events:none;color:#5a6b83"><use href="#i-down"></use></svg>
+                        <svg class="i" style="position:absolute;right:16px;top:15px;pointer-events:none;color:var(--az-muted)"><use href="#i-down"></use></svg>
                     </div>
                 </div>
 
-                <!-- Izklicna cena (histogram + dual slider) -->
+                <!-- Cena -->
                 <div class="sec">
                     <div class="sh">
-                        <span class="t">Izklicna cena</span>
+                        <span class="t">Trenutna cena</span>
                         <a href="#" class="rs" id="resetPriceBtn" style="text-decoration:none">Ponastavi</a>
                         <svg class="i"><use href="#i-up"></use></svg>
                     </div>
-                    <div class="az-histogram" id="priceHistogram" style="display:flex;align-items:flex-end;gap:3px;height:76px;padding:0 8px" aria-hidden="true">
-                        <!-- 25 interactive histogram columns -->
-                        <div class="az-bar" style="flex:1;height:8px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:14px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:22px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:33px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:46px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:58px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:66px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:70px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:64px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:55px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:46px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:38px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:31px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:26px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:21px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:17px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:13px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:10px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:8px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:6px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:5px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:4px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:3px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:3px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                        <div class="az-bar" style="flex:1;height:2px;background:#2563eb;border-radius:3px 3px 0 0"></div>
-                    </div>
                     <div class="sl" id="priceSliderTrack">
                         <div class="sl-t"></div>
-                        <div class="sl-f" id="priceSliderFill" style="left:0%;right:0%"></div>
-                        <button type="button" class="handle" id="priceHandleMin" style="left:0%" aria-label="Najmanj"></button>
-                        <button type="button" class="handle" id="priceHandleMax" style="left:100%" aria-label="Največ"></button>
+                        <div class="sl-f" style="left:0%;right:0%"></div>
+                        <button type="button" class="handle" style="left:0%" aria-label="Cena od"></button>
+                        <button type="button" class="handle" style="left:100%" aria-label="Cena do"></button>
                     </div>
                     <div style="display:flex;gap:10px;margin-top:12px">
                         <div style="flex:1">
-                            <div style="font-size:11px;font-weight:700;letter-spacing:.05em;color:#5a6b83;margin:0 0 4px 12px">OD</div>
+                            <div style="font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--az-muted);margin:0 0 4px 12px">OD</div>
                             <div class="fld num" style="height:44px">
-                                <input type="number" id="sidebarPriceFrom" value="1000" min="0" max="250000" step="1000" style="border:none;background:transparent;width:100%;font:inherit;outline:none">
-                                <span style="margin-left:auto;color:#5a6b83">€</span>
+                                <input type="number" id="sidebarPriceFrom" aria-label="Cena od" min="0" step="1" style="border:none;background:transparent;width:100%;font:inherit;outline:none">
+                                <span style="margin-left:auto;color:var(--az-muted)">€</span>
                             </div>
                         </div>
                         <div style="flex:1">
-                            <div style="font-size:11px;font-weight:700;letter-spacing:.05em;color:#5a6b83;margin:0 0 4px 12px">DO</div>
+                            <div style="font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--az-muted);margin:0 0 4px 12px">DO</div>
                             <div class="fld num" style="height:44px">
-                                <input type="number" id="sidebarPriceTo" value="200000" min="0" max="250000" step="5000" style="border:none;background:transparent;width:100%;font:inherit;outline:none">
-                                <span style="margin-left:auto;color:#5a6b83">€</span>
+                                <input type="number" id="sidebarPriceTo" aria-label="Cena do" min="0" step="1" style="border:none;background:transparent;width:100%;font:inherit;outline:none">
+                                <span style="margin-left:auto;color:var(--az-muted)">€</span>
                             </div>
                         </div>
                     </div>
@@ -277,23 +222,23 @@
                     </div>
                     <div class="sl" id="yearSliderTrack">
                         <div class="sl-t"></div>
-                        <div class="sl-f" id="yearSliderFill" style="left:0%;right:0%"></div>
-                        <button type="button" class="handle" id="yearHandleMin" style="left:0%" aria-label="Najmanj letnik"></button>
-                        <button type="button" class="handle" id="yearHandleMax" style="left:100%" aria-label="Največ letnik"></button>
+                        <div class="sl-f" style="left:0%;right:0%"></div>
+                        <button type="button" class="handle" style="left:0%" aria-label="Letnik od"></button>
+                        <button type="button" class="handle" style="left:100%" aria-label="Letnik do"></button>
                     </div>
                     <div style="display:flex;gap:10px;margin-top:12px">
                         <div style="flex:1">
-                            <input type="number" id="sidebarYearFrom" class="fld num" style="height:44px;width:100%" value="2015" min="2000" max="2026">
+                            <input type="number" id="sidebarYearFrom" class="fld num" style="height:44px;width:100%" aria-label="Letnik od" placeholder="od">
                         </div>
                         <div style="flex:1">
-                            <input type="number" id="sidebarYearTo" class="fld num" style="height:44px;width:100%" value="2025" min="2000" max="2026">
+                            <input type="number" id="sidebarYearTo" class="fld num" style="height:44px;width:100%" aria-label="Letnik do" placeholder="do">
                         </div>
                     </div>
                 </div>
 
                 <div class="sec" style="border-bottom:0;background:var(--ah-soft)">
                     <div style="margin-top:12px;text-align:center">
-                        <a href="/iskanje-drazbe" id="drazbeSidebarAdvBtn" style="font-size:12.5px;font-weight:700;color:var(--ah-link,#1d4ed8);text-decoration:none">
+                        <a href="/iskanje-drazbe" id="drazbeSidebarAdvBtn" style="font-size:12.5px;font-weight:700;color:var(--az-link);text-decoration:none">
                             Napredno iskanje dražb →
                         </a>
                     </div>
@@ -306,13 +251,13 @@
         <div style="flex:999 1 560px;min-width:0">
             <!-- Cards list container -->
             <div id="carListingsContainer" class="list-layout" style="display:flex;flex-direction:column;gap:12px">
-                <div class="drazbe-loading" style="padding:40px;text-align:center;color:#5a6b83">Nalaganje dražb …</div>
+                <div class="drazbe-loading" style="padding:40px;text-align:center;color:var(--az-muted)">Nalaganje dražb …</div>
             </div>
 
             <!-- "Prikaži več dražb" CTA Button -->
-            <div style="display:flex;justify-content:center;margin-top:16px" id="loadMoreAuctionsWrap">
+            <div style="display:none;justify-content:center;margin-top:16px" id="loadMoreAuctionsWrap">
                 <button type="button" class="pill" id="loadMoreAuctionsBtn" style="height:50px;padding:0 28px;cursor:pointer">
-                    Prikaži več dražb <span class="num" id="moreAuctionsCount" style="color:#5a6b83;font-weight:600">(8)</span>
+                    Prikaži več dražb <span class="num" id="moreAuctionsCount" style="color:var(--az-muted);font-weight:600"></span>
                     <svg class="i"><use href="#i-down"></use></svg>
                 </button>
             </div>

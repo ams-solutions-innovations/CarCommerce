@@ -36,20 +36,34 @@ const pageModules = {
     'auction-listing': { load: () => import('./pages/auction-listing.js'), init: m => m.initAuctionListingPage() },
     najem: { load: () => import('./pages/najem.js'), init: m => m.initNajemPage() },
     'advanced-search-rental': { load: () => import('./pages/advanced-search-rental.js'), init: m => m.initAdvancedSearchRentalPage() },
-    'gume-in-deli': { load: () => import('./pages/gume-in-deli.js'), init: m => m.initGumeInDeliPage() },
-    'catalog-product': { load: () => import('./pages/catalog-product.js'), init: m => m.initCatalogProductPage() },
+    'gume-in-deli': marine
+        ? { load: () => import('./pages/gume-in-deli.js'), init: m => m.initGumeInDeliPage() }
+        : { load: () => import('./pages/parts.autohub.js'), init: m => m.initAutoHubPartsPage() },
+    'catalog-product': marine
+        ? { load: () => import('./pages/catalog-product.js'), init: m => m.initCatalogProductPage() }
+        : { load: () => import('./pages/catalog.autohub.js'), init: m => m.initAutoHubCatalogPage() },
     'create-listing': { load: () => import('./pages/create-listing.js'), init: m => m.initCreateListingPage() },
-    dashboard: { load: () => import('./pages/dashboard.js'), init: m => m.initDashboardPage() },
-    profile: { load: () => import('./pages/profile.js'), init: m => m.initProfilePage() },
-    compare: { load: () => import('./pages/compare.js'), init: m => m.initComparePage() },
-    evaluate: { load: () => import('./pages/evaluate.js'), init: m => m.initEvaluatePage() },
+    dashboard: marine
+        ? { load: () => import('./pages/dashboard.js'), init: m => m.initDashboardPage() }
+        : { load: () => import('./pages/dashboard.autohub.js'), init: m => m.initAutoHubDashboardPage() },
+    profile: marine
+        ? { load: () => import('./pages/profile.js'), init: m => m.initProfilePage() }
+        : { load: () => import('./pages/profile.autohub.js'), init: m => m.initAutoHubProfilePage() },
+    compare: marine
+        ? { load: () => import('./pages/compare.js'), init: m => m.initComparePage() }
+        : { load: () => import('./pages/compare.autohub.js'), init: m => m.initAutoHubComparePage() },
+    evaluate: marine
+        ? { load: () => import('./pages/evaluate.js'), init: m => m.initEvaluatePage() }
+        : { load: () => import('./pages/evaluate.autohub.js'), init: m => m.initAutoHubEvaluatePage() },
     login: marine
         ? { init: () => initLoginPage() }
         : { load: () => import('./pages/accounts.autohub.js'), init: m => m.initAutoHubAccountsPage('login') },
     register: marine
         ? { init: () => initRegisterPage() }
         : { load: () => import('./pages/accounts.autohub.js'), init: m => m.initAutoHubAccountsPage('register') },
-    map: { load: () => import('./pages/map.js'), init: m => m.initMapPage() },
+    map: marine
+        ? { load: () => import('./pages/map.js'), init: m => m.initMapPage() }
+        : { load: () => import('./pages/business-directory.js'), init: m => m.initBusinessDirectoryPage({ mapPage: true }) },
     'business-profile': { load: () => import('./pages/business-profile.js'), init: m => m.initBusinessProfilePage() },
     booking: { load: () => import('./pages/booking.js'), init: m => m.initBookingPage() },
     admin: { load: () => import('./pages/admin.js'), init: m => m.initAdminPage() },
@@ -70,12 +84,21 @@ const pageModules = {
 
 import { unmountAllReactRoots } from './core/reactRoots.js';
 
+// Code that arrives after its page was left must not draw over the page that is open now.
+let visit = 0;
+
 document.addEventListener('beforeRouteChange', () => {
+    visit++;
     // Tear down oglasi subscriptions and React sidebar when navigating away
     unmountAllReactRoots();
     if (window._oglasiUnsubscribe) {
         window._oglasiUnsubscribe();
         delete window._oglasiUnsubscribe;
+    }
+    // The result pages follow the address only while they are open.
+    if (window._oglasiParamsListener) {
+        document.removeEventListener('routeParamsChanged', window._oglasiParamsListener);
+        delete window._oglasiParamsListener;
     }
     // Clear word slider timeout if active
     if (window._wordSliderTimeout) {
@@ -97,16 +120,18 @@ document.addEventListener('viewLoading', (e) => {
 
 document.addEventListener('routeChanged', async (e) => {
     const view = e.detail.view;
+    const thisVisit = visit;
 
     const page = pageModules[view];
     if (page) {
         try {
-            await page.init(loadedCode.get(view) ?? await page.load?.());
+            const code = loadedCode.get(view) ?? await page.load?.();
+            if (thisVisit !== visit) return;
+            await page.init(code);
         } catch (err) {
             console.error(`[PageController] Error initializing "${view}":`, err);
         }
     }
     // A slow page that was left meanwhile must not end the loading of the next one.
-    const app = document.getElementById('app-container');
-    if (app?.dataset.view === view) app.classList.remove('is-view-loading');
+    if (thisVisit === visit) document.getElementById('app-container')?.classList.remove('is-view-loading');
 });

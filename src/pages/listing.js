@@ -4,7 +4,7 @@ import { isTabletDown } from '../utils/viewport.js';
 // Listing Detail Page — Carcommerce
 // ═══════════════════════════════════════════════════════════════════════════════
 
-import { escHtml } from '../utils/escHtml.js';
+import { escHtml, webUrl } from '../utils/escHtml.js';
 import { showListingViews } from '../utils/viewStats.js';
 import { PLATFORM } from '../config/platform.js';
 import { setPageMeta } from '../router.js';
@@ -14,10 +14,12 @@ import { recordRecentVehicle, vehicleSnapshot } from '../services/vehicleWorkspa
 import { getListingById, recordListingView, formatPrice, getListings } from '../services/listingService.js';
 import { kmToMiles, kwToHp, l100kmToMpg, formatDisplacement, showCompareLimitToast } from '../utils/listingUtils.js';
 import { getVehicleRating } from '../utils/valuationScore.js';
+import { categoryFacts } from '../utils/listingFacts.js';
 import { renderRatingBlockDetail } from '../utils/priceRatingUi.js';
 import { getEquipmentLabel, EQUIPMENT_GROUPS } from '../data/equipment.js';
 import { currentUser } from '../lib/currentUser.js';
 import { showAuthGate } from '../utils/authGate.js';
+import { showToast } from '../utils/toast.js';
 import { showReportModal } from '../utils/reportModal.js';
 import { addToFavourites, removeFromFavourites, isFavourite } from '../services/garageService.js';
 import { key as lsKey } from '../config/storageKeys.js';
@@ -26,8 +28,7 @@ import { mountReactComponent } from '../core/reactRootTracker.js';
 import CostPanel from '../components/CostPanel.jsx';
 import { getServiceHistoryByVin } from '../services/serviceBookService.js';
 import { t, getCurrentLang } from '../core/i18n.js';
-import { renderError } from '../utils/uiState.js';
-import { mapError } from '../utils/errorMap.js';
+import { renderListingProblem } from '../utils/uiState.js';
 import { getBrandLogo } from '../data/brandLogos.js';
 import { getBrandRgb } from '../data/brandColors.js';
 
@@ -39,7 +40,7 @@ export async function initListingPage() {
     const page = document.getElementById('listingPage');
 
     if (!id) {
-        if (page) renderError(page, { mapped: mapError({ status: 404 }) });
+        renderListingProblem(page, { status: 404 });
         return;
     }
 
@@ -48,8 +49,7 @@ export async function initListingPage() {
             getListingById(id),
             getListings().catch(() => []),
         ]);
-        if (!listing) { if (page) renderError(page, { mapped: mapError({ status: 404 }) }); return; }
-        if ((listing.status && listing.status !== 'active') || (listing.platform && listing.platform !== PLATFORM.id)) {
+        if (!listing || (listing.status && listing.status !== 'active') || (listing.platform && listing.platform !== PLATFORM.id)) {
             throw Object.assign(new Error(t('error_listing_not_found')), { status: 404 });
         }
         if (!page?.isConnected || new URLSearchParams(location.search).get('id') !== id) return;
@@ -57,13 +57,13 @@ export async function initListingPage() {
         if (title) setPageMeta(title, [title,listing.year,PLATFORM.brandName].filter(Boolean).join(' · '));
         const views = recordListingView(id);
         if (PLATFORM.id === 'avto') recordRecentVehicle(listing);
-        renderListing(listing, allListings);
+        renderListing(listing, allListings, await categoryFacts(listing).catch(() => []));
         views.then(stats => showListingViews(id, stats));
         injectRating(listing, allListings);
         injectServiceHistory(listing);
     } catch (err) {
         console.error('[ListingPage]', err);
-        if (page) renderError(page, { mapped: mapError(err), onRetry: initListingPage });
+        renderListingProblem(page, err, initListingPage);
     }
 }
 
@@ -226,6 +226,7 @@ async function initFavBtn(l) {
     syncFavourites(currentUser());
 
     btn.addEventListener('click', async () => {
+        if (btn.getAttribute('aria-busy') === 'true') return;
         let user = currentUser();
 
         // Auth gate for logged-out users — revert only on cancel, not on Supabase errors.
@@ -250,18 +251,23 @@ async function initFavBtn(l) {
         setLikedSet(localSet);
         popBtn(btn);
 
-        // Background Supabase sync — never revert the visual state on failure.
-        btn.disabled = true;
+        // A disabled button would lose the keyboard focus.
+        btn.setAttribute('aria-busy', 'true');
         try {
             if (wasActive) {
                 await removeFromFavourites(user.id, l.id);
             } else {
-                await addToFavourites(user.id, { id: l.id, title: l.make + ' ' + l.model, price: l.priceEur || l.price, images: l.images });
+                await addToFavourites(user.id, l);
             }
         } catch (err) {
-            console.warn('[lpFavBtn] Supabase sync failed (local state kept):', err);
+            console.warn('[lpFavBtn] Could not update the saved listings:', err);
+            // Nothing was stored, so the heart must not claim it.
+            btn.classList.toggle('active', wasActive);
+            if (wasActive) localSet.add(l.id); else localSet.delete(l.id);
+            setLikedSet(localSet);
+            showToast(t('navtika_fav_failed', 'Priljubljenih ni bilo mogoče posodobiti. Poskusite znova.'), 'alert-circle');
         } finally {
-            btn.disabled = false;
+            btn.removeAttribute('aria-busy');
         }
     });
 }
@@ -357,7 +363,7 @@ function renderTitleCardHtml(l) {
 // identical listing layout and then inject auction-specific UI on top.
 export { renderListing, injectRating, injectServiceHistory };
 
-function renderListing(l, preloadedAll = []) {
+function renderListing(l, preloadedAll = [], extraFacts = []) {
     const page = document.getElementById('listingPage');
     if (!page) return;
 
@@ -367,11 +373,11 @@ function renderListing(l, preloadedAll = []) {
 
 
     if (PLATFORM.id === 'avto') {
-        renderAutoHubListing(page, l, preloadedAll);
+        renderAutoHubListing(page, l, preloadedAll, extraFacts);
 
         // Mount React cost panel if root exists
         const costPanelRoot = document.getElementById('react-cost-panel-root');
-        const cpPrice = l.priceRaw || l.priceEur || l.price;
+        const cpPrice = l.callForPrice ? 0 : l.salePriceEur || l.priceRaw || l.priceEur || l.price;
         const cpKw = l.powerKw || l.power;
         if (costPanelRoot && cpPrice && cpKw) {
             mountReactComponent('react-cost-panel-root',
@@ -380,8 +386,8 @@ function renderListing(l, preloadedAll = []) {
                     powerKw: Number(cpKw),
                     fuelType: l.fuel || '',
                     mpg: l.fuelL100km ? (235.215 / l.fuelL100km) : null,
-                    kWhPer100km: l.electricConsumption || null,
-                    isNew: l.isNew !== false,
+                    kWhPer100km: l.consumptionKwh100 || null,
+                    isNew: ['Novo', 'New', 'new', 'Novo vozilo'].includes(l.condition),
                     make: l.make || '',
                     category: l.category || 'sedan',
                     vin: l.vin || '',
@@ -1380,7 +1386,8 @@ function renderSellerCardHtml(l) {
         : `<p style="color:#94a3b8;font-size:0.84rem;margin:0;">Delovni čas ni naveden</p>`;
 
     const address = dd.address || (city ? `${city}, Slovenija` : '');
-    const cleanWebsite = dd.website ? dd.website.replace(/^https?:\/\//, '').replace(/\/$/, '') : '';
+    const website = webUrl(dd.website);
+    const cleanWebsite = website.replace(/^https?:\/\//, '').replace(/\/$/, '');
     const authBrands = dd.authorizedBrands || (l.make ? [l.make] : []);
     const services = dd.services || ['Financiranje in leasing', 'Menjava staro za novo', 'Garancija na vozila'];
     const description = dd.description || '';
@@ -1423,8 +1430,8 @@ function renderSellerCardHtml(l) {
                             <span class="lp-dealer-btn-main">${escHtml(email)}</span>
                         </div>
                     </a>` : ''}
-                    ${dd.website ? `
-                    <a href="${escHtml(dd.website)}" target="_blank" rel="noopener noreferrer" class="lp-dealer-btn lp-dealer-btn--web">
+                    ${website ? `
+                    <a href="${escHtml(website)}" target="_blank" rel="noopener noreferrer" class="lp-dealer-btn lp-dealer-btn--web">
                         <i data-lucide="globe"></i>
                         <div>
                             <span class="lp-dealer-btn-sub">Uradna spletna stran</span>

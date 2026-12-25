@@ -95,6 +95,11 @@
                 gap: 0.2rem !important;
             }
             
+            /* Side by side there is no room for an arrow next to "100.000 €" */
+            #sidebarFiltersForm .field-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem; width: 100%; }
+            #sidebarFiltersForm .field-pair .custom-select-trigger { padding: 0 8px !important; }
+            #sidebarFiltersForm .field-pair .custom-select-trigger .select-icon { display: none !important; }
+
             /* Year select pills & dropdown optimizations */
             #sidebarFiltersForm .year-selects-wrapper .custom-select-container { width: 75px !important; min-width: 75px !important; flex: none !important; }
             #sidebarFiltersForm .year-selects-wrapper .custom-select-trigger { justify-content: center !important; padding: 0 5px !important; text-align: center !important; }
@@ -151,7 +156,7 @@
 
                         <!-- Vrsta plovila (vehicle types — matches advanced search grid) -->
                         <div class="form-group">
-                            <label data-i18n-key="navtika_boat_types">Vrsta plovila</label>
+                            <label data-i18n-key="cl_section_category">Kategorija</label>
                             <select id="sidebarBoatSubcat" name="boatSubcat" class="glass-select" disabled>
                                 <option value="" data-i18n-key="navtika_all_categories">Vse vrste</option>
                             </select>
@@ -188,7 +193,7 @@
                         <!-- Dolžina -->
                         <div class="form-group">
                             <label>Dolžina (m)</label>
-                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; width:100%;">
+                            <div class="field-pair">
                                 <select id="sidebarLengthFrom" name="lengthFrom" class="glass-select">
                                     <option value="">Od (m)</option>
                                     <option value="3">3 m</option>
@@ -222,7 +227,7 @@
 
                         <!-- Ležišča in kabine -->
                         <div class="form-group">
-                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; width:100%;">
+                            <div style="display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0.5rem; width:100%;">
                                 <div style="display:flex; flex-direction:column; gap:0.4rem; align-items:center;">
                                     <label style="font-size:0.85rem; font-weight:600; color:var(--text-dark);">Min. ležišč</label>
                                     <select id="sidebarBerthsFrom" name="berthsFrom" class="glass-select">
@@ -295,7 +300,7 @@
                         <!-- Cena od / do -->
                         <div class="form-group">
                             <label>Cena (€)</label>
-                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; width:100%;">
+                            <div class="field-pair">
                                 <select id="sidebarPriceFrom" name="priceFrom" class="glass-select">
                                     <option value="">Od (€)</option>
                                     <option value="500">500 €</option>
@@ -316,7 +321,6 @@
                                     <option value="20000">20.000 €</option>
                                     <option value="50000">50.000 €</option>
                                     <option value="100000">100.000 €</option>
-                                    <option value="999999">Brez omejitve</option>
                                 </select>
                             </div>
                         </div>
@@ -335,7 +339,7 @@
                         <!-- Moč motorja (KM) -->
                         <div class="form-group">
                             <label>Moč motorja (KM)</label>
-                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; width:100%;">
+                            <div class="field-pair">
                                 <select id="sidebarPowerFrom" name="powerFrom" class="glass-select">
                                     <option value="">Od (KM)</option>
                                     <option value="5">5 KM</option>
@@ -389,31 +393,20 @@
                             <div class="sidebar-active-pills" id="activeEngineMake"></div>
                         </div>
 
-                        <!-- Vrsta motorja -->
+                        <!-- Vrsta pogona -->
                         <div class="form-group">
-                            <label>Vrsta motorja / pogona</label>
-                            <select id="sidebarEngineType" name="engineType" class="glass-select" data-no-chevron="true">
+                            <label>Vrsta pogona</label>
+                            <select id="sidebarEngineMount" name="engineMount" class="glass-select" data-no-chevron="true">
                                 <option value="">Vse vrste</option>
-                                <option value="Izvenkrmni">Izvenkrmni (outboard)</option>
-                                <option value="Notranji">Notranji (inboard)</option>
-                                <option value="Stern Drive">Stern drive</option>
-                                <option value="Potisnik">Potisnik (pod trup)</option>
-                                <option value="Električni">Električni motor</option>
-                                <option value="Jadra">Samo jadra</option>
+                                <option value="izvenkrmni">Izvenkrmni (outboard)</option>
+                                <option value="notranji">Notranji (inboard)</option>
+                                <option value="krmni">Krmni (stern drive)</option>
+                                <option value="jadrni">Jadrni (saildrive)</option>
+                                <option value="potisnik">Potisnik (pod trup)</option>
+                                <option value="električni">Električni motor</option>
+                                <option value="jadra">Samo jadra</option>
                             </select>
-                            <div class="sidebar-active-pills" id="activeEngineType"></div>
-                        </div>
-
-                        <!-- Tip motorja / pogona -->
-                        <div class="form-group">
-                            <label>Tip motorja / pogona</label>
-                            <select id="sidebarEngineMount" name="engineMount" class="glass-select">
-                                <option value="">Vsi tipi</option>
-                                <option value="izvenkrmni">Izvenkrmni</option>
-                                <option value="krmni">Krmni</option>
-                                <option value="notranji">Notranji</option>
-                                <option value="jadrni">Jadrni</option>
-                            </select>
+                            <div class="sidebar-active-pills" id="activeEngineMount"></div>
                         </div>
 
                         <!-- Gorivo -->
@@ -457,7 +450,7 @@
                             <select id="sidebarSellerType" name="sellerType" class="glass-select">
                                 <option value="">Vsi prodajalci</option>
                                 <option value="private">Fizična oseba (privat)</option>
-                                <option value="dealer">Trgovec (Avtohiša)</option>
+                                <option value="business">Trgovec / podjetje</option>
                             </select>
                         </div>
 
@@ -505,7 +498,6 @@
             <h1>Rezultati iskanja <span aria-live="polite"></span></h1>
             <button type="button" id="mobileFilterToggle" class="mobile-filter-toggle" aria-haspopup="dialog">
                 <i data-lucide="sliders-horizontal"></i> <span data-i18n-key="sidebar_filters_title">Filtri</span>
-                <span class="mft-active-pills" id="mftActivePills"></span>
             </button>
             <div class="sort-wrap">
                 <button class="legend-btn" id="legendBtn" title="Legenda ikon" aria-label="Legenda ikon">
@@ -532,6 +524,8 @@
             </div>
         </div>
 
+        <!-- Chosen filters that have no field in the sidebar -->
+        <div class="sidebar-active-pills" id="activeExtraFilters"></div>
         <div id="carListingsContainer">
             <!-- Listings are dynamically generated via JS -->
         </div>

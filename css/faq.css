@@ -51,16 +51,21 @@
     list-style: none; /* Odstrani privzeto puščico */
 }
 
-/* Dodamo svojo puščico z ikono */
+/* Lastna puščica */
 .faq-list summary::after {
-    content: '\f078'; /* Font Awesome ikona za puščico dol */
-    font-family: 'Font Awesome 6 Free';
-    font-weight: 900;
+    content: '';
+    flex: none;
+    width: 0.5em;
+    height: 0.5em;
+    margin: -0.25em 0.25em 0 1rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
     transition: transform 0.2s ease-in-out;
 }
 
 .faq-list details[open] summary::after {
-    transform: rotate(180deg);
+    transform: translateY(0.25em) rotate(225deg);
 }
 
 .faq-list details p {

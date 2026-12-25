@@ -25,7 +25,8 @@
 .platform-avto .ah-profile-toolbar .ah-segment { background:var(--ah-surface); border:1px solid var(--ah-line); box-shadow:0 2px 10px rgba(15,23,42,.05); overflow-x:auto; scrollbar-width:none; }
 .platform-avto .ah-profile-toolbar .ah-segment::-webkit-scrollbar { display:none; }
 .platform-avto .ah-profile-toolbar .ah-segment .ah-tab-glider--blue-pill { position:absolute; left:0; top:0; width:var(--glider-w,0px); height:var(--glider-h,0px); transform:translate3d(var(--glider-x,0px),var(--glider-y,0px),0); border-radius:9999px; background:var(--ah-blue); box-shadow:none; pointer-events:none; z-index:0; transition:transform 260ms cubic-bezier(.22,1,.36,1),width 260ms cubic-bezier(.22,1,.36,1),height 260ms cubic-bezier(.22,1,.36,1),opacity 180ms ease; }
-.platform-avto .ah-profile-toolbar .ah-segment[data-has-glider] button[aria-pressed="true"] { color:#fff; background:transparent; box-shadow:none; }
+.platform-avto .ah-profile-toolbar .ah-segment[data-has-glider] button[aria-pressed="true"],
+body.platform-avto.dark-mode .ah-profile-toolbar .ah-segment[data-has-glider] button[aria-pressed="true"] { color:#fff; background:transparent; box-shadow:none; }
 .platform-avto .ah-profile-listing-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; }
 .platform-avto .ah-profile-listing-grid + .ah-vehicle-empty { margin-top:24px; }
 .platform-avto .ah-profile-listing { min-width:0; border:1px solid var(--ah-line); background:var(--ah-surface); border-radius:26px; overflow:hidden; box-shadow:var(--ah-card-shadow); transition:transform .25s,box-shadow .25s; }

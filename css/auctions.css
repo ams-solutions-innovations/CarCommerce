@@ -3,6 +3,10 @@
    Reuses the platform primary color tokens (--color-primary-start/-end).
    ════════════════════════════════════════════════════════════════════════════ */
 
+/* ── Colours of what the auction views style themselves, on both portals ─────*/
+body { --az-ink: #0c1b30; --az-text: #33445c; --az-muted: #4a5b73; --az-link: #1d4ed8; --az-good: #0f766e; --az-line: #dbe5f1; }
+body.dark-mode { --az-ink: #f1f5f9; --az-text: #cbd5e1; --az-muted: #a7b9d1; --az-link: #93c5fd; --az-good: #5eead4; --az-line: rgba(148, 163, 184, .28); }
+
 /* ── Auction info bar (inside listing card content area) ─────────────────────*/
 .auction-card-info-bar {
     display: flex;
@@ -123,10 +127,11 @@ body.dark-mode .drazbe-count { color: #cbd5e1; }
     grid-column: 1 / -1;
     text-align: center;
     padding: 3rem 1rem;
-    color: #64748b;
+    color: #475569;
 }
 .drazbe-empty p { margin: 0.25rem 0; font-size: 1.05rem; }
-.drazbe-empty-sub { font-size: 0.9rem !important; color: #94a3b8; }
+.drazbe-empty-sub { font-size: 0.9rem !important; color: #475569; }
+body.dark-mode :is(.drazbe-loading, .drazbe-empty, .drazbe-empty-sub) { color: #cbd5e1; }
 
 /* ── Auction card ────────────────────────────────────────────────────────────*/
 .drazba-card {
@@ -512,7 +517,7 @@ body.dark-mode .cl-auction-policy-badge {
     border: 1px solid rgba(22,163,74,0.18);
     border-radius: 0.75rem;
     font-size: 0.82rem;
-    color: #15803d;
+    color: #166534;
     line-height: 1.5;
     margin-top: 0.5rem;
 }
@@ -1330,6 +1335,8 @@ body.dark-mode .dv { background: rgba(255, 255, 255, 0.08); }
     background: #eaf0f8;
     color: #33445c;
 }
+/* No number until the auctions are known. */
+.az-ty b em:empty { display: none; }
 .az-ty.on b em {
     background: #2563eb;
     color: #fff;
@@ -1895,7 +1902,7 @@ body.dark-mode .az-s b { color: #f1f5f9; }
 .az-rs .i { width: 15px; height: 15px; }
 .az-rs.ok { color: #0f766e; }
 .az-rs.no { color: #b45309; }
-.az-rs.hd { color: #6b7b93; }
+.az-rs.hd { color: #52637c; }
 body.dark-mode .az-rs.ok { color: #2dd4bf; }
 body.dark-mode .az-rs.no { color: #fbbf24; }
 body.dark-mode .az-rs.hd { color: #94a3b8; }
@@ -1935,7 +1942,7 @@ body.dark-mode .az-r {
     font-weight: 800;
     letter-spacing: 0.07em;
     text-transform: uppercase;
-    color: #6b7b93;
+    color: #52637c;
 }
 body.dark-mode .az-r .lb { color: #94a3b8; }
 .az-r .pr {
@@ -3200,7 +3207,7 @@ body.dark-mode .az-vrow span { color: #94a3b8; }
     font-weight: 800;
     letter-spacing: 0.07em;
     text-transform: uppercase;
-    color: #6b7b93;
+    color: #52637c;
 }
 .az-cur b {
     font-family: 'Manrope', 'Inter', sans-serif;
@@ -3259,7 +3266,7 @@ body.dark-mode .az-lb span { color: #94a3b8; }
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #6b7b93;
+    color: #52637c;
     margin: 44px 0 18px;
     display: flex;
     align-items: center;
@@ -3456,7 +3463,7 @@ body.dark-mode .az-sec::after { background: rgba(255, 255, 255, 0.1); }
     font-weight: 700;
     letter-spacing: 0.07em;
     text-transform: uppercase;
-    color: #6b7b93;
+    color: #52637c;
 }
 .dd-r {
     display: flex;
@@ -3579,7 +3586,7 @@ body.dark-mode .dd-sep { background: rgba(255, 255, 255, 0.08); }
 .tab.on { background: #0b1f3f; color: #fff; }
 body.dark-mode .tab { color: #94a3b8; }
 body.dark-mode .tab:hover { background: #334155; color: #f1f5f9; }
-body.dark-mode .tab.on { background: #3b82f6; color: #fff; }
+body.dark-mode .tab.on { background: #2563eb; color: #fff; }
 
 .h3 {
     font-family: 'Manrope', 'Inter', sans-serif;
@@ -3662,9 +3669,14 @@ body.dark-mode .drazbe-sort-item.on {
     user-select: none;
 }
 .bchip.off {
-    opacity: 0.45;
+    color: var(--az-muted);
     background: #f1f5f9 !important;
     border-color: #d1d5db !important;
+}
+body.dark-mode .bchip.off {
+    color: var(--az-muted);
+    background: rgba(148, 163, 184, .1) !important;
+    border-color: rgba(148, 163, 184, .3) !important;
 }
 .bchip .bchip-x {
     width: 14px;
@@ -3744,16 +3756,19 @@ body.dark-mode .lc.az-c .lc-f { border-top-color: rgba(255,255,255,.1); }
 .az-lbl { font-size: 11.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #52637c; }
 .az-small { margin: 0; font-size: 12.5px; line-height: 1.5; color: #52637c; }
 #aucTilesSection .az-small { margin-top: 9px; }
+#aucBiddingBox .az-s { margin-top: 8px; }
 .az-msg { margin: 0; padding: 10px 14px; border-radius: 14px; font-size: 13.5px; line-height: 1.45; font-weight: 600; background: #f1f5f9; color: #33445c; }
 .az-msg.err { background: #fee2e2; color: #991b1b; }
 .az-msg.ok { background: #e6f6f2; color: #0b5c53; }
 .az-msg[hidden] { display: none; }
-.auc-gallery-section [hidden] { display: none !important; }
+.auction-detail-page .az-jump { display: flex; gap: 4px; padding: 6px; border-radius: 9999px; align-self: flex-start; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.auction-detail-page .az-jump .tab { flex: none; }
+.auction-detail-page [hidden] { display: none !important; }
 .az-form { display: flex; flex-direction: column; gap: 10px; }
 .az-form small { font-size: 12.5px; color: #52637c; }
 .az-in input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font: 800 24px 'Manrope', 'Inter', sans-serif; }
 .az-in:focus-within { outline: 3px solid rgba(37, 99, 235, .35); outline-offset: 1px; }
-.az-notify { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 14px 0 0; border: 0; border-top: 1px solid #e8eef6; min-width: 0; }
+.az-notify { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--az-line); min-width: 0; }
 .az-notify legend { float: left; padding: 0; font-size: 14px; font-weight: 700; }
 .az-notify .az-nt { justify-content: space-between; gap: 12px; }
 .az-notify input[type="checkbox"], .az-cb input { width: 20px; height: 20px; flex: none; accent-color: #2563eb; }

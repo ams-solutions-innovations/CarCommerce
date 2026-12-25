@@ -4,14 +4,15 @@ import { listTireStorage, saveTireStorage, deleteTireStorageItem } from '../serv
 import { hasRole } from '../core/b2bContext.js';
 import { PLATFORM } from '../config/platform.js';
 import { toggleDialog } from '../utils/dialogFocus.js';
-import { errorText, notifyError, renderLoadError } from '../utils/b2bUi.js';
+import { notifyError, renderLoadError } from '../utils/b2bUi.js';
+import { failureText } from '../utils/errorMap.js';
 
 // MojaNavtika uses the same storage records for wintering and berths: the fields
 // keep their stored names, the tyre-only ones are not shown.
 const NAVTIKA = PLATFORM.id === 'navtika';
 const W = NAVTIKA
-    ? { title: 'Zimovanje / privez', denied: 'Zimovanje in privez sta namenjena marinam.', fresh: 'Nov vnos plovila', group: 'Plovilo', brand: 'Znamka in model', brandHint: 'npr. Bavaria Cruiser 34', size: 'Dolžina × širina (m)', sizeHint: 'npr. 10,35 × 3,42', season: 'Vrsta hrambe', label: 'Ime / registrska oznaka', labelHint: 'npr. Nautilus, KP-1234', col: 'Registrska oznaka', loc: 'Lokacija', rack: 'Pomol / hala', shelf: 'Vrsta', position: 'Mesto', search: 'Išči po stranki, oznaki, znamki ali merah…', icon: 'anchor' }
-    : { title: 'Hotel za gume', denied: 'Hotel za gume je namenjen vulkanizerjem.', fresh: 'Nov vnos gum', group: 'Gume', brand: 'Znamka in model pnevmatike', brandHint: 'npr. Continental WinterContact TS 870', size: 'Dimenzija', sizeHint: 'npr. 205/55 R16', season: 'Sezona', label: 'Registrska / vozilo', labelHint: 'npr. LJ ABC-123, Škoda Octavia', col: 'Vozilo', loc: 'Lokacija v skladišču', rack: 'Regal', shelf: 'Polica', position: 'Pozicija', search: 'Išči po stranki, registrski, znamki ali dimenziji…', icon: 'circle-dot' };
+    ? { title: 'Zimovanje / privez', denied: 'Zimovanje in privez sta namenjena marinam.', fresh: 'Nov vnos plovila', group: 'Plovilo', brand: 'Znamka in model', brandHint: 'npr. Bavaria Cruiser 34', size: 'Dolžina × širina (m)', sizeHint: 'npr. 10,35 × 3,42', season: 'Vrsta hrambe', label: 'Ime / registrska oznaka', labelHint: 'npr. Nautilus, KP-1234', col: 'Registrska oznaka', loc: 'Lokacija', rack: 'Pomol / hala', shelf: 'Vrsta', position: 'Mesto', search: 'Stranka, oznaka, znamka, mere…', icon: 'anchor' }
+    : { title: 'Hotel za gume', denied: 'Hotel za gume je namenjen vulkanizerjem.', fresh: 'Nov vnos gum', group: 'Gume', brand: 'Znamka in model pnevmatike', brandHint: 'npr. Continental WinterContact TS 870', size: 'Dimenzija', sizeHint: 'npr. 205/55 R16', season: 'Sezona', label: 'Registrska / vozilo', labelHint: 'npr. LJ ABC-123, Škoda Octavia', col: 'Vozilo', loc: 'Lokacija v skladišču', rack: 'Regal', shelf: 'Polica', position: 'Pozicija', search: 'Stranka, registrska, znamka, dimenzija…', icon: 'circle-dot' };
 
 const SEASON = [
     { key: 'summer',     label: NAVTIKA ? 'Poletni privez' : 'Letne' },
@@ -272,7 +273,7 @@ export async function initB2bTireHotelPage() {
             await load();
         } catch (err) {
             const errorEl = document.getElementById('tireError');
-            errorEl.textContent = errorText(err);
+            errorEl.textContent = failureText(err);
             errorEl.hidden = false;
         }
     });

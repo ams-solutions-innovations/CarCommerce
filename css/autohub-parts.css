@@ -83,7 +83,7 @@
 .platform-avto .ah-product-photo>.ah-fit-tag { position:absolute; bottom:10px; left:10px; max-width:calc(100% - 20px); }
 .platform-avto .ah-illustration-label { position:absolute; bottom:8px; right:10px; color:var(--ah-muted); font-size:8px; background:var(--ah-surface); border-radius:6px; padding:2px 4px; }
 .platform-avto .ah-product-info { padding:16px; }
-.platform-avto .ah-product-brand { display:inline-block; color:var(--ah-blue); background:var(--ah-soft); border-radius:999px; padding:4px 9px; font-size:10px; font-weight:700; }
+.platform-avto .ah-product-brand { display:inline-block; color:var(--ah-link); background:var(--ah-soft); border-radius:999px; padding:4px 9px; font-size:10px; font-weight:700; }
 .platform-avto .ah-product-info h3 { font-size:13px; font-weight:800; margin:9px 0 7px; line-height:1.5; }.platform-avto .ah-product-info h3 a { text-decoration:none; color:var(--ah-ink); }
 .platform-avto .ah-product-info p { color:var(--ah-muted); font-size:10px; margin:0 0 10px; }
 .platform-avto .ah-product-eu { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:12px; }

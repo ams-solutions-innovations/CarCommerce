@@ -8,6 +8,7 @@ import { mockBusinessesNavtika } from '../data/businesses.navtika.js';
 import { placeCoordinates } from '../data/places.js';
 import { normalizeListingRow } from './listingService.js';
 import { PLATFORM } from '../config/platform.js';
+import { webUrl } from '../utils/escHtml.js';
 
 const COLUMNS = 'id,owner_id,name,role,tier,logo_url,cover_url,data';
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -27,16 +28,6 @@ function samples() {
 }
 
 const words = value => (Array.isArray(value) ? value : String(value || '').split(',')).map(item => String(item).trim()).filter(Boolean);
-
-/** A web address safe to use as a link, or an empty string. */
-export function webUrl(value) {
-    const text = String(value || '').trim();
-    if (!text) return '';
-    try {
-        const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`);
-        return ['http:', 'https:'].includes(url.protocol) && url.hostname.includes('.') ? url.href : '';
-    } catch { return ''; }
-}
 
 function serviceFromRow(row) {
     const price = row.price_type === 'quote' || row.price == null ? null : Number(row.price);
@@ -185,11 +176,11 @@ export function filterBusinesses(businesses, filters, userLocation) {
         // 6. Minimum rating
         if (filters.minRating > 0 && b.rating < filters.minRating) return false;
 
-        // 7. Distance (only if userLocation available)
+        // 7. Distance (only if userLocation available); radius 0 = anywhere
         delete b._distance;
-        if (userLocation && filters.radius > 0 && b.location.lat != null) {
+        if (userLocation && b.location.lat != null) {
             const d = getDistance(userLocation.lat, userLocation.lng, b.location.lat, b.location.lng);
-            if (d > filters.radius) return false;
+            if (filters.radius > 0 && d > filters.radius) return false;
             b._distance = Math.round(d * 10) / 10; // attach distance for display
         }
 
@@ -237,10 +228,8 @@ export function getTypeLabels(business) {
  */
 export function sortBusinesses(businesses, by = 'distance') {
     return [...businesses].sort((a, b) => {
-        if (by === 'distance') {
-            if (a._distance != null && b._distance != null) return a._distance - b._distance;
-            return b.rating - a.rating;
-        }
+        // Without a known distance: last, by rating.
+        if (by === 'distance') return (a._distance ?? Infinity) - (b._distance ?? Infinity) || b.rating - a.rating;
         if (by === 'rating') return b.rating - a.rating;
         if (by === 'name') return a.name.localeCompare(b.name);
         return 0;

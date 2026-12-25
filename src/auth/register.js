@@ -1,9 +1,11 @@
-// Register page logic — Carcommerce
-import { registerWithEmail, loginWithGoogle } from '../auth/auth.js';
+// Registration page of MojaNavtika. The account calls are shared with CarCommerce (accounts.autohub.js).
+import { createAccount, finishBusinessSignup, safeAccountReturn, signInGoogle } from '../services/accountFlowService.js';
 import { navigateTo } from '../router.js';
 import { t } from '../core/i18n.js';
 import { withTurnstile } from '../lib/turnstile.js';
 import { initPasswordToggles } from '../utils/passwordToggle.js';
+import { icon } from '../components/autohub/icons.js';
+import { signInProblem } from '../lib/authErrors.js';
 
 export function initRegisterPage() {
     // ── Private form elements ─────────────────────────────────────────────────
@@ -12,6 +14,8 @@ export function initRegisterPage() {
     const passwordInput = document.getElementById('password');
     const strengthBar = document.getElementById('strength-bar');
     const googleBtn = document.getElementById('googleRegisterBtn');
+    const next = new URLSearchParams(window.location.search).get('next');
+    if (next) document.querySelector('.auth-switch a').search = `next=${encodeURIComponent(next)}`;
 
     // ── Tab switching ─────────────────────────────────────────────────────────
     const tabs = document.querySelectorAll('.auth-tab');
@@ -39,15 +43,14 @@ export function initRegisterPage() {
 
     // ── Private: Google ───────────────────────────────────────────────────────
     googleBtn?.addEventListener('click', async () => {
+        errorEl.textContent = '';
+        googleBtn.disabled = true;
         try {
-            googleBtn.disabled = true;
-            googleBtn.innerHTML = `<i class="fab fa-google"></i> ${t('register_btn_loading', 'Registriram...')}`;
-            await loginWithGoogle();
-            navigateTo('/dashboard');
+            await signInGoogle({ returnTo: next ? `/zacetek?next=${encodeURIComponent(safeAccountReturn(next))}` : '/zacetek' });
         } catch (err) {
-            errorEl.textContent = err.message;
+            errorEl.textContent = signInProblem(err);
+        } finally {
             googleBtn.disabled = false;
-            googleBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z" fill="#34A853"/><path d="M3.964 10.71c-.18-.54-.282-1.117-.282-1.71s.102-1.17.282-1.71V4.958H.957C.347 6.173 0 7.548 0 9s.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/></svg> ${t('register_google', 'Registracija z Google')}`;
         }
     });
 
@@ -71,15 +74,11 @@ export function initRegisterPage() {
         submitBtn.textContent = t('register_btn_loading', 'Registriram...');
 
         try {
-            await withTurnstile(form, 'signup', token => registerWithEmail({ fullname, email, password, region, captchaToken: token }));
-            navigateTo('/dashboard');
+            const { session } = await withTurnstile(form, 'signup', token => createAccount({ name: fullname, email, password, region, next, captchaToken: token }));
+            // Without a session the person first confirms the e-mail address.
+            await navigateTo(session ? safeAccountReturn(next) : '/potrdi-eposto');
         } catch (err) {
-            const msgs = {
-                'auth/email-already-in-use': t('auth_email_in_use', 'Ta e-mail je že v uporabi.'),
-                'auth/weak-password': t('auth_weak_password', 'Geslo je prešibko.'),
-                'auth/invalid-email': t('auth_invalid_email', 'Neveljaven e-mail naslov.'),
-            };
-            errorEl.textContent = msgs[err.code] || err.message;
+            errorEl.textContent = signInProblem(err);
             submitBtn.disabled = false;
             submitBtn.textContent = t('register_title', 'Ustvari račun');
         }
@@ -151,48 +150,49 @@ export function initRegisterPage() {
         }
 
         const submitBtn = document.getElementById('bizSubmit');
+        const submitLabel = submitBtn.innerHTML;
         submitBtn.disabled = true;
-        submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin" style="margin-right:6px"></i> ${t('register_btn_loading', 'Registriram...')}`;
+        submitBtn.textContent = t('register_btn_loading', 'Registriram...');
 
         const payload = {
-            fullname: document.getElementById('biz-fullname').value.trim(),
+            name: document.getElementById('biz-fullname').value.trim(),
             email: document.getElementById('biz-email').value.trim(),
             password: document.getElementById('biz-password').value,
-            companyName: document.getElementById('biz-company-name').value.trim(),
-            taxId: document.getElementById('biz-tax-id').value.trim(),
-            address: document.getElementById('biz-address').value.trim(),
-            roles: selectedRoles,
-            isBusiness: true,
+            kind: 'business',
+            company: {
+                name: document.getElementById('biz-company-name').value.trim(),
+                taxId: document.getElementById('biz-tax-id').value.trim(),
+                address: document.getElementById('biz-address').value.trim(),
+                roles: selectedRoles,
+            },
         };
 
         try {
-            await withTurnstile(document.getElementById('biz-step-2'), 'signup', token => registerWithEmail({ ...payload, captchaToken: token }));
+            const { user, session } = await withTurnstile(document.getElementById('biz-step-2'), 'signup', token => createAccount({ ...payload, captchaToken: token }));
+            // Without a session the person first confirms the e-mail address; the company waits with the account.
+            if (!session) return await navigateTo('/potrdi-eposto?kind=business');
+            await finishBusinessSignup(user);
             renderUnlockedFeatures(selectedRoles);
             setWizardStep(3);
             // Business users default to the B2B app once they leave the success step.
             // The manual nav button on step 3 goes to /dashboard, but the router
             // auto-redirects business users to /b2b when they hit /dashboard.
         } catch (e) {
-            const msgs = {
-                'auth/email-already-in-use': t('auth_email_in_use', 'Ta e-mail je že v uporabi.'),
-                'auth/weak-password': t('auth_weak_password', 'Geslo je prešibko.'),
-                'auth/invalid-email': t('auth_invalid_email', 'Neveljaven e-mail naslov.'),
-            };
-            err.textContent = msgs[e.code] || e.message;
+            err.textContent = signInProblem(e);
             submitBtn.disabled = false;
-            submitBtn.innerHTML = `${t('register_btn_finish', 'Zaključi registracijo')} <i class="fas fa-check" style="margin-left:6px"></i>`;
+            submitBtn.innerHTML = submitLabel;
         }
     });
 
     function renderUnlockedFeatures(roles) {
         const featureMap = {
-            dealer: { icon: 'fa-tags', label: t('register_unlock_dealer', 'Objava oglasov za plovila') },
-            mechanic: { icon: 'fa-wrench', label: t('register_unlock_mechanic', 'Prejemanje rezervacij in urejanje cenika servisa') },
-            vulcanizer: { icon: 'fa-anchor', label: t('register_unlock_marina', 'Prejemanje povpraševanj in rezervacij za marino') },
+            dealer: { icon: 'tag', label: t('register_unlock_dealer', 'Objava oglasov za plovila') },
+            mechanic: { icon: 'wrench', label: t('register_unlock_mechanic', 'Prejemanje rezervacij in urejanje cenika servisa') },
+            vulcanizer: { icon: 'anchor', label: t('register_unlock_marina', 'Prejemanje povpraševanj in rezervacij za marino') },
         };
         const container = document.getElementById('unlockedFeatures');
-        container.innerHTML = '<p class="unlocked-title"><i class="fas fa-unlock-alt"></i> ' + t('register_unlocked_title', 'Odklenjene funkcije:') + '</p>' +
-            roles.map(r => featureMap[r] ? `<div class="unlocked-item"><i class="fas ${featureMap[r].icon}"></i><span>${featureMap[r].label}</span></div>` : '').join('');
+        container.innerHTML = `<p class="unlocked-title">${icon('unlock', 'ico')} ` + t('register_unlocked_title', 'Odklenjene funkcije:') + '</p>' +
+            roles.map(r => featureMap[r] ? `<div class="unlocked-item">${icon(featureMap[r].icon, 'ico')}<span>${featureMap[r].label}</span></div>` : '').join('');
     }
 }
 

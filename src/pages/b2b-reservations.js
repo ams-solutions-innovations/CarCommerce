@@ -3,7 +3,8 @@ import { mountB2BShell } from '../layouts/b2b-layout.js';
 import { listMyBookings, updateBookingStatus, confirmBookingSlot, blockSlot } from '../services/b2bService.js';
 import { serviceLabels } from '../data/businesses.js';
 import { openDialogFocus } from '../utils/dialogFocus.js';
-import { errorText, formatEur, formatYmd, notifyError, renderLoadError } from '../utils/b2bUi.js';
+import { formatEur, formatYmd, notifyError, renderLoadError } from '../utils/b2bUi.js';
+import { failureText } from '../utils/errorMap.js';
 
 // Booking services are stored as ids; show the human label when one is known.
 const svcLabel = (id) => serviceLabels?.[id] || id;
@@ -149,7 +150,7 @@ export async function initB2bReservationsPage() {
                 close();
                 await load();
             } catch (err) {
-                showError(errorText(err));
+                showError(failureText(err));
                 btn.disabled = false;
                 btn.textContent = 'Shrani blokado';
             }

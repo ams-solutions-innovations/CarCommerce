@@ -185,22 +185,6 @@ export async function getAuction(listingId) {
     }
 }
 
-export function subscribeAuction(listingId, cb) {
-    const demo = sampleAuction(listingId);
-    if (demo) { Promise.resolve().then(() => cb(demo.auction)); return () => {}; }
-
-    // Fire once immediately
-    getAuction(listingId).then(a => { if (a) cb(a); });
-
-    const channel = supabase
-        .channel(`auction-${listingId}`)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'auctions', filter: `id=eq.${listingId}` },
-            async () => { const a = await getAuction(listingId); cb(a); })
-        .subscribe();
-
-    return () => supabase.removeChannel(channel);
-}
-
 export async function getBids(listingId) {
     const demo = sampleAuction(listingId);
     if (demo) return demo.bids;

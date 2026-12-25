@@ -79,6 +79,17 @@ document.addEventListener('click', (e) => {
     if (href.startsWith('#/')) {
         e.preventDefault();
         import('./src/router.js').then(m => m.navigateTo(href.slice(1)));
+        return;
+    }
+
+    // <base> points to the home page, so the browser would leave for it instead of staying on this page.
+    if (href.startsWith('#')) {
+        e.preventDefault();
+        const section = document.getElementById(href.slice(1));
+        if (!section) return;
+        section.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        section.tabIndex = -1;
+        section.focus({ preventScroll: true });
     }
 });
 
@@ -88,11 +99,6 @@ initMonitoring();
 // Apply platform brand colors + document title before first paint.
 applyPlatformBranding();
 if (PLATFORM.id === 'avto') initResponsiveViewport();
-
-// Restore saved theme before any render to avoid flash
-if (localStorage.getItem('theme') === 'dark') {
-    document.body.classList.add('dark-mode');
-}
 
 // Initialize translations
 await initI18n();
@@ -179,7 +185,6 @@ function applyPlatformBranding() {
     root.style.setProperty('--color-primary-start', c.primaryStart);
     root.style.setProperty('--color-primary-end', c.primaryEnd);
     root.style.setProperty('--logo-accent', c.logoAccent);
-    document.body?.classList.add(`platform-${PLATFORM.id}`);
     loadPlatformStylesheet();
     // Document title is also localized per-route by pageController; this is the
     // initial/default title before the first route resolves.

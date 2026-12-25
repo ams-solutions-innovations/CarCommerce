@@ -1,6 +1,7 @@
-import { NO_PHOTO, fuelLabel } from '../../utils/listingUtils.js';
-import { countLabel } from '../../utils/countLabels.js';
-import { coverFirst } from '../../lib/listingDisplay.js';
+import { NO_PHOTO, fuelLabel, getChargingDetails } from '../../utils/listingUtils.js';
+import { bodyTypeLabel, conditionLabel, itemFacts, monthLabel, ownersLabel, priceTerms, usageLabel } from '../../utils/listingFacts.js';
+import { countLabel, decimalLabel } from '../../utils/countLabels.js';
+import { askingPrice, coverFirst } from '../../lib/listingDisplay.js';
 import { isPhone } from '../../utils/viewport.js';
 import { attachTabGlider } from '../../utils/tabGlider.js';
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -187,7 +188,7 @@ export function openGalleryLightbox(images, startIndex = 0, label = '') {
 /**
  * Main renderer for AutoHub vehicle detail page
  */
-export function renderAutoHubListing(page, listing, allListings = []) {
+export function renderAutoHubListing(page, listing, allListings = [], extraFacts = []) {
     page.classList.add('ah-listing-detail');
     document.body.classList.add('ah-listing-detail-page');
     document.addEventListener('routeChanged', () => document.body.classList.remove('ah-listing-detail-page'), { once: true });
@@ -205,11 +206,12 @@ export function renderAutoHubListing(page, listing, allListings = []) {
     const brandLogo = getBrandLogo(make);
 
     // Pricing & discounts
-    const currentPrice = Number(l.salePriceEur || l.priceEur || l.priceRaw || l.price || 0);
+    const currentPrice = askingPrice(l);
     const originalPrice = Number(l.priceEur || l.priceRaw || l.price || currentPrice);
-    const hasDiscount = Boolean(l.salePriceEur && l.salePriceEur < originalPrice);
+    const hasDiscount = Boolean(currentPrice && l.salePriceEur && l.salePriceEur < originalPrice);
     const discountPct = hasDiscount ? Math.round((1 - l.salePriceEur / originalPrice) * 100) : 0;
-    const priceFormatted = fmtNum(currentPrice) + ' €';
+    const priceFormatted = formatPrice(currentPrice, l.callForPrice);
+    const terms = priceTerms(l);
     const origPriceFormatted = fmtNum(originalPrice) + ' €';
 
     // Dates for metadata (only real values — no invented fallbacks)
@@ -221,8 +223,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
     const metaText = [l.year ? String(l.year) : '', dateFormatted].filter(Boolean).join(' · ');
 
     // Condition
-    const isNew = l.condition === 'new' || l.isNew === true;
-    const conditionLabel = isNew ? 'Novo' : 'Rabljeno';
+    const condition = conditionLabel(l);
 
     // Images
     const exterior = coverFirst(l);
@@ -246,34 +247,55 @@ export function renderAutoHubListing(page, listing, allListings = []) {
     // Key facts — only those that have a value
     const kwVal = Number(l.powerKw || l.power || 0);
     const hpVal = Math.round(kwVal * 1.35962);
-    const ownersVal = l.owners ? `${l.owners}. lastnik` : (l.previousOwnersCount != null ? String(l.previousOwnersCount) : '');
     const dispCc = Number(l.engineCc || l.displacement || 0);
-    const facts = [
-        ['i-gauge', 'Prevoženi km', l.mileageKm != null ? `${fmtNum(l.mileageKm)} km` : (l.mileage || '')],
+    const usage = usageLabel(l);
+    const isVehicle = !['part', 'tire', 'oprema'].includes(l.itemType);
+    const stated = ([, , value]) => value !== '' && value !== 0 && value != null;
+    const facts = (isVehicle ? [
+        ['i-gauge', usage.endsWith(' h') ? 'Obratovalne ure' : 'Prevoženi km', usage],
         ['i-zap', 'Moč motorja', kwVal ? `${kwVal} kW (${hpVal}\u00a0KM)` : ''],
         ['i-fuel', 'Gorivo', fuelLabel(l.fuel)],
-        ['i-cal', 'Prva registracija', l.firstRegistration || l.registrationDate || ''],
-        ['i-gear', 'Menjalnik', l.transmission || ''],
-        ['i-cog', 'Oblika motorja', l.engineLayout || l.engineType || ''],
-        ['i-usercheck', 'Prejšnji lastniki', ownersVal],
-        ['i-wheel', 'Pogon', l.driveType || l.drivetrain || ''],
+        ['i-cal', 'Prva registracija', monthLabel(l.firstRegistration || l.registrationDate)],
+        ['i-gear', 'Menjalnik', l.transmission],
+        ['i-cog', 'Oblika motorja', l.engineConfig || l.engineLayout || l.engineType],
+        ['i-usercheck', 'Prejšnji lastniki', ownersLabel(l)],
+        ['i-wheel', 'Pogon', l.driveType || l.drivetrain],
         ['i-box', 'Prostornina', dispCc ? `${fmtNum(dispCc)} cm³` : '']
-    ].filter(([, , value]) => value !== '' && value != null);
-    const specCatMap = { avto: 'Avtomobil', moto: 'Motorno kolo', motor: 'Motorno kolo', gospodarska: 'Gospodarsko vozilo', 'prosti-cas': 'Prosti čas' };
+    ] : itemFacts(l).map(([label, value]) => ['i-check', label, value])).filter(stated);
+    const specCatMap = { avto: 'Avtomobil', moto: 'Motorno kolo', motor: 'Motorno kolo', gospodarska: 'Gospodarsko vozilo', mehanizacija: 'Mehanizacija', 'prosti-cas': 'Prosti čas' };
     const fmtSpecVal = v => {
         const s = String(v || '').trim();
         return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
     };
+    const paint = { metallic: t('cl_paint_metallic', 'Kovinska'), pearl: t('cl_paint_pearl', 'Biserna'), matte: t('cl_paint_matte', 'Mat') }[l.colorType];
+    const litres = value => Number(value) > 0 ? `${decimalLabel(value)} l/100 km` : '';
+    const charging = getChargingDetails(l);
+    const chargePower = [charging.acKw && `AC ${fmtNum(charging.acKw)} kW`, charging.dcKw && `DC ${fmtNum(charging.dcKw)} kW`].filter(Boolean).join(', ');
     const detailSpecs = [
-        ['i-folder', 'Kategorija', l.category ? (specCatMap[String(l.category).toLowerCase()] || fmtSpecVal(l.category)) : ''],
-        ['i-car', 'Karoserija', l.bodyType ? fmtSpecVal(l.bodyType) : ''],
-        ['i-palette', 'Barva', l.color ? fmtSpecVal(l.color) : ''],
+        ['i-folder', isVehicle ? 'Kategorija' : 'Za vozilo', l.category ? (specCatMap[String(l.category).toLowerCase()] || fmtSpecVal(l.category)) : ''],
+        ['i-car', 'Karoserija', bodyTypeLabel(l.bodyType)],
+        ['i-car', 'Linija opreme', l.linija],
+        ['i-palette', 'Barva', l.color ? [fmtSpecVal(l.color), paint?.toLowerCase()].filter(Boolean).join(', ') : ''],
         ['i-door', 'Število vrat', l.doorsCount || l.doors],
         ['i-usercheck', 'Število sedežev', l.seatsCount || l.seats],
+        ['i-fuel', 'Poraba (kombinirana)', litres(l.fuelL100kmCombined || l.fuelL100km)],
+        ['i-fuel', 'Poraba (mesto)', litres(l.fuelL100kmCity)],
+        ['i-fuel', 'Poraba (avtocesta)', litres(l.fuelL100kmHighway)],
+        ['i-zap', 'Poraba elektrike', Number(l.consumptionKwh100) > 0 ? `${decimalLabel(l.consumptionKwh100)} kWh/100 km` : ''],
+        ['i-zap', 'Električni doseg', charging.rangeKm ? `${fmtNum(charging.rangeKm)} km` : ''],
+        ['i-zap', 'Kapaciteta baterije', l.batteryKwh ? `${fmtNum(l.batteryKwh)} kWh` : ''],
+        ['i-zap', 'Zdravje baterije', l.batteryHealth ? `${fmtNum(l.batteryHealth)} %` : ''],
+        ['i-zap', 'Moč polnjenja', chargePower],
+        ['i-clock', 'Čas polnjenja 10–80 %', charging.timeMinutes ? `${fmtNum(charging.timeMinutes)} min` : ''],
+        ['i-zap', 'Polnilni priključki', charging.connectors.join(', ')],
         ['i-leaf', 'Emisijski razred', l.emissionClass],
+        ['i-leaf', 'Izpust CO₂', l.co2 ? `${fmtNum(l.co2)} g/km` : ''],
+        ['i-box', 'Nosilnost vleke', l.towingKg ? `${fmtNum(l.towingKg)} kg` : ''],
+        ['i-check', 'Primerno za izpit A2', l.a2Eligible === true ? t('cl_val_yes', 'Da') : ''],
+        ...extraFacts.map(([label, value]) => ['i-check', escHtml(label), value]),
         ['i-box', 'VIN številka', l.vin],
         ['i-pin', 'Poreklo', l.origin ? fmtSpecVal(l.origin) : '']
-    ].filter(([, , value]) => value !== '' && value != null);
+    ].filter(stated);
 
     // Equipment — real values grouped like the create-listing form
     const ownEquipment = new Set(Array.isArray(l.equipment) ? l.equipment : []);
@@ -292,13 +314,13 @@ export function renderAutoHubListing(page, listing, allListings = []) {
     const area = typeof location === 'string' ? location : location?.city || location?.region;
     const country = COUNTRIES.find(({ code }) => code === location?.country)?.label || location?.country;
     const sellerAddress = dealer?.address || [area, country].filter(Boolean).join(', ');
-    const sellerHours = dealer?.hours || formatWorkingHours(dealer?.workingHours);
+    const sellerHours = dealer?.hours || formatWorkingHours(dealer?.workingHours) || formatWorkingHours(l.businessHours);
     const sellerServices = Array.isArray(dealer?.services) ? dealer.services.filter(Boolean) : [];
     const sellerTag = dealer ? 'Avtohiša' : '';
 
     // TCO breakdown (estimate derived from price; shown only with a price and never for rentals)
     const isRental = l.listingType === 'rental' || Boolean(l.isRental);
-    const showTco = currentPrice > 0 && !isRental;
+    const showTco = currentPrice > 0 && kwVal > 0 && !isRental;
     const monthlyTotal = Math.round(currentPrice * 0.0195);
     const depVal = Math.round(monthlyTotal * 0.62);
     const fuelCostVal = Math.round(monthlyTotal * 0.21);
@@ -307,7 +329,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
 
     // Breadcrumb category label follows the listing category
     const catKey = String(l.category || 'avto').toLowerCase();
-    const catLabels = { avto: 'Avtomobili', moto: 'Motorna kolesa', motor: 'Motorna kolesa', gospodarska: 'Gospodarska vozila', 'prosti-cas': 'Prosti čas' };
+    const catLabels = { avto: 'Avtomobili', moto: 'Motorna kolesa', motor: 'Motorna kolesa', gospodarska: 'Gospodarska vozila', mehanizacija: 'Mehanizacija', 'prosti-cas': 'Prosti čas' };
     const catLabel = catLabels[catKey] || 'Avtomobili';
 
     // Gallery thumbnails
@@ -370,7 +392,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                     <section class="lp-gallery" aria-label="Galerija" id="pregled">
                         <div class="lp-gallery-main">
                             <img id="galleryMainImg" src="${escHtml(firstImg)}" alt="${escHtml(brandTitle)}">
-                            <span class="lp-condition-badge">${conditionLabel}</span>
+                            ${condition ? `<span class="lp-condition-badge">${escHtml(condition)}</span>` : ''}
                             <button type="button" class="lp-float-btn lp-float-back" data-detail-back aria-label="Nazaj">
                                 <svg class="i"><use href="#i-left"></use></svg>
                             </button>
@@ -529,9 +551,9 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                             <button type="button" class="btn-cta" data-seller-contact><svg class="i"><use href="#i-msg"></use></svg>Kontakt</button>
                             <button type="button" class="pill" data-seller-book><svg class="i"><use href="#i-cal"></use></svg>Rezerviraj ogled</button>
                         </div>
-                        <a href="/oglasi?seller=${encodeURIComponent(sellerName)}" class="pill" style="height:46px;width:100%;box-sizing:border-box">
+                        ${l.ownerId ? `<a href="/oglasi?seller=${encodeURIComponent(l.ownerId)}" class="pill" style="height:46px;width:100%;box-sizing:border-box">
                             Vsi oglasi prodajalca<svg class="i" style="width:15px;height:15px"><use href="#i-right"></use></svg>
-                        </a>
+                        </a>` : ''}
                         <a href="#" id="lpReportBtn" style="display:inline-flex;align-items:center;gap:6px;align-self:center;font-size:13px;color:var(--ah-muted);min-height:44px">
                             <svg class="i" style="width:14px;height:14px"><use href="#i-flag"></use></svg>Prijavi oglas ali prodajalca
                         </a>
@@ -544,6 +566,8 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                         <div style="font-size:16px;line-height:1.65;color:inherit;margin-top:12px;max-width:680px;text-wrap:pretty;opacity:.92">
                             ${escHtml(l.description).replace(/\n/g, '<br>')}
                         </div>
+                        ${[[t('seller_note', 'Opomba prodajalca'), l.sellerNote], ['Pogoji financiranja', l.leasingConditions]].filter(([, text]) => text).map(([label, text]) => `
+                        <div class="ah-seller-says"><h3>${escHtml(label)}</h3><p>${escHtml(text).replace(/\n/g, '<br>')}</p></div>`).join('')}
                     </section>` : ''}
 
                     <!-- Service history (populated async if VIN exists) -->
@@ -591,6 +615,7 @@ export function renderAutoHubListing(page, listing, allListings = []) {
                                     <svg class="i" style="width:14px;height:14px"><use href="#i-trend"></use></svg>
                                     ${priceNote}
                                 </span>` : ''}
+                                ${terms.length ? `<div class="ah-price-terms">${terms.map(term => `<span class="sp">${escHtml(term)}</span>`).join('')}</div>` : ''}
                             </div>
 
                             ${rating ? `<!-- 3-color gauge track -->
@@ -857,7 +882,7 @@ export async function loadAutoHubSimilar(current, allListings = []) {
             all = await getListings().catch(() => []);
         }
 
-        const currentPrice = Number(current.salePriceEur || current.priceEur || current.priceRaw || current.price || 0);
+        const currentPrice = askingPrice(current);
         const currentIsRental = current.listingType === 'rental' || Boolean(current.isRental);
         const similar = all.filter(l =>
             l.id !== current.id &&
@@ -873,16 +898,15 @@ export async function loadAutoHubSimilar(current, allListings = []) {
 
         grid.innerHTML = similar.map(l => {
             const img = l.images?.exterior?.[0] || (Array.isArray(l.images) ? l.images[0] : null) || NO_PHOTO;
-            const priceVal = Number(l.salePriceEur || l.priceEur || l.priceRaw || l.price || 0);
-            const priceFormatted = new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(priceVal) + ' €';
+            const priceVal = askingPrice(l);
+            const priceFormatted = formatPrice(priceVal, l.callForPrice);
             const diff = priceVal - currentPrice;
             const diffSign = diff < 0 ? '−' : '+';
             const diffColor = diff < 0 ? 'var(--ah-positive)' : 'var(--ah-muted)';
-            const diffText = diff === 0 ? 'Enaka cena' : `${diffSign}${new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.abs(diff))} € od tega oglasa`;
+            const diffText = !priceVal || !currentPrice ? '' : diff === 0 ? 'Enaka cena' : `${diffSign}${new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.abs(diff))} € od tega oglasa`;
             const title = `${l.make || ''} ${l.model || ''} ${l.variant || ''}`.trim();
-            const km = l.mileageKm != null ? `${new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(l.mileageKm)} km` : (l.mileage || '');
             const power = l.powerKw ? `${l.powerKw} kW` : (l.power ? `${l.power} kW` : '');
-            const meta = [l.year, km, power].filter(Boolean).join(' · ');
+            const meta = [l.year, usageLabel(l), power].filter(Boolean).join(' · ');
 
             return `
             <article class="card lp-similar-card">

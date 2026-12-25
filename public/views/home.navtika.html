@@ -169,6 +169,7 @@
     <div class="search-box-container">
         <form id="navtikaHomeSearch" class="search-box compact glass-card main-search-card card-squircle">
             <style>
+                #navtikaHomeSearch [data-vessel-only][hidden] { display:none !important; }
                 #navtikaHomeSearch .nh-row { display:flex; gap:1rem; align-items:flex-end; margin-bottom:1.25rem; flex-wrap:wrap; }
                 #navtikaHomeSearch .nh-field { display:flex; flex-direction:column; gap:0.35rem; flex:1; min-width:140px; }
                 #navtikaHomeSearch .nh-field label { font-size:0.78rem; font-weight:600; color:var(--text-muted,#64748b); letter-spacing:0.02em; text-align: center; width: 100%; }
@@ -209,7 +210,7 @@
                     </div>
                 </div>
                 <div class="nh-field">
-                    <label for="nav-home-subcat" data-i18n-key="category">Kategorija</label>
+                    <label for="nav-home-subcat" data-i18n-key="cl_section_category">Kategorija</label>
                     <div class="pill-select-wrapper">
                         <select id="nav-home-subcat" name="subcat" class="pill-input" disabled></select>
                     </div>
@@ -222,7 +223,7 @@
                         </select>
                     </div>
                 </div>
-                <div class="nh-field" id="group-nav-home-model">
+                <div class="nh-field" id="group-nav-home-model" data-vessel-only>
                     <label for="nav-home-model" data-i18n-key="form_model">Model</label>
                     <div class="pill-select-wrapper">
                         <select id="nav-home-model" name="model" class="pill-input" disabled>
@@ -234,13 +235,13 @@
 
             <!-- Vrstica 2: Moč motorja · Ure motorja · Cena do -->
             <div class="nh-row">
-                <div class="nh-field">
+                <div class="nh-field" data-vessel-only>
                     <label for="nav-home-power-to" data-i18n-key="navtika_power">Moč motorja do (KM)</label>
                     <div class="pill-input-wrapper" style="width:100%;">
                         <input type="number" min="0" id="nav-home-power-to" name="powerTo" class="pill-input" placeholder="Brez omejitve" data-i18n-key="navtika_no_limit" data-i18n-target="placeholder">
                     </div>
                 </div>
-                <div class="nh-field">
+                <div class="nh-field" data-vessel-only>
                     <label for="nav-home-hours-to" data-i18n-key="navtika_hours">Ure motorja do</label>
                     <div class="pill-input-wrapper" style="width:100%;">
                         <input type="number" min="0" id="nav-home-hours-to" name="engineHoursTo" class="pill-input" placeholder="Brez omejitve" data-i18n-key="navtika_no_limit" data-i18n-target="placeholder">
@@ -255,7 +256,7 @@
             </div>
 
             <!-- Vrstica 2: Dolžina slider -->
-            <div style="margin-bottom:1.25rem;">
+            <div style="margin-bottom:1.25rem;" data-vessel-only>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
                     <span style="font-size:0.78rem; font-weight:600; color:var(--text-muted,#64748b); letter-spacing:0.02em;" data-i18n-key="navtika_length">Dolžina plovila</span>
                     <span class="nh-slider-val" id="navHomeLengthVal"><strong id="navHomeLengthMinDisplay">3</strong> - <strong id="navHomeLengthMaxDisplay">50+</strong> m</span>
@@ -274,7 +275,7 @@
             </div>
 
             <!-- Vrstica 3: Prodaja / Najem toggles -->
-            <div style="display:flex; justify-content:center; margin-bottom:1rem;">
+            <div style="display:flex; justify-content:center; margin-bottom:1rem;" data-vessel-only>
                 <div style="display:flex; flex-direction:row; flex-wrap:nowrap; gap:2rem; align-items:center;">
                     <label style="display:inline-flex; flex-direction:row; flex-wrap:nowrap; align-items:center; gap:0.5rem; cursor:pointer;">
                         <input type="checkbox" class="remember-check" id="homeNavProdajaToggle" checked style="display:none;">

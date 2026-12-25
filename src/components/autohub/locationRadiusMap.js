@@ -4,118 +4,9 @@
 import { SLOVENIA_REGIONS_GEOJSON, SLOVENIA_BORDER_GEOJSON } from '../../data/sloveniaRegionsGeo.js';
 import { MARKET_REGIONS_GEOJSON, MARKET_BORDERS_GEOJSON } from '../../data/marketRegionsGeo.js';
 import { getRegions } from '../../data/locationData.js';
+import { TOWNS, distanceKm, findTown, townKey } from '../../data/towns.js';
 import { key as lsKey } from '../../config/storageKeys.js';
 import { loadLeaflet } from '../../lib/leaflet.js';
-
-export const CITY_COORDINATES = {
-    // Slovenija (SI)
-    'ljubljana': { name: 'Ljubljana', country: 'SI', lat: 46.0569, lng: 14.5058 },
-    'maribor': { name: 'Maribor', country: 'SI', lat: 46.5547, lng: 15.6459 },
-    'celje': { name: 'Celje', country: 'SI', lat: 46.2397, lng: 15.2677 },
-    'kranj': { name: 'Kranj', country: 'SI', lat: 46.2389, lng: 14.3556 },
-    'koper': { name: 'Koper', country: 'SI', lat: 45.5481, lng: 13.7302 },
-    'novo mesto': { name: 'Novo mesto', country: 'SI', lat: 45.8030, lng: 15.1689 },
-    'velenje': { name: 'Velenje', country: 'SI', lat: 46.3633, lng: 15.1111 },
-    'nova gorica': { name: 'Nova Gorica', country: 'SI', lat: 45.9560, lng: 13.6484 },
-    'murska sobota': { name: 'Murska Sobota', country: 'SI', lat: 46.6627, lng: 16.1664 },
-    'ptuj': { name: 'Ptuj', country: 'SI', lat: 46.4199, lng: 15.8697 },
-    'jesenice': { name: 'Jesenice', country: 'SI', lat: 46.4367, lng: 14.0544 },
-    'trbovlje': { name: 'Trbovlje', country: 'SI', lat: 46.1550, lng: 15.0500 },
-    'kamnik': { name: 'Kamnik', country: 'SI', lat: 46.2259, lng: 14.6122 },
-    'domzale': { name: 'Domžale', country: 'SI', lat: 46.1423, lng: 14.5944 },
-    'izola': { name: 'Izola', country: 'SI', lat: 45.5397, lng: 13.6600 },
-    'postojna': { name: 'Postojna', country: 'SI', lat: 45.7744, lng: 14.2144 },
-    'krsko': { name: 'Krško', country: 'SI', lat: 45.9592, lng: 15.4917 },
-    'brezice': { name: 'Brežice', country: 'SI', lat: 45.9033, lng: 15.5908 },
-    'slovenska bistrica': { name: 'Slovenska Bistrica', country: 'SI', lat: 46.3925, lng: 15.5744 },
-    'kocevje': { name: 'Kočevje', country: 'SI', lat: 45.6433, lng: 14.8633 },
-    'sezana': { name: 'Sežana', country: 'SI', lat: 45.7067, lng: 13.8731 },
-    'tolmin': { name: 'Tolmin', country: 'SI', lat: 46.1833, lng: 13.7333 },
-    'idrija': { name: 'Idrija', country: 'SI', lat: 46.0028, lng: 14.0289 },
-    'slovenj gradec': { name: 'Slovenj Gradec', country: 'SI', lat: 46.5100, lng: 15.0800 },
-    'ravne na koroskem': { name: 'Ravne na Koroškem', country: 'SI', lat: 46.5433, lng: 14.9689 },
-    'ilirska bistrica': { name: 'Ilirska Bistrica', country: 'SI', lat: 45.5683, lng: 14.2433 },
-    'lendava': { name: 'Lendava', country: 'SI', lat: 46.5647, lng: 16.4508 },
-    'litija': { name: 'Litija', country: 'SI', lat: 46.0567, lng: 14.8239 },
-    'grosuplje': { name: 'Grosuplje', country: 'SI', lat: 45.9556, lng: 14.6589 },
-    'radovljica': { name: 'Radovljica', country: 'SI', lat: 46.3444, lng: 14.1750 },
-    'bled': { name: 'Bled', country: 'SI', lat: 46.3683, lng: 14.1147 },
-    'logatec': { name: 'Logatec', country: 'SI', lat: 45.9189, lng: 14.2289 },
-    'vrhnika': { name: 'Vrhnika', country: 'SI', lat: 45.9628, lng: 14.2947 },
-
-    // Hrvaška (HR)
-    'zagreb': { name: 'Zagreb', country: 'HR', lat: 45.8150, lng: 15.9819 },
-    'split': { name: 'Split', country: 'HR', lat: 43.5081, lng: 16.4402 },
-    'rijeka': { name: 'Rijeka', country: 'HR', lat: 45.3271, lng: 14.4422 },
-    'osijek': { name: 'Osijek', country: 'HR', lat: 45.5550, lng: 18.6955 },
-    'zadar': { name: 'Zadar', country: 'HR', lat: 44.1194, lng: 15.2314 },
-    'pula': { name: 'Pula', country: 'HR', lat: 44.8666, lng: 13.8496 },
-    'dubrovnik': { name: 'Dubrovnik', country: 'HR', lat: 42.6507, lng: 18.0944 },
-    'varazdin': { name: 'Varaždin', country: 'HR', lat: 46.3057, lng: 16.3366 },
-    'sibenik': { name: 'Šibenik', country: 'HR', lat: 43.7350, lng: 15.8952 },
-    'karlovac': { name: 'Karlovac', country: 'HR', lat: 45.4929, lng: 15.5553 },
-
-    // Srbija (RS)
-    'beograd': { name: 'Beograd', country: 'RS', lat: 44.7866, lng: 20.4489 },
-    'novi sad': { name: 'Novi Sad', country: 'RS', lat: 45.2671, lng: 19.8335 },
-    'nis': { name: 'Niš', country: 'RS', lat: 43.3209, lng: 21.8958 },
-    'kragujevac': { name: 'Kragujevac', country: 'RS', lat: 44.0128, lng: 20.9114 },
-    'subotica': { name: 'Subotica', country: 'RS', lat: 46.1005, lng: 19.6656 },
-    'cacak': { name: 'Čačak', country: 'RS', lat: 43.8914, lng: 20.3497 },
-
-    // Bosna in Hercegovina (BA)
-    'sarajevo': { name: 'Sarajevo', country: 'BA', lat: 43.8563, lng: 18.4131 },
-    'banja luka': { name: 'Banja Luka', country: 'BA', lat: 44.7722, lng: 17.1910 },
-    'tuzla': { name: 'Tuzla', country: 'BA', lat: 44.5384, lng: 18.6708 },
-    'mostar': { name: 'Mostar', country: 'BA', lat: 43.3438, lng: 17.8078 },
-    'zenica': { name: 'Zenica', country: 'BA', lat: 44.2017, lng: 17.9040 },
-    'bijeljina': { name: 'Bijeljina', country: 'BA', lat: 44.7587, lng: 19.2144 },
-    'brcko': { name: 'Brčko', country: 'BA', lat: 44.8728, lng: 18.8083 },
-
-    // Črna gora (ME)
-    'podgorica': { name: 'Podgorica', country: 'ME', lat: 42.4304, lng: 19.2594 },
-    'niksic': { name: 'Nikšić', country: 'ME', lat: 42.7731, lng: 18.9445 },
-    'budva': { name: 'Budva', country: 'ME', lat: 42.2911, lng: 18.8403 },
-    'bar': { name: 'Bar', country: 'ME', lat: 42.0931, lng: 19.1003 },
-    'kotor': { name: 'Kotor', country: 'ME', lat: 42.4247, lng: 18.7712 },
-    'herceg novi': { name: 'Herceg Novi', country: 'ME', lat: 42.4531, lng: 18.5375 },
-
-    // Severna Makedonija (MK)
-    'skopje': { name: 'Skopje', country: 'MK', lat: 41.9981, lng: 21.4254 },
-    'bitola': { name: 'Bitola', country: 'MK', lat: 41.0297, lng: 21.3292 },
-    'kumanovo': { name: 'Kumanovo', country: 'MK', lat: 42.1322, lng: 21.7144 },
-    'ohrid': { name: 'Ohrid', country: 'MK', lat: 41.1231, lng: 20.8016 },
-    'tetovo': { name: 'Tetovo', country: 'MK', lat: 42.0069, lng: 20.9715 },
-    'prilep': { name: 'Prilep', country: 'MK', lat: 41.3451, lng: 21.5550 },
-
-    // Kosovo (XK)
-    'pristina': { name: 'Prishtina', country: 'XK', lat: 42.6629, lng: 21.1655 },
-    'prishtina': { name: 'Prishtina', country: 'XK', lat: 42.6629, lng: 21.1655 },
-    'prizren': { name: 'Prizren', country: 'XK', lat: 42.2139, lng: 20.7397 },
-    'mitrovica': { name: 'Mitrovica', country: 'XK', lat: 42.8914, lng: 20.8660 },
-    'peja': { name: 'Peja', country: 'XK', lat: 42.6593, lng: 20.2883 },
-    'gjilan': { name: 'Gjilan', country: 'XK', lat: 42.4635, lng: 21.4694 },
-    'ferizaj': { name: 'Ferizaj', country: 'XK', lat: 42.3702, lng: 21.1483 },
-
-    // Italija (IT)
-    'milano': { name: 'Milano', country: 'IT', lat: 45.4642, lng: 9.1900 },
-    'milan': { name: 'Milano', country: 'IT', lat: 45.4642, lng: 9.1900 },
-    'roma': { name: 'Roma', country: 'IT', lat: 41.9028, lng: 12.4964 },
-    'rim': { name: 'Roma', country: 'IT', lat: 41.9028, lng: 12.4964 },
-    'torino': { name: 'Torino', country: 'IT', lat: 45.0703, lng: 7.6869 },
-    'napoli': { name: 'Napoli', country: 'IT', lat: 40.8518, lng: 14.2681 },
-    'trieste': { name: 'Trieste', country: 'IT', lat: 45.6495, lng: 13.7768 },
-    'trst': { name: 'Trieste', country: 'IT', lat: 45.6495, lng: 13.7768 },
-    'venezia': { name: 'Venezia', country: 'IT', lat: 45.4408, lng: 12.3155 },
-    'benetke': { name: 'Venezia', country: 'IT', lat: 45.4408, lng: 12.3155 },
-    'bologna': { name: 'Bologna', country: 'IT', lat: 44.4949, lng: 11.3426 },
-    'firenze': { name: 'Firenze', country: 'IT', lat: 43.7696, lng: 11.2558 },
-    'verona': { name: 'Verona', country: 'IT', lat: 45.4384, lng: 10.9916 },
-    'udine': { name: 'Udine', country: 'IT', lat: 46.0711, lng: 13.2346 },
-    'palermo': { name: 'Palermo', country: 'IT', lat: 38.1157, lng: 13.3615 },
-    'bari': { name: 'Bari', country: 'IT', lat: 41.1171, lng: 16.8719 },
-    'genova': { name: 'Genova', country: 'IT', lat: 44.4056, lng: 8.9463 }
-};
 
 export const MARKET_CONFIG = {
     SI: {
@@ -126,7 +17,7 @@ export const MARKET_CONFIG = {
         regions: SLOVENIA_REGIONS_GEOJSON,
         border: SLOVENIA_BORDER_GEOJSON,
         quickCities: ['Ljubljana', 'Maribor', 'Celje', 'Kranj', 'Koper', 'Novo mesto'],
-        placeholder: 'npr. Ljubljana, Maribor, 1000...',
+        placeholder: 'npr. Ljubljana, Maribor...',
         maxRegionZoom: 9.6
     },
     HR: {
@@ -137,7 +28,7 @@ export const MARKET_CONFIG = {
         regions: MARKET_REGIONS_GEOJSON.HR,
         border: MARKET_BORDERS_GEOJSON.HR,
         quickCities: ['Zagreb', 'Split', 'Rijeka', 'Osijek', 'Zadar', 'Pula'],
-        placeholder: 'npr. Zagreb, Split, 10000...',
+        placeholder: 'npr. Zagreb, Split...',
         maxRegionZoom: 9
     },
     RS: {
@@ -148,7 +39,7 @@ export const MARKET_CONFIG = {
         regions: MARKET_REGIONS_GEOJSON.RS,
         border: MARKET_BORDERS_GEOJSON.RS,
         quickCities: ['Beograd', 'Novi Sad', 'Niš', 'Kragujevac', 'Subotica'],
-        placeholder: 'npr. Beograd, Novi Sad, 11000...',
+        placeholder: 'npr. Beograd, Novi Sad...',
         maxRegionZoom: 8.5
     },
     BA: {
@@ -159,7 +50,7 @@ export const MARKET_CONFIG = {
         regions: MARKET_REGIONS_GEOJSON.BA,
         border: MARKET_BORDERS_GEOJSON.BA,
         quickCities: ['Sarajevo', 'Banja Luka', 'Tuzla', 'Mostar', 'Zenica'],
-        placeholder: 'npr. Sarajevo, Banja Luka, 71000...',
+        placeholder: 'npr. Sarajevo, Banja Luka...',
         maxRegionZoom: 8.5
     },
     ME: {
@@ -170,7 +61,7 @@ export const MARKET_CONFIG = {
         regions: MARKET_REGIONS_GEOJSON.ME,
         border: MARKET_BORDERS_GEOJSON.ME,
         quickCities: ['Podgorica', 'Nikšić', 'Budva', 'Bar', 'Kotor', 'Herceg Novi'],
-        placeholder: 'npr. Podgorica, Budva, 81000...',
+        placeholder: 'npr. Podgorica, Budva...',
         maxRegionZoom: 9.8
     },
     MK: {
@@ -181,7 +72,7 @@ export const MARKET_CONFIG = {
         regions: MARKET_REGIONS_GEOJSON.MK,
         border: MARKET_BORDERS_GEOJSON.MK,
         quickCities: ['Skopje', 'Bitola', 'Kumanovo', 'Ohrid', 'Tetovo'],
-        placeholder: 'npr. Skopje, Bitola, 1000...',
+        placeholder: 'npr. Skopje, Bitola...',
         maxRegionZoom: 9.3
     },
     XK: {
@@ -192,7 +83,7 @@ export const MARKET_CONFIG = {
         regions: MARKET_REGIONS_GEOJSON.XK,
         border: MARKET_BORDERS_GEOJSON.XK,
         quickCities: ['Prishtina', 'Prizren', 'Peja', 'Mitrovica', 'Gjilan'],
-        placeholder: 'npr. Prishtina, Prizren, 10000...',
+        placeholder: 'npr. Prishtina, Prizren...',
         maxRegionZoom: 9.8
     },
     IT: {
@@ -203,7 +94,7 @@ export const MARKET_CONFIG = {
         regions: MARKET_REGIONS_GEOJSON.IT,
         border: MARKET_BORDERS_GEOJSON.IT,
         quickCities: ['Milano', 'Roma', 'Torino', 'Trieste', 'Venezia', 'Bologna'],
-        placeholder: 'npr. Milano, Trieste, 34100...',
+        placeholder: 'npr. Milano, Trieste...',
         maxRegionZoom: 8.2
     }
 };
@@ -331,30 +222,10 @@ const REGION_STYLES = {
     }
 };
 
-function normalizeKey(str) {
-    if (!str) return '';
-    return str.split(',')[0].trim().toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '');
-}
-
 function findNearestCity(lat, lng, restrictCountry = '') {
-    let nearest = null;
-    let minDist = Infinity;
-    const rad = v => v * Math.PI / 180;
-    for (const key of Object.keys(CITY_COORDINATES)) {
-        const c = CITY_COORDINATES[key];
-        if (restrictCountry && c.country !== restrictCountry) continue;
-        const dlat = rad(c.lat - lat);
-        const dlng = rad(c.lng - lng);
-        const a = Math.sin(dlat / 2) ** 2 + Math.cos(rad(lat)) * Math.cos(rad(c.lat)) * Math.sin(dlng / 2) ** 2;
-        const d = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-        if (d < minDist) {
-            minDist = d;
-            nearest = c;
-        }
-    }
-    return nearest;
+    const towns = Object.values(TOWNS).filter(town => !restrictCountry || town.country === restrictCountry);
+    const away = town => distanceKm([lat, lng], [town.lat, town.lng]);
+    return towns.reduce((nearest, town) => (nearest && away(nearest) <= away(town) ? nearest : town), null);
 }
 
 function escapeHtml(str) {
@@ -409,6 +280,13 @@ export async function initLocationRadiusMap() {
     const country = document.getElementById('vendor-country')?.value;
     syncRegionSelectForCountry(document.getElementById('vendor-region'), MARKET_CONFIG[country] ? country : '');
 
+    const cityInput = document.getElementById('cityInput');
+    const unknownTown = document.getElementById('unknownTown');
+    document.getElementById('townList').innerHTML = [...new Set(Object.values(TOWNS).map(town => town.name))]
+        .map(name => `<option value="${escapeHtml(name)}">`).join('');
+    cityInput.addEventListener('input', () => { unknownTown.hidden = true; });
+    cityInput.addEventListener('change', () => { unknownTown.hidden = !cityInput.value.trim() || Boolean(findTown(cityInput.value)); });
+
     try { await loadLeaflet(); } catch { return; } // The search works without the map.
     if (document.getElementById('locationRadiusMap') !== mapEl) return;
 
@@ -426,7 +304,6 @@ export async function initLocationRadiusMap() {
 
     const countrySelect = document.getElementById('vendor-country');
     const regionSelect = document.getElementById('vendor-region');
-    const cityInput = document.getElementById('cityInput');
     const radiusSelect = document.getElementById('search-radius');
     const quickCityChips = document.getElementById('quickCityChips');
     const statusText = document.getElementById('mapStatusText');
@@ -716,7 +593,7 @@ export async function initLocationRadiusMap() {
             quickCityChips.querySelectorAll('button').forEach(b => {
                 let on = false;
                 if (normCity) {
-                    on = normalizeKey(b.dataset.city) === normCity;
+                    on = townKey(b.dataset.city) === normCity;
                 } else if (!region) {
                     on = b.dataset.city === '';
                 }
@@ -771,7 +648,7 @@ export async function initLocationRadiusMap() {
         const cVal = MARKET_CONFIG[rawC] ? rawC : '';
         const region = regionSelect?.value?.trim() || '';
         const rawCity = cityInput?.value?.trim() || '';
-        const normCity = normalizeKey(rawCity);
+        const normCity = townKey(rawCity);
         const radiusKm = Number(radiusSelect?.value) || 0;
 
         if (clearCityBtn) {
@@ -790,8 +667,8 @@ export async function initLocationRadiusMap() {
         renderQuickChips(cVal, normCity, region);
 
         // 1. City selected with optional radius
-        const cityData = normCity ? (CITY_COORDINATES[normCity] || null) : null;
-        if (rawCity && cityData) {
+        const cityData = findTown(rawCity);
+        if (cityData) {
             if (!cVal) setVisibleMarkets(cityData.country);
             applyRegionStyles({ mode: 'city', country: cVal || cityData.country, city: rawCity });
             const center = [cityData.lat, cityData.lng];
@@ -842,7 +719,7 @@ export async function initLocationRadiusMap() {
             return;
         }
 
-        // Remove city marker/radius when not focused on a city
+        // Remove city marker/radius when not focused on a known city
         if (radiusCircleLayer && mapInstance.hasLayer(radiusCircleLayer)) mapInstance.removeLayer(radiusCircleLayer);
         if (markerLayer && mapInstance.hasLayer(markerLayer)) mapInstance.removeLayer(markerLayer);
 
@@ -939,7 +816,7 @@ export async function initLocationRadiusMap() {
         try { localStorage.setItem(lsKey('filterCountry'), nextC); } catch { /* ignore */ }
         syncRegionSelectForCountry(regionSelect, nextC);
         if (cityInput?.value.trim()) {
-            const matched = CITY_COORDINATES[normalizeKey(cityInput.value.trim())];
+            const matched = findTown(cityInput.value);
             if (nextC && matched && matched.country !== nextC) {
                 cityInput.value = '';
             }

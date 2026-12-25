@@ -61,6 +61,8 @@
 }
 .ui-state__cta:hover,
 .ui-state__action:hover { transform: translateY(-1px); box-shadow: 0 12px 22px -6px rgba(37, 99, 235, 0.5); }
+/* The second choice stays quiet. */
+.ui-state__action ~ .ui-state__action { margin-top: 0; padding: 0.4rem 1rem; color: inherit; background: none; box-shadow: none; text-decoration: underline; }
 
 /* ── Error severities ────────────────────────────────────────────────────── */
 .ui-state--error .ui-state__title { color: #b91c1c; }
@@ -172,7 +174,7 @@
     gap: 0.6rem;
     text-align: center;
     padding: 2.5rem 1rem;
-    color: #64748b;
+    color: #475569;
 }
 
 /* ── Dark mode ───────────────────────────────────────────────────────────── */

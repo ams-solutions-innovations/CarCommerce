@@ -7,8 +7,6 @@
     <!-- CSS and fonts are already loaded globally in index.html -->
 </head>
 <body>
-    <div id="header"></div>
-
     <main class="dashboard-container">
         <h1 id="welcome-message"></h1>
         
@@ -54,37 +52,6 @@
         </div>
     </main>
     
-    <div id="footer"></div>
-
-    <!-- Print-to-Sell template: visible only when printing -->
-    <div id="print-template">
-        <div class="print-header">
-            <h1 id="print-title">Make Model</h1>
-            <h2 id="print-price">Price €</h2>
-        </div>
-
-        <div class="print-content">
-            <img id="print-image" src="" alt="Vehicle image" />
-            <ul id="print-specs">
-                <li><strong data-i18n-key="print_year">Letnik</strong><span id="print-year"></span></li>
-                <li><strong data-i18n-key="print_mileage">Prevoženi km</strong><span id="print-mileage"></span></li>
-                <li><strong data-i18n-key="print_fuel">Gorivo</strong><span id="print-fuel"></span></li>
-                <li><strong data-i18n-key="print_transmission">Menjalnik</strong><span id="print-transmission"></span></li>
-                <li><strong data-i18n-key="print_power">Moč</strong><span id="print-power"></span></li>
-            </ul>
-        </div>
-
-        <div class="print-footer">
-            <div class="qr-container">
-                <canvas id="print-qr-canvas"></canvas>
-                <p data-i18n-key="print_scan_qr">Skenirajte za več fotografij in podrobnosti o oglasu</p>
-            </div>
-            <div class="print-branding">
-                <p data-i18n-key="print_posted_on">Objavljeno na</p>
-                <strong id="printBrandName">AutoHub</strong>
-            </div>
-        </div>
-    </div>
 
     <script src="js/i18n.js" defer></script>
     <script src="js/dashboard.js" defer></script>

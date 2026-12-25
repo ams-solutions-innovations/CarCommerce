@@ -1,14 +1,15 @@
-import { checkedText } from '../lib/validation.js';
 import { sortByPromotion } from '../lib/promotion.js';
 import { supabase } from '../lib/supabase.js';
 import { api } from '../lib/apiClient.js';
+import { allRows } from '../lib/allRows.js';
 import { uploadImages as uploadToR2 } from '../lib/uploads.js';
-import { ALL_EQUIPMENT_VALUES } from '../data/equipment.js';
+import { draftProblems, listingBody } from '../lib/listingDraft.js';
 import { createAuction, normalizeAuctionType } from './auctionService.js';
 import { contractSignature } from '../utils/auctionContract.js';
 import { PLATFORM } from '../config/platform.js';
 import { publicListingData } from '../lib/listingContacts.js';
 import { imageUrls } from '../lib/imageUrls.js';
+import { formatPrice } from '../utils/listingFacts.js';
 
 // ── Row normalizer ─────────────────────────────────────────────────────────────
 // Flattens a Supabase listings row (with data jsonb) into the flat shape the
@@ -52,200 +53,44 @@ export async function uploadImages(files, userId, requestId) {
 }
 
 // ── Create listing ────────────────────────────────────────────────────────────
+/** The same conditions for a new and an edited listing, checked before photos are uploaded. */
+function checkDraft(draft) {
+    const [problem] = draftProblems(draft);
+    if (problem) throw new Error(problem);
+}
+
 export async function createListing(draft, exteriorFiles, interiorFiles, user) {
     const isAuction = draft.entryType === 'auction';
     if (isAuction && (draft.itemType || 'vehicle') !== 'vehicle') throw new Error('Na dražbo lahko daste samo vozilo.');
     if (isAuction && !draft.sellerContract) throw new Error('Pred objavo dražbe podpišite zavezo k prodaji.');
-    if (!user) throw new Error('Sign in is required to publish a listing.');
+    if (!user) throw new Error('Za objavo oglasa se prijavite.');
+    checkDraft(draft);
 
-    const itemType = draft.itemType || 'vehicle';
-    const navtikaCategories = ['colni', 'jadrnice', 'gumenjaki', 'jet-ski', 'izvenkrmni-motorji'];
-    const isNavtikaListing = navtikaCategories.includes(draft.category);
-    const requiredByType = {
-        vehicle: isNavtikaListing ? ['priceEur', 'make', 'fuel', 'lengthM'] : ['priceEur', 'make', 'model', 'fuel'],
-        part: ['priceEur', 'partType', 'vehicleCategory'],
-        tire: ['priceEur', 'tireSize', 'tireSeason', 'vehicleCategory'],
-        oprema: ['priceEur', 'equipmentType', 'vehicleCategory'],
-    };
-    const missing = (requiredByType[itemType] || requiredByType.vehicle).filter(k => !draft[k]&&!(k==='priceEur'&&draft.callForPrice));
-    if (missing.length) throw new Error(`Missing key fields: ${missing.join(', ')}.`);
-
-    // Build the title
-    let title = itemType === 'tire'
-        ? `${draft.brand || ''} ${draft.tireSize || ''}`.trim() || 'Pnevmatike'
-        : itemType === 'part'
-            ? `${draft.brand || ''} ${draft.partTypeLabel || draft.partType || ''}`.trim() || 'Avtodel'
-            : itemType === 'oprema'
-                ? `${draft.brand || ''} ${draft.equipmentTypeLabel || draft.equipmentType || ''}`.trim() || 'Moto oprema'
-                : `${draft.make || ''} ${draft.model || ''} ${draft.variant || ''}`.trim();
-
-    // Short real model names (e.g. VW ID.3) need context, not arbitrary padding.
-    if (title.length < 10 && draft.year) title += ' ' + draft.year;
-    if (title.length < 10) title += ' · ' + (draft.category || draft.vehicleCategory || itemType);
-    title = checkedText(title,10,120,'Naslov');
-    checkedText(draft.description,30,5000,'Opis');
-    if (draft.contact?.showPhone && !/^\+?[0-9 ()/-]+$/.test(draft.contact.phone || '')) throw new Error('Telefon (7–15)');
-    if (draft.contact?.showPhone && !/^\d{7,15}$/.test(draft.contact.phone.replace(/\D/g,''))) throw new Error('Telefon (7–15)');
     const requestId = draft._requestId ||= crypto.randomUUID();
-    const [exteriorUrls, interiorUrls] = await Promise.all([
-        exteriorFiles.length > 0 ? uploadImages(exteriorFiles, user.id, requestId) : Promise.resolve([]),
-        interiorFiles.length > 0 ? uploadImages(interiorFiles, user.id, requestId) : Promise.resolve([]),
-    ]);
+    const [exterior, interior] = await Promise.all([exteriorFiles, interiorFiles]
+        .map(files => files.length > 0 ? uploadImages(files, user.id, requestId) : []));
 
-    const coverIndex = draft.coverIndex || 0;
-    const allImageUrls = [...exteriorUrls, ...interiorUrls];
-
-    // All extra fields go into data — rendered via normalizeListingRow
+    const body = listingBody(draft, { exterior, interior }, user.user_metadata?.display_name || '');
     const data = {
-        itemType,
-        vin: draft.vin || '',
-        vehicleCategory: draft.vehicleCategory || (itemType === 'vehicle' ? (draft.category || 'avto') : ''),
-        category: itemType === 'vehicle' ? (draft.category || 'avto') : (draft.vehicleCategory || 'avto'),
-        subcategory: draft.subcategory || '',
-        bodyType: draft.bodyType || draft.subcategory || '',
-        listingType: draft.listingType === 'rental' ? 'rental' : 'sale',
-        isRental: draft.listingType === 'rental',
-        rentalPricing: draft.listingType === 'rental' ? {
-            perDay: Number(draft.rentalPricing?.perDay) || null,
-            perWeek: Number(draft.rentalPricing?.perWeek) || null,
-            deposit: Number(draft.rentalPricing?.deposit) || null,
-            minDays: Number(draft.rentalPricing?.minDays) || null,
-        } : null,
-        entryType: draft.entryType || 'classic',
-        auctionDurationWeeks: draft.entryType === 'auction' ? (Number(draft.auctionDurationWeeks) || 1) : null,
-        auctionType: draft.entryType === 'auction' ? normalizeAuctionType(draft.auctionType) : null,
-        auctionBinding: draft.entryType === 'auction' ? !!draft.bindingContract : null,
-        auctionCash: draft.entryType === 'auction' ? !!draft.cashAllowed : null,
-        startPriceEur: draft.entryType === 'auction' ? (Number(draft.startPriceEur) || Number(draft.priceEur) || 0) : null,
+        ...body.data,
+        auctionDurationWeeks: isAuction ? (Number(draft.auctionDurationWeeks) || 1) : null,
+        auctionType: isAuction ? normalizeAuctionType(draft.auctionType) : null,
+        auctionBinding: isAuction ? !!draft.bindingContract : null,
+        auctionCash: isAuction ? !!draft.cashAllowed : null,
+        startPriceEur: isAuction ? body.price : null,
         endsAt: null,
-        make: draft.make || '',
-        model: draft.model || '',
-        variant: draft.variant || '',
-        linija: draft.linija || '',
-        mileageKm: Number(draft.mileageKm) || 0,
-        color: draft.color || '',
-        colorType: draft.colorType || 'solid',
-        doorsCount: Number(draft.doorsCount) || 0,
-        seatsCount: Number(draft.seatsCount) || 0,
-        condition: draft.condition || 'Used',
-        firstRegistration: draft.firstRegistration || '',
-        registeredUntil: draft.registeredUntil || '',
-        customMake: draft._customMake ? draft._customMake.trim() : null,
-        customModel: draft._customModel ? draft._customModel.trim() : null,
-        customVrsta: draft._customVrsta ? draft._customVrsta.trim() : null,
-        engineHours: draft.engineHours !== '' && draft.engineHours != null ? (Number(draft.engineHours) || 0) : null,
-        engineHoursUsed: draft.engineHoursUsed !== '' ? (Number(draft.engineHoursUsed) || 0) : null,
-        specs: draft.specs && typeof draft.specs === 'object' && Object.keys(draft.specs).length ? draft.specs : null,
-        lengthM: draft.lengthM ? Number(draft.lengthM) : null,
-        beamM: draft.beamM ? Number(draft.beamM) : null,
-        draughtM: draft.draughtM ? Number(draft.draughtM) : null,
-        hullMaterial: draft.hullMaterial || '',
-        engineCount: draft.engineCount ? Number(draft.engineCount) : null,
-        driveSystem: draft.driveSystem || '',
-        engineBrand: draft.engineBrand || '',
-        maxSpeedKn: draft.maxSpeedKn ? Number(draft.maxSpeedKn) : null,
-        fuelTankL: draft.fuelTankL ? Number(draft.fuelTankL) : null,
-        waterTankL: draft.waterTankL ? Number(draft.waterTankL) : null,
-        cabins: draft.cabins !== '' ? (Number(draft.cabins) || null) : null,
-        berths: draft.berths !== '' ? (Number(draft.berths) || null) : null,
-        fuel: draft.fuel || '',
-        hybridType: draft.hybridType || null,
-        transmission: draft.transmission || '',
-        driveType: draft.driveType || '',
-        engineCc: Number(draft.engineCc) || 0,
-        engineConfig: draft.engineConfig || '',
-        powerKw: Number(draft.powerKw) || 0,
-        co2: Number(draft.co2) || 0,
-        emissionClass: draft.emissionClass || '',
-        fuelL100km: draft.fuelL100kmCombined ? Number(draft.fuelL100kmCombined) : null,
-        fuelL100kmCity: draft.fuelL100kmCity ? Number(draft.fuelL100kmCity) : null,
-        fuelL100kmHighway: draft.fuelL100kmHighway ? Number(draft.fuelL100kmHighway) : null,
-        batteryKwh: draft.batteryKwh ? Number(draft.batteryKwh) : null,
-        rangeKm: draft.rangeKm ? Number(draft.rangeKm) : null,
-        batteryHealth: draft.batteryHealth ? Number(draft.batteryHealth) : null,
-        consumptionKwh100: draft.consumptionKwh100 ? Number(draft.consumptionKwh100) : null,
-        chargeAcKw: draft.chargeAcKw ? Number(draft.chargeAcKw) : null,
-        chargeDcKw: draft.chargeDcKw ? Number(draft.chargeDcKw) : null,
-        chargeTimeMinutes: draft.chargeTimeMinutes ? Number(draft.chargeTimeMinutes) : null,
-        connectors: Array.isArray(draft.connectors) ? draft.connectors : [],
-        connector: Array.isArray(draft.connectors) ? draft.connectors[0] || null : null,
-        towingKg: draft.towingKg ? Number(draft.towingKg) : null,
-        partGroup: draft.partGroup || '',
-        partType: draft.partType || '',
-        oemNumber: draft.oemNumber || '',
-        brand: draft.brand || '',
-        vehicleApplication: draft.vehicleApplication ? {
-            make: draft.vehicleApplication.make || '',
-            model: draft.vehicleApplication.model || '',
-            yearFrom: draft.vehicleApplication.yearFrom || null,
-            yearTo: draft.vehicleApplication.yearTo || null,
-        } : null,
-        equipmentGroup: draft.equipmentGroup || '',
-        equipmentType: draft.equipmentType || '',
-        equipmentSize: draft.equipmentSize || '',
-        tireSize: draft.tireSize || '',
-        tireWidth: Number(draft.tireWidth) || null,
-        tireAspect: Number(draft.tireAspect) || null,
-        tireRim: Number(draft.tireRim) || null,
-        tireSeason: draft.tireSeason || '',
-        treadDepthMm: draft.treadDepthMm ? Number(draft.treadDepthMm) : null,
-        dotYear: draft.dotYear || '',
-        tireCount: Number(draft.tireCount) || null,
-        equipment: Array.isArray(draft.equipment)
-            ? draft.equipment.filter(v => v && ALL_EQUIPMENT_VALUES.includes(v))
-            : [],
-        customEquipment: Array.isArray(draft.customEquipment)
-            ? draft.customEquipment.filter(ce => ce && ce.value && ce.category)
-            : [],
-        customLinija: draft._customLinija ? draft._customLinija.trim() : null,
-        exhaustBrand: draft.exhaustBrand || null,
-        exhaustType: draft.exhaustType || null,
-        images: { exterior: exteriorUrls, interior: interiorUrls },
-        coverIndex,
-        priceEur: draft.entryType === 'auction'
-            ? (Number(draft.startPriceEur) || Number(draft.priceEur) || 0)
-            : (Number(draft.priceEur) || 0),
-        salePriceEur: draft.salePriceEur ? Number(draft.salePriceEur) : null,
-        callForPrice: draft.callForPrice || false,
-        priceNegotiable: draft.priceNegotiable || false,
-        priceInclVat: draft.priceInclVat || false,
-        leaseAvailable: draft.leaseAvailable || false,
-        sellerType: draft.sellerType || 'private',
-        leasingConditions: draft.leasingConditions || '',
-        location: {
-            country: draft.location?.country || '',
-            region: draft.location?.region || '',
-            lat: draft.location?.lat || null,
-            lng: draft.location?.lng || null,
-        },
-        contact: {
-            name: draft.contact?.name || user.user_metadata?.display_name || '',
-            // An auction's phone is stored privately and given to the winner after the sale.
-            ...(draft.contact?.showPhone === true || (isAuction && draft.contact?.phone) ? { phone: draft.contact.phone } : {}),
-            showPhone: draft.contact?.showPhone === true,
-            showEmail: false,
-        },
         promotion: { tier: 'free' },
         authorId: user.id,
         authorName: user.user_metadata?.display_name || 'User',
         favoriteCount: 0,
         contactCount: 0,
         isPremium: false,
-        // Legacy compat fields
-        mileage: Number(draft.mileageKm) || 0,
-        power: Number(draft.powerKw) || 0,
     };
-
+    const itemType = draft.itemType || 'vehicle';
     const listing = {
+        ...body,
         platform: PLATFORM.id,
         itemType: ['part','tire'].includes(itemType)?'parts':itemType,
-        title,
-        description: draft.description || '',
-        brand: draft.make || draft.brand || undefined,
-        model: draft.model || undefined,
-        year: Number(draft.year) || new Date().getFullYear(),
-        price: data.priceEur,
-        images: allImageUrls,
         data,
     };
     const newListing = isAuction ? await createAuction({
@@ -284,6 +129,20 @@ export async function createListing(draft, exteriorFiles, interiorFiles, user) {
 }
 
 // ── Update listing ────────────────────────────────────────────────────────────
+/** Save an edited listing: photos the seller kept stay, new files are uploaded in their place. */
+export async function saveListing(listingId, draft, user) {
+    if (!user) throw new Error('Za urejanje se prijavite.');
+    checkDraft(draft);
+    const [exterior, interior] = await Promise.all(['_exterior', '_interior'].map(async group => {
+        const files = draft[`${group}Files`] || [];
+        const uploaded = files.length > 0 ? await uploadImages(files, user.id) : [];
+        return (draft[`${group}Urls`] || []).map(url => url.startsWith('http') ? url : uploaded.shift());
+    }));
+    return api.put(`/api/listings/${encodeURIComponent(listingId)}`,
+        listingBody(draft, { exterior, interior }, user.user_metadata?.display_name || ''));
+}
+
+/** Change single fields of a published listing, for example its price. */
 export async function updateListing(listingId, updates) {
     const body={data:updates};
     for(const [field,column] of [['make','brand'],['model','model'],['title','title'],['description','description'],['year','year'],['priceEur','price']])if(updates[field]!==undefined&&!(field==='year'&&updates[field]==null))body[column]=updates[field];
@@ -319,32 +178,23 @@ export async function getMyListingViews() {
 }
 
 // ── Get all listings ──────────────────────────────────────────────────────────
-export async function getPartsListings() {
-    const { data,error }=await supabase.from('listings').select('*').eq('platform',PLATFORM.id).eq('status','active').in('item_type',['parts','oprema']).order('created_at',{ascending:false}).limit(96);
-    if(error)throw error;
-    return [...(data||[]).map(normalizeListingRow),...SAMPLE_LISTINGS.filter(item=>['tire','part','oprema'].includes(item.itemType))];
+/** Every active listing that `narrow` lets through, newest first. */
+async function activeListings(narrow) {
+    const rows = await allRows(() => narrow(supabase.from('listings').select('*').eq('platform', PLATFORM.id).eq('status', 'active'))
+        .order('created_at', { ascending: false }).order('id', { ascending: false }));
+    return rows.map(normalizeListingRow);
 }
+
+/** Every active listing of parts, tyres and equipment, newest first. */
+export async function getPartsListings() {
+    return [...await activeListings(query => query.in('item_type', ['parts', 'oprema'])),
+        ...SAMPLE_LISTINGS.filter(item => ['tire', 'part', 'oprema'].includes(item.itemType))];
+}
+
+/** Every active rental offer, newest first. */
 export async function getRentalListings() {
-    let all = [];
-    try {
-        all = await Promise.race([
-            getListings(),
-            new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 600))
-        ]);
-    } catch (e) {
-        all = [];
-    }
-    let rentals = (all || []).filter(l =>
-        (l.listingType === 'rental' || l.isRental === true) &&
-        (l.status === undefined || l.status === 'active')
-    );
-    if (!rentals.length) {
-        rentals = (SAMPLE_LISTINGS || []).filter(l =>
-            (l.listingType === 'rental' || l.isRental === true) &&
-            (l.status === undefined || l.status === 'active')
-        );
-    }
-    return rentals;
+    const rentals = await activeListings(query => query.eq('data->>isRental', 'true'));
+    return rentals.length ? rentals : SAMPLE_LISTINGS.filter(listing => listing.isRental);
 }
 
 export async function getListings({strict=false}={}) {
@@ -472,12 +322,7 @@ export async function getListingById(listingId) {
 export { sortByPromotion };
 
 // ── Format helpers ────────────────────────────────────────────────────────────
-export function formatPrice(val, callForPrice) {
-    if (callForPrice) return 'Pokličite za ceno';
-    let num = typeof val === 'number' ? val : parseFloat(String(val).replace(/[^0-9.]/g, ''));
-    if (isNaN(num) || num <= 0) return 'Pokličite za ceno';
-    return new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(num);
-}
+export { formatPrice };
 
 export function formatMileage(km) {
     return new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(Math.round(Number(km))) + ' km';

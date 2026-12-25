@@ -1,20 +1,16 @@
-// Transaction abandonment recovery — Carcommerce
-// Persists a user's in-flight intent so that, if they leave and come back, we can
-// offer to resume. Covers three flows:
-//   - 'auction_payment'  : auction winner opened Stripe checkout, didn't finish
-//   - 'create_listing'   : a half-filled new-listing draft
-//   - 'upgrade_checkout' : opened the paywall/upgrade flow, didn't pay
-//
-// Intents live in platform-scoped localStorage and expire after MAX_AGE_MS.
+// Reminder about a listing left unfinished (MojaNavtika; CarCommerce shows the draft on its dashboard).
+// The mark lives in localStorage for a day, the draft itself only in its own tab.
 
 import { key } from '../config/storageKeys.js';
 import { confirmModal } from './modal.js';
 import { t } from '../core/i18n.js';
 import { navigateTo } from '../router.js';
+import { peekSellerDraft } from '../services/sellerDraftService.js';
 
 const MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24h
 
-/** @typedef {'auction_payment'|'create_listing'|'upgrade_checkout'} IntentKind */
+// The form asks about the draft itself; signing in and registering must not be interrupted.
+const QUIET = /\/(novi-oglas|prijava|login|registracija|register|potrdi-eposto|pozabljeno-geslo|ponastavi-geslo|zacetek)\/?$/;
 
 /** Persist an intent (overwrites any existing one of the same kind). */
 export function markIntent(kind, payload = {}) {
@@ -41,33 +37,16 @@ export function clearIntent(kind) {
     try { localStorage.removeItem(key('intent', kind)); } catch { /* ignore */ }
 }
 
-// Do not revive payment prompts from sessions that predate the pilot.
-const RESUME_TARGETS = { create_listing: () => '/novi-oglas' };
-const RESUME_ORDER = ['create_listing'];
-
-/**
- * On app load, if there's a fresh resumable intent, ask the user to continue.
- * Shows at most one prompt. Safe to call once after boot.
- */
+/** Asks once after the page loads whether the person wants to continue the draft of this tab. */
 export async function promptResume() {
-    for (const kind of RESUME_ORDER) {
-        const intent = getIntent(kind);
-        if (!intent) continue;
-
-        const ok = await confirmModal({
-            icon: '↩️',
-            title: t('abandon_resume_title'),
-            message: t('abandon_resume_msg_' + kind),
-            confirmKey: 'abandon_resume_yes',
-            cancelKey: 'abandon_resume_no',
-        });
-
-        if (ok) {
-            const target = (RESUME_TARGETS[kind] || (() => '/'))(intent.payload);
-            navigateTo(target.replace(/^#/, ''));
-        } else {
-            clearIntent(kind);
-        }
-        return; // one prompt only
-    }
+    if (QUIET.test(window.location.pathname) || !getIntent('create_listing') || !peekSellerDraft()) return;
+    const ok = await confirmModal({
+        icon: '↩️',
+        title: t('abandon_resume_title'),
+        message: t('abandon_resume_msg_create_listing'),
+        confirmKey: 'abandon_resume_yes',
+        cancelKey: 'abandon_resume_no',
+    });
+    if (ok) navigateTo('/novi-oglas?nadaljuj=1');
+    else clearIntent('create_listing');
 }

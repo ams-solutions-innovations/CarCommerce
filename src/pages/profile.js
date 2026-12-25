@@ -24,11 +24,10 @@ const carOnly = PLATFORM.id === 'navtika' ? 'display:none' : 'display:contents';
 
 export async function initProfilePage() {
     await renderProfile();
-    const host = document.querySelector('.ah-profile-page, #app-container > div');
+    const host = document.querySelector('#app-container > div');
     if (host && location.pathname.endsWith('/profil')) void scoreCases(host);
 }
 async function renderProfile() {
-    if(PLATFORM.id==='avto')return import('./profile.autohub.js').then(module=>module.initAutoHubProfilePage());
     const container = document.getElementById('app-container');
     if (!container) return;
 
@@ -178,9 +177,9 @@ async function renderProfile() {
 
         <!-- Vehicle list -->
         <div id="vehicles-container">
-          <div style="text-align:center;padding:2rem;color:#9ca3af;">
-            <i class="fas fa-spinner fa-spin" style="font-size:1.5rem;"></i>
-            <p style="margin:0.5rem 0 0;font-size:0.85rem;">${t('profile_loading_vehicles')}</p>
+          <div class="ui-state ui-state--loading">
+            <span class="ui-state__spinner" aria-hidden="true"></span>
+            <p class="ui-state__msg">${t('profile_loading_vehicles')}</p>
           </div>
         </div>
       </div>
@@ -191,9 +190,9 @@ async function renderProfile() {
           <h2>❤️ ${t('profile_liked_listings') || 'Shranjeni oglasi'}</h2>
         </div>
         <div id="liked-listings-container">
-          <div style="text-align:center;padding:2rem;color:#9ca3af;">
-            <i class="fas fa-spinner fa-spin" style="font-size:1.5rem;"></i>
-            <p style="margin:0.5rem 0 0;font-size:0.85rem;">${t('profile_loading_vehicles') || 'Nalagam...'}</p>
+          <div class="ui-state ui-state--loading">
+            <span class="ui-state__spinner" aria-hidden="true"></span>
+            <p class="ui-state__msg">${t('profile_loading_vehicles') || 'Nalagam...'}</p>
           </div>
         </div>
       </div>
@@ -207,7 +206,7 @@ async function renderProfile() {
               ${t('tco_settings_subtitle') || 'Configure your vehicle cost estimates'}
             </p>
           </div>
-          <a href="/nastavitve-tco" style="font-size:0.85rem;font-weight:700;color:#fff;background:linear-gradient(135deg,#16a34a,#15803d);padding:8px 20px;border-radius:9999px;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform='translateY(0)'">
+          <a href="/nastavitve-tco" style="font-size:0.85rem;font-weight:700;color:#fff;background:#15803d;padding:8px 20px;border-radius:9999px;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform='translateY(0)'">
             ${t('cl_edit') || 'Edit'}
           </a>
         </div>
@@ -266,6 +265,7 @@ async function renderProfile() {
             select.after(input);
         }
     }
+    if (!makeSelect.isConnected) return;
 
     makeSelect.addEventListener('change', () => {
         modelSelect.replaceChildren(new Option(t('profile_select_model'), ''));
@@ -516,14 +516,14 @@ async function renderProfile() {
                         await removeFromFavourites(user.uid, btn.dataset.id);
                         // Remove from localStorage cache too
                         try {
-                            const lsKey2 = 'ma_liked';
-                            const cached = JSON.parse(localStorage.getItem(lsKey2) || '[]');
-                            localStorage.setItem(lsKey2, JSON.stringify(cached.filter(id => id !== btn.dataset.id)));
+                            const cached = JSON.parse(localStorage.getItem(lsKey('liked')) || '[]');
+                            localStorage.setItem(lsKey('liked'), JSON.stringify(cached.filter(id => id !== btn.dataset.id)));
                         } catch { /* ignore */ }
                         await renderLikedListings();
                     } catch (err) {
                         console.error('[Profile] Remove liked error:', err);
                         btn.disabled = false;
+                        showToast(t('navtika_fav_failed', 'Priljubljenih ni bilo mogoče posodobiti. Poskusite znova.'), 'alert-circle');
                     }
                 });
             });
