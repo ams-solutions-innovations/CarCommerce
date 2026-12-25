@@ -1,3 +1,4 @@
+import { escHtml } from '../utils/escHtml.js';
 import { showBrandInventory } from '../services/brandInventory.js';
 import { isPhone } from '../utils/viewport.js';
 import { attachTabGlider } from '../utils/tabGlider.js';
@@ -2204,9 +2205,9 @@ function bindSearchLogic(catContext) {
         if (v.linija) parts.push(v.linija);
         const cls = zone === 'exclude' ? 'vehicle-entry-card vec-excluded' : 'vehicle-entry-card';
         const logoUrl = v.make ? getBrandLogo(String(v.make).trim()) : null;
-        const logoHtml = logoUrl ? `<span class="vec-logo-wrap"><img class="vec-logo" src="${logoUrl}" alt="${String(v.make).replace(/"/g, '&quot;')}" onerror="this.parentElement.style.display='none'"></span>` : '';
+        const logoHtml = logoUrl ? `<span class="vec-logo-wrap"><img class="vec-logo" src="${escHtml(logoUrl)}" alt="${escHtml(v.make)}" onerror="this.parentElement.style.display='none'"></span>` : '';
         return `<div class="${cls}" draggable="true" data-idx="${i}" data-zone="${zone}">
-            <div class="vec-info">${logoHtml}${parts.map(p => `<span>${p}</span>`).join('<span class="vec-sep">›</span>')}</div>
+            <div class="vec-info">${logoHtml}${parts.map(p => `<span>${escHtml(p)}</span>`).join('<span class="vec-sep">›</span>')}</div>
             <button type="button" class="vec-remove" data-idx="${i}" data-zone="${zone}">&times;</button>
         </div>`;
     }

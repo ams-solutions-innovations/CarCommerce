@@ -1,5 +1,6 @@
 import { scoreCases } from '../services/trust.js';
 import { PLATFORM } from '../config/platform.js';
+import { escHtml } from '../utils/escHtml.js';
 // Profile page — Carcommerce
 // Moja garaža: add/manage vehicles with tire info
 import { getVehicles, addVehicle, updateVehicle, deleteVehicle, getFavourites, removeFromFavourites } from '../services/garageService.js';
@@ -32,11 +33,11 @@ async function renderProfile() {
       <!-- Header -->
       <div style="display:flex;align-items:center;gap:1rem;margin-bottom:2rem;">
         ${user.user_metadata?.avatar_url
-            ? `<img src="${user.user_metadata.avatar_url}" style="width:56px;height:56px;border-radius:50%;object-fit:cover;" />`
+            ? `<img src="${escHtml(user.user_metadata.avatar_url)}" style="width:56px;height:56px;border-radius:50%;object-fit:cover;" />`
             : `<div style="width:56px;height:56px;border-radius:50%;background:#e5e7eb;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">👤</div>`}
         <div>
-          <h1 style="margin:0;font-size:1.5rem;font-weight:700;">${user.user_metadata?.display_name || user.user_metadata?.full_name || user.email || t('profile_user_fallback')}</h1>
-          <p style="margin:0;color:#6b7280;font-size:0.9rem;">${user.email}</p>
+          <h1 style="margin:0;font-size:1.5rem;font-weight:700;">${escHtml(user.user_metadata?.display_name || user.user_metadata?.full_name || user.email || t('profile_user_fallback'))}</h1>
+          <p style="margin:0;color:#6b7280;font-size:0.9rem;">${escHtml(user.email)}</p>
         </div>
       </div>
 
@@ -376,7 +377,7 @@ async function renderProfile() {
             vc.innerHTML = vehicles.map(v => {
                 const tireLabel = formatTireLabel(v.tires);
                 const seasonBadge = v.tires?.currentSeason
-                    ? `<span style="font-size:0.7rem;font-weight:700;padding:3px 10px;border-radius:9999px;${seasonStyle(v.tires.currentSeason)}">${seasonText(v.tires.currentSeason)}</span>`
+                    ? `<span style="font-size:0.7rem;font-weight:700;padding:3px 10px;border-radius:9999px;${seasonStyle(v.tires.currentSeason)}">${escHtml(seasonText(v.tires.currentSeason))}</span>`
                     : '';
 
                 return `
@@ -386,22 +387,22 @@ async function renderProfile() {
                             <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
                                 <span style="font-size:1.3rem;">🚗</span>
                                 <h3>
-                                    ${v.nickname || (v.make + ' ' + v.model)}
+                                    ${escHtml(v.nickname || (v.make + ' ' + v.model))}
                                 </h3>
                                 ${seasonBadge}
                             </div>
                             <p>
-                                ${v.nickname ? `${v.make} ${v.model}` : ''}
-                                ${v.year ? (v.nickname ? ' · ' : '') + t('profile_year_label_short') + ' ' + v.year : ''}
-                                ${v.fuel ? ' · ' + fuelText(v.fuel) : ''}
+                                ${v.nickname ? escHtml(`${v.make} ${v.model}`) : ''}
+                                ${v.year ? (v.nickname ? ' · ' : '') + t('profile_year_label_short') + ' ' + escHtml(v.year) : ''}
+                                ${v.fuel ? ' · ' + escHtml(fuelText(v.fuel)) : ''}
                                 ${v.mileageKm ? ' · ' + formatNumber(v.mileageKm) + ' km' : ''}
                             </p>
-                            ${v.plate ? `<p style="margin:0.15rem 0 0;font-size:0.78rem;color:#94a3b8;font-weight:600;letter-spacing:1px;">${v.plate}</p>` : ''}
-                            ${tireLabel ? `<div style="margin-top:0.5rem;font-size:0.78rem;color:#475569;">${tireLabel}</div>` : ''}
+                            ${v.plate ? `<p style="margin:0.15rem 0 0;font-size:0.78rem;color:#94a3b8;font-weight:600;letter-spacing:1px;">${escHtml(v.plate)}</p>` : ''}
+                            ${tireLabel ? `<div style="margin-top:0.5rem;font-size:0.78rem;color:#475569;">${escHtml(tireLabel)}</div>` : ''}
                         </div>
                         <div style="display:flex;gap:0.5rem;flex-shrink:0;">
-                            <button class="edit-vehicle-btn" data-id="${v.id}" style="padding:6px 14px;font-size:0.78rem;font-weight:600;border:1.5px solid #e2e8f0;background:#f8fafc;color:#475569;border-radius:0.5rem;cursor:pointer;font-family:inherit;">${t('profile_edit')}</button>
-                            <button class="delete-vehicle-btn" data-id="${v.id}" style="padding:6px 14px;font-size:0.78rem;font-weight:600;border:1.5px solid #fecaca;background:#fef2f2;color:#dc2626;border-radius:0.5rem;cursor:pointer;font-family:inherit;">${t('profile_delete')}</button>
+                            <button class="edit-vehicle-btn" data-id="${escHtml(v.id)}" style="padding:6px 14px;font-size:0.78rem;font-weight:600;border:1.5px solid #e2e8f0;background:#f8fafc;color:#475569;border-radius:0.5rem;cursor:pointer;font-family:inherit;">${t('profile_edit')}</button>
+                            <button class="delete-vehicle-btn" data-id="${escHtml(v.id)}" style="padding:6px 14px;font-size:0.78rem;font-weight:600;border:1.5px solid #fecaca;background:#fef2f2;color:#dc2626;border-radius:0.5rem;cursor:pointer;font-family:inherit;">${t('profile_delete')}</button>
                         </div>
                     </div>
                 </div>`;
@@ -487,16 +488,16 @@ async function renderProfile() {
                 const priceStr = price
                     ? new Intl.NumberFormat('sl-SI', { useGrouping: 'always', style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(price)
                     : '';
-                const img = fav.image || '';
-                const title = fav.title || fav.listingId;
+                const img = escHtml(fav.image || '');
+                const title = escHtml(fav.title || fav.listingId);
                 return `
                 <div class="profile-vehicle-card" style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
                     ${img ? `<img src="${img}" alt="${title}" style="width:90px;height:64px;object-fit:cover;border-radius:0.75rem;flex-shrink:0;">` : `<div style="width:90px;height:64px;border-radius:0.75rem;background:#f1f5f9;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🚗</div>`}
                     <div style="flex:1;min-width:0;">
-                        <a href="#/oglas?id=${fav.listingId}" style="font-size:0.95rem;font-weight:700;color:#0f172a;text-decoration:none;display:block;margin-bottom:0.2rem;">${title}</a>
+                        <a href="#/oglas?id=${encodeURIComponent(fav.listingId)}" style="font-size:0.95rem;font-weight:700;color:#0f172a;text-decoration:none;display:block;margin-bottom:0.2rem;">${title}</a>
                         ${priceStr ? `<span style="font-size:0.9rem;font-weight:700;color:#2563eb;">${priceStr}</span>` : ''}
                     </div>
-                    <button class="remove-liked-btn" data-id="${fav.listingId}" title="${t('profile_remove_liked') || 'Odstrani'}" style="padding:6px 14px;font-size:0.78rem;font-weight:600;border:1.5px solid #fecaca;background:#fef2f2;color:#dc2626;border-radius:0.5rem;cursor:pointer;font-family:inherit;flex-shrink:0;">${t('profile_remove_liked') || 'Odstrani'}</button>
+                    <button class="remove-liked-btn" data-id="${escHtml(fav.listingId)}" title="${t('profile_remove_liked') || 'Odstrani'}" style="padding:6px 14px;font-size:0.78rem;font-weight:600;border:1.5px solid #fecaca;background:#fef2f2;color:#dc2626;border-radius:0.5rem;cursor:pointer;font-family:inherit;flex-shrink:0;">${t('profile_remove_liked') || 'Odstrani'}</button>
                 </div>`;
             }).join('');
 

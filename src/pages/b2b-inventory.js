@@ -142,7 +142,7 @@ export async function initB2bInventoryPage() {
                         <tr>
                             <td>
                                 <div class="b2b-cell-primary">${esc(it.make)} ${esc(it.model)}</div>
-                                <div class="b2b-cell-sub">${it.year || '—'}${it.source ? ' · ' + esc(it.source) : ''}</div>
+                                <div class="b2b-cell-sub">${esc(it.year || '—')}${it.source ? ' · ' + esc(it.source) : ''}</div>
                             </td>
                             <td><code class="b2b-code">${esc(it.vin || '—')}</code></td>
                             <td>${days != null ? `${days} dni` : '—'}</td>

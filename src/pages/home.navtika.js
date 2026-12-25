@@ -443,7 +443,7 @@ function card(l) {
     return `
     <a href="#/oglas?id=${encodeURIComponent(l.id)}" class="glass-card carousel-card" style="min-width:260px;max-width:280px;overflow:hidden;border-radius:1.25rem;text-decoration:none;color:inherit;display:flex;flex-direction:column;">
         <div style="position:relative;aspect-ratio:4/3;background:#e2e8f0;overflow:hidden;">
-            <img src="${img}" alt="${esc(l.title || '')}" style="width:100%;height:100%;object-fit:cover;" loading="lazy">
+            <img src="${esc(img)}" alt="${esc(l.title || '')}" style="width:100%;height:100%;object-fit:cover;" loading="lazy">
             ${l.isRental ? `<span class="rental-badge" style="position:absolute;top:.6rem;left:.6rem;">Najem</span>` : ''}
         </div>
         <div style="padding:.85rem 1rem;display:flex;flex-direction:column;gap:.3rem;">

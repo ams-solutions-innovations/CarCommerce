@@ -1,4 +1,5 @@
 // toast.js — Global Toast Notification System
+import { escHtml } from './escHtml.js';
 
 let toastContainer = null;
 
@@ -27,7 +28,7 @@ export function showToast(message, icon = 'check-circle', action = null) {
     // Ustvarjanje strukture
     toast.innerHTML = `
         <i data-lucide="${icon}"></i>
-        <span>${message}</span>
+        <span>${escHtml(message)}</span>
         ${action ? `<button type="button" class="ux-toast-action" style="margin-left:10px;padding:3px 10px;border-radius:999px;border:1px solid currentColor;background:rgba(255,255,255,0.15);color:inherit;font-size:11.5px;font-weight:700;cursor:pointer">${action.label}</button>` : ''}
     `;
 

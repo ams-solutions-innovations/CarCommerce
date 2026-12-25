@@ -1274,7 +1274,7 @@ function peerCard(l) {
             <div class="gd-card-img">
                 ${img ? `<img src="${escAttr(img)}" alt="${escAttr(l.title || '')}" loading="lazy" />`
             : `<i data-lucide="${l.itemType === 'tire' ? 'disc-3' : l.itemType === 'oprema' ? 'shield' : 'wrench'}"></i>`}
-                <span class="gd-badge gd-badge--peer">${l.condition || t('gd_source_peer', 'Oglas')}</span>
+                <span class="gd-badge gd-badge--peer">${escHtml(l.condition || t('gd_source_peer', 'Oglas'))}</span>
             </div>
             <div class="gd-card-body">
                 <div class="gd-card-title">${escHtml(l.title || '')}</div>

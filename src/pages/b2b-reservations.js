@@ -325,7 +325,7 @@ function rowHtml(b) {
         dateCol = `<td colspan="2">
             <div style="display:flex;flex-wrap:wrap;gap:0.25rem;">
                 ${slots.map(s => `
-                    <button class="btn btn-sm b2b-btn-secondary" style="font-size:0.75rem;padding:0.25rem 0.5rem;" data-action="confirm-slot" data-id="${b.id}" data-date="${s.date}" data-time="${s.time}">
+                    <button class="btn btn-sm b2b-btn-secondary" style="font-size:0.75rem;padding:0.25rem 0.5rem;" data-action="confirm-slot" data-id="${b.id}" data-date="${esc(s.date)}" data-time="${esc(s.time)}">
                         ${esc(s.date)} ob ${esc(s.time)}
                     </button>
                 `).join('')}
@@ -341,7 +341,7 @@ function rowHtml(b) {
                 <div class="b2b-cell-sub">${esc(b.customerContact || '')}</div>
             </td>
             <td>${esc(services)}</td>
-            <td>${priceStr}</td>
+            <td>${esc(priceStr)}</td>
             <td>
                 <select class="b2b-status-select" data-action="status" data-id="${b.id}" style="background:${meta.bg};color:${meta.color};">
                     ${Object.entries(STATUS_META).map(([k, v]) => `<option value="${k}" ${k === b.status ? 'selected' : ''}>${v.label}</option>`).join('')}

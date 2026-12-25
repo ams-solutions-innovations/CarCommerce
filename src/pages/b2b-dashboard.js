@@ -41,7 +41,7 @@ export async function initB2bDashboardPage() {
                     <li><strong>Ime podjetja:</strong> ${esc(profile?.companyDetails?.companyName || '—')}</li>
                     <li><strong>Davčna:</strong> ${esc(profile?.companyDetails?.taxId || '—')}</li>
                     <li><strong>Naslov:</strong> ${esc(profile?.companyDetails?.address || '—')}</li>
-                    <li><strong>Dejavnosti:</strong> ${roles.length ? roles.map(r => roleLabel(r)).join(', ') : '—'}</li>
+                    <li><strong>Dejavnosti:</strong> ${roles.length ? esc(roles.map(r => roleLabel(r)).join(', ')) : '—'}</li>
                     <li><strong>Status:</strong> ${profile?.businessTier === 'verified' ? '<span class="b2b-badge-ok">Verificirano</span>' : '<span class="b2b-badge-warn">V preverjanju</span>'}</li>
                 </ul>
             </section>

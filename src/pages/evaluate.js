@@ -190,14 +190,14 @@ function bindEvaluationLogic() {
                 const km = l.mileageKm || l.mileage || l.engineHours;
                 const unit = PLATFORM.id === 'navtika' ? ' ur' : ' km';
                 html += `
-                    <a href="#/oglas?id=${l.id}" target="_blank" class="listing-card glass-card" style="text-decoration:none; color:inherit; display:block; padding:0; overflow:hidden; border-radius:1rem;">
+                    <a href="#/oglas?id=${encodeURIComponent(l.id)}" target="_blank" class="listing-card glass-card" style="text-decoration:none; color:inherit; display:block; padding:0; overflow:hidden; border-radius:1rem;">
                         <div style="position:relative; padding-top:60%; overflow:hidden;">
-                            <img src="${imgUrl}" alt="${escHtml(l.title || l.make + ' ' + l.model)}" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover;">
+                            <img src="${escHtml(imgUrl)}" alt="${escHtml(l.title || l.make + ' ' + l.model)}" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover;">
                         </div>
                         <div style="padding:10px;">
                             <div style="font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escHtml(l.make)} ${escHtml(l.model)}</div>
                             <div style="font-size:16px; font-weight:bold; color:var(--color-primary-start); margin:4px 0;">${lPrice}</div>
-                            <div style="font-size:12px; color:#6b7280;">L. ${l.year} • ${km ? new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(km) + unit : '—'}</div>
+                            <div style="font-size:12px; color:#6b7280;">L. ${escHtml(l.year)} • ${km ? new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(km) + unit : '—'}</div>
                         </div>
                     </a>
                 `;

@@ -81,21 +81,21 @@ function renderComparison() {
             .join('');
 
         gridHTML += `
-        <div class="compare-col" data-compare-id="${car.id}">
+        <div class="compare-col" data-compare-id="${escHtml(car.id)}">
             <div class="compare-col-img">
-                <img src="${car.image}" alt="${escHtml(car.title)}" loading="lazy">
+                <img src="${escHtml(car.image)}" alt="${escHtml(car.title)}" loading="lazy">
             </div>
             <div class="compare-col-header">
                 <h2 class="compare-col-title">${escHtml(car.title)}</h2>
                 <p class="compare-col-subtitle">${escHtml(car.subtitle || '')}</p>
                 <div class="compare-col-price-row">
-                    <span class="compare-col-price">${car.price || '—'}</span>
-                    <span class="price-rating rating-${rating.color}">${rating.label}</span>
+                    <span class="compare-col-price">${escHtml(car.price || '—')}</span>
+                    <span class="price-rating rating-${escHtml(rating.color)}">${escHtml(rating.label)}</span>
                 </div>
             </div>
             <div class="compare-specs">${specRows}</div>
             <div class="compare-col-footer">
-                <button class="compare-remove-btn" data-remove-id="${car.id}">
+                <button class="compare-remove-btn" data-remove-id="${escHtml(car.id)}">
                     <i data-lucide="x"></i> ${t('compare_remove', 'Odstrani')}
                 </button>
                 <button type="button" class="compare-contact-btn" disabled hidden>

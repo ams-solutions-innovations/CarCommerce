@@ -1,5 +1,6 @@
 // b2b-profile-editor.js — CMS for public business profile
 import { mountB2BShell } from '../layouts/b2b-layout.js';
+import { webUrl } from '../utils/escHtml.js';
 import { getMyBusiness, saveMyBusiness, uploadBusinessAsset, listServices, profileChecklist, profileCompleteness } from '../services/b2bService.js';
 import { getB2BProfile, getRoles } from '../core/b2bContext.js';
 import { navigateTo } from '../router.js';
@@ -264,7 +265,7 @@ export async function initB2bProfileEditorPage() {
         document.getElementById('profilePreview').innerHTML = `
             <div class="preview-cover" style="${data.coverImage ? `background-image:url('${data.coverImage}')` : ''}"></div>
             <div class="preview-header">
-                <div class="preview-logo">${data.logo ? `<img src="${data.logo}" alt=""/>` : '<i data-lucide="building-2"></i>'}</div>
+                <div class="preview-logo">${data.logo ? `<img src="${esc(data.logo)}" alt=""/>` : '<i data-lucide="building-2"></i>'}</div>
                 <div>
                     <h3>${esc(data.name || 'Ime podjetja')}</h3>
                     ${data.tagline ? `<p class="preview-tagline">${esc(data.tagline)}</p>` : ''}
@@ -321,7 +322,7 @@ export async function initB2bProfileEditorPage() {
                                     <div class="fp-svc-name">${esc(s.name)}</div>
                                     ${s.description ? `<div class="fp-svc-desc">${esc(s.description)}</div>` : ''}
                                     <div class="fp-svc-meta">
-                                        ${s.duration ? `<span><i data-lucide="clock"></i> ${s.duration} min</span>` : ''}
+                                        ${s.duration ? `<span><i data-lucide="clock"></i> ${esc(s.duration)} min</span>` : ''}
                                         <span class="fp-svc-price">${priceLabel(s)}</span>
                                     </div>
                                 </div>
@@ -363,7 +364,7 @@ export async function initB2bProfileEditorPage() {
                     ${data.contact.address ? `<div class="fp-info-item"><i data-lucide="map-pin"></i> ${esc(data.contact.address)}</div>` : ''}
                     ${data.contact.phone ? `<div class="fp-info-item"><i data-lucide="phone"></i> ${esc(data.contact.phone)}</div>` : ''}
                     ${data.contact.email ? `<div class="fp-info-item"><i data-lucide="mail"></i> ${esc(data.contact.email)}</div>` : ''}
-                    ${data.contact.website ? `<div class="fp-info-item"><i data-lucide="globe"></i> <a href="${esc(data.contact.website)}" target="_blank" rel="noopener">${esc(data.contact.website.replace(/^https?:\/\//, ''))}</a></div>` : ''}
+                    ${webUrl(data.contact.website) ? `<div class="fp-info-item"><i data-lucide="globe"></i> <a href="${esc(webUrl(data.contact.website))}" target="_blank" rel="noopener">${esc(data.contact.website.replace(/^https?:\/\//, ''))}</a></div>` : ''}
                 </div>
 
                 <div class="fp-body">

@@ -459,14 +459,14 @@ async function loadListingsTable() {
                   <td><input type="checkbox" class="lst-row-check" value="${l.id}"></td>
                   <td>
                     <div class="adm-listing-cell">
-                      ${l.images?.exterior?.[0] ? `<img src="${l.images.exterior[0]}" class="adm-thumb">` : `<div class="adm-thumb adm-thumb--empty">${PLATFORM.thumbFallback}</div>`}
+                      ${l.images?.exterior?.[0] ? `<img src="${escHtml(l.images.exterior[0])}" class="adm-thumb">` : `<div class="adm-thumb adm-thumb--empty">${PLATFORM.thumbFallback}</div>`}
                       <div>
                         <strong>${escHtml(l.title || l.make || '')} ${escHtml(l.variant || '')}</strong>
-                        <div class="adm-sub">${l.year || ''} · ${fmtMileage(l.mileageKm || l.mileage)} · ${escHtml(l.fuel || '')}</div>
+                        <div class="adm-sub">${escHtml(l.year || '')} · ${fmtMileage(l.mileageKm || l.mileage)} · ${escHtml(l.fuel || '')}</div>
                       </div>
                     </div>
                   </td>
-                  <td><span class="adm-cat-badge adm-cat-${l.category || 'avto'}">${l.category || 'avto'}</span></td>
+                  <td><span class="adm-cat-badge adm-cat-${escHtml(l.category || 'avto')}">${escHtml(l.category || 'avto')}</span></td>
                   <td>
                     <select class="adm-inline-select" onchange="window.__lstStatusChange('${l.id}', this.value)">
                       <option value="active" ${l.status === 'active' ? 'selected' : ''}>Aktiven</option>
@@ -1181,7 +1181,7 @@ async function renderTaxonomyProposalsTab() {
         const typeBadge = { linija: 'adm-badge-blue', equipment: 'adm-badge-green', make: 'adm-badge-orange', model: 'adm-badge-orange', vrsta: 'adm-badge-orange' };
         const rows = all.map(p => `
           <tr data-proposal-id="${escHtml(p.id)}">
-            <td><span class="adm-badge ${typeBadge[p.type] || 'adm-badge-gray'}">${typeLabel[p.type] || p.type}</span></td>
+            <td><span class="adm-badge ${typeBadge[p.type] || 'adm-badge-gray'}">${escHtml(typeLabel[p.type] || p.type)}</span></td>
             <td>${escHtml(p.brand || '—')}</td>
             <td>${escHtml(p.category || p.model || '—')}</td>
             <td>
@@ -1259,7 +1259,7 @@ async function loadTaxTree(cat) {
             typeFilterEl.style.display = '';
             const curVal = typeFilterEl.value;
             typeFilterEl.innerHTML = '<option value="">Vse vrste</option>' +
-                allTypes.map(t => `<option value="${t}"${t === curVal ? ' selected' : ''}>${escHtml(t)}</option>`).join('');
+                allTypes.map(t => `<option value="${escHtml(t)}"${t === curVal ? ' selected' : ''}>${escHtml(t)}</option>`).join('');
         } else {
             typeFilterEl.style.display = 'none';
         }
@@ -1390,7 +1390,7 @@ async function renderTaxTable(cat) {
             typeFilterEl.style.display = '';
             const curVal = typeFilterEl.value;
             typeFilterEl.innerHTML = '<option value="">Vse vrste</option>' +
-                allTypes.map(t => `<option value="${t}"${t === curVal ? ' selected' : ''}>${escHtml(t)}</option>`).join('');
+                allTypes.map(t => `<option value="${escHtml(t)}"${t === curVal ? ' selected' : ''}>${escHtml(t)}</option>`).join('');
         } else {
             typeFilterEl.style.display = 'none';
         }
@@ -1401,7 +1401,7 @@ async function renderTaxTable(cat) {
             catFilterEl.style.display = '';
             const curCatVal = catFilterEl.value;
             catFilterEl.innerHTML = '<option value="">Vse kategorije</option>' +
-                allCats.map(c => `<option value="${c}"${c === curCatVal ? ' selected' : ''}>${escHtml(c)}</option>`).join('');
+                allCats.map(c => `<option value="${escHtml(c)}"${c === curCatVal ? ' selected' : ''}>${escHtml(c)}</option>`).join('');
         } else if (catFilterEl) {
             catFilterEl.style.display = 'none';
         }
@@ -1511,9 +1511,9 @@ async function renderTaxTable(cat) {
                         <td>${escHtml(r.trim)}</td>
                         ${cat === 'avto'
                             ? `<td>${escHtml(r.specs.fuel_type || '—')}</td>
-                               <td>${r.specs.engine_capacity_cc ? `${r.specs.engine_capacity_cc} cc` : '—'}</td>`
+                               <td>${r.specs.engine_capacity_cc ? `${escHtml(r.specs.engine_capacity_cc)} cc` : '—'}</td>`
                             : isIzvenkrmni
-                                ? `<td>${r.specs.horsepower_km ? `${r.specs.horsepower_km} KM` : '—'}</td>`
+                                ? `<td>${r.specs.horsepower_km ? `${escHtml(r.specs.horsepower_km)} KM` : '—'}</td>`
                                 : cat === 'plovila' ? '' : `<td class="tax-spec-cell">${specText}</td>`
                         }
                         <td>
@@ -1713,30 +1713,30 @@ function buildSpecFieldsHtml(cat, values = {}) {
           <div class="adm-form-row">
             <label>Prostornina motorja (cc)</label>
             <input id="spec-engine-cc" class="adm-input" type="number" min="50" max="10000"
-              placeholder="npr. 1995" value="${v.engine_capacity_cc || ''}">
+              placeholder="npr. 1995" value="${escHtml(v.engine_capacity_cc || '')}">
           </div>
           <div id="spec-consumption-wrap" class="tax-ev-conditional">
             <div class="adm-form-row">
               <label>Poraba — mesto (l/100km)</label>
               <input id="spec-cons-city" class="adm-input" type="number" step="0.1" min="0.1" max="99.9"
-                value="${v.fuel_consumption_city || ''}">
+                value="${escHtml(v.fuel_consumption_city || '')}">
             </div>
             <div class="adm-form-row">
               <label>Poraba — cesta (l/100km)</label>
               <input id="spec-cons-highway" class="adm-input" type="number" step="0.1" min="0.1" max="99.9"
-                value="${v.fuel_consumption_highway || ''}">
+                value="${escHtml(v.fuel_consumption_highway || '')}">
             </div>
             <div class="adm-form-row">
               <label>Poraba — skupna (l/100km)</label>
               <input id="spec-cons-combined" class="adm-input" type="number" step="0.1" min="0.1" max="99.9"
-                value="${v.fuel_consumption_combined || ''}">
+                value="${escHtml(v.fuel_consumption_combined || '')}">
             </div>
           </div>
           <div id="spec-ev-wrap" class="tax-ev-conditional" style="display:none">
             <div class="adm-form-row">
               <label>El. doseg (km)</label>
               <input id="spec-ev-range" class="adm-input" type="number" min="1" max="2000"
-                value="${v.electric_range_km || ''}">
+                value="${escHtml(v.electric_range_km || '')}">
             </div>
           </div>`;
     }
@@ -1778,7 +1778,7 @@ function buildSpecFieldsHtml(cat, values = {}) {
       <div class="adm-form-row">
         <label>Poraba (l/100km)</label>
         <input id="spec-cons-combined" class="adm-input" type="number" step="0.1" min="0.1" max="99.9"
-          value="${v.fuel_consumption || ''}">
+          value="${escHtml(v.fuel_consumption || '')}">
       </div>
       <div class="adm-form-row">
         <label>Tovornost (opcijsko, max 20 znakov)</label>
@@ -2164,7 +2164,7 @@ async function renderVozilaUvoz() {
             showToast('Uvoz uspešen!', 'success');
             await addAuditLog(_adminUser.uid, _adminUser.displayName, 'VEHICLE_IMPORT', 'taxonomy', { imported: result.imported, skipped: result.skipped });
         } catch (e) {
-            document.getElementById('voz-result').innerHTML = `<div class="adm-alert adm-alert-error">Napaka: ${e.message}</div>`;
+            document.getElementById('voz-result').innerHTML = `<div class="adm-alert adm-alert-error">Napaka: ${escHtml(e.message)}</div>`;
         }
         btn.disabled = false; btn.textContent = '📥 Uvozi';
     });
@@ -3216,9 +3216,9 @@ async function loadScrapingSourcesTable() {
               <td>${s.status === 'paused' ? '<span class="adm-badge adm-badge-gray">Pavza</span>' : '<span class="adm-badge adm-badge-blue">Aktiven</span>'}</td>
               <td style="font-size:.8rem">${s.lastScrapedAt ? fmtDate(s.lastScrapedAt) : '—'}</td>
               <td style="white-space:nowrap">
-                <button class="adm-btn adm-btn-xs" data-edit="${s.id}">Uredi</button>
+                <button class="adm-btn adm-btn-xs" data-edit="${escHtml(s.id)}">Uredi</button>
                 <button class="adm-btn adm-btn-xs ${s.approved ? '' : 'adm-btn-green'}" data-toggle="${s.id}">${s.approved ? 'Prekliči' : 'Odobri'}</button>
-                <button class="adm-btn adm-btn-xs adm-btn-red" data-del="${s.id}">Izbriši</button>
+                <button class="adm-btn adm-btn-xs adm-btn-red" data-del="${escHtml(s.id)}">Izbriši</button>
               </td>
             </tr>`).join('')}
           </tbody></table>`;
@@ -3349,8 +3349,8 @@ async function loadCatalogTable() {
               <td>${p.offerCount ?? (p.offers || []).length}</td>
               <td>${p.status === 'hidden' ? '<span class="adm-badge adm-badge-gray">Skrit</span>' : '<span class="adm-badge adm-badge-green">Aktiven</span>'}</td>
               <td style="white-space:nowrap">
-                <button class="adm-btn adm-btn-xs" data-edit="${p.id}">Uredi</button>
-                <button class="adm-btn adm-btn-xs adm-btn-red" data-del="${p.id}">Izbriši</button>
+                <button class="adm-btn adm-btn-xs" data-edit="${escHtml(p.id)}">Uredi</button>
+                <button class="adm-btn adm-btn-xs adm-btn-red" data-del="${escHtml(p.id)}">Izbriši</button>
               </td>
             </tr>`).join('')}
           </tbody></table>`;

@@ -442,7 +442,7 @@ function renderCarCard(car) {
             ${car.isNew ? `<span class="badge-new-pill overlay">${t('badge_new', 'NOVO')}</span>` : ''}
             ${car.isRental
                 ? `<span class="rental-overlay-badge">${lang === 'sl' ? 'Najem' : 'Rental'}${car.skipperOptional ? (lang === 'sl' ? ' · skipper opcijsko' : ' · skipper optional') : ''}</span>`
-                : (car.condition ? `<span class="condition-overlay-badge">${car.condition}</span>` : '')}
+                : (car.condition ? `<span class="condition-overlay-badge">${escHtml(car.condition)}</span>` : '')}
 
             ${images.length > 1 ? `
                 <div class="listing-carousel-dots">
@@ -1248,7 +1248,7 @@ function bindSidebarAccordions() {
 function makePill(label, onRemove) {
     const span = document.createElement('span');
     span.className = 'sidebar-active-pill';
-    span.innerHTML = `${label} <button type="button" class="sidebar-pill-remove" aria-label="Odstrani">×</button>`;
+    span.innerHTML = `${escHtml(label)} <button type="button" class="sidebar-pill-remove" aria-label="Odstrani">×</button>`;
     span.querySelector('.sidebar-pill-remove').addEventListener('click', onRemove);
     return span;
 }
@@ -1267,7 +1267,7 @@ function renderActivePills(containerId, values, onRemove) {
     values.forEach(val => {
         const pill = document.createElement('span');
         pill.className = 'sidebar-active-pill';
-        pill.innerHTML = `${val} <button type="button" class="sidebar-pill-remove" aria-label="Odstrani">&times;</button>`;
+        pill.innerHTML = `${escHtml(val)} <button type="button" class="sidebar-pill-remove" aria-label="Odstrani">&times;</button>`;
         pill.querySelector('.sidebar-pill-remove').addEventListener('click', (e) => {
             e.preventDefault();
             onRemove(val);
@@ -1463,7 +1463,7 @@ function updateMftPills() {
     if (region?.value) labels.push(region.selectedOptions[0]?.text || region.value);
 
     container.innerHTML = labels
-        .map(l => `<span class="mft-pill">${l}</span>`)
+        .map(l => `<span class="mft-pill">${escHtml(l)}</span>`)
         .join('');
 }
 

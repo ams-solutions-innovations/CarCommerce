@@ -201,11 +201,11 @@ export function renderAutoHubAuctionCard(listing, auction) {
     }
 
     return `
-    <article class="card lc az-c ${isHot ? 'hot' : ''}" data-id="${listing.id}" data-type="${aType}">
+    <article class="card lc az-c ${isHot ? 'hot' : ''}" data-id="${listing.id}" data-type="${escapeHtml(aType)}">
         <!-- PHOTO & COUNTDOWN BADGE -->
         <div class="lc-ph">
             ${imgUrl
-                ? `<img src="${imgUrl}" alt="${escapeHtml(title)}" loading="lazy">`
+                ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(title)}" loading="lazy">`
                 : `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#5a6b83;font-size:12px;font-weight:600;height:100%"><svg class="i" style="width:34px;height:34px;color:#9db0cb;stroke-width:1.4"><use href="#i-car"></use></svg>Brez fotografij</div>`
             }
             <span class="az-tm ${timerClass}" data-ends="${endsAt}">
@@ -219,7 +219,7 @@ export function renderAutoHubAuctionCard(listing, auction) {
         <!-- MAIN BODY -->
         <div class="lc-b">
             <div class="lc-t">
-                ${brandLogo ? `<img src="${brandLogo}" alt="" class="lg">` : ''}
+                ${brandLogo ? `<img src="${escapeHtml(brandLogo)}" alt="" class="lg">` : ''}
                 <div style="min-width:0">
                     <a href="/drazba?id=${listing.id}" class="d ttl" style="display:block;text-decoration:none;color:inherit">${escapeHtml(title)}</a>
                     <div class="sb2">${escapeHtml(subtitle)}</div>
@@ -228,14 +228,14 @@ export function renderAutoHubAuctionCard(listing, auction) {
 
             <!-- VEHICLE SPEC PILLS (ROUNDED BADGES WITH SVG ICONS) -->
             <div class="lc-s az-pills">
-                <span class="az-spec-pill"><svg class="i"><use href="#i-cal"></use></svg>${year}</span>
-                <span class="az-spec-pill num"><svg class="i"><use href="#i-gauge"></use></svg>${mileage}</span>
-                ${power ? `<span class="az-spec-pill num"><svg class="i"><use href="#i-zap"></use></svg>${power}</span>` : ''}
-                <span class="az-spec-pill ${fuelPillClass}"><svg class="i"><use href="${fuelIcon}"></use></svg>${fuel}</span>
-                ${transmission ? `<span class="az-spec-pill"><svg class="i"><use href="#i-gear"></use></svg>${transmission}</span>` : ''}
-                ${evRange ? `<span class="az-spec-pill ev num"><svg class="i"><use href="#i-battery"></use></svg><i>Domet</i> ${evRange} km</span>` : ''}
-                ${phevRange ? `<span class="az-spec-pill num"><svg class="i"><use href="#i-battery"></use></svg>${phevRange} km el.</span>` : ''}
-                ${consumption ? `<span class="az-spec-pill num"><svg class="i"><use href="#i-droplet"></use></svg>${consumption}</span>` : ''}
+                <span class="az-spec-pill"><svg class="i"><use href="#i-cal"></use></svg>${escapeHtml(year)}</span>
+                <span class="az-spec-pill num"><svg class="i"><use href="#i-gauge"></use></svg>${escapeHtml(mileage)}</span>
+                ${power ? `<span class="az-spec-pill num"><svg class="i"><use href="#i-zap"></use></svg>${escapeHtml(power)}</span>` : ''}
+                <span class="az-spec-pill ${fuelPillClass}"><svg class="i"><use href="${fuelIcon}"></use></svg>${escapeHtml(fuel)}</span>
+                ${transmission ? `<span class="az-spec-pill"><svg class="i"><use href="#i-gear"></use></svg>${escapeHtml(transmission)}</span>` : ''}
+                ${evRange ? `<span class="az-spec-pill ev num"><svg class="i"><use href="#i-battery"></use></svg><i>Domet</i> ${escapeHtml(evRange)} km</span>` : ''}
+                ${phevRange ? `<span class="az-spec-pill num"><svg class="i"><use href="#i-battery"></use></svg>${escapeHtml(phevRange)} km el.</span>` : ''}
+                ${consumption ? `<span class="az-spec-pill num"><svg class="i"><use href="#i-droplet"></use></svg>${escapeHtml(consumption)}</span>` : ''}
             </div>
 
             <!-- AUCTION BADGES -->
@@ -248,9 +248,9 @@ export function renderAutoHubAuctionCard(listing, auction) {
             <!-- STATS ROW -->
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px">
                 <div class="az-s">
-                    <span><svg class="i"><use href="#i-gavel"></use></svg><b>${bidCount}</b> ponudb</span>
-                    <span><svg class="i"><use href="#i-users"></use></svg><b>${bidderCount}</b> ponudnikov</span>
-                    <span><svg class="i"><use href="#i-eye"></use></svg><b>${watchersCount}</b> spremlja</span>
+                    <span><svg class="i"><use href="#i-gavel"></use></svg><b>${escapeHtml(bidCount)}</b> ponudb</span>
+                    <span><svg class="i"><use href="#i-users"></use></svg><b>${escapeHtml(bidderCount)}</b> ponudnikov</span>
+                    <span><svg class="i"><use href="#i-eye"></use></svg><b>${escapeHtml(watchersCount)}</b> spremlja</span>
                 </div>
                 ${reserveHtml}
             </div>

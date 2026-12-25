@@ -1,3 +1,5 @@
+import { escHtml } from '../utils/escHtml.js';
+
 // Country flags and signature colors data for Carcommerce / MojaNavtika.si
 
 export const COUNTRY_COLORS_RGB = {
@@ -99,7 +101,8 @@ export function getCountryFlag(valueOrName) {
   return `/images/flags/${code.toLowerCase()}.svg`;
 }
 
-export function getCountryOptionHtml(optText, optValue) {
+export function getCountryOptionHtml(label, optValue) {
+  const optText = escHtml(label);
   if (!optValue) return optText;
   const flagUrl = getCountryFlag(optValue || optText);
   const countryRgb = getCountryRgb(optValue || optText);
@@ -116,7 +119,8 @@ export function getCountryOptionHtml(optText, optValue) {
   return optText;
 }
 
-export function getCountryTriggerHtml(optText, optValue) {
+export function getCountryTriggerHtml(label, optValue) {
+  const optText = escHtml(label);
   if (!optValue) return optText;
   const flagUrl = getCountryFlag(optValue || optText);
   const countryRgb = getCountryRgb(optValue || optText);

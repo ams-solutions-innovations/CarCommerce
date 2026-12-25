@@ -49,7 +49,7 @@ function buildHero(biz) {
     biz.businessTypes.forEach(t => {
         const labels = { dealer: 'Avto hiša', service: 'Servis', vulcanizer: 'Vulkanizer', tuner: 'Tuning center', detailing: 'Avto detajling', carwash: 'Avtopralnica' };
         const icons = { dealer: 'building-2', service: 'wrench', vulcanizer: 'circle', tuner: 'gauge', detailing: 'sparkles', carwash: 'droplets' };
-        badges.push(`<span class="biz-badge ${t}"><i data-lucide="${icons[t] || 'store'}"></i>${labels[t] || t}</span>`);
+        badges.push(`<span class="biz-badge ${escHtml(t)}"><i data-lucide="${icons[t] || 'store'}"></i>${escHtml(labels[t] || t)}</span>`);
     });
     if (biz.verified) badges.push(`<span class="biz-badge verified"><i data-lucide="badge-check"></i>Verificirano</span>`);
     if (biz.authorizedBrands.length) badges.push(`<span class="biz-badge authorized"><i data-lucide="award"></i>Pooblaščen servis</span>`);
@@ -60,7 +60,7 @@ function buildHero(biz) {
 
     // CTA buttons
     const actions = [];
-    actions.push(`<a href="tel:${biz.contact.phone}" class="biz-cta-btn primary"><i data-lucide="phone"></i>Kontaktiraj</a>`);
+    actions.push(`<a href="tel:${escHtml(biz.contact.phone)}" class="biz-cta-btn primary"><i data-lucide="phone"></i>Kontaktiraj</a>`);
     if (['service', 'vulcanizer', 'detailing', 'carwash', 'tuner'].some(t => biz.businessTypes.includes(t))) {
         actions.push(`<button class="biz-cta-btn outline" id="bookingHeroBtn"><i data-lucide="calendar"></i>Rezerviraj termin</button>`);
     }
@@ -83,8 +83,8 @@ function renderBrandTag(b, isAuthorized = false) {
     const isAdaptive = isBrandMonochrome(b);
     const adaptiveClass = isAdaptive ? 'logo-adaptive' : '';
     const logoHtml = logoUrl
-        ? `<img src="${logoUrl}" class="biz-brand-tag-logo ${adaptiveClass}" alt="" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" /><span class="biz-brand-tag-badge" style="display:none;">${initial}</span>`
-        : `<span class="biz-brand-tag-badge">${initial}</span>`;
+        ? `<img src="${escHtml(logoUrl)}" class="biz-brand-tag-logo ${adaptiveClass}" alt="" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';" /><span class="biz-brand-tag-badge" style="display:none;">${escHtml(initial)}</span>`
+        : `<span class="biz-brand-tag-badge">${escHtml(initial)}</span>`;
     const authCls = isAuthorized ? ' authorized' : '';
     const authTitle = isAuthorized ? ' title="Pooblaščen"' : '';
     return `<span class="biz-brand-tag${authCls}" style="--brand-rgb: ${rgb};"${authTitle}>${logoHtml}<span>${escHtml(b)}</span></span>`;
@@ -235,9 +235,9 @@ function buildServicesTab(biz) {
             <div class="biz-service-icon">
                 <i data-lucide="${serviceIcons[s] || 'settings'}"></i>
             </div>
-            <div class="biz-service-name">${serviceLabels[s] || s}</div>
+            <div class="biz-service-name">${escHtml(serviceLabels[s] || s)}</div>
             <div class="biz-service-price">${servicePricesMock[s] || 'po dogovoru'}</div>
-            <button class="biz-service-cta" onclick="window.navigateTo('/booking?businessId=${biz.id}&service=${s}')">
+            <button class="biz-service-cta" data-service="${escHtml(s)}" onclick="window.navigateTo('/booking?businessId=${encodeURIComponent(biz.id)}&service=' + encodeURIComponent(this.dataset.service))">
                 Rezerviraj →
             </button>
         </div>

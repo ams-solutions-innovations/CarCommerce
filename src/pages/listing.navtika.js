@@ -5,7 +5,7 @@ import { PLATFORM } from '../config/platform.js';
 // Listing Detail Page — Carcommerce
 // ═══════════════════════════════════════════════════════════════════════════════
 
-import { escHtml } from '../utils/escHtml.js';
+import { escHtml, webUrl } from '../utils/escHtml.js';
 import { getListingById, recordListingView, getListingViewStats, formatPrice, getListings } from '../services/listingService.js';
 import { kmToMiles, kwToHp, l100kmToMpg, formatDisplacement, showCompareLimitToast } from '../utils/listingUtils.js';
 import { getVehicleRating } from '../utils/valuationScore.js';
@@ -1126,8 +1126,8 @@ function renderSellerCardHtml(l) {
                             <span class="lp-dealer-btn-main">${escHtml(email)}</span>
                         </div>
                     </a>` : ''}
-                    ${dd.website ? `
-                    <a href="${escHtml(dd.website)}" target="_blank" rel="noopener noreferrer" class="lp-dealer-btn lp-dealer-btn--web">
+                    ${webUrl(dd.website) ? `
+                    <a href="${escHtml(webUrl(dd.website))}" target="_blank" rel="noopener noreferrer" class="lp-dealer-btn lp-dealer-btn--web">
                         <i data-lucide="globe"></i>
                         <div>
                             <span class="lp-dealer-btn-sub">Uradna spletna stran</span>
@@ -1275,7 +1275,7 @@ function renderSimilarCard(l) {
             </div>
             <div class="lp-similar-body">
                 <div class="lp-similar-title">${escHtml(buildTitle(l))}</div>
-                <div class="lp-similar-meta">${l.year || ''}${distLabel ? ' · ' + distLabel : ''}${l.fuel ? ' · ' + l.fuel : ''}</div>
+                <div class="lp-similar-meta">${escHtml(l.year || '')}${distLabel ? ' · ' + distLabel : ''}${l.fuel ? ' · ' + escHtml(l.fuel) : ''}</div>
                 <div class="lp-similar-price">${price}</div>
             </div>
         </a>`;

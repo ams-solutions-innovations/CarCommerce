@@ -41,7 +41,7 @@ function getTypeBadgesHtml(business) {
     const type = business.businessTypes[0];
     // Platform-aware label (avto: Avto hiša/Servis/Vulkanizer, navtika: vessel roles)
     const label = getTypeLabels(business)[0] || type;
-    return `<span class="biz-type-badge ${type}">${label}</span>`;
+    return `<span class="biz-type-badge ${escHtml(type)}">${escHtml(label)}</span>`;
 }
 
 // ── Render business list ─────────────────────────────────────
@@ -72,7 +72,7 @@ function renderBusinessList(businesses) {
 
         return `
         <div class="biz-card" data-biz-id="${biz.id}" onclick="window._openBizProfile('${biz.id}')">
-            <img class="biz-card-logo" src="${biz.logo}" alt="${escHtml(biz.name)}" />
+            <img class="biz-card-logo" src="${escHtml(biz.logo)}" alt="${escHtml(biz.name)}" />
             <div class="biz-card-body">
                 <div class="biz-card-name">${escHtml(biz.name)}</div>
                 <div class="biz-card-meta">
@@ -138,14 +138,14 @@ function buildPopupHtml(biz) {
     const typeLabels = getTypeLabels(biz);
     const typeBadges = typeLabels.map(l => {
         const cls = biz.businessTypes.length > 1 ? 'multi' : biz.businessTypes[0];
-        return `<span class="biz-type-badge ${cls}">${l}</span>`;
+        return `<span class="biz-type-badge ${escHtml(cls)}">${escHtml(l)}</span>`;
     }).join('');
     const stars = '★'.repeat(Math.round(biz.rating));
 
     return `
     <div class="map-popup">
         <div class="map-popup-header">
-            <img class="map-popup-logo" src="${biz.logo}" alt="${escHtml(biz.name)}" />
+            <img class="map-popup-logo" src="${escHtml(biz.logo)}" alt="${escHtml(biz.name)}" />
             <div>
                 <div class="map-popup-name">${escHtml(biz.name)}</div>
                 <div class="map-popup-city">${escHtml(biz.location.city)}</div>

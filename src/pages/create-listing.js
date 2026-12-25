@@ -3701,7 +3701,7 @@ function renderThumbs() {
 
     grid.innerHTML = urls.map((url, i) => `
         <div class="cl-thumb ${isExterior && i === state.coverIndex ? 'is-cover' : ''}" data-idx="${i}">
-            <img src="${url}" alt="${t('cl_label_color') || 'Slika'} ${i + 1}" />
+            <img src="${escHtml(url)}" alt="${t('cl_label_color') || 'Slika'} ${i + 1}" />
             ${isExterior && i === state.coverIndex ? `<span class="cl-thumb-cover-badge">${t('cl_media_cover_badge')}</span>` : ''}
             <button class="cl-thumb-remove" data-remove="${i}" title="${t('cl_btn_remove') || 'Odstrani'}">×</button>
         </div>`).join('');
@@ -4854,7 +4854,7 @@ function renderReviewStep() {
     const tierLabels = { free: t('cl_tier_free'), homepage: t('cl_tier_featured'), sponsored: t('cl_tier_sponsored') };
 
     const imgPreview = state._exteriorUrls.length > 0
-        ? `<img src="${state._exteriorUrls[state.coverIndex]}" alt="Naslovna" style="width:100%;height:200px;object-fit:cover;border-radius:0.85rem;margin-bottom:1rem;" />`
+        ? `<img src="${escHtml(state._exteriorUrls[state.coverIndex])}" alt="Naslovna" style="width:100%;height:200px;object-fit:cover;border-radius:0.85rem;margin-bottom:1rem;" />`
         : '';
 
     function section(title, stepId, rows) {

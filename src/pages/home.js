@@ -139,10 +139,10 @@ function setupRotatingAds() {
                     ${getKmPill(car.mileage)}
                 </div>
                 <div class="spec-row centered">
-                    ${car.engineCc ? `<div class="spec-pill displacement-pill" data-cc="${car.engineCc}"><i data-lucide="cog"></i><span>${new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(car.engineCc)} cc</span></div>` : ''}
-                    ${car.engineStroke ? `<div class="spec-pill stroke-pill" title="Takt motorja: ${car.engineStroke}"><i data-lucide="activity"></i><strong>${car.engineStroke}</strong></div>` : ''}
+                    ${car.engineCc ? `<div class="spec-pill displacement-pill" data-cc="${escHtml(car.engineCc)}"><i data-lucide="cog"></i><span>${new Intl.NumberFormat('sl-SI', { useGrouping: 'always' }).format(car.engineCc)} cc</span></div>` : ''}
+                    ${car.engineStroke ? `<div class="spec-pill stroke-pill" title="Takt motorja: ${escHtml(car.engineStroke)}"><i data-lucide="activity"></i><strong>${escHtml(car.engineStroke)}</strong></div>` : ''}
                 </div>
-                ${car.engineType ? `<div class="spec-row centered"><div class="spec-pill type-pill" title="Vrsta motorja: ${car.engineType}"><i data-lucide="cpu"></i><strong>${car.engineType}</strong></div></div>` : ''}
+                ${car.engineType ? `<div class="spec-row centered"><div class="spec-pill type-pill" title="Vrsta motorja: ${escHtml(car.engineType)}"><i data-lucide="cpu"></i><strong>${escHtml(car.engineType)}</strong></div></div>` : ''}
             </div>`;
 
         const carSpecs = `
@@ -164,10 +164,10 @@ function setupRotatingAds() {
         return `
             <div class="sponsored-mini-card-wrapper">
                 <a href="#/oglas?id=${car.id}" class="sponsored-mini-card">
-                    <img src="${img}" alt="${escHtml(car.title)}">
+                    <img src="${escHtml(img)}" alt="${escHtml(car.title)}">
                     <h4 class="sponsored-title">${escHtml(car.make)} ${escHtml(car.model)}</h4>
                     ${isMoto ? motoSpecs : carSpecs}
-                    <div class="sponsored-price">${price}</div>
+                    <div class="sponsored-price">${escHtml(price)}</div>
                 </a>
             </div>
         `;
@@ -266,7 +266,7 @@ function renderListingsSection(containerId, sectionId, listings, hideIfEmpty = f
         return `
             <div class="sponsored-mini-card-wrapper">
                 <a href="#/oglas?id=${listing.id}" class="sponsored-mini-card" onclick="window.scrollTo({top:0,behavior:'smooth'})">
-                    <img src="${imgUrl}" alt="${escHtml(listing.make)} ${escHtml(listing.model)}">
+                    <img src="${escHtml(imgUrl)}" alt="${escHtml(listing.make)} ${escHtml(listing.model)}">
                     <h4 class="sponsored-title">${escHtml(listing.make)} ${escHtml(listing.model)}</h4>
                     <div class="sponsored-specs centered">
                         <div class="spec-row centered">
@@ -280,7 +280,7 @@ function renderListingsSection(containerId, sectionId, listings, hideIfEmpty = f
                             ${getChargingPills(listing)}
                         </div>
                     </div>
-                    <div class="sponsored-price">${price}</div>
+                    <div class="sponsored-price">${escHtml(price)}</div>
                 </a>
             </div>
         `;
