@@ -1,6 +1,6 @@
 # Načrt izvedbe: od dev različice do javnega zagona
 
-Pripravljeno 24. 12. 2026 po pregledu veje `dev` (`b7e0b09`), objavljenih strani in javno dostopnega dela obeh baz. Do 25. 12. dopolnjeno po odpravljanju napak (naloga 1.11) in objavi varnostnega popravka (naloga 0.8).
+Pripravljeno 24. 12. 2026 po pregledu veje `dev` (`b7e0b09`), objavljenih strani in javno dostopnega dela obeh baz. Do 25. 12. dopolnjeno po odpravljanju napak (naloga 1.11), objavi varnostnega popravka (naloga 0.8), prvi objavi na dev s skripto (naloga 1.10), vnosu testnih podatkov (naloga 1.8) in popravkih prikaza, ki so jih ti razkrili (naloga 1.13).
 
 **Končni cilj** (povzet po [ROADMAP](../.planning/ROADMAP.md)): CarCommerce in MojaNavtika sta javno odprta z vsemi zgrajenimi funkcijami. Ljudje kupujejo in prodajajo prek oglasov in klepeta, podjetja vodijo zalogo in rezervacije, portal zasluži z izpostavitvijo oglasov, paketi in dražbami. Gostovanje, pošta, izdajanje računov in pravna besedila so urejeni.
 
@@ -10,7 +10,7 @@ Teh šest stvari čaka na vas. Prve tri so nujne.
 
 1. **Paket na Railway.** Preizkusno obdobje se izteče najpozneje 6. 1. 2027. Brez paketa se produkcijski in dev API ustavita, po izteku pa je treba oba znova objaviti (naloga 0.1).
 2. **Nabiralnik za `info@carcommerce.net`.** Izberite nabiralnik, ki naj sprejema pošto za ta naslov. Zapise v DNS pripravi Claude (naloga 0.2).
-3. **Objava na dev.** Potrdite jo. Na dev gredo tri nove migracije, API in portal CarCommerce (naloga 1.10), potem lahko vse novo preizkusite sami.
+3. **Ročni preizkus na dev.** Vse novo je od 25. 12. na https://dev.carcommerce-site.pages.dev, skupaj s testnimi dražbami, najemi, podjetji in deli (naloga 1.8). Registrirajte se s pravim naslovom in objavite oglas s fotografijami (naloga 1.7).
 4. **Paket Supabase za produkcijo.** Izberite takega z dnevnimi varnostnimi kopijami (naloga 0.5).
 5. **Javna kopija portala na GitHub Pages.** Potrdite, da jo ugasnemo (naloga 0.6).
 6. **Pravnik in računovodja.** Pošljite jima vprašanja s konca dokumenta, ker od odgovorov so odvisne faze 4, 5 in 6.
@@ -19,14 +19,14 @@ Teh šest stvari čaka na vas. Prve tri so nujne.
 
 **Deluje** (preverjeno 24. in 25. 12.)
 
-- Vsi samodejni testi na čisti kopiji: 87 enotnih, 78 za API, 383 v brskalniku, 4 za zaščito pred roboti, migracije z vračanjem, gradnja obeh portalov in iskanje po 10.000 oglasih. Od 25. 12. so zeleni tudi na GitHubu, na `dev` in na `main`.
+- Vsi samodejni testi na čisti kopiji: 94 enotnih, 78 za API, 390 v brskalniku, 4 za zaščito pred roboti, migracije z vračanjem, gradnja obeh portalov in iskanje po 10.000 oglasih. Od 25. 12. so zeleni tudi na GitHubu, na `dev` in na `main`.
 - Oba produkcijska portala, produkcijski API in dev okolje se odzivajo. Portala od 25. 12. tečeta na novi izdaji z varnostnim popravkom (naloga 0.8).
 - Oglasi, iskanje, uporabniški računi, administracija, podjetja, rezervacije in dražbe so zgrajeni in na dev vklopljeni.
 
 **Manjka**
 
 - Veja `main` zaostaja za `dev` za več kot 35 commitov, produkcijski bazi manjka šest migracij. Na obeh portalih je 0 oglasov.
-- Popravki iz nalog 0.7 in 1.1–1.11 so od 25. 12. na veji `dev`. Preizkusiti jih bo mogoče po objavi na dev (naloga 1.10).
+- Popravki iz nalog 0.7, 1.1–1.11 in 1.13 so od 25. 12. na dev portalu, v produkcijo pridejo s fazo 2.
 - Klepet ni začet. Sporočilo z oglasa prodajalec dobi po e-pošti, za povpraševanja podjetjem, rezervacije in shranjena iskanja pa se pošta ne pošilja.
 - Računov za plačila portal ne izdaja, plačila pa delujejo samo kot simulacija pri dražbah na dev.
 - MojaNavtika nima dev portala, lastne domene in kontaktnega obrazca.
@@ -96,17 +96,29 @@ Popravki iz tega pregleda (Claude)
   - **Motorna kolesa:** pogon (veriga, jermen, kardan), IMU, Anti-Wheelie in povezane zavore.
   - **Plovila:** kategorija CE, takt, zagon, upravljanje, trim, polnjenje in dolžina noge motorja, kobilica, glavno jadro, število sedežev vodnega skuterja, največje število oseb, plačan DDV in prikolica.
   - **Kraj:** oglas shrani samo državo in regijo, zato se razdalja od kraja računa do središča regije.
+- [x] **1.13 Popraviti prikaz, ki so ga razkrili testni podatki.** Popravljeno in objavljeno na dev 25. 12. (`99ec145`):
+  - **Kartice oglasov:** pri vseh je pisalo »Zasebni prodajalec«. Zdaj je pri podjetjih izpisano ime podjetja.
+  - **Oglas potrjenega podjetja:** namesto »Identiteta ni preverjena« piše »Potrjeno podjetje« s povezavo na profil. Velja samo za podjetja, ki jih je potrdil administrator.
+  - **Gume:** obrazec je vprašal samo »Cena«, stran za gume pa je znesek pokazala kot ceno za kos in ga pomnožila s 4. Zdaj obrazec vpraša za ceno kosa in sproti izpiše ceno kompleta, na strani z gumami in v oglasu pa sta prikazani obe. Komplet upošteva vpisano število gum.
+  - **Seznam dražb:** moč je v kW in KM, gorivo je »Bencin« in ne »Petrol«, med znamkami so samo znamke izbrane vrste vozil. Domet električnih vozil je viden.
+  - **Naslovi oglasov:** model se ne ponovi več, npr. »Mercedes-Benz GLC GLC 220 d«. Že objavljen oglas dobi nov naslov, ko ga prodajalec znova shrani.
+  - **Najdeno med preverjanjem:** oglas za gume, del ali opremo je imel na svoji strani v naslovu samo znamko, zraven letnik, ki ga prodajalec ni vpisal, in med podobnimi oglasi avtomobile. Urejanje takega oglasa se je začelo na napačnem koraku. V temni temi na strani dražb izbire pri obveščanju ni bilo mogoče prebrati.
+- [ ] **1.14 Manjše napake, najdene ob pregledu na dev** (vi potrdite, Claude popravi). Vse so na CarCommerce:
+  - **Hitra sprememba cene:** na nadzorni plošči prodajalca spremeni samo redno ceno. Če ima oglas tudi znižano, kupci še naprej vidijo staro znižano ceno. Plošča ob takem oglasu pokaže redno ceno namesto znižane (`src/pages/dashboard.autohub.js`).
+  - **Datum objave:** na strani oglasa se nikoli ne izpiše (`src/components/autohub/listingDetail.js:218`).
+  - **Vrsta podjetja:** na strani oglasa je vsako podjetje označeno kot »Avtohiša«, tudi vulkanizer ali servis.
+  - **Kartica dražbe:** podjetje ima enako ikono kot zasebni prodajalec.
 
 Preizkusi (vi in Claude)
 
 - [ ] **1.6 Dev portal za MojaNavtiko** in ročni pregled na računalniku in telefonu.
 - [ ] **1.7 Registracija s pravim naslovom** in prva prijava s povsem novim Googlovim računom.
-- [ ] **1.8 Testni podatki na dev.** Zdaj je tam 8 avtomobilskih oglasov brez fotografij. Plovil, najemov, potrjenih podjetij, delov in aktivnih dražb ni, zato teh strani ni mogoče zares preizkusiti.
+- [x] **1.8 Testni podatki na dev.** Od 25. 12. je tam 6 izmišljenih potrjenih podjetij, 17 oglasov (prodaja, najem, gume, deli, oprema), 5 dražb in 12 izdelkov v primerjavi cen. Imena in naslovi se začnejo z `[DEV QA]`. `node scripts/dev-data.mjs add` jih doda ali postavi na novo, `node scripts/dev-data.mjs remove` jih odstrani. Oboje izbriše tudi, kar so na njih naredili preizkuševalci. Dražbe se končajo med 28. 12. 2026 in 29. 1. 2027. Strani so pregledane brez prijave, na računalniku in v velikosti telefona. Plovil ni, ker MojaNavtika nima dev portala (1.6). Administracije na dev še ni mogoče preizkusiti, ker tam nihče nima pravic administratorja.
 
 Postopek (Claude)
 
 - [x] **1.9 Migracije v CI.** Od 25. 12. GitHub ob vsakem pošiljanju preizkusi vse migracije, pravila dostopa in vračanja. Preizkus sočasnih ponudb ni več odvisen od hitrosti zagona programov.
-- [ ] **1.10 Ena skripta za objavo na dev.** Pripravljena 24. 12., pregled brez objave je 25. 12. uspel, potrdila jo bo prva prava objava (vi potrdite). `npm run release:dev` objavi poslano vejo `dev`: najprej migracije, nato API in portal CarCommerce. Nastavitve za dev vsili, gradnjo s produkcijskim naslovom zavrne in se ob prvi napaki ustavi. `npm run check:dev` portal samo zgradi in pregleda. Navodila so v `infra/README.md`.
+- [x] **1.10 Ena skripta za objavo na dev.** Prva prava objava je 25. 12. uspela v manj kot dveh minutah: tri migracije, API in portal CarCommerce (`e8ac609`). Druga istega dne je prinesla popravke iz naloge 1.13 (`99ec145`). Prejšnji različici sta `18ee8cdc` (API na Railway) in `d583f307` (portal na Cloudflare). Skripta zdaj dlje čaka na povezavo, ker se je nalaganje portala zaradi počasne povezave enkrat ustavilo. `npm run release:dev` objavi poslano vejo `dev`: najprej migracije, nato API in portal CarCommerce. Nastavitve za dev vsili, gradnjo s produkcijskim naslovom zavrne in se ob prvi napaki ustavi. `npm run check:dev` portal samo zgradi in pregleda. Navodila so v `infra/README.md`.
 
 **Končano, ko:** je CI zelen in oseba zunaj projekta na telefonu brez pomoči na obeh portalih ustvari račun, objavi oglas s fotografijami, najde drugega, piše prodajalcu in svoj oglas izbriše.
 
@@ -119,7 +131,7 @@ Postopek (Claude)
 - [ ] **2.1 Pot nazaj** (Claude): zapisane trenutne različice strežnika in portalov, kopija produkcijske baze. Portala zdaj tečeta na `f8f118d1-0a84-4ea0-aa65-b40d761d7360` (CarCommerce) in `ff3fa6d5-4c09-40be-87f7-e47ae41d940b` (MojaNavtika).
 - [ ] **2.2 Pravna besedila za pilot** (vi in pravnik, Claude vnese). Dopolniti sedež podjetja v pravnem obvestilu, pregledati pogoje, `zasebnost.html` in `pravno-obvestilo.html` ter na MojaNavtiki dodati potrditev pogojev pri registraciji z Googlom, kot je že na CarCommerce.
 - [ ] **2.3 Združitev `dev` v `main`** (vi potrdite) z zelenim CI. Na `main` sta dva commita, ki ju `dev` nima (naloga 0.8). Veja `dev` vse iz njiju že vsebuje, zato se v celoti obdrži `dev` (`git merge -s ours`). Navadna združitev bi sedem datotek pokvarila s podvojenimi uvozi, to je preverjeno s poskusom.
-- [ ] **2.4 Migracije** `20261223090000`, `20261224090000`, `20261224100000`, `20261224110000`, `20261224120000` in `20261224130000`. Produkcija jih še nima. Zadnjih treh ni niti na dev, tam jih je treba namestiti pred objavo portala. Brez zadnje portal deluje, vendar oglase s ceno po dogovoru na MojaNavtiki razvrsti med najcenejše, delovnih strojev pa ne najde med gospodarskimi vozili.
+- [ ] **2.4 Migracije** `20261223090000`, `20261224090000`, `20261224100000`, `20261224110000`, `20261224120000` in `20261224130000`. Produkcija jih še nima. Na dev so nameščene vse. Brez zadnje portal deluje, vendar oglase s ceno po dogovoru na MojaNavtiki razvrsti med najcenejše, delovnih strojev pa ne najde med gospodarskimi vozili.
 - [ ] **2.5 Objava API, takoj zatem obeh portalov.** S tem se popravi tudi MojaNavtika, ki ima zdaj v glavi logotip CarCommerce, glavni naslov pa bel na svetlem ozadju. Strežnik pošto pošilja samo še prek Brevo in se brez njegovega ključa ne zažene, zato prej preveriti, da je ključ v produkciji.
 - [ ] **2.6 Googlova stran za prijavo:** ime aplikacije ali lastna domena (vi in Claude).
 - [ ] **2.7 Preizkus v produkciji** s pravim uporabniškim računom: registracija, oglas s fotografijami, stik, prijava oglasa, izbris.
@@ -161,7 +173,7 @@ Trajanje oglasa
 
 - [ ] **4.1 Uvoz zaloge.** Zdaj se ustavi po 5 oglasih na uro, tudi pri potrjenih podjetjih, sprejme samo lasten zapis JSON in ne prenese fotografij. Predogled od 24. 12. pokaže vse pomanjkljivosti, tudi pri plovilih, oglasi pa se objavijo v imenu podjetja in ne več kot zasebni. Dodati še izjemo za potrjena podjetja, CSV in fotografije prek povezav.
 - [ ] **4.2 Povezava zaloge in oglasa.** Gumb »Objavi javni oglas« odpre prazen obrazec (`src/pages/b2b-inventory.js:49`). Prenesti podatke in uskladiti stanje.
-- [ ] **4.3 Stran za najem** na CarCommerce je vedno prazna, ker obrazec avtomobila ne zna oddati v najem (`src/config/platform.js:26`). Nalaganje in kartice so popravljeni, odločiti pa je treba (vi): dodati najem v obrazec ali strani `/najem` in `/iskanje-najem` skriti. Če ostaneta, je treba filtre uskladiti s podatki iz obrazca.
+- [ ] **4.3 Stran za najem** na CarCommerce je razen testnih podatkov vedno prazna, ker obrazec avtomobila ne zna oddati v najem (`src/config/platform.js:26`). Nalaganje in kartice so popravljeni, odločiti pa je treba (vi): dodati najem v obrazec ali strani `/najem` in `/iskanje-najem` skriti. Če ostaneta, je treba filtre uskladiti s podatki iz obrazca, ker SUV, avtodom, kraj in vsa goriva razen bencina zdaj ne najdejo ničesar. Stran oglasa pri najemu pokaže samo znesek, brez »na dan«, varščine in pogojev.
 - [ ] **4.4 Odgovor na povpraševanje v klepetu** namesto v zunanjem poštnem programu.
 - [ ] **4.5 Naročila gum:** baza in funkcije obstajajo, strani ni. Dokončati ali odstraniti (vaša odločitev).
 - [ ] **4.6 Preverjanje podjetij:** oddaja dokazil in preverjanje davčne številke.
@@ -226,7 +238,6 @@ Primerjava cen
 
 | Odločitev | Predlog | Brez nje stoji faza |
 |---|---|---|
-| Objava na dev | takoj, potem ročni pregled | 1 |
 | Paket Railway | Hobby, še ta teden | vse, produkcija ugasne |
 | Nabiralnik za `info@` | posredovanje prek Cloudflare | 0 |
 | Kopija na GitHub Pages | ugasniti | 0 |
