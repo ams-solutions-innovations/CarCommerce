@@ -83,6 +83,29 @@ test('a listing cannot store an image address that closes an attribute', async t
   assert.equal(calls.length, before);
 });
 
+test('a new price or a sale leaves the photos and the rest of the listing as they are', async t => {
+  const app = Fastify();
+  app.decorate('requireAuth', async (req: any) => { req.user = { id }; req.accessToken = 'fixture'; });
+  await app.register(listingRoutes, { prefix: '/api' });
+  t.after(() => app.close());
+  const photos = ['https://x.test/a.webp'];
+  const data = { make: 'Porsche', priceEur: 62900, salePriceEur: 59900, images: { exterior: photos, interior: [] } };
+  reply = () => Response.json({ id, owner_id: id, status: 'sold', price: 62900, images: photos, data });
+  const written = async (payload: object) => {
+    const before = calls.length;
+    const response = await app.inject({ method: 'PUT', url: `/api/listings/${id}`, payload });
+    assert.equal(response.statusCode, 200);
+    return calls.slice(before).filter(({ path, body }) => path === '/rest/v1/listings' && body).map(({ body }) => body);
+  };
+  // The seller ends the reduced price.
+  const prices = { priceEur: 55000, salePriceEur: null, callForPrice: false };
+  assert.deepEqual(await written({ price: 55000, data: prices }), [{ price: 55000, data: { ...data, ...prices } }]);
+  const [sold] = await written({ status: 'sold' });
+  assert.deepEqual(Object.keys(sold).sort(), ['data', 'status']);
+  // Removing every photo is still possible when the seller asks for it.
+  assert.deepEqual((await written({ images: [] }))[0].images, []);
+});
+
 test('browsing continues on a local limit while Redis is down and recovers later', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
   const errors: string[] = [];

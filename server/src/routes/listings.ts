@@ -168,7 +168,8 @@ export const listingRoutes: FastifyPluginAsync = async (app) => {
   // Updates and deletes share the per-account write budget.
   app.put('/listings/:id', { preHandler: app.requireAuth }, async (req, reply) => {
     const { id } = z.object({ id: z.string().uuid() }).strip().parse(req.params);
-    const input = listingInput.partial().extend({ status: z.literal('sold').optional() }).strip().parse(req.body);
+    // partial() keeps the defaults: an empty default here would erase the photos when only the price changes.
+    const input = listingInput.partial().extend({ images: imageUrls.optional(), status: z.literal('sold').optional() }).strip().parse(req.body);
     if (input.itemType === 'auction' || input.data?.entryType === 'auction' || input.data?.auctionType) {
       return reply.code(403).send({ error: 'Auction listings are unavailable during the pilot', statusCode: 403 });
     }
