@@ -1,6 +1,6 @@
 # Načrt izvedbe: od dev različice do javnega zagona
 
-Pripravljeno 24. 12. 2026 po pregledu veje `dev` (`b7e0b09`), objavljenih strani in javno dostopnega dela obeh baz. Do 25. 12. dopolnjeno po odpravljanju napak (naloga 1.11), objavi varnostnega popravka (naloga 0.8), prvi objavi na dev s skripto (naloga 1.10), vnosu testnih podatkov (naloga 1.8) in popravkih prikaza, ki so jih ti razkrili (naloga 1.13).
+Pripravljeno 24. 12. 2026 po pregledu veje `dev` (`b7e0b09`), objavljenih strani in javno dostopnega dela obeh baz. Do 25. 12. dopolnjeno po odpravljanju napak (naloga 1.11), objavi varnostnega popravka (naloga 0.8), prvi objavi na dev s skripto (naloga 1.10), vnosu testnih podatkov (naloga 1.8) in popravkih napak, ki so jih ti razkrili (nalogi 1.13 in 1.14).
 
 **Končni cilj** (povzet po [ROADMAP](../.planning/ROADMAP.md)): CarCommerce in MojaNavtika sta javno odprta z vsemi zgrajenimi funkcijami. Ljudje kupujejo in prodajajo prek oglasov in klepeta, podjetja vodijo zalogo in rezervacije, portal zasluži z izpostavitvijo oglasov, paketi in dražbami. Gostovanje, pošta, izdajanje računov in pravna besedila so urejeni.
 
@@ -19,14 +19,14 @@ Teh šest stvari čaka na vas. Prve tri so nujne.
 
 **Deluje** (preverjeno 24. in 25. 12.)
 
-- Vsi samodejni testi na čisti kopiji: 94 enotnih, 78 za API, 390 v brskalniku, 4 za zaščito pred roboti, migracije z vračanjem, gradnja obeh portalov in iskanje po 10.000 oglasih. Od 25. 12. so zeleni tudi na GitHubu, na `dev` in na `main`.
+- Vsi samodejni testi na čisti kopiji: 94 enotnih, 79 za API, 393 v brskalniku, 4 za zaščito pred roboti, migracije z vračanjem, gradnja obeh portalov in iskanje po 10.000 oglasih. Od 25. 12. so zeleni tudi na GitHubu, na `dev` in na `main`.
 - Oba produkcijska portala, produkcijski API in dev okolje se odzivajo. Portala od 25. 12. tečeta na novi izdaji z varnostnim popravkom (naloga 0.8).
 - Oglasi, iskanje, uporabniški računi, administracija, podjetja, rezervacije in dražbe so zgrajeni in na dev vklopljeni.
 
 **Manjka**
 
 - Veja `main` zaostaja za `dev` za več kot 35 commitov, produkcijski bazi manjka šest migracij. Na obeh portalih je 0 oglasov.
-- Popravki iz nalog 0.7, 1.1–1.11 in 1.13 so od 25. 12. na dev portalu, v produkcijo pridejo s fazo 2.
+- Popravki iz nalog 0.7, 1.1–1.11, 1.13 in 1.14 so od 25. 12. na dev portalu, v produkcijo pridejo s fazo 2.
 - Klepet ni začet. Sporočilo z oglasa prodajalec dobi po e-pošti, za povpraševanja podjetjem, rezervacije in shranjena iskanja pa se pošta ne pošilja.
 - Računov za plačila portal ne izdaja, plačila pa delujejo samo kot simulacija pri dražbah na dev.
 - MojaNavtika nima dev portala, lastne domene in kontaktnega obrazca.
@@ -103,11 +103,12 @@ Popravki iz tega pregleda (Claude)
   - **Seznam dražb:** moč je v kW in KM, gorivo je »Bencin« in ne »Petrol«, med znamkami so samo znamke izbrane vrste vozil. Domet električnih vozil je viden.
   - **Naslovi oglasov:** model se ne ponovi več, npr. »Mercedes-Benz GLC GLC 220 d«. Že objavljen oglas dobi nov naslov, ko ga prodajalec znova shrani.
   - **Najdeno med preverjanjem:** oglas za gume, del ali opremo je imel na svoji strani v naslovu samo znamko, zraven letnik, ki ga prodajalec ni vpisal, in med podobnimi oglasi avtomobile. Urejanje takega oglasa se je začelo na napačnem koraku. V temni temi na strani dražb izbire pri obveščanju ni bilo mogoče prebrati.
-- [ ] **1.14 Manjše napake, najdene ob pregledu na dev** (vi potrdite, Claude popravi). Vse so na CarCommerce:
-  - **Hitra sprememba cene:** na nadzorni plošči prodajalca spremeni samo redno ceno. Če ima oglas tudi znižano, kupci še naprej vidijo staro znižano ceno. Plošča ob takem oglasu pokaže redno ceno namesto znižane (`src/pages/dashboard.autohub.js`).
-  - **Datum objave:** na strani oglasa se nikoli ne izpiše (`src/components/autohub/listingDetail.js:218`).
-  - **Vrsta podjetja:** na strani oglasa je vsako podjetje označeno kot »Avtohiša«, tudi vulkanizer ali servis.
-  - **Kartica dražbe:** podjetje ima enako ikono kot zasebni prodajalec.
+- [x] **1.14 Manjše napake, najdene ob pregledu na dev.** Popravljeno in objavljeno na dev 25. 12. (`8f405fb`). Prve štiri so bile na CarCommerce:
+  - **Hitra sprememba cene:** okno na nadzorni plošči prodajalca je spremenilo samo redno ceno, zato so kupci še naprej videli staro znižano. Zdaj ponudi obe ceni, na plošči pa je znižana cena s prečrtano redno. Pri oglasu s »Cena na vpogled« vpisana cena postane vidna kupcem.
+  - **Datum objave:** na strani oglasa je izpisan, npr. »2020 · Objavljeno 20. dec. 2026«.
+  - **Vrsta podjetja:** vsako podjetje je bilo označeno kot »Avtohiša«, tudi vulkanizer ali servis. Zdaj piše »Podjetje«.
+  - **Kartica dražbe:** podjetje ima svojo ikono. Znaka potrjenega prodajalca kartica ne bere več iz podatkov oglasa.
+  - **Najdeno med preverjanjem:** »Označi kot prodano« (na obeh portalih) in hitra sprememba cene sta v bazi izpraznila stolpec s fotografijami oglasa. Kupci so fotografije še videli, na dev pa ni prizadet noben oglas. Popravljen je strežnik, zato pride popravek v produkcijo s fazo 2. Sporočilo o napaki v oknih je zdaj berljivo tudi v temni temi.
 
 Preizkusi (vi in Claude)
 
@@ -118,7 +119,8 @@ Preizkusi (vi in Claude)
 Postopek (Claude)
 
 - [x] **1.9 Migracije v CI.** Od 25. 12. GitHub ob vsakem pošiljanju preizkusi vse migracije, pravila dostopa in vračanja. Preizkus sočasnih ponudb ni več odvisen od hitrosti zagona programov.
-- [x] **1.10 Ena skripta za objavo na dev.** Prva prava objava je 25. 12. uspela v manj kot dveh minutah: tri migracije, API in portal CarCommerce (`e8ac609`). Druga istega dne je prinesla popravke iz naloge 1.13 (`99ec145`). Prejšnji različici sta `18ee8cdc` (API na Railway) in `d583f307` (portal na Cloudflare). Skripta zdaj dlje čaka na povezavo, ker se je nalaganje portala zaradi počasne povezave enkrat ustavilo. `npm run release:dev` objavi poslano vejo `dev`: najprej migracije, nato API in portal CarCommerce. Nastavitve za dev vsili, gradnjo s produkcijskim naslovom zavrne in se ob prvi napaki ustavi. `npm run check:dev` portal samo zgradi in pregleda. Navodila so v `infra/README.md`.
+- [x] **1.10 Ena skripta za objavo na dev.** Prva prava objava je 25. 12. uspela v manj kot dveh minutah: tri migracije, API in portal CarCommerce (`e8ac609`). Istega dne sta sledili objavi popravkov iz nalog 1.13 (`99ec145`) in 1.14 (`8f405fb`). Prejšnji različici sta `2c82e4e2` (API na Railway) in `eb2d1d6d` (portal na Cloudflare). Skripta zdaj dlje čaka na povezavo, ker se je nalaganje portala zaradi počasne povezave enkrat ustavilo. `npm run release:dev` objavi poslano vejo `dev`: najprej migracije, nato API in portal CarCommerce. Nastavitve za dev vsili, gradnjo s produkcijskim naslovom zavrne in se ob prvi napaki ustavi. `npm run check:dev` portal samo zgradi in pregleda. Navodila so v `infra/README.md`.
+- [ ] **1.15 Testi na GitHubu, ki se ne končajo.** Strežniški testi so 25. 12. na GitHubu enkrat obstali (`f4c88b7`), čeprav je ista koda tik pred tem uspela. Vzrok je najden: `security.test.ts` zažene aplikacijo z razvojnim izpisom dnevnika v ločeni niti, ta pa na Linuxu včasih prepreči konec programa (3 od 32 ponovitev). Brez nje se je končalo vseh 48 ponovitev. Objavljenega strežnika to ne zadeva. Claude v testih izklopi ta izpis in doda časovno omejitev, da dnevnik ob morebitni ponovitvi pokaže, kateri test visi.
 
 **Končano, ko:** je CI zelen in oseba zunaj projekta na telefonu brez pomoči na obeh portalih ustvari račun, objavi oglas s fotografijami, najde drugega, piše prodajalcu in svoj oglas izbriše.
 
