@@ -3,6 +3,7 @@
 // With --check it only builds and inspects the portal and publishes nothing.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -18,6 +19,10 @@ const portal = 'https://dev.carcommerce-site.pages.dev';
 const railway = '--project 5c51aa85-b9d4-4b5f-bcf9-50dbd118a477 --environment dev --service CarCommerce';
 const cloudflareAccount = '8df0214c44c257654f7aa054a8ffb9dc';
 const production = /zaxfcooxzbgpfkigpfee|api\.carcommerce\.net|cdn\.carcommerce\.net|carcommerce-production/;
+
+// By default Node gives up on an address after a quarter of a second, which stopped an upload halfway.
+setDefaultAutoSelectFamilyAttemptTimeout(5000);
+process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS || ''} --network-family-autoselection-attempt-timeout=5000`.trim();
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const commit = git('rev-parse', 'HEAD');
