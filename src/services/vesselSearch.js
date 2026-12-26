@@ -34,12 +34,11 @@ const CHOICES = {
     region: [listing => (listing.location?.country === 'HR' ? 'Hrvaška' : listing.location?.region), plain],
 };
 
-// The advanced search offers these, but no field of the listing form answers them yet.
-// A listing that says nothing therefore still shows, and the page tells the buyer so.
-const flag = value => (value === null || value === undefined ? '' : value ? '1' : '0');
-const UNASKED = {
+// Filters of the advanced search that the sidebar cannot show: [its name, what the listing states].
+// Older rows say some of it elsewhere, in the fuel, the hull material or the number of seats.
+const flag = value => (value === true ? '1' : '');
+const FACTS = {
     ce: ['CE kategorija', listing => listing.ceCategory],
-    maxPersonsFrom: ['Oseb vsaj', listing => listing.maxPersons],
     euVatPaid: ['EU DDV plačan', listing => flag(listing.euVatPaid)],
     withTrailer: ['Prikolica vključena', listing => flag(listing.withTrailer)],
     stroke: ['Takt motorja', listing => listing.stroke || /[24]-taktni/.exec(listing.fuel)?.[0] || (fuel(listing.fuel) === 'elektrika' ? 'električni' : '')],
@@ -54,6 +53,7 @@ const UNASKED = {
     jetSkiSeats: ['Sedeži', listing => listing.jetSkiSeats || listing.seats],
     supercharged: ['Polnjenje motorja', listing => listing.supercharged],
 };
+for (const [name, [, stated]] of Object.entries(FACTS)) CHOICES[name] = [stated, plain];
 
 const powerOf = listing => listing.enginePowerHp || listing.powerHp || (listing.enginePowerKw || listing.powerKw || 0) * KW_TO_KM;
 const RANGES = {
@@ -64,6 +64,7 @@ const RANGES = {
     engineHours: engineHoursOf,
     berths: listing => listing.berths,
     cabins: listing => listing.cabins,
+    maxPersons: listing => listing.maxPersons,
 };
 
 const limit = (params, name) => Number(String(params.get(name) || '').replace(',', '.')) || 0;
@@ -114,14 +115,6 @@ export function matchesVessel(listing, params) {
         if (params.get(name) && !listed(params.get(name)).some(value => words(value) === words(stated(listing)))) return false;
     }
     if (params.get('engineMake') && !listed(params.get('engineMake')).some(make => hasEngine(listing, make))) return false;
-    for (const [name, [, stated]] of Object.entries(UNASKED)) {
-        const value = plain(stated(listing));
-        if (!params.get(name) || !value) continue;
-        const matches = /(From|To)$/.test(name) ? within(Number(value), name.endsWith('From') && limit(params, name), name.endsWith('To') && limit(params, name))
-            : listed(params.get(name)).some(choice => plain(choice) === value);
-        if (!matches) return false;
-    }
-
     for (const [name, value] of Object.entries(RANGES)) {
         if (!within(value(listing), limit(params, `${name}From`), limit(params, `${name}To`))) return false;
     }
@@ -149,7 +142,7 @@ export function sortVessels(listings, order) {
 const NAMES = {
     sub: 'Vrsta', condition: 'Stanje', beamFrom: 'Širina od (m)', beamTo: 'Širina do (m)', draftTo: 'Ugrez do (m)',
     engineCount: 'Število motorjev', extraEquipment: '', vehicles: '', excludedVehicles: 'Brez',
-    ...Object.fromEntries(Object.entries(UNASKED).map(([name, [label]]) => [name, label])),
+    maxPersonsFrom: 'Oseb vsaj', ...Object.fromEntries(Object.entries(FACTS).map(([name, [label]]) => [name, label])),
 };
 const WORDS = {
     razstavno: 'razstavno / testno', rocni: 'ročni', elektricni: 'električni', rocka: 'ročka', daljinsko: 'daljinsko / volan', powertrim: 'Power Trim',
@@ -168,7 +161,7 @@ export function filterValueLabel(name, value) {
 
 /**
  * Filters in the address that the sidebar cannot show, one entry per chosen value:
- * { name, rest, label, unasked }. `rest` is what stays of the filter without it.
+ * { name, rest, label }. `rest` is what stays of the filter without it.
  */
 export function extraFilters(params) {
     return Object.keys(NAMES).flatMap(name => {
@@ -181,7 +174,6 @@ export function extraFilters(params) {
                 name,
                 rest: !others.length ? '' : json ? JSON.stringify(others) : others.join(','),
                 label: isYesNo(name) ? NAMES[name] : [NAMES[name], text].filter(Boolean).join(': '),
-                unasked: name in UNASKED,
             };
         });
     });

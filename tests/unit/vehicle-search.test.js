@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { isNearTown } from '../../src/data/towns.js';
 import test from 'node:test';
 import { matchesVehicleOffer, normalizeSearchParams } from '../../src/services/advancedSearchFilters.js';
 
@@ -109,4 +110,16 @@ test('the kind and the engine narrow the choice of hybrids', () => {
     assert.deepEqual(found('fuel=Hibrid,Plug-in+hibrid,Dizel+hibrid'), ['dieselPlugIn']);
     assert.deepEqual(found('fuel=Bencin,Hibrid,Bencin+hibrid'), ['full', 'mild', 'plugIn', 'petrol']);
     assert.deepEqual(found('fuel=Hibrid&hybridEngine=Dizel+hibrid'), ['diesel', 'dieselPlugIn']);
+});
+
+test('a listing that names its town is found by the distance from it, a village by its region', () => {
+    const at = city => ({ country: 'SI', region: 'Gorenjska', city });
+    assert.equal(isNearTown(at('Kranj'), 'Kranj'), true);
+    assert.equal(isNearTown(at('Jesenice'), 'Kranj', 15), false);
+    assert.equal(isNearTown(at('Jesenice'), 'Kranj', 50), true);
+    assert.equal(isNearTown(at('Jesenice'), 'Kranj'), false);
+    assert.equal(isNearTown(at('Vas pod goro'), 'Kranj', 30), true);
+    assert.equal(isNearTown(at('Vas pod goro'), 'Kranj'), false);
+    assert.equal(isNearTown(at('Vas pod goro'), 'Gorenjska'), true);
+    assert.equal(isNearTown(at(''), 'Kranj', 15), true);
 });

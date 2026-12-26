@@ -34,6 +34,23 @@ const examples = {
         draughtM: '0.4', hullMaterial: 'Poliester', engineCount: '2', engineBrand: 'Yamaha', driveSystem: 'Os', maxSpeedKn: '28', fuelTankL: '180',
         waterTankL: '60', cabins: '0', berths: '2', specs: { shape: 'V' }, fuel: 'Bencin', powerKw: '110', priceEur: '18500',
         listingType: 'rental', rentalPricing: { perDay: '150', perWeek: '900', deposit: '0', minDays: '3' },
+        ceCategory: 'B', maxPersons: '8', euVatPaid: true, withTrailer: true,
+    },
+    sailboat: {
+        category: 'jadrnice', bodyType: 'Enotrupna', vehicleCategory: 'colni', make: 'Elan', model: '210', year: '2012', mileageKm: '0',
+        lengthM: '6.5', fuel: 'Brez motorja', keelType: 'Dvizna', mainsailType: 'NavijalnoBum', priceEur: '9500',
+    },
+    inflatable: {
+        category: 'gumenjaki', bodyType: 'RibKonzola', vehicleCategory: 'colni', make: 'Zodiac', model: 'Pro 5', year: '2019', mileageKm: '0',
+        lengthM: '5', fuel: 'Bencin', tubeMaterial: 'Hypalon', floorType: 'RIB_GRP', priceEur: '15000',
+    },
+    jetSki: {
+        category: 'jet-ski', bodyType: 'SedeciJetSki', vehicleCategory: 'colni', make: 'Yamaha', model: 'FX', year: '2020', mileageKm: '0',
+        fuel: 'Bencin (4-taktni)', powerKw: '132', jetSkiSeats: '3', supercharged: 'Kompresor', priceEur: '11000',
+    },
+    outboard: {
+        category: 'izvenkrmni-motorji', bodyType: '50-150', vehicleCategory: 'colni', make: 'Yamaha', model: 'F100', year: '2018', mileageKm: '0',
+        fuel: 'Bencin', powerKw: '74', stroke: '4-taktni', shaftLength: 'XL', startType: 'Elektricni', controlType: 'Daljinsko', trimType: 'PowerTrim', priceEur: '5200',
     },
     part: {
         itemType: 'part', category: 'avto', vehicleCategory: 'avto', partGroup: 'brakes', partType: 'disc', partTypeLabel: 'Zavorni disk',
@@ -52,7 +69,7 @@ const examples = {
 const everyExample = {
     description: 'Lepo ohranjeno, redno servisirano in pripravljeno na ogled.',
     _exteriorUrls: [photo('spredaj'), photo('zadaj')], _interiorUrls: [photo('sedeži')], coverIndex: 1,
-    location: { country: 'SI', region: 'Osrednjeslovenska', lat: null, lng: null },
+    location: { country: 'SI', region: 'Osrednjeslovenska', city: 'Domžale', lat: null, lng: null },
     contact: { name: 'Oseba Test', phone: '+386 40 000 000', showPhone: true, email: '' },
 };
 // Belongs to the visit, to an auction (which cannot be edited) or to the order for a paid placement.
@@ -68,19 +85,20 @@ const publish = (draft, platform) => {
     };
 };
 const draftOf = name => ({ ...emptyDraft(), ...everyExample, ...examples[name] });
+const platformOf = name => (['colni', 'jadrnice', 'gumenjaki', 'jet-ski', 'izvenkrmni-motorji'].includes(examples[name].category) && !examples[name].itemType ? 'navtika' : 'avto');
 const asText = value => JSON.stringify(value, (key, inner) => typeof inner === 'number' ? String(inner) : inner);
 
 for (const name of Object.keys(examples)) {
     test(`editing a published listing shows everything the seller entered: ${name}`, () => {
         const draft = draftOf(name);
-        const reopened = { ...emptyDraft(), ...draftFromListing(publish(draft, name === 'boat' ? 'navtika' : 'avto')) };
+        const reopened = { ...emptyDraft(), ...draftFromListing(publish(draft, platformOf(name))) };
         for (const field of Object.keys(emptyDraft()).filter(key => !notStored.includes(key))) {
             assert.equal(asText(reopened[field]), asText(draft[field]), field);
         }
     });
 
     test(`saving an edited listing without a change stores the same: ${name}`, () => {
-        const platform = name === 'boat' ? 'navtika' : 'avto';
+        const platform = platformOf(name);
         const first = publish(draftOf(name), platform);
         assert.deepEqual(publish({ ...emptyDraft(), ...draftFromListing(first) }, platform), first);
     });

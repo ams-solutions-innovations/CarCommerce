@@ -19,7 +19,8 @@ const boat = {
 const kinds = {
     avto: {
         car: { category: 'avto', subcategory: 'Terensko', bodyType: 'Terensko', make: 'Toyota', model: 'RAV4', mileageKm: 110000, doorsCount: 5, seatsCount: 5, condition: 'Razstavno vozilo', ...engine,
-            origin: 'DE', trailerCoupling: 'Snemljiva', warrantyIncluded: true, warrantyMonths: 12, factoryWarranty: true },
+            origin: 'DE', trailerCoupling: 'Snemljiva', warrantyIncluded: true, warrantyMonths: 12, factoryWarranty: true,
+            location: { country: 'SI', region: 'Gorenjska', city: 'Vas pod goro' } },
         electric: { category: 'avto', subcategory: 'Limuzina', bodyType: 'Limuzina', make: 'Tesla', model: 'Model 3', mileageKm: 0, condition: 'Novo', fuel: 'Elektrika', driveType: 'RWD (zadnji)', powerKw: 208,
             batteryKwh: 77, rangeKm: 433, batteryHealth: 96, consumptionKwh100: 16.6, chargeAcKw: 11, chargeDcKw: 170, chargeTimeMinutes: 28, connectors: ['CCS2'], connector: 'CCS2' },
         motorcycle: { category: 'moto', subcategory: 'SportniTourer', bodyType: 'SportniTourer', make: 'Yamaha', model: 'Tracer 7', mileageKm: 12000, ...engine, engineConfig: 'I3', motoDrivetrain: 'veriga', powerKw: 35, a2Eligible: true },
@@ -28,10 +29,12 @@ const kinds = {
         caravan: { category: 'prosti-cas', subcategory: 'PocitniiskaPrikolica', bodyType: 'PocitniiskaPrikolica', make: 'Adria', model: 'Action', specs: { gvwKg: 1500, berths: 4 } },
     },
     navtika: {
-        boat: { category: 'colni', subcategory: 'motorni-coln', bodyType: 'Gliser', make: 'Bavaria', model: 'Voyager 45', ...boat },
-        sailboat: { category: 'jadrnice', subcategory: 'jadrnica', bodyType: 'jadrnica', make: 'Bavaria', model: 'Voyager 45', ...boat, driveSystem: 'Saildrive', engineCount: 1, cabins: 3 },
-        'jet ski': { category: 'jet-ski', subcategory: 'SedeciJetSki', bodyType: 'SedeciJetSki', make: 'Yamaha', model: 'FX Cruiser', fuel: 'Bencin (4-taktni)', powerKw: 132, engineHoursUsed: 45, lengthM: 3.58 },
-        'outboard motor': { category: 'izvenkrmni-motorji', subcategory: 'razred', bodyType: '50-150', make: 'Yamaha', model: 'F100', fuel: 'Bencin', engineCc: 1832, powerKw: 74, engineHoursUsed: 0, driveSystem: 'Izvenkrmni' },
+        boat: { category: 'colni', subcategory: 'motorni-coln', bodyType: 'Gliser', make: 'Bavaria', model: 'Voyager 45', ...boat, ceCategory: 'B', maxPersons: 8, euVatPaid: true, withTrailer: true },
+        sailboat: { category: 'jadrnice', subcategory: 'jadrnica', bodyType: 'jadrnica', make: 'Bavaria', model: 'Voyager 45', ...boat, driveSystem: 'Saildrive', engineCount: 1, cabins: 3, keelType: 'Plitva', mainsailType: 'NavijalnoJambor' },
+        'jet ski': { category: 'jet-ski', subcategory: 'SedeciJetSki', bodyType: 'SedeciJetSki', make: 'Yamaha', model: 'FX Cruiser', fuel: 'Bencin (4-taktni)', powerKw: 132, engineHoursUsed: 45, lengthM: 3.58, jetSkiSeats: '3', supercharged: 'Kompresor' },
+        'outboard motor': { category: 'izvenkrmni-motorji', subcategory: 'razred', bodyType: '50-150', make: 'Yamaha', model: 'F100', fuel: 'Bencin', engineCc: 1832, powerKw: 74, engineHoursUsed: 0, driveSystem: 'Izvenkrmni',
+            stroke: '4-taktni', shaftLength: 'XL', startType: 'Elektricni', controlType: 'Daljinsko', trimType: 'PowerTrim' },
+        inflatable: { category: 'gumenjaki', subcategory: 'rib', bodyType: 'RibKonzola', make: 'Zodiac', model: 'Pro 5', ...boat, driveSystem: 'Izvenkrmni', hullMaterial: 'Hypalon', tubeMaterial: 'Hypalon', floorType: 'RIB_GRP' },
         equipment: { itemType: 'part', category: 'deli', vehicleCategory: 'colni', make: '', model: '', brand: 'Garmin', partGroup: 'navigacija_elektronika', partType: 'gps_ploter', partTypeLabel: 'GPS ploter / chartplotter', oemNumber: '010-02321-02', condition: 'Novo' },
     },
 };
@@ -108,6 +111,8 @@ test('a private seller states the warranty, and nonsense is not accepted', async
     await page.goto(`${PORTAL.avto}/novi-oglas?edit=${row.id}`);
     while (!await page.locator('#fPrice').isVisible()) {
         const title = await heading(page).textContent();
+        // While the makes load, a card with the same title stands in for the step.
+        await forward(page).waitFor();
         if (await page.locator('#fMotoDrive').count()) {
             await expect(page.locator('#fDrive, #fTowBar')).toHaveCount(0);
             await choose(page, 'fMotoDrive', 'kardan');

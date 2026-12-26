@@ -368,6 +368,7 @@
   "cl_label_business_hours": "Delovni čas",
   "cl_label_call_for_price": "Cena na vpogled",
   "cl_label_city": "Mesto",
+  "cl_hint_city": "Kupci, ki iščejo v bližini, vas tako lažje najdejo.",
   "cl_label_closed": "Zaprto",
   "cl_label_co2": "CO₂ (g/km)",
   "cl_label_color": "Barva",

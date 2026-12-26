@@ -5,7 +5,7 @@
 import { escHtml } from '../utils/escHtml.js';
 import { endsAtMillis } from '../utils/countdown.js';
 import { AUCTION_TYPES, bidsLabel, countdown, eur } from '../utils/auctionView.js';
-import { cabinsAndBerths, engineMountLabel, enginePowerLabel, formatMetres, hullMaterialLabel } from '../utils/boatUi.js';
+import { boatFactRows, cabinsAndBerths, engineMountLabel, enginePowerLabel, formatMetres, hullMaterialLabel } from '../utils/boatUi.js';
 import { choiceLabel, driveLabel, monthLabel, originLabel, ownersLabel, usageLabel, warrantyLabel } from '../utils/listingFacts.js';
 import { formatHp, fuelLabel } from '../utils/listingUtils.js';
 import { isMarineListing, vehicleName } from '../lib/listingDisplay.js';
@@ -201,6 +201,7 @@ function factsOf(l) {
         ['wheel', 'Pogon', engineMountLabel(l)],
         ['users', 'Kabine in ležišča', l.cabins || l.berths ? cabinsAndBerths(l.cabins, l.berths) : ''],
         ['box', 'Material trupa', hullMaterialLabel(l)],
+        ...boatFactRows(l).map(([label, value]) => ['box', label, value]),
     ];
     const usage = usageLabel(l);
     const registered = monthLabel(l.firstRegistration || l.registrationDate);

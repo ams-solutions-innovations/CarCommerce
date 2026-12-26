@@ -1,5 +1,6 @@
 import { getCurrentLang, t } from '../core/i18n.js';
 import { bodyTypeLabel } from './listingFacts.js';
+import { boatFactsFor } from '../data/listingCategories.js';
 import { kwToHp } from './listingUtils.js';
 
 const locale = () => (getCurrentLang() === 'sl' ? 'sl-SI' : 'en-GB');
@@ -85,3 +86,15 @@ export function engineMountLabel(listing) {
 }
 
 export const hullMaterialLabel = listing => inLanguage(HULLS, listing.hullMaterial) || listing.hullMaterial || '';
+
+/** [label, value] of what the seller answered about this type of vessel. `engine` narrows it to one form step. */
+export function boatFactRows(listing, engine) {
+    const sl = getCurrentLang() === 'sl';
+    return boatFactsFor(listing.category).filter(fact => engine === undefined || Boolean(fact.engine) === engine).map(fact => {
+        const value = listing[fact.key];
+        if (fact.check) return value === true && [fact.label[sl ? 0 : 1], sl ? 'Da' : 'Yes'];
+        if (value === '' || value === null || value === undefined) return false;
+        const option = fact.options?.find(([stored]) => stored === String(value));
+        return [fact.label[sl ? 0 : 1], option ? option[sl ? 1 : 2] : String(value)];
+    }).filter(Boolean);
+}

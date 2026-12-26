@@ -1,5 +1,5 @@
-// Towns of the vehicle search and the regions they lie in. A listing states only its country and
-// region, so the distance from a town is measured to the middle of that region.
+// Towns of the vehicle search and the regions they lie in. A listing states its country and region,
+// and may name its town. Without a known town the distance is measured to the middle of the region.
 
 /** By lower-case name without accents, see townKey(). */
 export const TOWNS = {
@@ -173,7 +173,10 @@ export function isNearTown(location, name, radiusKm = 0) {
     if (town && radiusKm && known(lat) && known(lng)) return distanceKm([town.lat, town.lng], [Number(lat), Number(lng)]) <= radiusKm;
     if (city) {
         const place = findTown(city);
-        return townKey(city).includes(townKey(name)) || Boolean(town && place && radiusKm && distanceKm([town.lat, town.lng], [place.lat, place.lng]) <= radiusKm);
+        if (townKey(city).includes(townKey(name))) return true;
+        if (town && place) return Boolean(radiusKm) && distanceKm([town.lat, town.lng], [place.lat, place.lng]) <= radiusKm;
+        // A village that is not on the list counts by its region, when the buyer searches around a town.
+        if (town && !radiusKm) return false;
     }
     if (!town) return Boolean(region) && townKey(region) === townKey(name);
     if (country === town.country && region === town.region) return true;

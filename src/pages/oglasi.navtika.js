@@ -776,12 +776,6 @@ function fillSidebar(params) {
     const extra = extraFilters(params);
     const others = document.getElementById('activeExtraFilters');
     others.replaceChildren(...extra.map(({ name, rest, label }) => filterPill(label, () => changeFilters({ [name]: rest }))));
-    const unasked = extra.filter(filter => filter.unasked);
-    if (unasked.length) {
-        const note = document.createElement('p');
-        note.textContent = t('navtika_filter_unstated', { filters: unasked.map(({ label }) => label).join(', ') });
-        others.append(note);
-    }
 }
 
 /** Outboard motors have makers of their own; every kind of vessel shares one list. */

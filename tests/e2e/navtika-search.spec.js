@@ -8,7 +8,7 @@ const query = page => new URL(page.url()).searchParams;
 const boat = (number, make, model, data, columns) => listing('navtika', number, { category: 'colni', make, model, lengthM: 6, priceEur: 20000, ...data }, columns);
 const boats = [
     boat(1, 'Bavaria', 'Sport 300', { subcategory: 'motorni-coln', bodyType: 'motorni-coln', fuel: 'Dizel', driveSystem: 'Stern Drive', engineBrand: 'Volvo Penta', engineCount: 2, powerKw: 220,
-        hullMaterial: 'GRP (Stekloplastika)', lengthM: 9, beamM: 3, cabins: 2, berths: 4, engineHoursUsed: 400, priceEur: 90000, salePriceEur: 85000, year: 2018 }),
+        hullMaterial: 'GRP (Stekloplastika)', lengthM: 9, beamM: 3, cabins: 2, berths: 4, engineHoursUsed: 400, priceEur: 90000, salePriceEur: 85000, year: 2018, ceCategory: 'A' }),
     boat(2, 'Zodiac', 'Pro 5', { category: 'gumenjaki', subcategory: 'rib', bodyType: 'rib', fuel: 'Bencin', driveSystem: 'Izvenkrmni', engineBrand: 'Yamaha', engineCount: 1, powerKw: 70, lengthM: 5, year: 2012 }),
     boat(3, 'Yamaha', 'F150', { category: 'izvenkrmni-motorji', subcategory: 'razred', bodyType: '50-150', lengthM: null, fuel: 'Bencin', powerKw: 110, callForPrice: true, priceEur: 0, year: 2021 }),
     boat(4, 'Lagoon', '42', { category: 'jadrnice', bodyType: 'katamaran', isRental: true, listingType: 'rental', rentalPricing: { perDay: null, perWeek: 4200, deposit: 2500, minDays: 7 }, priceEur: 4200 }),
@@ -31,6 +31,9 @@ test('boat filters in the sidebar add up, can be removed one by one and survive 
     await choose(page, 'sidebarYearFrom', '2015');
     expect([query(page).get('make'), query(page).get('yearFrom')]).toEqual(['Bavaria', '2015']);
     await page.locator('#activeMake .sidebar-pill-remove').click();
+    // An outboard motor has no CE category, so it shows only once that filter is gone.
+    await expect(cards(page)).toHaveText([/Bavaria/]);
+    await page.locator('#activeExtraFilters .sidebar-pill-remove').click();
     await expect(cards(page)).toHaveText([/Bavaria/, /Yamaha/]);
     await choose(page, 'sidebarYearFrom', '');
     await expect(cards(page)).toHaveCount(3);

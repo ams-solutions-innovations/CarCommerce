@@ -344,7 +344,6 @@
   "profile_plate_label": "Registration number",
   "profile_plate_placeholder": "e.g. IZ-1234",
   "profile_nickname_placeholder": "e.g. My boat",
-  "navtika_filter_unstated": "Sellers do not state this yet: {filters}. Listings without this detail are shown too, so ask the seller.",
   "navtika_engine_count": "Number of engines",
   "navtika_cabins": "Cabins and berths",
   "navtika_hull_material": "Hull material",

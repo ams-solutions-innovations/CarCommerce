@@ -368,6 +368,7 @@
   "cl_label_business_hours": "Business Hours",
   "cl_label_call_for_price": "Call for price",
   "cl_label_city": "City",
+  "cl_hint_city": "Helps buyers who search near them to find you.",
   "cl_label_closed": "Closed",
   "cl_label_co2": "CO₂ (g/km)",
   "cl_label_color": "Color",

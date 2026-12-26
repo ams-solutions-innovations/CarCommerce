@@ -24,7 +24,7 @@ import { t, getCurrentLang } from '../core/i18n.js';
 import { getBrandLogo } from '../data/brandLogos.js';
 import { getBrandRgb } from '../data/brandColors.js';
 import { openSellerContact } from '../components/autohub/contact.js';
-import { formatMetres, engineHoursOf, cabinsAndBerths, enginePowerLabel, formatCount, engineMountLabel, hullMaterialLabel, vesselTypeLabel } from '../utils/boatUi.js';
+import { formatMetres, engineHoursOf, cabinsAndBerths, enginePowerLabel, formatCount, engineMountLabel, hullMaterialLabel, vesselTypeLabel, boatFactRows } from '../utils/boatUi.js';
 import { CATEGORIES_NAVTIKA } from '../data/listingCategories.js';
 import { COUNTRIES } from '../data/locationData.js';
 import { toggleDialog } from '../utils/dialogFocus.js';
@@ -834,9 +834,9 @@ function renderSpecsHtml(l) {
     if (draught) secondarySpecs.push([t('navtika_draft', 'Ugrez'), draught]);
     if (l.maxSpeedKn) secondarySpecs.push([t('navtika_max_speed', 'Največja hitrost'), `${l.maxSpeedKn} ${isSl ? 'vozlov' : 'kn'}`]);
     if (l.engineBrand) secondarySpecs.push([t('navtika_engine_brand', 'Znamka motorja'), l.engineBrand]);
-    if (l.ceCategory) secondarySpecs.push([t('navtika_ce_category', 'CE kategorija'), l.ceCategory]);
     if (l.fuelTankL) secondarySpecs.push([t('navtika_fuel_tank', 'Rezervoar za gorivo'), `${l.fuelTankL} l`]);
     if (l.waterTankL) secondarySpecs.push([t('navtika_water_tank', 'Rezervoar za vodo'), `${l.waterTankL} l`]);
+    if (!isItem(l)) secondarySpecs.push(...boatFactRows(l));
 
     return `
         <section class="lp-section">

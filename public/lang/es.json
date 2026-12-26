@@ -569,6 +569,7 @@
   "cl_label_consumption": "Fuel Economy",
   "cl_label_combined": "Combined",
   "cl_label_city": "City",
+  "cl_hint_city": "Así te encuentran más fácilmente los compradores que buscan cerca.",
   "cl_label_highway": "Highway",
   "cl_label_battery": "Battery Capacity (kWh)",
   "cl_label_range": "Range (km)",

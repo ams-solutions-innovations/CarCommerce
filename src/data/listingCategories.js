@@ -127,6 +127,34 @@ export const MOTO_DRIVES = [
     ['jekleni jermen', 'cl_moto_drive_steel_belt'], ['kardan', 'cl_moto_drive_shaft'],
 ];
 
+// What buyers of boats and outboard motors search by beyond the basics. Each is asked only where
+// that type of vessel has it. Words are [Slovenian, English], as on the other boat pages.
+const HULLS = ['colni', 'jadrnice', 'gumenjaki'];
+const OUTBOARD = ['izvenkrmni-motorji'];
+export const BOAT_FACTS = [
+    { key: 'ceCategory', for: HULLS, label: ['CE kategorija', 'CE category'],
+        options: [['A', 'A (ocean)', 'A (ocean)'], ['B', 'B (offshore)', 'B (offshore)'], ['C', 'C (priobalno)', 'C (inshore)'], ['D', 'D (zaščitene vode)', 'D (sheltered waters)']] },
+    { key: 'maxPersons', for: HULLS, label: ['Največje število oseb', 'Maximum persons'], number: [1, 500] },
+    { key: 'keelType', for: ['jadrnice'], label: ['Kobilica', 'Keel'],
+        options: [['Fiksna', 'Fiksna / plavutasta', 'Fixed / fin'], ['Dvizna', 'Dvižna / pomična', 'Lifting'], ['Plitva', 'Plitva (Wing / Shoal)', 'Shoal / wing'], ['Katamaran', 'Dvojna / katamaran', 'Twin / catamaran']] },
+    { key: 'mainsailType', for: ['jadrnice'], label: ['Glavno jadro', 'Mainsail'],
+        options: [['Klasicno', 'Klasično (full-batten)', 'Classic (full batten)'], ['NavijalnoJambor', 'Navijalno v jambor', 'In-mast furling'], ['NavijalnoBum', 'Navijalno v bum', 'In-boom furling']] },
+    { key: 'tubeMaterial', for: ['gumenjaki'], label: ['Material tubusov', 'Tube material'], options: [['Hypalon', 'Hypalon / ORCA', 'Hypalon / ORCA'], ['PVC', 'PVC', 'PVC']] },
+    { key: 'floorType', for: ['gumenjaki'], label: ['Dno', 'Floor'],
+        options: [['RIB_GRP', 'Trdo (stekloplastika)', 'Rigid (fiberglass)'], ['Aluminij', 'Aluminijasto', 'Aluminium'], ['Zlozljivo', 'Zložljivo / zračno', 'Folding / air']] },
+    { key: 'jetSkiSeats', for: ['jet-ski'], label: ['Število sedežev', 'Seats'], options: [['1', '1', '1'], ['2', '2', '2'], ['3', '3', '3']] },
+    { key: 'supercharged', for: ['jet-ski'], label: ['Polnjenje motorja', 'Aspiration'], options: [['Atmosferski', 'Atmosferski', 'Naturally aspirated'], ['Kompresor', 'Kompresor (Supercharged)', 'Supercharged']] },
+    { key: 'stroke', for: OUTBOARD, engine: true, label: ['Takt motorja', 'Engine stroke'], options: [['2-taktni', '2-taktni', 'Two-stroke'], ['4-taktni', '4-taktni', 'Four-stroke']] },
+    { key: 'shaftLength', for: OUTBOARD, engine: true, label: ['Dolžina noge', 'Shaft length'],
+        options: [['S', 'Kratka (S / 15")', 'Short (S / 15")'], ['L', 'Dolga (L / 20")', 'Long (L / 20")'], ['XL', 'Ekstra dolga (XL / 25")', 'Extra long (XL / 25")'], ['XXL', 'Ultra dolga (XXL / 30")', 'Ultra long (XXL / 30")']] },
+    { key: 'startType', for: OUTBOARD, engine: true, label: ['Zagon motorja', 'Starting'], options: [['Rocni', 'Ročni', 'Manual'], ['Elektricni', 'Električni', 'Electric']] },
+    { key: 'controlType', for: OUTBOARD, engine: true, label: ['Upravljanje', 'Steering'], options: [['Rocka', 'Ročka (tiller)', 'Tiller'], ['Daljinsko', 'Daljinsko / volan', 'Remote / wheel']] },
+    { key: 'trimType', for: OUTBOARD, engine: true, label: ['Trim / nagib', 'Trim / tilt'], options: [['Rocni', 'Ročni nagib', 'Manual tilt'], ['PowerTrim', 'Električni Power Trim', 'Power trim']] },
+    { key: 'euVatPaid', for: [...HULLS, 'jet-ski'], check: true, label: ['DDV v EU je plačan', 'EU VAT paid'] },
+    { key: 'withTrailer', for: [...HULLS, 'jet-ski'], check: true, label: ['Prikolica je vključena', 'Trailer included'] },
+];
+export const boatFactsFor = category => BOAT_FACTS.filter(fact => fact.for.includes(category));
+
 const TRAILERS = new Set(['TovornePrikolice', 'PocitniiskaPrikolica', 'MobilnaHisica', 'SotorskaPrikolica', 'SnemljivBivalnik']);
 /** Trailers, mobile homes and detachable campers have no engine and no odometer. */
 export const isUnpoweredTrailer = listing => TRAILERS.has(normalizeBodyType(listing.bodyType || listing.subcategory));

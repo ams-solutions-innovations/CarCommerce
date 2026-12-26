@@ -1,6 +1,6 @@
 import { carPilot } from '../carPilot.js';
 import { loadCatalog, brandsFileFor } from '../data/brandFiles.js';
-import { CATEGORIES_AVTO, CATEGORIES_NAVTIKA, CONDITIONS, MOTO_DRIVES, ORIGINS, TOW_BARS, isUnpoweredTrailer, vesselGroup } from '../data/listingCategories.js';
+import { CATEGORIES_AVTO, CATEGORIES_NAVTIKA, CONDITIONS, MOTO_DRIVES, ORIGINS, TOW_BARS, boatFactsFor, isUnpoweredTrailer, vesselGroup } from '../data/listingCategories.js';
 import { sellerProgress,sellerCategory,enhanceSellerStep,sellerMedia } from '../components/autohub/sellerWizard.js';
 import { saveSellerDraft,readSellerDraft,clearSellerDraft } from '../services/sellerDraftService.js';
 import { navigateTo,registerNavigationGuard } from '../router.js';
@@ -26,6 +26,8 @@ import { t, getCurrentLang } from '../core/i18n.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
 import { getModelBodyType } from '../utils/bodyType.js';
 import { bodyTypeLabel, choiceLabel, conditionLabel, originLabel, setOf, warrantyLabel } from '../utils/listingFacts.js';
+import { boatFactRows } from '../utils/boatUi.js';
+import { TOWNS } from '../data/towns.js';
 import { VEHICLE_CATEGORIES, getPartGroups, getPartTypes, getPartTypeLabel } from '../data/partTypes.js';
 import { getEquipmentGroups, getEquipmentTypes, getEquipmentTypeLabel, getEquipmentGroupLabel, EQUIPMENT_SIZES } from '../data/equipmentTypes.js';
 import { PLATFORM } from '../config/platform.js';
@@ -486,7 +488,7 @@ export async function initCreateListingPage() {
         if(!editId&&currentUser()&&state.sellerType==='business'){try{const {getMyBusiness}=await import('../services/b2bService.js');const biz=await getMyBusiness();if(signal.aborted)return;const prefillName=biz?.name||ownerProfile?.display_name||'';const prefillPhone=biz?.contact?.phone||ownerProfile?.phone||'';state.contact={...state.contact,name:state.contact?.name||prefillName,phone:state.contact?.phone||prefillPhone,showPhone:hadSavedDraft && state.contact?.showPhone === true};state.location={...state.location,country:state.location?.country||'SI',region:state.location?.region||ownerProfile?.region||''};}catch{}}
         if(!editId&&currentUser()&&state.sellerType!=='business'){try{const mine=await getUserListings(currentUser().id);if(signal.aborted)return;enforceListingQuota({used:mine.filter(listing=>listing.status==='active').length});}catch{}}
         const removeGuard=registerNavigationGuard(()=>{if(!editListingId||!wizardDirty||currentUser()?.id!==wizardOwner)return true;return new Promise(resolve=>{let decided=false;const modal=openAutoHubDialog({title:t('vp_unsaved','Imate neshranjene spremembe'),body:`<p>${t('vp_unsaved_copy','Če nadaljujete, se vnos izgubi.')}</p><button class="ah-orange-button" type="button" data-discard>${t('vp_discard','Zavrži spremembe')}</button>`,signal});modal.dialog.addEventListener('close',()=>{if(!decided)resolve(false);},{once:true});modal.dialog.querySelector('[data-discard]').onclick=()=>{decided=true;wizardDirty=false;modal.close();resolve(true);};});});signal.addEventListener('abort',removeGuard,{once:true});window.addEventListener('beforeunload',event=>{if(editListingId&&wizardDirty){event.preventDefault();event.returnValue='';}},{signal});
-        const capture=()=>{const ids={fMake:'make',fModel:'model',fVariant:'variant',fYear:'year',fBodyType:'bodyType',fMileage:'mileageKm',fEngineHours:'engineHours',fColor:'color',fColorType:'colorType',fCondition:'condition',fFuelBasic:'fuel',fFuel:'fuel',fTransmission:'transmission',fPrice:'priceEur',fDesc:'description',fVin:'vin',fEngineCC:'engineCc',fEngineCCBasic:'engineCc',fConsCombined:'fuelL100kmCombined',fConsCity:'fuelL100kmCity',fConsHighway:'fuelL100kmHighway',fDrive:'driveType',fEuro:'emissionClass',fTow:'towingKg',fDoors:'doorsCount',fSeats:'seatsCount',fPrevOwners:'previousOwnersCount',fCo2:'co2',fEngineConfig:'engineConfig',fSellerNote:'sellerNote'};for(const [id,key] of Object.entries(ids)){const input=document.getElementById(id);if(input){if(key==='mileageKm'&&odometerUnitForState(state)==='hours')state.engineHours=parseFormattedNumber(input.value);else state[key]=['mileageKm','engineHours','priceEur'].includes(key)?parseFormattedNumber(input.value):input.value;}}for(const [id,key] of [['fCountry','country'],['fRegion','region']]){const input=document.getElementById(id);if(input)state.location={...state.location,[key]:input.value};}for(const [id,key] of [['fContactName','name'],['fPhone','phone']]){const input=document.getElementById(id);if(input)state.contact={...state.contact,[key]:input.value};}if(document.getElementById('fPower'))state.powerKw=enteredPowerKw();const regMonth=document.getElementById('fFirstRegMonth')?.value,regYear=document.getElementById('fFirstRegYear')?.value;if(regMonth&&regYear)state.firstRegistration=`${regYear}-${regMonth}`;saveDraft(state);};
+        const capture=()=>{const ids={fMake:'make',fModel:'model',fVariant:'variant',fYear:'year',fBodyType:'bodyType',fMileage:'mileageKm',fEngineHours:'engineHours',fColor:'color',fColorType:'colorType',fCondition:'condition',fFuelBasic:'fuel',fFuel:'fuel',fTransmission:'transmission',fPrice:'priceEur',fDesc:'description',fVin:'vin',fEngineCC:'engineCc',fEngineCCBasic:'engineCc',fConsCombined:'fuelL100kmCombined',fConsCity:'fuelL100kmCity',fConsHighway:'fuelL100kmHighway',fDrive:'driveType',fEuro:'emissionClass',fTow:'towingKg',fDoors:'doorsCount',fSeats:'seatsCount',fPrevOwners:'previousOwnersCount',fCo2:'co2',fEngineConfig:'engineConfig',fSellerNote:'sellerNote'};for(const [id,key] of Object.entries(ids)){const input=document.getElementById(id);if(input){if(key==='mileageKm'&&odometerUnitForState(state)==='hours')state.engineHours=parseFormattedNumber(input.value);else state[key]=['mileageKm','engineHours','priceEur'].includes(key)?parseFormattedNumber(input.value):input.value;}}for(const [id,key] of [['fCountry','country'],['fRegion','region']]){const input=document.getElementById(id);if(input)state.location={...state.location,[key]:input.value};}for(const [id,key] of [['fContactName','name'],['fPhone','phone']]){const input=document.getElementById(id);if(input)state.contact={...state.contact,[key]:input.value};}if(document.getElementById('fPower'))state.powerKw=enteredPowerKw();readBoatFacts();const city=document.getElementById('fCity');if(city)state.location={...state.location,city:city.value};const regMonth=document.getElementById('fFirstRegMonth')?.value,regYear=document.getElementById('fFirstRegYear')?.value;if(regMonth&&regYear)state.firstRegistration=`${regYear}-${regMonth}`;saveDraft(state);};
         host.addEventListener('input',()=>{wizardDirty=true;capture();},{signal});host.addEventListener('change',()=>{wizardDirty=true;capture();},{signal});host.addEventListener('click',event=>{if(event.target.closest('[data-seller-category],[data-photo-remove],[data-photo-move],[data-photo-cover]'))wizardDirty=true;if(event.target.closest('.cl-btn')){capture();}},{capture:true,signal});
         if(!editId&&!hadSavedDraft)startAuctionFromLink();
         renderCurrentStep();return;
@@ -2099,6 +2101,32 @@ function blockWheelOnNumbers() {
     });
 }
 
+// The questions only some types of vessel have; `engine` picks those of the technical step.
+function boatFactsHtml(engine) {
+    const facts = boatFactsFor(state.category).filter(fact => Boolean(fact.engine) === engine);
+    const fields = facts.filter(fact => !fact.check).map(fact => `
+        <div class="cl-field" data-fact="${fact.key}">
+            <label class="cl-label" for="fact_${fact.key}">${fact.label[0]}</label>
+            ${fact.number
+                ? `<input class="cl-input" id="fact_${fact.key}" type="number" min="${fact.number[0]}" max="${fact.number[1]}" value="${escHtml(String(state[fact.key] || ''))}" />`
+                : `<select class="cl-select" id="fact_${fact.key}"><option value="">—</option>${fact.options.map(([value, label]) =>
+                    `<option value="${value}" ${state[fact.key] === value ? 'selected' : ''}>${escHtml(label)}</option>`).join('')}</select>`}
+        </div>`);
+    const checks = facts.filter(fact => fact.check).map(fact => `
+        <label class="cl-checkbox-label"><input type="checkbox" id="fact_${fact.key}" ${state[fact.key] ? 'checked' : ''} /> ${fact.label[0]}</label>`);
+    const rows = [];
+    for (let i = 0; i < fields.length; i += 2) rows.push(`<div class="cl-row">${fields[i]}${fields[i + 1] || '<div class="cl-field"></div>'}</div>`);
+    return rows.join('') + (checks.length ? `<div class="cl-checkboxes" style="margin-bottom:1rem;">${checks.join('')}</div>` : '');
+}
+
+/** Takes what the form shows into the draft. */
+function readBoatFacts() {
+    for (const fact of boatFactsFor(state.category)) {
+        const input = document.getElementById(`fact_${fact.key}`);
+        if (input) state[fact.key] = fact.check ? input.checked : input.value;
+    }
+}
+
 // ── Step 3b: Basic data — Navtika (plovila) ───────────────────────────────────
 function renderNavtikaBasicStep() {
     const cfg = vesselCfg();
@@ -2273,6 +2301,8 @@ function renderNavtikaBasicStep() {
                         value="${state.draughtM ? String(state.draughtM).replace('.', ',') : ''}" placeholder="npr. 1,8" />
                 </div>
             </div>` : ''}
+
+            ${boatFactsHtml(false)}
 
             <div class="cl-row">
                 <div class="cl-field">
@@ -2550,6 +2580,13 @@ function renderNavtikaBasicStep() {
             state.powerKw = enteredPowerKw();
             state.fuel = document.getElementById('fJetEngineType')?.value || '';
         }
+
+        const persons = document.getElementById('fact_maxPersons');
+        if (persons?.value && !(Number.isInteger(Number(persons.value)) && persons.value >= 1 && persons.value <= 500)) {
+            markInvalid('fact_maxPersons');
+            return wizardAlert('Vnesite število oseb od 1 do 500.');
+        }
+        readBoatFacts();
 
         const frMonth = document.getElementById('fFirstRegMonth').value;
         const frYear = document.getElementById('fFirstRegYear').value;
@@ -3120,6 +3157,8 @@ function renderNavtikaTechnicalStep() {
                 </div>`}
             </div>
 
+            ${boatFactsHtml(true)}
+
             ${cfg.motorProduct ? '' : `<div class="cl-row">
                 <div class="cl-field">
                     <label class="cl-label">Maks. hitrost (vozliči)</label>
@@ -3158,10 +3197,14 @@ function renderNavtikaTechnicalStep() {
 
     const fuelSel = document.getElementById('fFuel');
     const motorFields = document.getElementById('navMotorFields');
+    // An electric motor has no strokes.
+    const showStroke = () => document.querySelector('[data-fact="stroke"]')?.toggleAttribute('hidden', fuelSel.value === 'Elektrika');
     fuelSel.addEventListener('change', () => {
         const noMot = fuelSel.value === 'Brez motorja';
         if (motorFields) motorFields.style.display = noMot ? 'none' : '';
+        showStroke();
     });
+    showStroke();
 
     // Power unit toggle (KM ⇄ kW)
     wirePowerToggle('fPower', 'powerUnitToggle', 'powerUnitLabel');
@@ -3179,7 +3222,9 @@ function renderNavtikaTechnicalStep() {
         }
         if (!valid) return wizardAlert(t('cl_err_required', 'Izpolnite označena obvezna polja.'));
 
+        readBoatFacts();
         state.fuel = fuelSel.value;
+        if (state.fuel === 'Elektrika') state.stroke = '';
         state.driveSystem = showDrive ? (document.getElementById('fDriveSystem')?.value || '') : 'Izvenkrmni';
         state.engineBrand = showBrand ? (document.getElementById('fEngineBrand')?.value || '') : '';
         state.engineCount = document.getElementById('fEngineCount')?.value || '1';
@@ -3886,6 +3931,9 @@ function renderPriceStep() {
         { key: 'sun', label: t('cl_day_sun') },
     ];
     const bh = state.businessHours || {};
+    // Known towns help buyers who search by distance; any other place can be typed as well.
+    const townOptions = country => [...new Set(Object.values(TOWNS).filter(town => town.country === country).map(town => town.name))]
+        .map(name => `<option value="${escHtml(name)}">`).join('');
 
     setHtml(`
         <div class="cl-card">
@@ -4013,6 +4061,13 @@ function renderPriceStep() {
             </div>
 
             <div class="cl-field">
+                <label class="cl-label" for="fCity">${t('cl_label_city', 'Mesto')} <span style="font-size:0.78rem;color:var(--text-muted,#64748b);">(${t('optional') || 'optional'})</span></label>
+                <input class="cl-input" id="fCity" type="text" maxlength="60" list="clTownList" autocomplete="off" value="${escHtml(state.location?.city || '')}" />
+                <datalist id="clTownList">${townOptions(savedCountry)}</datalist>
+                <span class="cl-hint">${t('cl_hint_city', 'Kupci, ki iščejo v bližini, vas tako lažje najdejo.')}</span>
+            </div>
+
+            <div class="cl-field">
                 <label class="cl-label">${t('cl_label_contact_name')} <span class="req">*</span></label>
                 <input class="cl-input" id="fContactName" type="text" value="${escHtml(state.contact?.name || '')}" />
             </div>
@@ -4072,6 +4127,7 @@ function renderPriceStep() {
         const fRegion = document.getElementById('fRegion');
         fCountry?.addEventListener('change', () => {
             const code = fCountry.value;
+            document.getElementById('clTownList').innerHTML = townOptions(code);
             fRegion.innerHTML = `<option value="">${t('cl_sel_region')}</option>`;
             if (code) {
                 getRegions(code).forEach(r => {
@@ -4269,7 +4325,7 @@ function renderPriceStep() {
             if (!name) { markInvalid('fContactName'); return wizardAlert(t('cl_err_contact_name')); }
             if (showPhone && (!/^\+?[0-9 ()/-]{1,32}$/.test(phone) || !/^\d{7,15}$/.test(phone.replace(/\D/g,'')))) { markInvalid('fPhone'); return wizardAlert(t('cl_err_phone_required', 'Če želite prikazati telefon kupcem, vnesite telefonsko številko.')); }
 
-            state.location = { country, region };
+            state.location = { country, region, city: document.getElementById('fCity').value.trim() };
             state.contact = { name, phone, showPhone, email: currentUser()?.email || '' };
             if (!isBusiness) {
                 state.sellerNote = document.getElementById('fSellerNote')?.value.trim() || '';
@@ -4594,6 +4650,7 @@ function reviewEditFormHtml(stepId) {
             return `<div class="cl-redit-grid">
                 ${reviewField(t('cl_label_country'), reviewSelect('reCountry', state.location?.country || '', COUNTRIES.map(c => [c.code, c.label]), t('cl_sel_country', 'Izberite')))}
                 ${reviewField(t('cl_label_region'), `<select class="cl-select cl-redit-input" id="reRegion"><option value="">${t('cl_sel_region', 'Izberite')}</option></select>`)}
+                ${PLATFORM.id === 'avto' ? reviewField(t('cl_label_city', 'Mesto'), reviewTextInput('reCity', state.location?.city || '', 'maxlength="60"')) : ''}
                 ${reviewField(t('cl_label_contact'), reviewTextInput('reContact', state.contact?.name || ''))}
             </div>`;
         case 'promotion':
@@ -4688,7 +4745,7 @@ function saveReviewEdit(stepId) {
             if (!val('reCountry')) return t('cl_err_country');
             if (!val('reRegion')) return t('cl_err_region');
             if (!val('reContact')) return t('cl_err_contact_name');
-            state.location = { ...state.location, country: val('reCountry'), region: val('reRegion') };
+            state.location = { ...state.location, country: val('reCountry'), region: val('reRegion'), ...(document.getElementById('reCity') && { city: val('reCity') }) };
             state.contact = { ...state.contact, name: val('reContact') };
             break;
         case 'promotion':
@@ -4857,6 +4914,7 @@ function renderReviewStep() {
         ['Material trupa', state.hullMaterial],
         ['Barva', state.color],
         ['Kabine / Ležišča', (state.cabins || state.berths) ? `${state.cabins || '—'} / ${state.berths || '—'}` : ''],
+        ...boatFactRows(state, false),
     ] : [
         [t('cl_label_make'), state.make],
         [t('cl_label_model'), state.model],
@@ -4877,6 +4935,7 @@ function renderReviewStep() {
         ['Število motorjev', state.engineCount],
         ['Kapaciteta rezervoarja', state.fuelTankL ? state.fuelTankL + ' L' : ''],
         ['Maks. hitrost', state.maxSpeedKn ? state.maxSpeedKn + ' vozličev' : ''],
+        ...boatFactRows(state, true),
     ] : [
         [t('cl_label_fuel'), state.fuel === 'Petrol' ? t('cl_fuel_petrol', 'Bencin') : state.fuel],
         ...(!(['Elektrika'].includes(state.fuel) || (state.fuel === 'Hibrid' && state.hybridType === 'PlugIn')) ? [[t('cl_label_transmission'), state.transmission]] : []),
@@ -4957,6 +5016,7 @@ function renderReviewStep() {
             ${section(t('cl_section_location'), 'location', [
         [t('cl_label_country'), COUNTRIES.find(c => c.code === state.location?.country)?.label || state.location?.country],
         [t('cl_label_region'), state.location?.region],
+        [t('cl_label_city', 'Mesto'), state.location?.city],
         [t('cl_label_contact'), state.contact?.name],
         [t('cl_label_phone', 'Telefon'), state.contact?.phone ? `${state.contact.phone}${state.contact.showPhone ? '' : ' (skrito)'}` : ''],
         [t('cl_label_seller_note', 'Opomba za kupce'), state.sellerNote],

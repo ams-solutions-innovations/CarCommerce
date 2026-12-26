@@ -3,7 +3,7 @@
 // this file, so a field the form asks for cannot get lost on one of those paths.
 // tests/unit/listing-draft.test.js takes every field of emptyDraft() there and back.
 import { ALL_EQUIPMENT_VALUES } from '../data/equipment.js';
-import { isUnpoweredTrailer } from '../data/listingCategories.js';
+import { BOAT_FACTS, boatFactsFor, isUnpoweredTrailer } from '../data/listingCategories.js';
 import { normalizeBodyType } from '../utils/bodyType.js';
 import { vehicleName } from './listingDisplay.js';
 import { checkedText } from './validation.js';
@@ -51,6 +51,7 @@ export const emptyDraft = () => ({
     engineHoursUsed: '', lengthM: '', beamM: '', draughtM: '',
     hullMaterial: '', engineCount: '1', engineBrand: '', driveSystem: '', maxSpeedKn: '',
     fuelTankL: '', waterTankL: '', cabins: '', berths: '',
+    ...Object.fromEntries(BOAT_FACTS.map(fact => [fact.key, fact.check ? false : ''])),
     specs: {},
     equipment: [],
     customEquipment: [],  // [{category, value}] — user-submitted, brand-specific
@@ -220,6 +221,9 @@ export function listingDetails(draft, { sellerName = '' } = {}) {
         waterTankL: positive(draft.waterTankL),
         cabins: stated(draft.cabins),
         berths: stated(draft.berths),
+        // Only what this type of vessel is asked; an emptied answer has to be stored as empty.
+        ...Object.fromEntries(boatFactsFor(draft.category).map(fact => [fact.key,
+            fact.check ? draft[fact.key] === true : fact.number ? positive(draft[fact.key]) : draft[fact.key] || ''])),
         fuel: draft.fuel || '',
         hybridType: draft.hybridType || null,
         transmission: draft.transmission || '',
@@ -295,6 +299,7 @@ export function listingDetails(draft, { sellerName = '' } = {}) {
         location: {
             country: draft.location?.country || '',
             region: draft.location?.region || '',
+            ...(draft.location?.city?.trim() ? { city: draft.location.city.trim() } : {}),
             lat: draft.location?.lat || null,
             lng: draft.location?.lng || null,
         },
@@ -388,6 +393,7 @@ export function draftFromListing(listing) {
         waterTankL: typedUnlessZero(l.waterTankL),
         cabins: typed(l.cabins),
         berths: typed(l.berths),
+        ...Object.fromEntries(BOAT_FACTS.map(fact => [fact.key, fact.check ? l[fact.key] === true : typed(l[fact.key])])),
         // Parts
         partGroup: l.partGroup || '',
         partType: l.partType || '',
