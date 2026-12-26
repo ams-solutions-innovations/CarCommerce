@@ -18,10 +18,11 @@ const boat = {
 };
 const kinds = {
     avto: {
-        car: { category: 'avto', subcategory: 'Terensko', bodyType: 'Terensko', make: 'Toyota', model: 'RAV4', mileageKm: 110000, doorsCount: 5, seatsCount: 5, condition: 'Razstavno vozilo', ...engine },
+        car: { category: 'avto', subcategory: 'Terensko', bodyType: 'Terensko', make: 'Toyota', model: 'RAV4', mileageKm: 110000, doorsCount: 5, seatsCount: 5, condition: 'Razstavno vozilo', ...engine,
+            origin: 'DE', trailerCoupling: 'Snemljiva', warrantyIncluded: true, warrantyMonths: 12, factoryWarranty: true },
         electric: { category: 'avto', subcategory: 'Limuzina', bodyType: 'Limuzina', make: 'Tesla', model: 'Model 3', mileageKm: 0, condition: 'Novo', fuel: 'Elektrika', driveType: 'RWD (zadnji)', powerKw: 208,
             batteryKwh: 77, rangeKm: 433, batteryHealth: 96, consumptionKwh100: 16.6, chargeAcKw: 11, chargeDcKw: 170, chargeTimeMinutes: 28, connectors: ['CCS2'], connector: 'CCS2' },
-        motorcycle: { category: 'moto', subcategory: 'SportniTourer', bodyType: 'SportniTourer', make: 'Yamaha', model: 'Tracer 7', mileageKm: 12000, ...engine, powerKw: 35, a2Eligible: true },
+        motorcycle: { category: 'moto', subcategory: 'SportniTourer', bodyType: 'SportniTourer', make: 'Yamaha', model: 'Tracer 7', mileageKm: 12000, ...engine, engineConfig: 'I3', motoDrivetrain: 'veriga', powerKw: 35, a2Eligible: true },
         truck: { category: 'gospodarska', subcategory: 'Tovorna', bodyType: 'Tovorna', make: 'Iveco', model: 'Stralis', mileageKm: 640000, ...engine, specs: { gvwKg: 18000, axleConfig: '4x2', truckCabType: 'Spalna1' } },
         machine: { category: 'mehanizacija', subcategory: 'Vilicarji', bodyType: 'Vilicarji', make: 'Toyota Forklift', model: 'Traigo', mileageKm: 0, engineHours: 4200, ...engine, specs: { liftCapacityKg: 2500, mastType: 'Triplex' } },
         caravan: { category: 'prosti-cas', subcategory: 'PocitniiskaPrikolica', bodyType: 'PocitniiskaPrikolica', make: 'Adria', model: 'Action', specs: { gvwKg: 1500, berths: 4 } },
@@ -98,6 +99,38 @@ test('boat equipment is published with what the seller entered', async ({ page }
     expect(writes[0]).toMatchObject({
         platform: 'navtika', itemType: 'parts', brand: 'Lewmar', price: 240, title: 'Lewmar Sidra',
         data: { itemType: 'part', vehicleCategory: 'colni', partGroup: 'sidrna_oprema', partType: 'sidra', partTypeLabel: 'Sidra', oemNumber: '0057916', location: { country: 'SI', region: 'Obalno-kraška' } },
+    });
+});
+
+test('a private seller states the warranty, and nonsense is not accepted', async ({ page }) => {
+    const row = listing('avto', 1, { ...extras, ...kinds.avto.motorcycle }, { images: [picture] });
+    const { writes } = await mockListings(page, { rows: [row], signedIn: true });
+    await page.goto(`${PORTAL.avto}/novi-oglas?edit=${row.id}`);
+    while (!await page.locator('#fPrice').isVisible()) {
+        const title = await heading(page).textContent();
+        if (await page.locator('#fMotoDrive').count()) {
+            await expect(page.locator('#fDrive, #fTowBar')).toHaveCount(0);
+            await choose(page, 'fMotoDrive', 'kardan');
+            await choose(page, 'fEngineConfig', 'V2 90°');
+        }
+        if (await page.locator('#fOrigin').count()) await choose(page, 'fOrigin', 'IT');
+        await forward(page).click();
+        await expect(heading(page)).not.toHaveText(title);
+    }
+    await expect(page.locator('#fWarrantyMonths')).toBeHidden();
+    await page.locator('#fWarranty').check();
+    await page.locator('#fWarrantyMonths').fill('0');
+    await forward(page).click();
+    await expect(page.locator('.cl-warranty')).toBeVisible();
+    await expect(page.locator('#fWarrantyMonths')).toHaveClass(/cl-input--error/);
+    await page.locator('#fWarrantyMonths').fill('24');
+    await page.locator('#fFactoryWarranty').check();
+    await toReview(page);
+    await expect(page.locator('#clStepContainer')).toContainText('24 mes., tovarniška');
+    await page.locator('#btnRevNext').click();
+    await expect.poll(() => writes.length).toBe(1);
+    expect(writes[0].data).toMatchObject({
+        origin: 'IT', motoDrivetrain: 'kardan', engineConfig: 'V2 90°', warrantyIncluded: true, warrantyMonths: 24, factoryWarranty: true,
     });
 });
 

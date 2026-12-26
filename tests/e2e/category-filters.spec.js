@@ -6,7 +6,7 @@ async function openReady(page, url) {
 }
 
 test.describe('Category-aware advanced search filters (every category)', () => {
-    test('Trailers (TovornePrikolice) hide engine, cruise control, airbags, doors, odometer, NonSmoker and show length, GVW, payload, axles, brakes & trailer equipment', async ({ page }) => {
+    test('Trailers (TovornePrikolice) hide engine, cruise control, airbags, doors, odometer and show length, GVW, payload, axles, brakes & trailer equipment', async ({ page }) => {
         await openReady(page, '/iskanje?cat=gospodarska');
         await page.locator('.commercial-vrsta-card[data-key="TovornePrikolice"]').click();
 
@@ -15,7 +15,6 @@ test.describe('Category-aware advanced search filters (every category)', () => {
         await expect(page.locator('#acc-exterior')).toBeHidden();
         await expect(page.locator('#odometerKmBlock')).toBeHidden();
         await expect(page.locator('#odometerHoursBlock')).toBeHidden();
-        await expect(page.locator('#acc-warranty [data-warranty-field="nonSmoker"]')).toBeHidden();
 
         await expect(page.locator('#acc-dimensions')).toBeVisible();
         await page.locator('#acc-dimensions .adv-acc-trigger').click();
@@ -91,7 +90,7 @@ test.describe('Category-aware advanced search filters (every category)', () => {
         await expect(page.locator('#car-equipment-chips input[value="ReversingCameraL"]')).toHaveCount(0);
     });
 
-    test('Moto EV (EVozila) hides exhaust & 6-axis IMU and shows light EV watts/Wh specs', async ({ page }) => {
+    test('Moto EV (EVozila) hides exhaust and shows light EV watts/Wh specs', async ({ page }) => {
         await openReady(page, '/iskanje?cat=moto');
         await page.locator('#motoMainGrid .body-type-card[data-value="EVozila"]').click();
 
@@ -99,7 +98,6 @@ test.describe('Category-aware advanced search filters (every category)', () => {
         await expect(page.locator('#dynamicDimensionsContainer input[name="powerWFrom"]')).toHaveCount(1);
         await expect(page.locator('#dynamicDimensionsContainer input[name="batteryWhFrom"]')).toHaveCount(1);
         await expect(page.locator('#exhaust-group')).toBeHidden();
-        await expect(page.locator('#electronics-group')).toBeHidden();
         await expect(page.locator('#moto-equipment-chips input[value="RemovableBattery"]')).toHaveCount(1);
     });
 });

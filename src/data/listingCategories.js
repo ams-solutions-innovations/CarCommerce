@@ -16,8 +16,10 @@ export const CATEGORIES_AVTO = [
             { name: 'cl_sub_kombilimuzina', value: 'Kombilimuzina', icon: 'car' },
             { name: 'cl_sub_kabriolet', value: 'Kabriolet', icon: 'sun' },
             { name: 'cl_sub_coupe', value: 'Coupe', icon: 'zap' },
+            { name: 'cl_sub_sportni', value: 'Sportni', icon: 'zap' },
             { name: 'cl_sub_enoprostorec', value: 'Enoprostorec', icon: 'users' },
-            { name: 'cl_sub_pickup', value: 'Pick-up', icon: 'truck' }
+            { name: 'cl_sub_pickup', value: 'Pick-up', icon: 'truck' },
+            { name: 'cl_sub_drugo', value: 'Drugo', icon: 'car' }
         ]
     },
     {
@@ -28,11 +30,23 @@ export const CATEGORIES_AVTO = [
             { name: 'cl_sub_motocikel', value: 'SportniMotor', icon: 'bike' },
             { name: 'cl_sub_sport_tourer', value: 'SportniTourer', icon: 'map-pin' },
             { name: 'cl_sub_adventure', value: 'Adventure', icon: 'mountain' },
+            { name: 'cl_sub_naked', value: 'NakedBike', icon: 'bike' },
             { name: 'cl_sub_skuter', value: 'Skuter', icon: 'car' },
+            { name: 'cl_sub_moped', value: 'Moped', icon: 'bike' },
             { name: 'cl_sub_enduro', value: 'Enduro', icon: 'mountain' },
+            { name: 'cl_sub_cross', value: 'Cross', icon: 'mountain' },
+            { name: 'cl_sub_supermoto', value: 'Supermoto', icon: 'bike' },
+            { name: 'cl_sub_trial', value: 'Trial', icon: 'mountain' },
             { name: 'cl_sub_chopper', value: 'Chopper', icon: 'wind' },
+            { name: 'cl_sub_cruiser', value: 'Cruiser', icon: 'wind' },
             { name: 'cl_sub_tourer', value: 'Tourer', icon: 'map' },
-            { name: 'cl_sub_atv_utv', value: 'atv_utv', icon: 'maximize' },
+            { name: 'cl_sub_classic', value: 'Classic', icon: 'bike' },
+            { name: 'cl_sub_minimoto', value: 'Minimoto', icon: 'bike' },
+            { name: 'cl_sub_atv', value: 'ATV', icon: 'maximize' },
+            { name: 'cl_sub_utv', value: 'UTV', icon: 'maximize' },
+            { name: 'cl_sub_trikolesnik', value: 'Trikolesnik', icon: 'maximize' },
+            { name: 'cl_sub_gokart', value: 'Gocart', icon: 'maximize' },
+            { name: 'cl_sub_sani', value: 'MotorneSani', icon: 'snowflake' },
             { name: 'cl_sub_emoto', value: 'EMoto', icon: 'zap' }
         ]
     },
@@ -66,7 +80,8 @@ export const CATEGORIES_AVTO = [
             { name: 'cl_sub_avtodom', value: 'Avtodom', icon: 'home' },
             { name: 'cl_sub_pocitniska', value: 'PocitniiskaPrikolica', icon: 'box' },
             { name: 'cl_sub_mobilna', value: 'MobilnaHisica', icon: 'home' },
-            { name: 'cl_sub_sotorska', value: 'SotorskaPrikolica', icon: 'tent' }
+            { name: 'cl_sub_sotorska', value: 'SotorskaPrikolica', icon: 'tent' },
+            { name: 'cl_sub_bivalnik', value: 'SnemljivBivalnik', icon: 'box' }
         ]
     },
     { id: 'deli', label: 'cl_cat_deli', icon: 'wrench', subs: [] }
@@ -99,8 +114,21 @@ export const CONDITIONS = [
     ['Za dele', 'cl_condition_for_parts'],
 ];
 
-const TRAILERS = new Set(['TovornePrikolice', 'PocitniiskaPrikolica', 'MobilnaHisica', 'SotorskaPrikolica']);
-/** Trailers and mobile homes have no engine and no odometer. */
+// Answers that buyers can search by: stored value and translation key.
+/** The country a vehicle comes from. */
+export const ORIGINS = [
+    ['SI', 'cl_origin_si'], ['IT', 'cl_origin_it'], ['HR', 'cl_origin_hr'], ['AT', 'cl_origin_at'],
+    ['HU', 'cl_origin_hu'], ['DE', 'cl_origin_de'], ['other', 'cl_origin_other'],
+];
+export const TOW_BARS = [['Fiksna', 'cl_towbar_fixed'], ['Snemljiva', 'cl_towbar_detachable'], ['Vrtljiva', 'cl_towbar_swivel']];
+/** How a motorcycle engine turns the wheel; the same words as in the catalogue. */
+export const MOTO_DRIVES = [
+    ['veriga', 'cl_moto_drive_chain'], ['zobati jermen', 'cl_moto_drive_belt'],
+    ['jekleni jermen', 'cl_moto_drive_steel_belt'], ['kardan', 'cl_moto_drive_shaft'],
+];
+
+const TRAILERS = new Set(['TovornePrikolice', 'PocitniiskaPrikolica', 'MobilnaHisica', 'SotorskaPrikolica', 'SnemljivBivalnik']);
+/** Trailers, mobile homes and detachable campers have no engine and no odometer. */
 export const isUnpoweredTrailer = listing => TRAILERS.has(normalizeBodyType(listing.bodyType || listing.subcategory));
 
 /** Translation key of a stored body type; undefined for one the form does not offer. */

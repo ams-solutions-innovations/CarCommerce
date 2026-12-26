@@ -387,6 +387,7 @@ test('creating an auction sends the terms once and continues to the payment', as
     await page.locator('#fMileage').fill('110000');
     await pick('fFirstRegMonth', '05');
     await pick('fFirstRegYear', '2020');
+    await pick('fOrigin', 'AT');
     await page.locator('#btnBasicNext').click();
     await pick('fFuel', 'Petrol');
     await pick('fTransmission', 'Avtomatski');
@@ -406,6 +407,8 @@ test('creating an auction sends the terms once and continues to the payment', as
     await expect(page.locator('#clAucContract')).not.toContainText('GOTOVINA');
     await page.locator('#fCashAllowed').check();
     await expect(page.locator('#clAucContract')).toContainText('GOTOVINA');
+    await page.locator('#fWarranty').check();
+    await page.locator('#fWarrantyMonths').fill('12');
     await page.locator('#btnAucNext').click();
     await expect(page.locator('[data-wizard-error]')).toContainText('Podpišite zavezo k prodaji');
     await page.locator('.ac-sign-canvas').scrollIntoViewIfNeeded();
@@ -429,6 +432,7 @@ test('creating an auction sends the terms once and continues to the payment', as
     expect(created).toHaveLength(1);
     expect(created[0].auction).toMatchObject({ type: 'live', startPrice: 20000, durationDays: 10, cashAllowed: true, accepted: true, signature: { type: 'drawn' } });
     expect(created[0].listing).toMatchObject({ platform: 'avto', brand: 'Toyota', model: 'RAV4', year: 2020, images: ['https://assets.example.test/photo.png'] });
+    expect(created[0].listing.data).toMatchObject({ origin: 'AT', warrantyIncluded: true, warrantyMonths: 12, factoryWarranty: false });
     expect(created[0].listing.data.contact).toMatchObject({ phone: '041123456', showPhone: false });
     expect(created[0].requestId).toMatch(/^[a-f0-9-]{36}$/);
     expect(api.errors).toEqual([]);

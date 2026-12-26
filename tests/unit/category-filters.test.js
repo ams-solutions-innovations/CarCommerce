@@ -22,7 +22,6 @@ test('Avto: car body types show full car filters + Pickup & Cabrio add domain sp
     assert.equal(base.exterior.doors, true);
     assert.equal(base.interior.cruise, true);
     assert.equal(base.interior.airbags, true);
-    assert.equal(base.warranty.nonSmoker, true);
     assert.deepEqual(base.dimensionFields, []);
 
     const pickup = resolveFilterSpec('avto', '', ['Pick-up']);
@@ -37,7 +36,7 @@ test('Avto: car body types show full car filters + Pickup & Cabrio add domain sp
     assert.ok(eq.has('CruiseControl'));
 });
 
-test('TovornePrikolice (trailers): NO engine, NO odometer, NO cruise control/airbags/doors/NonSmoker; HAS length, GVW, payload, axles, brakes & trailer equipment', () => {
+test('TovornePrikolice (trailers): NO engine, NO odometer, NO cruise control/airbags/doors; HAS length, GVW, payload, axles, brakes & trailer equipment', () => {
     const spec = resolveFilterSpec('gospodarska', 'TovornePrikolice', []);
     assert.equal(spec.showEngine, false);
     assert.equal(spec.odometer, 'none');
@@ -45,7 +44,6 @@ test('TovornePrikolice (trailers): NO engine, NO odometer, NO cruise control/air
     assert.equal(spec.interior.visible, false);
     assert.equal(spec.interior.cruise, false);
     assert.equal(spec.interior.airbags, false);
-    assert.equal(spec.warranty.nonSmoker, false);
 
     for (const f of ['trailerCouplingClass', 'gvwKg', 'payloadKg', 'curbWeightKg', 'lengthM', 'widthM', 'heightM', 'axles', 'brakeType', 'suspensionType']) {
         assert.ok(spec.dimensionFields.includes(f), `trailer spec missing ${f}`);
@@ -75,7 +73,6 @@ test('Every single one of the 13 commercial vrste resolves clean specs and non-e
         assert.ok(!eq.has('Kadilski'), `${vrsta.key} must not show Kadilski`);
         assert.equal(spec.exterior.doors, false, `${vrsta.key} must not show car door groups 2/3-6/7`);
         assert.equal(spec.interior.upholstery, false, `${vrsta.key} must not show Alcantara/Velur`);
-        assert.equal(spec.warranty.nonSmoker, false, `${vrsta.key} must not show NonSmoker`);
     }
 
     // Spot-check critical commercial sub-profiles:

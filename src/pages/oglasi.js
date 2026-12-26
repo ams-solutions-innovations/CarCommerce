@@ -552,27 +552,25 @@ const _containerCarsMap = new WeakMap();
 
 // Codes in the address, in the words of the search form.
 const CHIP_LABELS = {
-    condition: { DnevnaRegistracija: 'Dnevna registracija', Razstavno: 'Razstavno / testno' },
+    condition: { Razstavno: 'Razstavno / testno' },
     color: { Drugo: 'Druga barva' },
     damaged: { only: 'Samo poškodovana', exclude: 'Brez poškodovanih' },
     owners: { 1: '1. lastnik', 2: '2. lastnik', 3: '3. lastnik', '4+': '4. lastnik ali več' },
     origin: { SI: 'Slovensko poreklo', IT: 'Italijansko poreklo', HR: 'Hrvaško poreklo', AT: 'Avstrijsko poreklo', HU: 'Madžarsko poreklo', DE: 'Nemško poreklo', other: 'Drugo poreklo' },
-    history: { Garaged: 'Garažirano', ServiceBook: 'Servisna knjiga', NonSmoker: 'Nekadilsko vozilo' },
+    history: { ServiceBook: 'Servisna knjiga' },
     warranty: { Warranty: 'Z garancijo', '12m': '12 mesecev jamstva', '24m': '24 mesecev jamstva', Factory: 'Tovarniška garancija' },
     vendor: { Private: 'Fizična oseba', Dealer: 'Trgovec' },
-    stroke: { '2T': '2-taktni', '4T': '4-taktni' },
+    motoDrivetrain: { veriga: 'Veriga', 'zobati jermen': 'Zobati jermen', 'jekleni jermen': 'Jekleni jermen', kardan: 'Kardan' },
     drivetrain: { FWD: 'Sprednji pogon', RWD: 'Zadnji pogon', AWD: 'Štirikolesni pogon' },
     engineConfig: { 'V-Engine': 'V-motor', Inline: 'Vrstni motor', Boxer: 'Bokser', 'W-Engine': 'W-motor', Rotary: 'Wankel', Electric: 'Električni motor' },
     paintwork: { Metallic: 'Kovinska barva', Navadna: 'Navadna barva', Pearl: 'Biserna barva', Mat: 'Mat barva' },
     doors: { '2/3': '2/3 vrata', '4/5': '4/5 vrat', '6/7': '6/7 vrat' },
     trailerCoupling: { Fiksna: 'Fiksna vlečna kljuka', Snemljiva: 'Snemljiva vlečna kljuka', Vrtljiva: 'Vrtljiva vlečna kljuka' },
-    interior: { DelnoUsnje: 'Delno usnje' },
-    ac: { Brez: 'Brez klime', Ročna: 'Ročna klima', Avtomatska1: '1-conska klima', Avtomatska2: '2-conska klima', 'Avtomatska3+': '3- ali 4-conska klima' },
+    ac: { Avtomatska2: '2-conska klima', 'Avtomatska3+': '3- ali 4-conska klima' },
     parking: { Spredaj: 'Parkirni senzorji spredaj', Zadaj: 'Parkirni senzorji zadaj', Kamera: 'Parkirna kamera', Samodejno: 'Samodejno parkiranje' },
     airbags: { Sprednje: 'Sprednje zračne blazine', Stranske: 'Stranske zračne blazine', Zavesa: 'Zračne zavese', Kolenske: 'Kolenske zračne blazine' },
     cruiseControl: { ACC: 'Aktivni tempomat' },
-    features: { IMU: '6-osni IMU', AntiWheelie: 'Anti-Wheelie', LinkedBraking: 'Povezano zaviranje' },
-    exhaustType: { SlipOn: 'Slip-on izpuh', FullSystem: 'Celotni izpušni sistem' },
+    exhaustType: { 'slip-on': 'Slip-on izpuh', 'full-system': 'Celotni izpušni sistem' },
     a2Eligible: { yes: 'Primerno za A2' },
     najem: { 1: 'Najem' },
 };
@@ -2310,10 +2308,10 @@ function updateSearchSidebarRelevance(params) {
         if (chip) chip.hidden = Boolean(catalogElectric && normalizeSearchFuel(input.value) !== 'Elektrika');
     });
     if (fuelGroup) fuelGroup.hidden = moto;
-    for (const id of ['sidebarDriveType', 'sidebarEngineConfig', 'sidebarEngineType', 'sidebarEngineStroke', 'sidebarTransmission']) {
+    for (const id of ['sidebarDriveType', 'sidebarEngineConfig', 'sidebarEngineType', 'sidebarTransmission']) {
         const group = document.getElementById(id)?.closest('.form-group');
         if (group) group.hidden = Boolean(
-            ['sidebarEngineType', 'sidebarEngineStroke'].includes(id) ? !moto :
+            id === 'sidebarEngineType' ? !moto :
                 (moto && id !== 'sidebarTransmission') || (electricOnly && id !== 'sidebarDriveType'),
         );
     }
@@ -2410,7 +2408,7 @@ function getSidebarFormState() {
     const params = parseHashParams();
     const fields = [
         'yearFrom', 'yearTo', 'priceFrom', 'priceTo', 'mileageTo', 'driveType', 
-        'engineConfig', 'engineType', 'engineStroke', 'color', 'sellerType', 'country', 'region', 
+        'engineConfig', 'engineType', 'color', 'sellerType', 'country', 'region', 
         'powerFrom', 'powerTo', 'aucStatus', 'aucReserve'
     ];
     
@@ -3201,7 +3199,7 @@ function prefillSidebarFromUrl(refresh = true) {
     setSelectedBodyTypes(parsedBodyTypes, false);
     renderSidebarVehicleCards();
     
-    const fields = ['yearFrom', 'yearTo', 'priceFrom', 'priceTo', 'mileageTo', 'driveType', 'engineConfig', 'engineType', 'engineStroke', 'color', 'sellerType', 'powerFrom', 'powerTo', 'aucStatus', 'aucReserve'];
+    const fields = ['yearFrom', 'yearTo', 'priceFrom', 'priceTo', 'mileageTo', 'driveType', 'engineConfig', 'engineType', 'color', 'sellerType', 'powerFrom', 'powerTo', 'aucStatus', 'aucReserve'];
     fields.forEach(f => {
         const el = document.getElementById(`sidebar${f.charAt(0).toUpperCase() + f.slice(1)}`);
         if (el && params.get(f)) {

@@ -20,6 +20,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 import { EQUIPMENT_GROUPS, ALL_EQUIPMENT_VALUES } from '../data/equipment.js';
+import { AVTO_ENGINE_CONFIG_OPTIONS, MOTO_ENGINE_CONFIG_OPTIONS } from '../data/searchRelevance.js';
 import { t } from '../core/i18n.js';
 import { api } from '../lib/apiClient.js';
 import { currentUser } from '../lib/currentUser.js';
@@ -65,8 +66,8 @@ const CONDITION_SYNONYMS = {
 
 const COLOR_TYPES = ['solid', 'metallic', 'matte', 'pearl'];
 const COLORS = ['Bela', 'Črna', 'Siva', 'Srebrna', 'Modra', 'Rdeča', 'Zelena', 'Rumena', 'Rjava', 'Oranžna', 'Vijolična', 'Zlata', 'Bronasta', 'Druga'];
-const EMISSIONS = ['Euro 4', 'Euro 5', 'Euro 6', 'Euro 6d', 'Euro 6d-temp'];
-const ENGINE_CONFIGS = ['I3', 'I4', 'V6', 'V8', 'V10', 'V12', 'W12', 'W16', 'Electric'];
+const EMISSIONS = ['Euro 4', 'Euro 5', 'Euro 6', 'Euro 6d', 'Euro 6d-temp', 'Euro 7'];
+const ENGINE_CONFIGS = [...new Set([...AVTO_ENGINE_CONFIG_OPTIONS, ...MOTO_ENGINE_CONFIG_OPTIONS].map(({ v }) => v))];
 
 // Category → body-type (vrsta) value list. Values match create-listing CATEGORIES_AVTO.
 // The label is a Slovenian gloss the chatbot can match free text against.
@@ -76,15 +77,18 @@ const VEHICLE_CATS = {
         bodyTypes: [
             ['Limuzina', 'Limuzina'], ['Terensko', 'SUV / terensko'], ['Karavan', 'Karavan'],
             ['Kombilimuzina', 'Kombilimuzina (hatchback)'], ['Kabriolet', 'Kabriolet'], ['Coupe', 'Coupe'],
-            ['Enoprostorec', 'Enoprostorec (van)'], ['Pick-up', 'Pick-up'], ['Oldtimer', 'Oldtimer / starodobnik'],
+            ['Enoprostorec', 'Enoprostorec (van)'], ['Pick-up', 'Pick-up'],
+            ['Sportni', 'Športni avto'], ['Drugo', 'Drugo'],
         ],
     },
     moto: {
         label: 'Motorno kolo',
         bodyTypes: [
             ['SportniMotor', 'Športni motor'], ['SportniTourer', 'Športni tourer'], ['Adventure', 'Adventure / enduro cestni'],
-            ['Skuter', 'Skuter'], ['Enduro', 'Enduro / cross'], ['Chopper', 'Chopper / cruiser'],
-            ['Tourer', 'Tourer'], ['atv_utv', 'ATV / štirikolesnik'], ['EMoto', 'Električni motor'],
+            ['Skuter', 'Skuter'], ['Enduro', 'Enduro'], ['Chopper', 'Chopper'],
+            ['Tourer', 'Tourer'], ['NakedBike', 'Naked bike'], ['Moped', 'Moped'], ['Cross', 'Kros'], ['Supermoto', 'Supermoto'],
+            ['Trial', 'Trial'], ['Cruiser', 'Cruiser'], ['Classic', 'Classic'], ['Minimoto', 'Minimoto'], ['ATV', 'ATV / štirikolesnik'],
+            ['UTV', 'UTV / side-by-side'], ['Trikolesnik', 'Trikolesnik'], ['Gocart', 'Gokart'], ['MotorneSani', 'Motorne sani'], ['EMoto', 'Električni motor'],
         ],
     },
     gospodarska: { label: 'Gospodarsko vozilo (kombi, tovornjak, prikolica)', bodyTypes: [] },

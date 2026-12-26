@@ -2,7 +2,7 @@
 // cards and the comparison show only what the seller entered: an unknown value
 // gives '' (or no row) and the page leaves it out.
 import { t } from '../core/i18n.js';
-import { CONDITIONS, bodyTypeKey, isUnpoweredTrailer } from '../data/listingCategories.js';
+import { CONDITIONS, MOTO_DRIVES, ORIGINS, bodyTypeKey, isUnpoweredTrailer } from '../data/listingCategories.js';
 import { askingPrice, isBusinessListing, isMarineListing, previousOwnersOf } from '../lib/listingDisplay.js';
 
 const number = value => Number(value).toLocaleString('sl-SI', { useGrouping: 'always', maximumFractionDigits: 2 });
@@ -23,6 +23,24 @@ export function conditionLabel(listing) {
     const key = CONDITIONS.find(([stored]) => stored === value)?.[1];
     return key ? t(key, value) : value;
 }
+
+/** The words for a stored answer, from the same [value, key] pairs that the form offers. */
+export function choiceLabel(pairs, value) {
+    const key = pairs.find(([stored]) => stored === value)?.[1];
+    return key ? t(key, value) : value || '';
+}
+export const originLabel = listing => choiceLabel(ORIGINS, listing.origin);
+/** Which wheels a car drives; for a motorcycle, chain, belt or shaft. */
+export const driveLabel = listing => choiceLabel(MOTO_DRIVES, listing.motoDrivetrain) || listing.driveType || listing.drivetrain || '';
+
+/** "12 mes., tovarniška"; '' when the seller only said that there is one. */
+export const warrantyDetails = listing => [
+    Number(listing.warrantyMonths) > 0 && t('cl_warranty_months_short', '{count} mes.').replace('{count}', listing.warrantyMonths),
+    listing.factoryWarranty && t('cl_warranty_factory_short', 'tovarniška'),
+].filter(Boolean).join(', ');
+
+/** The warranty as one fact; '' when the seller did not state any. */
+export const warrantyLabel = listing => listing.warrantyIncluded ? warrantyDetails(listing) || t('cl_val_yes', 'Da') : '';
 
 /** "Šport tourer" for SportniTourer; a type the form does not know stays as stored. */
 export function bodyTypeLabel(value) {
@@ -102,7 +120,7 @@ export function priceTerms(listing) {
         priced && listing.priceIsFinal && t('cl_label_final_price', 'Cena je fiksna'),
         priced && listing.priceInclVat && t('cl_label_vat', 'Cena vključuje DDV (za podjetja)'),
         (listing.leaseAvailable || listing.leasingConditions) && t('cl_label_lease', 'Možnost financiranja'),
-        listing.warrantyIncluded && t('cl_label_warranty', 'Vključena garancija / jamstvo'),
+        listing.warrantyIncluded && [t('cl_label_warranty', 'Vključena garancija / jamstvo'), warrantyDetails(listing)].filter(Boolean).join(': '),
         listing.tradeInAccepted && t('cl_label_trade_in', 'Možnost menjave (staro za novo)'),
     ].filter(Boolean);
 }

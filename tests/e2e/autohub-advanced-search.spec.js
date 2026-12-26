@@ -32,7 +32,7 @@ test('remember saves each section independently and reset clears it',async({page
  await page.reload();await expect(page.locator('[name="priceTo"]')).toHaveValue('30000');await expect(page.locator('#make')).toHaveValue('BMW');await expect(page.locator('[name="powerFrom"]')).toHaveValue('');await expect(page.locator('[data-category="osnovni"]')).toBeChecked();
  await page.locator('button[type="reset"]').click();await expect(page.locator('[name="priceTo"]')).toHaveValue('');await expect(page.locator('[data-category="osnovni"]')).not.toBeChecked();await page.reload();await expect(page.locator('[name="priceTo"]')).toHaveValue('');
 });
-test('motorcycle A2, stroke and drivetrain reach the results',async({page})=>{
+test('motorcycle A2, power and drivetrain reach the results',async({page})=>{
  await page.goto('/iskanje?cat=motor');await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 2');await expect(page.locator('#motoMainGrid')).toBeVisible();
  await page.setViewportSize({width:1440,height:1000});await expect(page.locator('#motoMainGrid [data-value="NakedBike"]')).toBeVisible();
  await page.locator('#motoMainGrid [data-value="NakedBike"]').click();await openSection(page, 'acc-engine');await page.locator('#advA2Toggle [data-a2="yes"]').click();await page.locator('[name="powerTo"]').fill('35');await page.locator('[name="motoDrivetrain"][value="veriga"]').check();

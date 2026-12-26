@@ -6,10 +6,11 @@ import { escHtml } from '../utils/escHtml.js';
 import { endsAtMillis } from '../utils/countdown.js';
 import { AUCTION_TYPES, bidsLabel, countdown, eur } from '../utils/auctionView.js';
 import { cabinsAndBerths, engineMountLabel, enginePowerLabel, formatMetres, hullMaterialLabel } from '../utils/boatUi.js';
-import { monthLabel, ownersLabel, usageLabel } from '../utils/listingFacts.js';
+import { choiceLabel, driveLabel, monthLabel, originLabel, ownersLabel, usageLabel, warrantyLabel } from '../utils/listingFacts.js';
 import { formatHp, fuelLabel } from '../utils/listingUtils.js';
 import { isMarineListing, vehicleName } from '../lib/listingDisplay.js';
 import { COUNTRIES } from '../data/locationData.js';
+import { TOW_BARS } from '../data/listingCategories.js';
 import { getListingById } from '../services/listingService.js';
 import { calcBuyerPremium, getAuction, getAuctionConfig, getBids } from '../services/auctionService.js';
 import { sampleAuctionCars, sampleAuctionState } from '../data/sampleAuctions.js';
@@ -212,8 +213,11 @@ function factsOf(l) {
         ['gear', 'Menjalnik', l.transmission],
         ['cog', 'Oblika motorja', l.engineConfig || l.engineLayout || l.engineType],
         ['usercheck', 'Prejšnji lastniki', ownersLabel(l)],
-        ['wheel', 'Pogon', l.driveType || l.drivetrain],
+        ['wheel', 'Pogon', driveLabel(l)],
         ['box', 'Delovna prostornina', displacement ? `${displacement.toLocaleString('sl-SI', { useGrouping: 'always' })} cm³` : ''],
+        ['box', 'Vlečna kljuka', choiceLabel(TOW_BARS, l.trailerCoupling)],
+        ['cal', 'Poreklo', originLabel(l)],
+        ['check', 'Garancija', warrantyLabel(l)],
     ];
 }
 

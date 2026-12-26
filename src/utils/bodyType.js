@@ -21,7 +21,7 @@ export const BODY_TYPE_MAP = {
     'coupe': 'Coupe', 'coupé': 'Coupe',
     'sportni': 'Sportni', 'sports': 'Sportni', 'sport': 'Sportni',
     'pick-up': 'Pick-up', 'pickup': 'Pick-up', 'pick up': 'Pick-up',
-    'oldtimer': 'Oldtimer', 'classic': 'Oldtimer',
+    'oldtimer': 'Oldtimer',
 
     // Moto types
     'sportnimotor': 'SportniMotor', 'sportnitourer': 'SportniTourer', 'adventure': 'Adventure',
@@ -29,6 +29,9 @@ export const BODY_TYPE_MAP = {
     'supermoto': 'Supermoto', 'trial': 'Trial', 'cross': 'Cross', 'skuter': 'Skuter',
     'minimoto': 'Minimoto', 'cruiser': 'Cruiser', 'moped': 'Moped', 'motornesani': 'MotorneSani',
     'evozila': 'EVozila', 'atv': 'ATV', 'utv': 'UTV', 'trikolesnik': 'Trikolesnik', 'gocart': 'Gocart',
+    'classic': 'Classic', 'motokros': 'Cross',
+    // Until 26 December 2026 the listing form offered both as one choice.
+    'atv_utv': 'ATV',
 
     // Prosti čas types
     'avtodom': 'Avtodom', 'pocitniiskaprikolica': 'PocitniiskaPrikolica', 'pocitniska prikolica': 'PocitniiskaPrikolica',

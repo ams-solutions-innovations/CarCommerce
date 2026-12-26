@@ -36,7 +36,7 @@ export const LEISURE_FUELS = new Set([
 
 // Leisure body types with their own engine (towed caravans, mobile homes, and
 // tent trailers have NO engine, NO odometer, NO airbags, NO cruise control).
-export const LEISURE_MOTORIZED = ['Avtodom', 'SnemljivBivalnik'];
+export const LEISURE_MOTORIZED = ['Avtodom'];
 
 // ── Commercial vrsta → default odometer unit ──────────────────────────────────
 export const COMMERCIAL_ODOMETER = {
@@ -732,12 +732,12 @@ export const DIMENSION_FIELD_DEFS = {
 };
 
 // ── Base spec defaults ────────────────────────────────────────────────────────
-const DEFAULT_CONDITIONS = ['Novo', 'Rabljeno', 'Razstavno', 'DnevnaRegistracija', 'Starodobnik'];
+const DEFAULT_CONDITIONS = ['Novo', 'Rabljeno', 'Razstavno', 'Starodobnik'];
 const MACHINERY_CONDITIONS = ['Novo', 'Rabljeno', 'Razstavno'];
 
 const DEFAULT_EXTERIOR = { visible: false, doors: false, towBar: false, towingKg: false };
 const DEFAULT_INTERIOR = { visible: false, seats: false, upholstery: false, ac: false, parking: false, airbags: false, cruise: false };
-const DEFAULT_WARRANTY = { visible: true, serviceBook: true, warranty: true, nonSmoker: false, firstOwner: true, slovenianOrigin: true, garaged: false };
+const DEFAULT_WARRANTY = { visible: true, serviceBook: true, warranty: true, firstOwner: true, slovenianOrigin: true };
 
 export const CATEGORY_FILTER_SPEC = {
     avto: {
@@ -756,7 +756,7 @@ export const CATEGORY_FILTER_SPEC = {
         color: { visible: true, paintwork: true },
         exterior: { visible: true, doors: true, towBar: true, towingKg: true },
         interior: { visible: true, seats: { min: 1, max: 9 }, upholstery: true, ac: true, parking: true, airbags: true, cruise: true },
-        warranty: { visible: true, serviceBook: true, warranty: true, nonSmoker: true, firstOwner: true, slovenianOrigin: true, garaged: true },
+        warranty: { visible: true, serviceBook: true, warranty: true, firstOwner: true, slovenianOrigin: true },
         dimensionFields: [],
         equipmentCategories: ['avto'],
     },
@@ -771,13 +771,13 @@ export const CATEGORY_FILTER_SPEC = {
         engineFields: {
             fuel: false, power: true, displacement: true, transmission: true,
             consumption: false, euro: false, engineConfig: false, drivetrain: false,
-            motoA2: true, motoEngine: true, motoStroke: true, motoCylinders: true,
+            motoA2: true, motoEngine: true, motoCylinders: true,
             motoDrivetrain: true, evMode: 'moto',
         },
         color: { visible: true, paintwork: true },
         exterior: { ...DEFAULT_EXTERIOR },
         interior: { ...DEFAULT_INTERIOR },
-        warranty: { visible: true, serviceBook: true, warranty: true, nonSmoker: false, firstOwner: true, slovenianOrigin: true, garaged: true },
+        warranty: { visible: true, serviceBook: true, warranty: true, firstOwner: true, slovenianOrigin: true },
         dimensionFields: ['seatHeightMaxMm', 'curbWeightKg', 'motoLicense'],
         equipmentCategories: ['moto'],
     },
@@ -817,7 +817,7 @@ export const CATEGORY_FILTER_SPEC = {
         color: { visible: true, paintwork: false },
         exterior: { visible: true, doors: false, towBar: true, towingKg: true },
         interior: { visible: true, seats: { min: 2, max: 7 }, upholstery: false, ac: true, parking: true, airbags: true, cruise: true },
-        warranty: { visible: true, serviceBook: true, warranty: true, nonSmoker: true, firstOwner: true, slovenianOrigin: true, garaged: true },
+        warranty: { visible: true, serviceBook: true, warranty: true, firstOwner: true, slovenianOrigin: true },
         dimensionFields: ['camperBodyType', 'gvwKg', 'payloadKg', 'lengthM', 'heightM', 'berths', 'bedLayout', 'heatingType'],
         equipmentCategories: ['prosti_cas_avtodom'],
     },
@@ -871,12 +871,11 @@ export function resolveFilterSpec(activeTab, vrstaKey = '', selectedSubtypes = [
             spec.engineFields = {
                 ...spec.engineFields,
                 power: true, displacement: false, transmission: false,
-                motoA2: false, motoEngine: false, motoStroke: false,
+                motoA2: false, motoEngine: false,
                 motoCylinders: false, motoDrivetrain: false, evMode: 'light_ev',
             };
             spec.dimensionFields = ['eVehicleSubType', 'lightEvPowerW', 'batteryWh', 'speedLimit', 'curbWeightKg', 'payloadKg'];
             spec.equipmentCategories = ['moto_ev'];
-            spec.warranty.garaged = false;
             return spec;
         }
 
@@ -888,12 +887,12 @@ export function resolveFilterSpec(activeTab, vrstaKey = '', selectedSubtypes = [
             spec.engineFields = {
                 ...spec.engineFields,
                 power: true, displacement: true, transmission: false,
-                motoA2: false, motoEngine: true, motoStroke: true,
+                motoA2: false, motoEngine: true,
                 motoCylinders: false, motoDrivetrain: false, evMode: 'none',
             };
             spec.dimensionFields = ['kartClass', 'curbWeightKg'];
             spec.equipmentCategories = ['gokart'];
-            spec.warranty = { visible: true, serviceBook: false, warranty: true, nonSmoker: false, firstOwner: true, slovenianOrigin: false, garaged: false };
+            spec.warranty = { visible: true, serviceBook: false, warranty: true, firstOwner: true, slovenianOrigin: false };
             return spec;
         }
 
@@ -905,7 +904,7 @@ export function resolveFilterSpec(activeTab, vrstaKey = '', selectedSubtypes = [
             spec.engineFields = {
                 ...spec.engineFields,
                 power: true, displacement: true, transmission: false,
-                motoA2: false, motoEngine: true, motoStroke: true,
+                motoA2: false, motoEngine: true,
                 motoCylinders: true, motoDrivetrain: false, evMode: 'none',
             };
             spec.dimensionFields = ['snowmobileType', 'trackLengthIn', 'curbWeightKg'];
@@ -920,7 +919,7 @@ export function resolveFilterSpec(activeTab, vrstaKey = '', selectedSubtypes = [
             spec.engineFields = {
                 ...spec.engineFields,
                 power: true, displacement: true, transmission: true,
-                motoA2: false, motoEngine: true, motoStroke: true,
+                motoA2: false, motoEngine: true,
                 motoCylinders: false, motoDrivetrain: false, evMode: 'none',
             };
             spec.dimensionFields = ['quadDrive', 'towingKg', 'curbWeightKg'];
@@ -936,7 +935,7 @@ export function resolveFilterSpec(activeTab, vrstaKey = '', selectedSubtypes = [
             spec.engineFields = {
                 ...spec.engineFields,
                 fuel: true, power: true, displacement: true, transmission: true,
-                motoA2: false, motoEngine: false, motoStroke: false,
+                motoA2: false, motoEngine: false,
                 motoCylinders: false, motoDrivetrain: false, evMode: 'moto',
             };
             spec.dimensionFields = ['quadDrive', 'utvCabType', 'payloadKg', 'towingKg'];
@@ -1067,7 +1066,7 @@ export function resolveFilterSpec(activeTab, vrstaKey = '', selectedSubtypes = [
                 spec.color = { visible: true, paintwork: false };
                 spec.exterior = { ...DEFAULT_EXTERIOR };
                 spec.interior = { ...DEFAULT_INTERIOR };
-                spec.warranty = { visible: true, serviceBook: false, warranty: true, nonSmoker: false, firstOwner: true, slovenianOrigin: true, garaged: false };
+                spec.warranty = { visible: true, serviceBook: false, warranty: true, firstOwner: true, slovenianOrigin: true };
                 spec.dimensionFields = [
                     'trailerCouplingClass', 'gvwKg', 'payloadKg', 'curbWeightKg',
                     'lengthM', 'widthM', 'heightM', 'cargoVolumeM3', 'euroPallets',
@@ -1118,7 +1117,7 @@ export function resolveFilterSpec(activeTab, vrstaKey = '', selectedSubtypes = [
                     spec.showEngine = false;
                     spec.fuels = new Set();
                     spec.color = { visible: false, paintwork: false };
-                    spec.warranty = { visible: true, serviceBook: false, warranty: true, nonSmoker: false, firstOwner: true, slovenianOrigin: true, garaged: false };
+                    spec.warranty = { visible: true, serviceBook: false, warranty: true, firstOwner: true, slovenianOrigin: true };
                     spec.dimensionFields = ['gvwKg', 'payloadKg', 'cargoVolumeM3', 'lengthM', 'widthM', 'axles', 'tipperType', 'brakeType', 'maxSpeedKmh'];
                     spec.equipmentCategories = ['traktorske_prikolice'];
                     return spec;
@@ -1130,7 +1129,7 @@ export function resolveFilterSpec(activeTab, vrstaKey = '', selectedSubtypes = [
                     spec.showEngine = false;
                     spec.fuels = new Set();
                     spec.color = { visible: false, paintwork: false };
-                    spec.warranty = { visible: true, serviceBook: false, warranty: true, nonSmoker: false, firstOwner: true, slovenianOrigin: true, garaged: false };
+                    spec.warranty = { visible: true, serviceBook: false, warranty: true, firstOwner: true, slovenianOrigin: true };
                     spec.dimensionFields = ['workingWidthM', 'requiredPowerHp', 'hitchType', 'ptoDrive', 'curbWeightKg', 'tankVolumeL'];
                     if (hasSub('Plug')) spec.dimensionFields.push('furrows');
                     spec.equipmentCategories = ['kmetijski_prikljucki'];
@@ -1299,7 +1298,7 @@ export function resolveFilterSpec(activeTab, vrstaKey = '', selectedSubtypes = [
             spec.color = { visible: true, paintwork: false };
             spec.exterior = { ...DEFAULT_EXTERIOR };
             spec.interior = { ...DEFAULT_INTERIOR };
-            spec.warranty = { visible: true, serviceBook: true, warranty: true, nonSmoker: true, firstOwner: true, slovenianOrigin: true, garaged: true };
+            spec.warranty = { visible: true, serviceBook: true, warranty: true, firstOwner: true, slovenianOrigin: true };
             spec.dimensionFields = ['gvwKg', 'curbWeightKg', 'payloadKg', 'lengthM', 'widthM', 'axles', 'berths', 'bedLayout', 'heatingType', 'caravanUsage'];
             spec.equipmentCategories = ['prosti_cas_prikolica'];
             return spec;
@@ -1315,7 +1314,7 @@ export function resolveFilterSpec(activeTab, vrstaKey = '', selectedSubtypes = [
             spec.color = { visible: false, paintwork: false };
             spec.exterior = { ...DEFAULT_EXTERIOR };
             spec.interior = { ...DEFAULT_INTERIOR };
-            spec.warranty = { visible: true, serviceBook: false, warranty: true, nonSmoker: true, firstOwner: true, slovenianOrigin: false, garaged: false };
+            spec.warranty = { visible: true, serviceBook: false, warranty: true, firstOwner: true, slovenianOrigin: false };
             spec.dimensionFields = ['lengthM', 'widthM', 'areaM2', 'bedrooms', 'berths', 'bathrooms', 'insulation'];
             spec.equipmentCategories = ['prosti_cas_hisica'];
             return spec;
@@ -1331,7 +1330,7 @@ export function resolveFilterSpec(activeTab, vrstaKey = '', selectedSubtypes = [
             spec.color = { visible: false, paintwork: false };
             spec.exterior = { ...DEFAULT_EXTERIOR };
             spec.interior = { ...DEFAULT_INTERIOR };
-            spec.warranty = { visible: true, serviceBook: false, warranty: true, nonSmoker: true, firstOwner: true, slovenianOrigin: true, garaged: true };
+            spec.warranty = { visible: true, serviceBook: false, warranty: true, firstOwner: true, slovenianOrigin: true };
             spec.dimensionFields = ['gvwKg', 'brakeType', 'berths', 'lengthM', 'areaM2', 'tentTrailerType'];
             spec.equipmentCategories = ['prosti_cas_sotorska'];
             return spec;
@@ -1339,6 +1338,12 @@ export function resolveFilterSpec(activeTab, vrstaKey = '', selectedSubtypes = [
 
         if (allSubsIn(new Set(['SnemljivBivalnik']))) {
             spec.profileId = 'prosti_cas_bivalnik';
+            // Carried on a pick-up: no engine, no odometer, no tow bar of its own.
+            spec.odometer = 'none';
+            spec.showEngine = false;
+            spec.fuels = new Set();
+            spec.exterior = { ...DEFAULT_EXTERIOR };
+            spec.interior = { ...DEFAULT_INTERIOR };
             spec.dimensionFields = ['camperBodyType', 'gvwKg', 'payloadKg', 'lengthM', 'heightM', 'berths', 'heatingType'];
             spec.equipmentCategories = ['prosti_cas_avtodom'];
             return spec;
@@ -1488,7 +1493,7 @@ export function getCreateListingSpecFields(category, bodyType) {
         if (MOTO_ELECTRIC_TYPES.has(bt)) return ['eVehicleSubType', 'lightEvPowerW', 'batteryWh', 'speedLimit', 'curbWeightKg'];
         if (bt === 'Gocart') return ['kartClass', 'curbWeightKg'];
         if (bt === 'MotorneSani') return ['snowmobileType', 'trackLengthIn', 'curbWeightKg'];
-        if (bt === 'ATV' || bt === 'atv_utv') return ['quadDrive', 'towingKg', 'curbWeightKg'];
+        if (bt === 'ATV') return ['quadDrive', 'towingKg', 'curbWeightKg'];
         if (bt === 'UTV') return ['quadDrive', 'utvCabType', 'payloadKg', 'towingKg'];
         if (MOTO_OFFROAD_TRACK_TYPES.has(bt) || bt === 'Enduro') return ['offroadSpec', 'seatHeightMaxMm', 'curbWeightKg'];
         if (MOTO_SCOOTER_TYPES.has(bt)) return ['motoLicense', 'speedLimit', 'seatHeightMaxMm', 'curbWeightKg'];

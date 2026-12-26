@@ -31,7 +31,6 @@ import {
     LEISURE_FUELS,
 } from '../data/categoryFilters.js';
 import {
-    MOTO_STROKE_OPTIONS,
     MOTO_CYLINDER_OPTIONS,
     MOTO_LAYOUTS,
     getMotoVariants,
@@ -203,13 +202,9 @@ function parseHashParams() {
 // ═══════════════════════════════════════════════════════════════════════════════
 // Equipment chips — generated from equipment.js so the search filter and the
 // create-listing form stay in lockstep. Fills the car + moto chip containers in
-// the Oprema accordion. SportExhaust and the IMU sub-chips have bespoke UI in the
-// HTML, so they're excluded from the auto-render to avoid duplicate checkboxes.
+// the Oprema accordion. SportExhaust has bespoke UI in the HTML, so it is excluded
+// from the auto-render to avoid duplicate checkboxes.
 // ═══════════════════════════════════════════════════════════════════════════════
-const MOTO_BESPOKE_FEATURES = new Set([
-    'SportExhaust', 'IMU', 'TractionControl', 'AntiWheelie', 'CorneringABS', 'LinkedBraking',
-    'MotoTowBar', 'NonSmoking', 'Kadilski', 'Taxi',
-]);
 const MOTO_BASE_EXCLUDE = new Set(['MotoTowBar', 'NonSmoking', 'Kadilski', 'Taxi']);
 
 function bindDynamicChipListeners(root, onChange) {
@@ -264,12 +259,10 @@ function populateEquipmentChips(specOrCat = 'avto', tab = 'avto', onChange = nul
     const motoEl = document.getElementById('moto-equipment-chips');
     if (motoEl) {
         const motoCats = tab === 'moto' ? cats : ['moto'];
-        const showImu = tab !== 'moto' || !['moto_ev', 'moto_gocart', 'moto_snowmobile', 'moto_atv', 'moto_utv', 'moto_scooter'].includes(profileId);
         const showExhaust = tab !== 'moto' || profileId !== 'moto_ev';
-        const motoKey = `${motoCats.join(',')}|${showImu ? 1 : 0}|${showExhaust ? 1 : 0}`;
+        const motoKey = `${motoCats.join(',')}|${showExhaust ? 1 : 0}`;
 
         const exhaustGroup = document.getElementById('exhaust-group');
-        const elecGroup = document.getElementById('electronics-group');
         if (exhaustGroup) {
             exhaustGroup.style.display = showExhaust ? 'flex' : 'none';
             if (exhaustGroup.previousElementSibling?.classList.contains('dv')) {
@@ -279,23 +272,11 @@ function populateEquipmentChips(specOrCat = 'avto', tab = 'avto', onChange = nul
                 el.disabled = !showExhaust || tab !== 'moto';
             });
         }
-        if (elecGroup) {
-            elecGroup.style.display = showImu ? 'flex' : 'none';
-            if (elecGroup.previousElementSibling?.classList.contains('dv')) {
-                elecGroup.previousElementSibling.style.display = showImu ? '' : 'none';
-            }
-            elecGroup.querySelectorAll('input, select').forEach(el => {
-                el.disabled = !showImu || tab !== 'moto';
-            });
-        }
-
         if (motoEl.dataset.cat !== motoKey) {
             const prevChecked = new Set(
                 Array.from(motoEl.querySelectorAll('input[name="features"]:checked'), i => i.value)
             );
-            const exclude = showImu
-                ? MOTO_BESPOKE_FEATURES
-                : new Set([...MOTO_BASE_EXCLUDE, ...(showExhaust ? ['SportExhaust'] : [])]);
+            const exclude = new Set([...MOTO_BASE_EXCLUDE, ...(showExhaust ? ['SportExhaust'] : [])]);
             motoEl.innerHTML = renderEquipmentChipsHtml(motoCats, t, { exclude });
             motoEl.dataset.cat = motoKey;
             motoEl.dataset.filled = '1';
@@ -851,7 +832,6 @@ function bindSearchLogic(catContext) {
                 const motoEngineWrap = engineAcc.querySelector('[data-moto-engine]');
                 setSectionVisible(motoEngineWrap, Boolean(ef.motoEngine));
                 if (ef.motoEngine) {
-                    setSectionVisible(document.getElementById('motoStrokeField'), Boolean(ef.motoStroke));
                     setSectionVisible(document.getElementById('motoCylField'), Boolean(ef.motoCylinders));
                     setSectionVisible(document.getElementById('motoDrivetrainField'), Boolean(ef.motoDrivetrain));
                     setSectionVisible(document.getElementById('motoDrivetrainDivider'), Boolean(ef.motoDrivetrain));
@@ -933,7 +913,7 @@ function bindSearchLogic(catContext) {
             populateEquipmentChips(spec, activeTab, () => updateLiveCount());
         }
 
-        // 8. Warranty & history accordion (hide NonSmoker on moto/trailers/machinery, etc.)
+        // 8. Warranty & history accordion (each category shows only the fields it has)
         const accWarranty = document.getElementById('acc-warranty');
         const historyGroup = document.getElementById('historyChipsGroup');
         const w = spec.warranty || {};
@@ -962,9 +942,9 @@ function bindSearchLogic(catContext) {
                     }
                 });
             });
-            const anyHistoryChip = Boolean(w.firstOwner || w.slovenianOrigin || w.garaged);
+            const anyHistoryChip = Boolean(w.firstOwner || w.slovenianOrigin);
             setSectionVisible(historyGroup, anyHistoryChip, { skipDisable: true });
-            const anySwitch = Boolean(w.serviceBook || w.warranty || w.nonSmoker);
+            const anySwitch = Boolean(w.serviceBook || w.warranty);
             setSectionVisible(document.getElementById('warrantySwitchesRow'), anySwitch, { display: 'grid', skipDisable: true });
         }
 
@@ -995,7 +975,7 @@ function bindSearchLogic(catContext) {
 
     // ── Cascading relevance ───────────────────────────────────────────────────
     // Narrows downstream filter options to what the upstream selection supports:
-    //   • moto: brand/model → Takt, Valji, layout, Prenos moči (from JSON data)
+    //   • moto: brand/model → Valji, layout, Prenos moči (from JSON data)
     //   • gospodarska: vrsta → Vrsta goriva (from curated COMMERCIAL_FUEL_MAP)
     // Called on every selection change that can affect the available options.
 
@@ -1151,21 +1131,18 @@ function bindSearchLogic(catContext) {
 
         // ── Moto engine cascade (faceted, data-driven) ──
         if (activeTab === 'moto') {
-            const strokeSel = document.getElementById('strokeSelect');
             const cylSel = document.getElementById('moto-cylinders');
             const combustionVariants = motoVariants.filter(variant => !isElectricMotoVariant(variant));
             const constraints = {
-                stroke: strokeSel?.value || '',
                 drivetrains: Array.from(searchForm.querySelectorAll('input[name="motoDrivetrain"]:checked'), input => input.value),
             };
             motoFacets = combustionVariants.length ? computeMotoFacets(combustionVariants, constraints) : null;
             if (motoFacets && combustionVariants.some(v => !v.cylinders && v.engine_type !== 'Wankel' && !/^(?:V8|I1)(?:\b|\s)/.test(v.engine_code || ''))) {
                 motoFacets.cylinders = new Set(MOTO_CYLINDER_OPTIONS.map(option => option.v));
             }
-            rebuildSelectOptions(strokeSel, 'Vsi takti', MOTO_STROKE_OPTIONS, motoFacets?.strokes.size ? motoFacets.strokes : null);
             rebuildSelectOptions(cylSel, 'Valji', MOTO_CYLINDER_OPTIONS, motoFacets?.cylinders.size ? motoFacets.cylinders : null);
             rebuildLayoutOptions(motoFacets);
-            const driveFacets = motoVariants.length ? computeMotoFacets(motoVariants, { stroke: constraints.stroke, cylinders: cylSel?.value || '' }) : null;
+            const driveFacets = motoVariants.length ? computeMotoFacets(motoVariants, { cylinders: cylSel?.value || '' }) : null;
             applyChipGroup('motoDrivetrain', driveFacets?.drivetrains.size ? driveFacets.drivetrains : null);
             if (!motoElectric) syncMotoControls();
         }
@@ -1534,8 +1511,6 @@ function bindSearchLogic(catContext) {
         // faceted relevance pass on any engine change (it rebuilds the layout list).
         cylindersSelect.addEventListener('change', () => { applyRelevance(); updateLiveCount(); });
         if (layoutSelect) layoutSelect.addEventListener('change', () => { applyRelevance(); updateLiveCount(); });
-        const strokeSelect = document.querySelector('select[name="stroke"]');
-        if (strokeSelect) strokeSelect.addEventListener('change', () => { applyRelevance(); updateLiveCount(); });
         document.querySelectorAll('input[name="motoDrivetrain"]').forEach(chk =>
             chk.addEventListener('change', () => { applyRelevance(); updateLiveCount(); }));
 
@@ -1715,25 +1690,7 @@ function bindSearchLogic(catContext) {
             });
         }
 
-        // 5. Takt motorja segmented toggle
-        const strokeSeg = document.getElementById('advStrokeSeg');
-        const strokeSelect = document.getElementById('strokeSelect');
-        if (strokeSeg) {
-            strokeSeg.querySelectorAll('button').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    strokeSeg.querySelectorAll('button').forEach(b => b.classList.remove('on', 'active'));
-                    btn.classList.add('on', 'active');
-                    if (strokeSelect) {
-                        strokeSelect.value = btn.dataset.stroke || '';
-                        strokeSelect.dispatchEvent(new Event('change', { bubbles: true }));
-                    }
-                    applyRelevance();
-                    updateLiveCount();
-                });
-            });
-        }
-
-        // 6. Število valjev chips & dynamic layout (multi-select)
+        // 5. Število valjev chips & dynamic layout (multi-select)
         const cylChips = document.getElementById('motoCylChips');
         const cylSelect = document.getElementById('moto-cylinders');
         const cylSummary = document.getElementById('motoCylSummary');
@@ -1867,12 +1824,6 @@ function bindSearchLogic(catContext) {
         };
 
         syncMotoControls = () => {
-            strokeSeg?.querySelectorAll('[data-stroke]').forEach(button => {
-                const value = button.dataset.stroke;
-                button.hidden = Boolean(value && motoFacets?.strokes.size && !motoFacets.strokes.has(value));
-                button.classList.toggle('on', value === (strokeSelect?.value || ''));
-                button.classList.toggle('active', value === (strokeSelect?.value || ''));
-            });
             const active = [];
             cylChips?.querySelectorAll('[data-cyl]').forEach(button => {
                 const value = button.dataset.cyl;
@@ -1942,7 +1893,7 @@ function bindSearchLogic(catContext) {
             });
         }
 
-        // 7. Prenos moči chips
+        // 6. Prenos moči chips
         const dtGroup = document.getElementById('motoDrivetrainGroup');
         if (dtGroup) {
             dtGroup.querySelectorAll('label.chip').forEach(label => {
@@ -1963,36 +1914,7 @@ function bindSearchLogic(catContext) {
             });
         }
 
-        // 8. 6-osni IMU switch
-        const imuSwitchBtn = document.getElementById('imu-switch-btn');
-        const imuTrigger = document.getElementById('imu-trigger-checkbox');
-        const imuSubRow = document.getElementById('imuSubRow');
-        const imuSubs = document.querySelectorAll('.imu-sub');
-        if (imuSwitchBtn && imuTrigger) {
-            const syncIMU = (checked) => {
-                imuSwitchBtn.classList.toggle('on', checked);
-                imuSwitchBtn.setAttribute('aria-checked', String(checked));
-                if (imuSubRow) imuSubRow.style.display = checked ? 'flex' : 'none';
-                imuSubs.forEach(cb => {
-                    cb.checked = checked;
-                    cb.closest('.chip')?.classList.toggle('on', checked);
-                    cb.closest('.chip')?.classList.toggle('active', checked);
-                });
-            };
-            imuTrigger.addEventListener('change', () => {
-                syncIMU(imuTrigger.checked);
-                updateLiveCount();
-            });
-            imuSwitchBtn.addEventListener('click', (e) => {
-                if (e.target !== imuTrigger) {
-                    imuTrigger.checked = !imuTrigger.checked;
-                    imuTrigger.dispatchEvent(new Event('change', { bubbles: true }));
-                }
-            });
-            syncIMU(imuTrigger.checked);
-        }
-
-        // 9. Sport exhaust
+        // 7. Sport exhaust
         const exhaustLabel = document.getElementById('sport-exhaust-label');
         const exhaustCheck = document.getElementById('sport-exhaust-check');
         const exhaustRow = document.getElementById('exhaust-tags-row');
@@ -2009,7 +1931,7 @@ function bindSearchLogic(catContext) {
             syncEx();
         }
 
-        // 10. Quick City chips
+        // 8. Quick City chips
         const cityChips = document.getElementById('quickCityChips');
         const cityInput = document.getElementById('cityInput');
         if (cityChips && cityInput) {
@@ -2024,7 +1946,7 @@ function bindSearchLogic(catContext) {
             });
         }
 
-        // 11. Garancija stikala (.trow .sw)
+        // 9. Garancija stikala (.trow .sw)
         document.querySelectorAll('#acc-warranty .trow .sw').forEach(swBtn => {
             const chk = swBtn.querySelector('input[type="checkbox"]');
             if (!chk) return;
@@ -2045,7 +1967,7 @@ function bindSearchLogic(catContext) {
             syncSW();
         });
 
-        // 12. Polnjenje 0–80 % segmented buttons -> hidden chargeTimeTo input
+        // 10. Polnjenje 0–80 % segmented buttons -> hidden chargeTimeTo input
         const chargeTimeSeg = document.getElementById('chargeTimeSeg');
         const chargeTimeInput = document.getElementById('chargeTimeToInput');
         const chargeTimeSummary = document.getElementById('chargeTimeSummary');
@@ -2060,19 +1982,6 @@ function bindSearchLogic(catContext) {
                 });
             });
         }
-    }
-
-    // ── 6-axis IMU Logic ──
-    const imuTrigger = document.getElementById('imu-trigger-checkbox');
-    const imuSubs = document.querySelectorAll('.imu-sub');
-    if (imuTrigger) {
-        imuTrigger.addEventListener('change', () => {
-            const isChecked = imuTrigger.checked;
-            imuSubs.forEach(cb => {
-                cb.checked = isChecked;
-            });
-            updateLiveCount();
-        });
     }
 
     makeSelect.addEventListener("change", () => {

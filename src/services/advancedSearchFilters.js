@@ -5,6 +5,7 @@ import { previousOwnersOf } from '../lib/listingDisplay.js';
 import { COMMERCIAL_BY_KEY } from '../data/commercialTaxonomy.js';
 import { isNearTown } from '../data/towns.js';
 import { DIMENSION_FIELD_DEFS, MOTO_ELECTRIC_TYPES } from '../data/categoryFilters.js';
+import { motoCylindersOf } from '../data/searchRelevance.js';
 
 const list=(params,key)=>params.getAll(key).flatMap(value=>value.split(',')).filter(Boolean);
 const number = (params, key, fallback = 0) => {
@@ -56,8 +57,25 @@ const CONDITION_NAMES = { Used: 'Rabljeno', New: 'Novo', 'Novo vozilo': 'Novo', 
 // The colours that the filter names; "Drugo" stands for all the others.
 const LISTED_COLORS = new Set(['bela', 'črna', 'siva', 'srebrna', 'modra', 'rdeča', 'zelena', 'rumena', 'rjava', 'zlata', 'oranžna']);
 
+// Until 26 December 2026 the search offered choices that no listing can hold, and named some
+// differently from the listing form. Saved links and searches may still carry them.
+const NOT_RECORDED = {
+    condition: ['DnevnaRegistracija'], history: ['Garaged', 'NonSmoker'], fuel: ['EREV', 'Etanol'], interior: ['DelnoUsnje', 'Blago', 'Velur'],
+    ac: ['Brez', 'Ročna', 'Avtomatska1'], features: ['IMU', 'LinkedBraking'], stroke: ['2T', '4T'], engineStroke: ['2T', '4T'], engineType: ['Drugo'],
+};
+const RENAMED = {
+    features: { AntiWheelie: 'WheelieControl' }, exhaustType: { SlipOn: 'slip-on', FullSystem: 'full-system' },
+    connector: { Tesla: 'Tesla (NACS)' }, chargingPlug: { Tesla: 'Tesla (NACS)' },
+};
+
 export function normalizeSearchParams(params) {
-    const normalized = new URLSearchParams(params);
+    const normalized = new URLSearchParams();
+    for (const [key, value] of params) {
+        if (!NOT_RECORDED[key] && !RENAMED[key]) { normalized.append(key, value); continue; }
+        const kept = value.split(',').filter(item => !NOT_RECORDED[key]?.includes(item)).map(item => RENAMED[key]?.[item] || item);
+        if (kept.some(Boolean) || !value) normalized.append(key, kept.join(','));
+    }
+    params = normalized;
     if (params.has('condition')) normalized.set('condition', [...new Set(list(params, 'condition').map(value => CONDITION_NAMES[value] || value))].join(','));
     const fuels = [...new Set(list(params, 'fuel').map(normalizeSearchFuel))];
     if (fuels.length) normalized.set('fuel', fuels.join(','));
@@ -92,7 +110,8 @@ const RECORDED_AS = {
     interior: { Usnje: ['Leather'], Alcantara: ['Alcantara'] },
     ac: { Avtomatska2: ['Climate2Zone'], 'Avtomatska3+': ['Climate3Zone', 'Climate4Zone'] },
 };
-const equipment=car=>new Set([...(Array.isArray(car.features)?car.features:[]),...(Array.isArray(car.equipment)?car.equipment:[])]);
+// A seller who states the kind of tow bar has one.
+const equipment=car=>new Set([...(Array.isArray(car.features)?car.features:[]),...(Array.isArray(car.equipment)?car.equipment:[]),...(car.trailerCoupling?['TowBar']:[])]);
 
 // Canonical model alias equivalences between catalog (English) and listings (Slovenian)
 const MODEL_ALIAS_GROUPS = [
@@ -200,6 +219,9 @@ export function matchesSearchBodyType(car, type, electric = listingSearchFuel(ca
 
     // Exact matching for bodyType or vehicleType
     if (bodyType(car.bodyType) === bodyType(type) || bodyType(car.vehicleType) === bodyType(type)) return true;
+
+    // The listing form once offered both as one choice.
+    if (type === 'UTV' && car.bodyType === 'atv_utv') return true;
 
     // Heuristic matching for cars (only if cat is avto/car or empty)
     if (cat === 'avto' || cat === 'car' || !cat) {
@@ -338,11 +360,12 @@ export function matchesAdvancedSearch(car,params){
     const ranges=[['year','yearFrom','yearTo'],['mileageKm','mileageFrom','mileageTo'],['engineHours','engineHoursFrom','engineHoursTo'],['powerKw','powerFrom','powerTo'],['displacement','displacementFrom','displacementTo'],['seats','seatsFrom','seatsTo']];
     for(const [key,from,to] of ranges){if(!params.has(from)&&!params.has(to)||key==='displacement'&&electric)continue;const raw=key==='mileageKm'?car.mileageKm??car.mileage:key==='displacement'?car.displacementCc??car.displacement:car[key];if(raw==null||raw===''||numeric(raw)<number(params,from)||numeric(raw)>number(params,to,Infinity))return false;}
     const doorGroups=list(params,'doors');if(doorGroups.length&&!doorGroups.some(value=>value===String(car.doors)||value.split('/').includes(String(car.doorsCount))))return false;
-    const fields={condition:'condition',transmission:'transmission',drivetrain:'drivetrain',driveType:'drivetrain',stroke:'stroke',engineStroke:'stroke',motoDrivetrain:'drivetrain',color:'color',paintwork:'paintwork',trailerCoupling:'trailerCoupling',exhaustBrand:'exhaustBrand',exhaustType:'exhaustType'};
+    const fields={condition:'condition',transmission:'transmission',drivetrain:'drivetrain',driveType:'drivetrain',motoDrivetrain:'motoDrivetrain',color:'color',paintwork:'paintwork',trailerCoupling:'trailerCoupling',exhaustBrand:'exhaustBrand',exhaustType:'exhaustType'};
     for(const [key,field] of Object.entries(fields)){
-        if (['stroke', 'engineStroke', 'transmission'].includes(key) && electric) continue;
+        if (key === 'transmission' && electric) continue;
         const values=list(params,key);
-        let actual = car[field] ?? (field === 'stroke' ? car.engineStroke : '');
+        let actual = car[field] ?? '';
+        if (key === 'motoDrivetrain') actual ||= car.drivetrain || '';
         if (key === 'color' && values.includes('Drugo') && actual && !LISTED_COLORS.has(actual.toLowerCase())) continue;
         if (key === 'transmission') actual = ({ Manual: 'Ročni', Automatic: 'Avtomatski' })[actual] || actual;
         const driveCode = value => ({ '4x4': 'awd', spredaj: 'fwd', zadaj: 'rwd' })[value.toLowerCase()] || value.toLowerCase();
@@ -357,7 +380,8 @@ export function matchesAdvancedSearch(car,params){
             const c=cfg.toLowerCase();
             if(c==='v-engine'||c==='v-motor')return /\bv(?:\d|[-\s]motor)/.test(carLayout);
             if(c==='inline'||c==='vrstni')return /\b[ri]\d|vrstni|inline|\btdi|\btsi/.test(carLayout);
-            if(c==='boxer'||c==='bokser')return carLayout.includes('boxer')||carLayout.includes('bokser')||carLayout.includes('b4')||carLayout.includes('b6');
+            if(c==='boxer'||c==='bokser')return carLayout.includes('boxer')||carLayout.includes('bokser')||/\bb[246]\b/.test(carLayout);
+            if(c==='enovaljni')return /\bi1\b|enovalj/.test(carLayout);
             if(c==='w-engine'||c==='w-motor')return carLayout.includes('w12')||carLayout.includes('w16')||carLayout.includes('w-');
             if(c==='rotary'||c==='wankel')return carLayout.includes('rotary')||carLayout.includes('wankel');
             if(c==='electric')return carLayout.includes('elektr')||car.fuel==='Elektrika'||car.fuel==='Electric';
@@ -394,7 +418,10 @@ export function matchesAdvancedSearch(car,params){
     if(params.get('damaged')==='only'&&!damaged||params.get('damaged')==='exclude'&&damaged)return false;
     if(params.get('a2Eligible')==='yes'&&car.a2Eligible!==true)return false;
     const cylinderFilters=array(params,'cylFilters');
-    const matchCylinder=filter=>((filter.cylinders==='Wankel'&&(car.engine_type==='Wankel'||car.engineCode==='Wankel'||car.stroke==='Wankel'))||String(car.cylinders)===String(filter.cylinders))&&(!filter.layout||String(car.engine_code||car.engineCode||car.cylinder_layout||'')===filter.layout||(filter.layout.endsWith(' (vsi)')&&String(car.engine_code||car.engineCode||car.cylinder_layout||'').startsWith(filter.layout.replace(' (vsi)','')))||String(car.engine_code||car.engineCode||car.cylinder_layout||'').startsWith(filter.layout));
+    // The form asks for the layout ("V2 90°"), from which the number of cylinders follows.
+    const layout = String(car.engine_code || car.engineCode || car.cylinder_layout || car.engineConfig || '');
+    const cylinders = car.engine_type === 'Wankel' || car.stroke === 'Wankel' ? 'Wankel' : String(car.cylinders || motoCylindersOf(layout));
+    const matchCylinder = filter => cylinders === String(filter.cylinders) && (!filter.layout || layout.startsWith(filter.layout.replace(' (vsi)', '')));
     if(!electric && cylinderFilters.length){const include=cylinderFilters.filter(item=>!item.exclude);if(include.length&&!include.some(matchCylinder)||cylinderFilters.filter(item=>item.exclude).some(matchCylinder))return false;}
     else if(!electric && params.get('cylinders')&&!matchCylinder({cylinders:params.get('cylinders'),layout:params.get('cylinderLayout')}))return false;
     const features=equipment(car);

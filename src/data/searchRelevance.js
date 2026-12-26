@@ -5,14 +5,14 @@
 // model, or commercial vrsta) constrains the options offered by the downstream
 // filters, so only values that actually apply are shown.
 //
-// For moto the cascade is FACETED — every engine field (Takt, Valji, layout,
+// For moto the cascade is FACETED — every engine field (Valji, layout,
 // Prenos moči) narrows based on what is still possible given the OTHER engine
-// choices. So picking a V4 layout removes 2-takt from the stroke list, because no
-// V4 in the data is 2-stroke.
+// choices. So picking 4 cylinders removes the V2 layouts, because no
+// V2 in the data has 4 cylinders.
 //
 // Two data sources drive this:
 //   1. MOTO — derived live from public/json/brands_models_moto.json. Every variant
-//      carries stroke / cylinders / engine_code / drivetrain.
+//      carries cylinders / engine_code / drivetrain.
 //   2. GOSPODARSKA (cars + commercial) — the JSON has no per-vehicle engine/fuel
 //      metadata, so the commercial fuel cascade uses the curated COMMERCIAL_FUEL_MAP
 //      table below (vrsta → applicable fuels). Refine as the catalogue grows.
@@ -20,11 +20,6 @@
 
 // Canonical option lists for the rebuildable moto <select>s. The relevance engine
 // filters these down to the values that remain possible for the current selection.
-export const MOTO_STROKE_OPTIONS = [
-    { v: '2T', l: '2-taktni' },
-    { v: '4T', l: '4-taktni' },
-];
-
 export const MOTO_CYLINDER_OPTIONS = [
     { v: '1', l: '1 valj' },
     { v: '2', l: '2 valja' },
@@ -79,9 +74,21 @@ export const MOTO_LAYOUTS = {
     '8': [{ v: 'V8', l: 'V8 Osemvaljnik' }],
 };
 
+/** What the listing form offers for a motorcycle engine: every layout buyers can search by. */
+export const MOTO_ENGINE_CONFIG_OPTIONS = [
+    ...Object.entries(MOTO_LAYOUTS).flatMap(([cylinders, layouts]) => {
+        const count = MOTO_CYLINDER_OPTIONS.find(({ v }) => v === cylinders).l;
+        return layouts.map(({ v }) => ({ v, l: v.startsWith('Kvadratni') ? v : `${v} · ${count}` }));
+    }),
+    { v: 'Wankel', l: 'Wankel' },
+];
+
+/** '2' for "V2 90°", 'Wankel' for "Wankel"; '' for an engine that no motorcycle has. */
+export const motoCylindersOf = config => config === 'Wankel' ? 'Wankel'
+    : Object.keys(MOTO_LAYOUTS).find(cylinders => MOTO_LAYOUTS[cylinders].some(({ v }) => v === config)) || '';
+
 // Curated vrsta → applicable fuel values. Fuel values must match the chip values
-// used in advanced-search.html (Petrol, Dizel, Hibrid, Elektrika, EREV, LPG, CNG,
-// Vodik, Etanol). An empty array means "no engine" (e.g. trailers) → hide fuel.
+// used in advanced-search.html (Petrol, Dizel, Hibrid, Elektrika, LPG, CNG, Vodik). An empty array means "no engine" (e.g. trailers) → hide fuel.
 export const COMMERCIAL_FUEL_MAP = {
     Dostavna:         ['Dizel', 'Petrol', 'Elektrika', 'Hibrid', 'CNG', 'LPG'],
     Tovorna:          ['Dizel', 'Elektrika', 'Hibrid', 'Vodik', 'CNG'],
@@ -98,16 +105,21 @@ export const COMMERCIAL_FUEL_MAP = {
     Zimska:           ['Dizel', 'Petrol', 'Elektrika'],
 };
 
-// Canonical engine configuration options for cars (code matches engine_config in JSON).
+// Canonical engine configuration options for cars, used by the listing form (code matches engine_config in JSON).
 export const AVTO_ENGINE_CONFIG_OPTIONS = [
     { v: 'I3',      l: 'I3 Trivaljnik' },
     { v: 'I4',      l: 'I4 Štirivaljnik' },
+    { v: 'I5',      l: 'I5 Petvaljnik' },
+    { v: 'I6',      l: 'I6 Šestvaljnik' },
     { v: 'V6',      l: 'V6 Šestvaljnik' },
     { v: 'V8',      l: 'V8 Osemvaljnik' },
     { v: 'V10',     l: 'V10 Desetvaljnik' },
     { v: 'V12',     l: 'V12 Dvanajstvaljnik' },
     { v: 'W12',     l: 'W12 Dvanajstvaljnik' },
     { v: 'W16',     l: 'W16 Šestnajstvaljnik' },
+    { v: 'B4',      l: 'B4 Bokser' },
+    { v: 'B6',      l: 'B6 Bokser' },
+    { v: 'Wankel',  l: 'Wankel' },
     { v: 'Electric', l: 'Električni motor' },
 ];
 
@@ -189,27 +201,24 @@ export function getMotoVariants(data, selections) {
 // ignored when computing its own set, so the currently-selected value is never
 // filtered away.
 //
-// constraints: { stroke, cylinders, layout, drivetrains:[] } — any may be empty.
+// constraints: { cylinders, layout, drivetrains:[] } — any may be empty.
 export function computeMotoFacets(variants, constraints) {
     const c = constraints || {};
     const dts = Array.isArray(c.drivetrains) ? c.drivetrains : [];
-    const strokes = new Set();
     const cylinders = new Set();
     const drivetrains = new Set();
     const engineCodes = new Set();
 
     for (const v of variants) {
         const cyl = cylinderOf(v);
-        const okStroke = !c.stroke || v.stroke === c.stroke;
         const okCyl = !c.cylinders || cyl === c.cylinders;
         const okLayout = !c.layout || codeMatchesLayout(v.engine_code, c.layout);
         const okDt = dts.length === 0 || dts.includes(v.drivetrain);
 
-        if (okCyl && okLayout && okDt && v.stroke) strokes.add(v.stroke);
-        if (okStroke && okLayout && okDt && cyl) cylinders.add(cyl);
-        if (okStroke && okCyl && okDt && v.engine_code) engineCodes.add(v.engine_code);
-        if (okStroke && okCyl && okLayout && v.drivetrain) drivetrains.add(v.drivetrain);
+        if (okLayout && okDt && cyl) cylinders.add(cyl);
+        if (okCyl && okDt && v.engine_code) engineCodes.add(v.engine_code);
+        if (okCyl && okLayout && v.drivetrain) drivetrains.add(v.drivetrain);
     }
 
-    return { strokes, cylinders, drivetrains, engineCodes };
+    return { cylinders, drivetrains, engineCodes };
 }

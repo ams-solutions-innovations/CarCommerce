@@ -1,6 +1,6 @@
 import { carPilot } from '../carPilot.js';
 import { loadCatalog, brandsFileFor } from '../data/brandFiles.js';
-import { CATEGORIES_AVTO, CATEGORIES_NAVTIKA, CONDITIONS, isUnpoweredTrailer, vesselGroup } from '../data/listingCategories.js';
+import { CATEGORIES_AVTO, CATEGORIES_NAVTIKA, CONDITIONS, MOTO_DRIVES, ORIGINS, TOW_BARS, isUnpoweredTrailer, vesselGroup } from '../data/listingCategories.js';
 import { sellerProgress,sellerCategory,enhanceSellerStep,sellerMedia } from '../components/autohub/sellerWizard.js';
 import { saveSellerDraft,readSellerDraft,clearSellerDraft } from '../services/sellerDraftService.js';
 import { navigateTo,registerNavigationGuard } from '../router.js';
@@ -15,6 +15,7 @@ import { createListing, saveListing, getOwnedListingById } from '../services/lis
 import { emptyDraft, draftFromListing, NOT_LISTED } from '../lib/listingDraft.js';
 import { EQUIPMENT_GROUPS, getEquipmentForCategory } from '../data/equipment.js';
 import { DIMENSION_FIELD_DEFS, getCreateListingSpecFields } from '../data/categoryFilters.js';
+import { AVTO_ENGINE_CONFIG_OPTIONS, MOTO_ENGINE_CONFIG_OPTIONS } from '../data/searchRelevance.js';
 import { tireBrandOptionsHtml } from '../data/tireBrands.js';
 import { appendBrandOptions } from '../data/popularBrands.js';
 import { appendModelOptions } from '../data/popularModels.js';
@@ -24,7 +25,7 @@ import { getCurrentUserDoc } from '../auth/auth.js';
 import { t, getCurrentLang } from '../core/i18n.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
 import { getModelBodyType } from '../utils/bodyType.js';
-import { bodyTypeLabel, conditionLabel, setOf } from '../utils/listingFacts.js';
+import { bodyTypeLabel, choiceLabel, conditionLabel, originLabel, setOf, warrantyLabel } from '../utils/listingFacts.js';
 import { VEHICLE_CATEGORIES, getPartGroups, getPartTypes, getPartTypeLabel } from '../data/partTypes.js';
 import { getEquipmentGroups, getEquipmentTypes, getEquipmentTypeLabel, getEquipmentGroupLabel, EQUIPMENT_SIZES } from '../data/equipmentTypes.js';
 import { PLATFORM } from '../config/platform.js';
@@ -308,6 +309,11 @@ function applyTrimAutoFill(selectedTrim, make, model, { onlyBlank = false } = {}
     if (specs.fuel_consumption_highway)  fillField('fuelL100kmHighway',  specs.fuel_consumption_highway,  'fConsHighway');
     if (specs.fuel_consumption_combined) fillField('fuelL100kmCombined', specs.fuel_consumption_combined, 'fConsCombined');
     if (specs.electric_range_km)         fillField('rangeKm',            specs.electric_range_km,         'fRange');
+    // Motorcycles: the catalogue knows how the engine is built and what turns the wheel.
+    if (state.category === 'moto') {
+        if (MOTO_DRIVES.some(([value]) => value === specs.drivetrain)) fillField('motoDrivetrain', specs.drivetrain, 'fMotoDrive');
+        if (MOTO_ENGINE_CONFIG_OPTIONS.some(({ v }) => v === specs.engine_code)) fillField('engineConfig', specs.engine_code, 'fEngineConfig');
+    }
     // Commercial: fuel_consumption maps to fuelL100kmCombined (closest listing field)
     if (specs.fuel_consumption)          fillField('fuelL100kmCombined', specs.fuel_consumption, 'fConsCombined');
 }
@@ -341,6 +347,73 @@ function hydrateStateFromListing(listing) {
 function keepOption(select, value) {
     if (!select || !value || [...select.options].some(option => option.value === value)) return;
     select.add(new Option(value, value, true, true));
+}
+
+/** <option>s for [stored value, translation key] pairs. */
+const optionsHtml = (pairs, current) => pairs.map(([value, key]) =>
+    `<option value="${value}" ${current === value ? 'selected' : ''}>${t(key, value)}</option>`).join('');
+
+/** Engine layouts of the chosen category; a stored one that is not on the list stays. */
+function engineConfigOptionsHtml() {
+    const options = state.category === 'moto' ? MOTO_ENGINE_CONFIG_OPTIONS : AVTO_ENGINE_CONFIG_OPTIONS;
+    const stored = state.engineConfig && !options.some(({ v }) => v === state.engineConfig) ? [{ v: state.engineConfig, l: state.engineConfig }] : [];
+    return [...stored, ...options].map(({ v, l }) => `<option value="${escHtml(v)}" ${state.engineConfig === v ? 'selected' : ''}>${escHtml(l)}</option>`).join('');
+}
+
+/** Machinery has emission stages of its own. */
+function emissionClasses() {
+    const classes = state.category === 'mehanizacija' ? ['Stage IIIA', 'Stage IIIB', 'Stage IV', 'Stage V']
+        : ['Euro 4', 'Euro 5', 'Euro 6', 'Euro 6d-temp', 'Euro 6d', 'Euro 7'];
+    return !state.emissionClass || classes.includes(state.emissionClass) ? classes : [state.emissionClass, ...classes];
+}
+
+/** Motorcycles and machines have no tow bar. */
+const canHaveTowBar = () => !['moto', 'mehanizacija'].includes(state.category);
+
+// ── Warranty: the same questions next to a price and in an auction ───────────
+/** Private sellers state it for a vehicle; boats and other goods keep one question, for businesses. */
+const asksWarranty = () => state.sellerType === 'business' || (!isNavtika() && (state.itemType || 'vehicle') === 'vehicle');
+
+function warrantyHtml() {
+    if (!asksWarranty()) return '';
+    const details = isNavtika() ? '' : `
+        <div class="cl-warranty" id="warrantyDetails" ${state.warrantyIncluded ? '' : 'hidden'}>
+            <div class="cl-field">
+                <label class="cl-label" for="fWarrantyMonths">${t('cl_label_warranty_months', 'Trajanje garancije (mesecev)')}</label>
+                <input class="cl-input" id="fWarrantyMonths" type="number" min="1" max="120" step="1" value="${escHtml(state.warrantyMonths || '')}" placeholder="${t('cl_placeholder_warranty_months', 'npr. 12')}" />
+            </div>
+            <label class="cl-checkbox-label">
+                <input type="checkbox" id="fFactoryWarranty" ${state.factoryWarranty ? 'checked' : ''} />
+                ${t('cl_label_factory_warranty', 'Tovarniška garancija')}
+            </label>
+        </div>`;
+    return `
+        <label class="cl-checkbox-label">
+            <input type="checkbox" id="fWarranty" ${state.warrantyIncluded ? 'checked' : ''} />
+            ${t('cl_label_warranty', 'Vključena garancija / jamstvo')}
+        </label>${details}`;
+}
+
+function wireWarranty() {
+    document.getElementById('fWarranty')?.addEventListener('change', event => {
+        const details = document.getElementById('warrantyDetails');
+        if (details) details.hidden = !event.target.checked;
+    });
+}
+
+/** Keeps the answers; false when the number of months makes no sense. */
+function readWarranty() {
+    const included = document.getElementById('fWarranty')?.checked || false;
+    const months = included ? document.getElementById('fWarrantyMonths')?.value.trim() || '' : '';
+    if (months && !(Number.isInteger(Number(months)) && Number(months) >= 1 && Number(months) <= 120)) {
+        markInvalid('fWarrantyMonths');
+        wizardAlert(t('cl_err_warranty_months', 'Trajanje garancije vnesite v celih mesecih, od 1 do 120.'));
+        return false;
+    }
+    state.warrantyIncluded = included;
+    state.warrantyMonths = months;
+    state.factoryWarranty = included && (document.getElementById('fFactoryWarranty')?.checked || false);
+    return true;
 }
 
 const HP_PER_KW = 1.35962;
@@ -1648,6 +1721,13 @@ function renderBasicStep() {
                         ${previousOwnersOptions()}
                     </select>
                 </div>
+                <div class="cl-field">
+                    <label class="cl-label">${t('cl_label_origin', 'Poreklo')}</label>
+                    <select class="cl-select" id="fOrigin">
+                        <option value="">—</option>
+                        ${optionsHtml(ORIGINS, state.origin)}
+                    </select>
+                </div>
             </div>
 
             <div id="clSpecFieldsWrap" style="margin-top:0.5rem;"></div>
@@ -1948,6 +2028,7 @@ function renderBasicStep() {
         state.seatsCount = hideDoorsSeats ? '' : document.getElementById('fSeats').value;
         state.firstRegistration = `${firstRegYear}-${firstRegMonth}`;
         state.previousOwnersCount = document.getElementById('fPrevOwners').value;
+        state.origin = document.getElementById('fOrigin').value;
         const vinEl = document.getElementById('fVin');
         if (vinEl) state.vin = vinEl.value.trim().toUpperCase();
         if (bodyType) { state.bodyType = bodyType; state.subcategory = bodyType; }
@@ -2526,7 +2607,9 @@ function renderTechnicalStep() {
         ['RWD (zadnji)', t('cl_drive_rwd')],
         ['AWD / 4x4', t('cl_drive_awd')]
     ];
-    const euros = ['Euro 4', 'Euro 5', 'Euro 6', 'Euro 6d', 'Euro 6d-temp'];
+    const moto = state.category === 'moto';
+    // Light electric vehicles charge from a household socket.
+    const connectors = ['Type 2', 'CCS2', 'CHAdeMO', 'Tesla (NACS)', ...(moto ? ['Schuko'] : [])];
 
     setHtml(`
         <div class="cl-card">
@@ -2550,10 +2633,13 @@ function renderTechnicalStep() {
                 </div>
                 <div class="cl-field">
                     <label class="cl-label">${t('cl_label_drive')}</label>
-                    <select class="cl-select" id="fDrive">
+                    ${moto ? `<select class="cl-select" id="fMotoDrive">
+                        <option value="">${t('cl_select') || 'Select'}</option>
+                        ${optionsHtml(MOTO_DRIVES, state.motoDrivetrain)}
+                    </select>` : `<select class="cl-select" id="fDrive">
                         <option value="">${t('cl_select') || 'Select'}</option>
                         ${drives.map(([v, l]) => `<option value="${v}" ${state.driveType === v ? 'selected' : ''}>${l}</option>`).join('')}
-                    </select>
+                    </select>`}
                 </div>
                 <div class="cl-field" id="engineCcField">
                     <label class="cl-label">${t('cl_label_displacement')} <span class="req">*</span></label>
@@ -2576,17 +2662,7 @@ function renderTechnicalStep() {
                     <label class="cl-label">${t('cl_label_engine_config', 'Konfiguracija motorja')}</label>
                     <select class="cl-select" id="fEngineConfig">
                         <option value="">—</option>
-                        ${[
-                            ['I3', 'I3 Trivaljnik'],
-                            ['I4', 'I4 Štirivaljnik'],
-                            ['V6', 'V6 Šestvaljnik'],
-                            ['V8', 'V8 Osemvaljnik'],
-                            ['V10', 'V10 Desetvaljnik'],
-                            ['V12', 'V12 Dvanajstvaljnik'],
-                            ['W12', 'W12 Dvanajstvaljnik'],
-                            ['W16', 'W16 Šestnajstvaljnik'],
-                            ['Electric', 'Električni motor'],
-                        ].map(([v, l]) => `<option value="${v}" ${state.engineConfig === v ? 'selected' : ''}>${l}</option>`).join('')}
+                        ${engineConfigOptionsHtml()}
                     </select>
                 </div>
                 <div class="cl-field" id="co2Field">
@@ -2597,13 +2673,20 @@ function renderTechnicalStep() {
                     <label class="cl-label">${t('cl_label_emission')}</label>
                     <select class="cl-select" id="fEuro">
                         <option value="">—</option>
-                        ${euros.map(e => `<option value="${e}" ${state.emissionClass === e ? 'selected' : ''}>${e}</option>`).join('')}
+                        ${emissionClasses().map(e => `<option value="${e}" ${state.emissionClass === e ? 'selected' : ''}>${e}</option>`).join('')}
                     </select>
                 </div>
                 <div class="cl-field">
                     <label class="cl-label">${t('cl_label_towing')}</label>
                     <input class="cl-input" id="fTow" type="number" min="0" value="${state.towingKg || ''}" placeholder="${t('cl_placeholder_tow')}" />
                 </div>
+                ${canHaveTowBar() ? `<div class="cl-field">
+                    <label class="cl-label">${t('cl_label_towbar', 'Vlečna kljuka')}</label>
+                    <select class="cl-select" id="fTowBar">
+                        <option value="">—</option>
+                        ${optionsHtml(TOW_BARS, state.trailerCoupling)}
+                    </select>
+                </div>` : ''}
             </div>
 
             ${state.category === 'moto' ? `
@@ -2668,7 +2751,7 @@ function renderTechnicalStep() {
                     <div class="cl-field"><label class="cl-label">DC moč polnjenja (kW) <span class="req">*</span></label><input class="cl-input" id="fChargeDcKw" type="number" min="0" step="1" value="${state.chargeDcKw || ''}" placeholder="npr. 170" /></div>
                     <div class="cl-field"><label class="cl-label">Čas polnjenja 10–80 % (min)</label><input class="cl-input" id="fChargeTime" type="number" min="0" step="1" value="${state.chargeTimeMinutes || ''}" placeholder="npr. 28" /></div>
                 </div>
-                <div class="cl-field"><label class="cl-label">Sprejeti priključki <span class="req">*</span></label><div class="cl-checkbox-grid" style="display:flex;flex-wrap:wrap;gap:0.75rem 1.25rem;margin-top:0.25rem;">${['Type 2','CCS2','CHAdeMO','Tesla (NACS)'].map(connector => `<label class="cl-checkbox" style="display:inline-flex;align-items:center;gap:0.4rem;cursor:pointer;"><input type="checkbox" name="fConnector" value="${connector}" ${(state.connectors || []).includes(connector) ? 'checked' : ''} /> <span>${connector}</span></label>`).join('')}</div></div>
+                <div class="cl-field"><label class="cl-label">Sprejeti priključki <span class="req">*</span></label><div class="cl-checkbox-grid" style="display:flex;flex-wrap:wrap;gap:0.75rem 1.25rem;margin-top:0.25rem;">${connectors.map(connector => `<label class="cl-checkbox" style="display:inline-flex;align-items:center;gap:0.4rem;cursor:pointer;"><input type="checkbox" name="fConnector" value="${connector}" ${(state.connectors || []).includes(connector) ? 'checked' : ''} /> <span>${connector === 'Schuko' ? '230 V (Schuko)' : connector}</span></label>`).join('')}</div></div>
             </div>
 
             <!-- Hybrid sub -->
@@ -2766,6 +2849,7 @@ function renderTechnicalStep() {
         ['fFuel', 'fuel'], ['fEngineCC', 'engineCc'],
         ['fConsCity', 'fuelL100kmCity'], ['fConsHighway', 'fuelL100kmHighway'],
         ['fConsCombined', 'fuelL100kmCombined'], ['fRange', 'rangeKm'],
+        ['fMotoDrive', 'motoDrivetrain'], ...(moto ? [['fEngineConfig', 'engineConfig']] : []),
     ];
     techFields.forEach(([domId, stateKey]) => {
         const el = document.getElementById(domId);
@@ -2896,13 +2980,15 @@ function renderTechnicalStep() {
 
         state.fuel = fuelSel.value;
         state.transmission = isElectrified ? '' : document.getElementById('fTransmission').value;
-        state.driveType = document.getElementById('fDrive').value;
+        if (moto) state.motoDrivetrain = document.getElementById('fMotoDrive').value;
+        else state.driveType = document.getElementById('fDrive').value;
         state.engineCc = isEV ? '' : engineCc;
         state.engineConfig = isEV ? '' : (document.getElementById('fEngineConfig')?.value || '');
         state.powerKw = powerKw;
         state.co2 = isEV ? '' : document.getElementById('fCo2').value;
         state.emissionClass = isEV ? '' : document.getElementById('fEuro').value;
         state.towingKg = document.getElementById('fTow').value;
+        state.trailerCoupling = document.getElementById('fTowBar')?.value || '';
         state.fuelL100kmCombined = isEV ? '' : (document.getElementById('fConsCombined')?.value || '');
         state.fuelL100kmCity = isEV ? '' : (document.getElementById('fConsCity')?.value || '');
         state.fuelL100kmHighway = isEV ? '' : (document.getElementById('fConsHighway')?.value || '');
@@ -3621,10 +3707,13 @@ function renderAuctionSetupStep() {
                 </div>
             </div>
 
-            <label class="cl-checkbox-label">
-                <input type="checkbox" id="fCashAllowed" ${state.cashAllowed ? 'checked' : ''} />
-                ${t('cl_auction_cash', 'Kupec lahko kupnino plača z gotovino ob prevzemu')}
-            </label>
+            <div class="cl-checkboxes">
+                <label class="cl-checkbox-label">
+                    <input type="checkbox" id="fCashAllowed" ${state.cashAllowed ? 'checked' : ''} />
+                    ${t('cl_auction_cash', 'Kupec lahko kupnino plača z gotovino ob prevzemu')}
+                </label>
+                ${isNavtika() ? '' : warrantyHtml()}
+            </div>
 
             <hr style="border:none;border-top:1px solid rgba(0,0,0,0.07);margin:1.25rem 0;" />
             <div class="cl-auction-fee-note" id="clAucFeeSummary"></div>
@@ -3721,6 +3810,7 @@ function renderAuctionSetupStep() {
     });
 
     updateFeeSummary();
+    wireWarranty();
 
     // Seller contract widget. PDF text is built lazily from current state so the
     // right scenario (informative / binding / cash) and disclaimer are stamped.
@@ -3747,6 +3837,7 @@ function renderAuctionSetupStep() {
                 return;
             }
         }
+        if (!isNavtika() && !readWarranty()) return;
         const contract = _sellerContractGetter && _sellerContractGetter();
         if (!isContractComplete(contract)) {
             wizardAlert(t('cl_auction_err_contract', 'Pri obvezni prodaji podpišite pogodbo ali prenesite in potrdite PDF.'));
@@ -3868,11 +3959,8 @@ function renderPriceStep() {
                     <input type="checkbox" id="fVat" ${state.priceInclVat ? 'checked' : ''} />
                     ${t('cl_label_vat')}
                 </label>
+                ${warrantyHtml()}
                 ${state.sellerType === 'business' ? `
-                <label class="cl-checkbox-label">
-                    <input type="checkbox" id="fWarranty" ${state.warrantyIncluded ? 'checked' : ''} />
-                    ${t('cl_label_warranty', 'Vključena garancija / jamstvo')}
-                </label>
                 <label class="cl-checkbox-label">
                     <input type="checkbox" id="fTradeIn" ${state.tradeInAccepted ? 'checked' : ''} />
                     ${t('cl_label_trade_in', 'Možnost menjave (staro za novo)')}
@@ -4109,6 +4197,7 @@ function renderPriceStep() {
         }
     }
 
+    wireWarranty();
     document.getElementById('btnPriceBack').addEventListener('click', goPrev);
     document.getElementById('btnPriceNext').addEventListener('click', () => {
         const isCallForPrice = document.getElementById('fCallForPrice').checked;
@@ -4155,18 +4244,17 @@ function renderPriceStep() {
             };
         }
 
+        if (!readWarranty()) return;
         if (state.sellerType === 'business') {
             const offersLeasing = document.getElementById('fOffersLeasing')?.checked;
             state.leaseAvailable = offersLeasing || false;
             state.leasingConditions = offersLeasing
                 ? (document.getElementById('fLeasingConditions')?.value.trim() || '')
                 : '';
-            state.warrantyIncluded = document.getElementById('fWarranty')?.checked || false;
             state.tradeInAccepted = document.getElementById('fTradeIn')?.checked || false;
         } else {
             state.leaseAvailable = document.getElementById('fLease')?.checked || false;
             state.leasingConditions = '';
-            state.warrantyIncluded = false;
             state.tradeInAccepted = false;
         }
 
@@ -4415,7 +4503,6 @@ const REVIEW_OPT = {
     ],
     transmission: [['Ročni', 'cl_trans_manual'], ['Avtomatski', 'cl_trans_automatic'], ['Polavtomatski', 'cl_trans_semi']],
     drive: [['FWD (sprednji)', 'cl_drive_fwd'], ['RWD (zadnji)', 'cl_drive_rwd'], ['AWD / 4x4', 'cl_drive_awd']],
-    emission: ['Euro 4', 'Euro 5', 'Euro 6', 'Euro 6d', 'Euro 6d-temp'],
 };
 
 const reviewEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -4475,15 +4562,19 @@ function reviewEditFormHtml(stepId) {
                 ${usage ? reviewField(usage.label, reviewTextInput('reMileage', state[usage.key], 'type="number" min="0"')) : ''}
                 ${reviewField(t('cl_label_condition'), reviewSelect('reCondition', state.condition, REVIEW_OPT.condition))}
                 ${reviewField(t('cl_label_color'), reviewSelect('reColor', state.color, REVIEW_OPT.color, t('cl_sel_color', 'Izberite barvo')))}
+                ${reviewField(t('cl_label_origin', 'Poreklo'), reviewSelect('reOrigin', state.origin, ORIGINS, '—'))}
             </div>`;
         case 'technical':
             return `<div class="cl-redit-grid">
                 ${reviewField(t('cl_label_fuel'), reviewSelect('reFuel', state.fuel, REVIEW_OPT.fuel, t('cl_sel_fuel', 'Izberite')))}
                 ${plugIn ? '' : reviewField(t('cl_label_transmission'), reviewSelect('reTransmission', state.transmission, REVIEW_OPT.transmission, t('cl_sel_transmission', 'Izberite')))}
-                ${reviewField(t('cl_drive_label', 'Pogon'), reviewSelect('reDrive', state.driveType, REVIEW_OPT.drive, t('cl_sel_drive', 'Izberite')))}
+                ${reviewField(t('cl_drive_label', 'Pogon'), state.category === 'moto'
+                    ? reviewSelect('reMotoDrive', state.motoDrivetrain, MOTO_DRIVES, t('cl_sel_drive', 'Izberite'))
+                    : reviewSelect('reDrive', state.driveType, REVIEW_OPT.drive, t('cl_sel_drive', 'Izberite')))}
+                ${canHaveTowBar() ? reviewField(t('cl_label_towbar', 'Vlečna kljuka'), reviewSelect('reTowBar', state.trailerCoupling, TOW_BARS, '—')) : ''}
                 ${reviewField(t('cl_label_power_review', 'Moč (kW)'), reviewTextInput('rePowerKw', state.powerKw, 'type="number" min="0"'))}
                 ${electric ? '' : `${reviewField(t('cl_label_displacement_review', 'Prostornina (cc)'), reviewTextInput('reEngineCc', state.engineCc, 'type="number" min="0"'))}
-                ${reviewField(t('cl_label_emissions'), reviewSelect('reEmission', state.emissionClass, REVIEW_OPT.emission, t('cl_sel_emission', '—')))}
+                ${reviewField(t('cl_label_emissions'), reviewSelect('reEmission', state.emissionClass, emissionClasses(), t('cl_sel_emission', '—')))}
                 ${reviewField(t('cl_label_cons_combined', 'Poraba (komb.)'), reviewTextInput('reConsComb', state.fuelL100kmCombined, 'type="number" step="0.1" min="0"'))}
                 ${reviewField(t('cl_label_cons_city', 'Poraba (mesto)'), reviewTextInput('reConsCity', state.fuelL100kmCity, 'type="number" step="0.1" min="0"'))}
                 ${reviewField(t('cl_label_cons_highway', 'Poraba (avtocesta)'), reviewTextInput('reConsHwy', state.fuelL100kmHighway, 'type="number" step="0.1" min="0"'))}`}
@@ -4557,6 +4648,7 @@ function saveReviewEdit(stepId) {
             if (usage) state[usage.key] = val('reMileage');
             state.condition = val('reCondition');
             state.color = val('reColor');
+            state.origin = val('reOrigin');
             break;
         }
         case 'technical': {
@@ -4567,7 +4659,7 @@ function saveReviewEdit(stepId) {
             if (has('reTransmission') && !val('reTransmission')) return t('cl_err_trans');
             if (has('reEngineCc') && !val('reEngineCc')) return t('cl_err_displacement');
             const fields = {
-                reTransmission: 'transmission', reDrive: 'driveType', rePowerKw: 'powerKw', reEngineCc: 'engineCc', reEmission: 'emissionClass',
+                reTransmission: 'transmission', reDrive: 'driveType', reMotoDrive: 'motoDrivetrain', reTowBar: 'trailerCoupling', rePowerKw: 'powerKw', reEngineCc: 'engineCc', reEmission: 'emissionClass',
                 reConsComb: 'fuelL100kmCombined', reConsCity: 'fuelL100kmCity', reConsHwy: 'fuelL100kmHighway',
                 reRange: 'rangeKm', reChargeAcKw: 'chargeAcKw', reChargeDcKw: 'chargeDcKw', reChargeTime: 'chargeTimeMinutes',
             };
@@ -4772,6 +4864,7 @@ function renderReviewStep() {
         ...(usage ? [[usage.label, typedNumber(state[usage.key]) && `${typedNumber(state[usage.key])} ${usage.unit}`]] : []),
         [t('cl_label_condition'), conditionLabel(state)],
         [t('cl_label_color'), state.color],
+        [t('cl_label_origin', 'Poreklo'), originLabel(state)],
         ['VIN', state.vin],
     ]) : ''}
 
@@ -4787,6 +4880,9 @@ function renderReviewStep() {
     ] : [
         [t('cl_label_fuel'), state.fuel === 'Petrol' ? t('cl_fuel_petrol', 'Bencin') : state.fuel],
         ...(!(['Elektrika'].includes(state.fuel) || (state.fuel === 'Hibrid' && state.hybridType === 'PlugIn')) ? [[t('cl_label_transmission'), state.transmission]] : []),
+        [t('cl_drive_label', 'Pogon'), choiceLabel(MOTO_DRIVES, state.motoDrivetrain)],
+        [t('cl_label_engine_config', 'Konfiguracija motorja'), state.category === 'moto' ? state.engineConfig : ''],
+        [t('cl_label_towbar', 'Vlečna kljuka'), choiceLabel(TOW_BARS, state.trailerCoupling)],
         [t('cl_label_power_review'), state.powerKw ? (getCurrentLang() === 'sl' ? state.powerKw + ' kW (' + Math.round(state.powerKw * HP_PER_KW) + ' KM)' : Math.round(state.powerKw * HP_PER_KW) + ' HP') : ''],
         ...(state.fuel !== 'Elektrika' ? [
             [t('cl_label_displacement_review'), state.engineCc ? state.engineCc + ' cc' : ''],
@@ -4844,6 +4940,7 @@ function renderReviewStep() {
         [t('cl_auction_type_label', 'Vrsta dražbe'), state.auctionType === 'silent' ? '🔒 Tiha' : (state.auctionType === 'prebid' ? '⏱ Pred-dražba' : '👁 Živa')],
         [t('cl_auction_cash_short', 'Gotovina ob prevzemu'), state.cashAllowed ? t('cl_val_yes', 'Da') : t('cl_val_no', 'Ne')],
         ...(state.auctionType === 'silent' ? [[t('cl_auction_reserve_toggle', 'Minimalna cena'), state.reservePriceEur ? fmt(state.reservePriceEur) + ' €' : '—']] : []),
+        ['Garancija / Jamstvo', warrantyLabel(state)],
         [t('cl_auction_seller_contract_title', 'Zaveza k prodaji'), state.sellerContract ? (state.sellerContract.type === 'sign' ? '✓ Podpisano' : '✓ PDF potrjen') : '—'],
     ]) : section(t('cl_section_price'), 'price', [
         [isTireItem(state) ? t('ap_piece_price', 'Cena za kos') : t('cl_section_price'), state.callForPrice ? t('cl_label_call_for_price') : (state.priceEur ? fmt(state.priceEur) + ' €' : '')],
@@ -4853,7 +4950,7 @@ function renderReviewStep() {
         ...(!state.callForPrice && state.priceNegotiable ? [[t('cl_label_negotiable'), t('cl_val_yes')]] : []),
         ...(!state.callForPrice && state.priceIsFinal ? [[t('cl_label_final_price', 'Cena je fiksna'), t('cl_val_yes')]] : []),
         ...(state.leaseAvailable ? [['Financiranje / Leasing', state.leasingConditions ? state.leasingConditions.slice(0, 120) : t('cl_val_yes', 'Da')]] : []),
-        ...(state.warrantyIncluded ? [['Garancija / Jamstvo', t('cl_val_yes', 'Da')]] : []),
+        ['Garancija / Jamstvo', warrantyLabel(state)],
         ...(state.tradeInAccepted ? [['Menjava (staro za novo)', t('cl_val_yes', 'Da')]] : []),
     ])}
 

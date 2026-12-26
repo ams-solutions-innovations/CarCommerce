@@ -42,10 +42,11 @@ export const emptyDraft = () => ({
     color: '', colorType: 'solid', doorsCount: '', seatsCount: '',
     condition: 'Rabljeno', firstRegistration: '',
     previousOwnersCount: '',        // '1' … '5', where 5 stands for five or more
-    fuel: '', hybridType: null, transmission: '', driveType: '',
+    origin: '',                     // country code, see ORIGINS
+    fuel: '', hybridType: null, transmission: '', driveType: '', motoDrivetrain: '',
     engineCc: '', engineConfig: '', powerKw: '', co2: '', emissionClass: '',
     fuelL100kmCombined: '', fuelL100kmCity: '', fuelL100kmHighway: '',
-    batteryKwh: '', rangeKm: '', batteryHealth: '', consumptionKwh100: '', chargeAcKw: '', chargeDcKw: '', chargeTimeMinutes: '', connectors: [], towingKg: '', a2Eligible: false,
+    batteryKwh: '', rangeKm: '', batteryHealth: '', consumptionKwh100: '', chargeAcKw: '', chargeDcKw: '', chargeTimeMinutes: '', connectors: [], towingKg: '', trailerCoupling: '', a2Eligible: false,
     // Navtika-specific fields
     engineHoursUsed: '', lengthM: '', beamM: '', draughtM: '',
     hullMaterial: '', engineCount: '1', engineBrand: '', driveSystem: '', maxSpeedKn: '',
@@ -67,7 +68,7 @@ export const emptyDraft = () => ({
     coverIndex: 0,
     description: '',
     priceEur: '', salePriceEur: null, priceNegotiable: false, priceInclVat: false, leaseAvailable: false, callForPrice: false, priceIsFinal: false,
-    warrantyIncluded: false, tradeInAccepted: false,
+    warrantyIncluded: false, warrantyMonths: '', factoryWarranty: false, tradeInAccepted: false,
     // Sale vs rental (rental = charter on MojaNavtika). Drives rentalPricing.
     listingType: 'sale',
     rentalPricing: { perDay: '', perWeek: '', deposit: '', minDays: '' },
@@ -199,6 +200,7 @@ export function listingDetails(draft, { sellerName = '' } = {}) {
         firstRegistration: draft.firstRegistration || '',
         // Drafts saved before 24 December 2026 hold '1st owner' … '5 or more'.
         previousOwnersCount: positive(Number.parseInt(draft.previousOwnersCount, 10)),
+        origin: draft.origin || '',
         customMake: draft._customMake ? draft._customMake.trim() : null,
         customModel: draft._customModel ? draft._customModel.trim() : null,
         customVrsta: draft._customVrsta ? draft._customVrsta.trim() : null,
@@ -222,6 +224,7 @@ export function listingDetails(draft, { sellerName = '' } = {}) {
         hybridType: draft.hybridType || null,
         transmission: draft.transmission || '',
         driveType: draft.driveType || '',
+        motoDrivetrain: draft.motoDrivetrain || '',
         engineCc: Number(draft.engineCc) || 0,
         engineConfig: draft.engineConfig || '',
         powerKw: Number(draft.powerKw) || 0,
@@ -242,6 +245,7 @@ export function listingDetails(draft, { sellerName = '' } = {}) {
         connectors: list(draft.connectors),
         connector: list(draft.connectors)[0] || null,
         towingKg: positive(draft.towingKg),
+        trailerCoupling: draft.trailerCoupling || '',
         a2Eligible: draft.a2Eligible === true,
         partGroup: draft.partGroup || '',
         partType: draft.partType || '',
@@ -282,6 +286,8 @@ export function listingDetails(draft, { sellerName = '' } = {}) {
         leaseAvailable: draft.leaseAvailable || false,
         leasingConditions: draft.leasingConditions || '',
         warrantyIncluded: draft.warrantyIncluded || false,
+        warrantyMonths: draft.warrantyIncluded ? positive(draft.warrantyMonths) : null,
+        factoryWarranty: Boolean(draft.warrantyIncluded && draft.factoryWarranty),
         tradeInAccepted: draft.tradeInAccepted || false,
         sellerType: draft.sellerType || 'private',
         sellerNote: draft.sellerNote || '',
@@ -342,11 +348,13 @@ export function draftFromListing(listing) {
         condition: l.condition === 'Used' ? 'Rabljeno' : l.condition || 'Rabljeno',
         firstRegistration: l.firstRegistration || '',
         previousOwnersCount: typedUnlessZero(l.previousOwnersCount),
+        origin: l.origin || '',
         // Drivetrain
         fuel: formFuel(l),
         hybridType: l.hybridType || null,
         transmission: l.transmission || '',
         driveType: l.driveType || '',
+        motoDrivetrain: l.motoDrivetrain || '',
         engineCc: typedUnlessZero(l.engineCc),
         engineConfig: l.engineConfig || '',
         powerKw: typedUnlessZero(l.powerKw),
@@ -364,6 +372,7 @@ export function draftFromListing(listing) {
         chargeTimeMinutes: typedUnlessZero(l.chargeTimeMinutes),
         connectors: Array.isArray(l.connectors) ? l.connectors : String(l.connector || '').split(',').map(v => v.trim()).filter(Boolean),
         towingKg: typedUnlessZero(l.towingKg),
+        trailerCoupling: l.trailerCoupling || '',
         a2Eligible: l.a2Eligible === true,
         // Navtika
         engineHoursUsed: typed(l.engineHoursUsed),
@@ -425,6 +434,8 @@ export function draftFromListing(listing) {
         callForPrice: l.callForPrice || false,
         priceIsFinal: l.priceIsFinal || false,
         warrantyIncluded: l.warrantyIncluded || false,
+        warrantyMonths: typedUnlessZero(l.warrantyMonths),
+        factoryWarranty: l.factoryWarranty === true,
         tradeInAccepted: l.tradeInAccepted || false,
         listingType: l.listingType || (l.isRental ? 'rental' : 'sale'),
         rentalPricing: {

@@ -368,7 +368,6 @@
                         <label class="chip"><input type="checkbox" name="condition" value="Novo" >Novo</label>
                         <label class="chip"><input type="checkbox" name="condition" value="Rabljeno" >Rabljeno</label>
                         <label class="chip"><input type="checkbox" name="condition" value="Razstavno" >Razstavno / testno</label>
-                        <label class="chip"><input type="checkbox" name="condition" value="DnevnaRegistracija" >Dnevna registracija</label>
                         <label class="chip"><input type="checkbox" name="condition" value="Starodobnik" >Starodobnik</label>
                     </div>
 
@@ -521,7 +520,7 @@
                         <svg class="i"><use href="/icons/filter-custom.svg#servisna-zgodovina"></use></svg>
                         <span>Zgodovina in poreklo</span>
                     </div>
-                    <div class="g3" style="width:100%; align-items:end;">
+                    <div class="g2" style="width:100%; align-items:end;">
                         <div data-warranty-field="firstOwner">
                             <div class="lbl">Lastniki</div>
                             <div class="fld">
@@ -548,9 +547,6 @@
                                     <option value="other">Ostalo</option>
                                 </select>
                             </div>
-                        </div>
-                        <div class="chips" style="margin:0;">
-                            <label class="chip" data-warranty-field="garaged"><input type="checkbox" name="history" value="Garaged" >Garažirano</label>
                         </div>
                     </div>
                 </div>
@@ -612,11 +608,9 @@
                         <label class="chip"><input type="checkbox" name="fuel" value="Dizel" >Dizel</label>
                         <label class="chip"><input type="checkbox" name="fuel" value="Hibrid" id="fuelHibridCheck" >Hibrid</label>
                         <label class="chip"><input type="checkbox" name="fuel" value="Elektrika" >Elektrika</label>
-                        <label class="chip"><input type="checkbox" name="fuel" value="EREV" >EREV</label>
                         <label class="chip"><input type="checkbox" name="fuel" value="LPG" >LPG / Plin</label>
                         <label class="chip"><input type="checkbox" name="fuel" value="CNG" >CNG</label>
                         <label class="chip"><input type="checkbox" name="fuel" value="Vodik" >Vodik</label>
-                        <label class="chip"><input type="checkbox" name="fuel" value="Etanol" >Etanol</label>
                     </div>
 
                     <!-- Hybrid Sub-section -->
@@ -747,7 +741,7 @@
                                 <label class="chip sm" data-car-ev-plug><input type="checkbox" name="chargingPlug" value="CCS2" >CCS2</label>
                                 <label class="chip sm"><input type="checkbox" name="chargingPlug" value="Type 2" >Type 2</label>
                                 <label class="chip sm" data-car-ev-plug><input type="checkbox" name="chargingPlug" value="CHAdeMO" >CHAdeMO</label>
-                                <label class="chip sm" data-car-ev-plug><input type="checkbox" name="chargingPlug" value="Tesla" >Tesla (NACS)</label>
+                                <label class="chip sm" data-car-ev-plug><input type="checkbox" name="chargingPlug" value="Tesla (NACS)" >Tesla (NACS)</label>
                                 <label class="chip sm" data-light-ev-plug style="display:none;"><input type="checkbox" name="chargingPlug" value="Schuko" >230 V (Schuko)</label>
                             </div>
                         </div>
@@ -906,28 +900,10 @@
 
                 </div>
 
-                <!-- ── MOTO-ONLY: Takt motorja & Valji & Postavitev & Prenos moči ── -->
+                <!-- ── MOTO-ONLY: Valji & Postavitev & Prenos moči ── -->
                 <div class="moto-only-field" style="display:none; width:100%;" data-moto-engine>
                     <div class="dv" style="margin:20px 0;"></div>
-                    <div class="g2" data-moto-combustion data-combustion-filter>
-                        <!-- Takt motorja -->
-                        <div class="fg" id="motoStrokeField">
-                            <div class="fl">
-                                <svg class="i"><use href="/icons/filter-custom.svg#takt-motorja"></use></svg>
-                                <span>Takt motorja</span>
-                            </div>
-                            <div class="seg" id="advStrokeSeg" role="group">
-                                <button type="button" class="on active" data-stroke="">Vsi takti</button>
-                                <button type="button" data-stroke="2T">2-taktni</button>
-                                <button type="button" data-stroke="4T">4-taktni</button>
-                            </div>
-                            <select name="stroke" id="strokeSelect" data-no-custom="true" style="display:none;" data-no-search="true">
-                                <option value="" selected>Vsi takti</option>
-                                <option value="2T">2-taktni</option>
-                                <option value="4T">4-taktni</option>
-                            </select>
-                        </div>
-
+                    <div data-moto-combustion data-combustion-filter>
                         <!-- Število valjev -->
                         <div class="fg" id="motoCylField">
                             <div class="fl">
@@ -1313,9 +1289,6 @@
                         </div>
                         <div class="chips">
                             <label class="chip"><input type="checkbox" name="interior" value="Usnje" >Usnje</label>
-                            <label class="chip"><input type="checkbox" name="interior" value="DelnoUsnje" >Delno usnje</label>
-                            <label class="chip"><input type="checkbox" name="interior" value="Blago" >Blago</label>
-                            <label class="chip"><input type="checkbox" name="interior" value="Velur" >Velur</label>
                             <label class="chip"><input type="checkbox" name="interior" value="Alcantara" >Alcantara</label>
                         </div>
                     </div>
@@ -1330,9 +1303,6 @@
                         <span>Klimatska naprava</span>
                     </div>
                     <div class="chips">
-                        <label class="chip"><input type="checkbox" name="ac" value="Brez" >Brez klime</label>
-                        <label class="chip"><input type="checkbox" name="ac" value="Ročna" >Ročna</label>
-                        <label class="chip"><input type="checkbox" name="ac" value="Avtomatska1" >Avtomatska (1-conska)</label>
                         <label class="chip"><input type="checkbox" name="ac" value="Avtomatska2" >Avtomatska (2-conska)</label>
                         <label class="chip"><input type="checkbox" name="ac" value="Avtomatska3+" >Avtomatska (3/4-conska)</label>
                     </div>
@@ -1416,7 +1386,7 @@
                     </div>
 
                     <!-- Row 1: regular feature chips — generated from equipment.js.
-                         SportExhaust + the IMU sub-chips are excluded (bespoke UI below). -->
+                         SportExhaust is excluded (bespoke UI below). -->
                     <div id="moto-equipment-chips"></div>
 
                     <div class="dv"></div>
@@ -1440,38 +1410,14 @@
                                     </select>
                                 </div>
                                 <div class="chips">
-                                    <label class="chip"><input type="checkbox" name="exhaustType" value="SlipOn"> <span>Slip-on</span></label>
-                                    <label class="chip"><input type="checkbox" name="exhaustType" value="FullSystem"> <span>Celotni sistem</span></label>
+                                    <label class="chip"><input type="checkbox" name="exhaustType" value="slip-on"> <span>Slip-on</span></label>
+                                    <label class="chip"><input type="checkbox" name="exhaustType" value="full-system"> <span>Celotni sistem</span></label>
                                 </div>
                             </div>
                             <div id="exhaust-tags-list" style="display:contents;"></div>
                         </div>
                     </div>
 
-                    <div class="dv"></div>
-
-                    <!-- Bespoke: Elektronika & 6-osni IMU -->
-                    <div class="eq-group" id="electronics-group" style="display:flex; flex-direction:column; gap:8px;">
-                        <h4 class="eq-group-title">Elektronika</h4>
-                        <div class="imu">
-                            <svg class="i" style="width:18px;height:18px;color:#2563eb;"><use href="#i-zap"></use></svg>
-                            <b>6-osni IMU</b>
-                            <svg class="i" style="width:16px;height:16px;color:#7b8ba4;cursor:help;" onclick="event.preventDefault(); window.showIMUTip && window.showIMUTip()"><use href="#i-help"></use></svg>
-                            <button type="button" class="sw" role="switch" aria-checked="false" aria-label="6-osni IMU" id="imu-switch-btn" style="margin-left:auto;">
-                                <input type="checkbox" name="features" value="IMU" id="imu-trigger-checkbox" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
-                            </button>
-                        </div>
-
-                        <!-- IMU sub-chips -->
-                        <div class="sub" id="imuSubRow" style="display:none; margin-top:4px;">
-                            <div class="chips">
-                                <label class="chip sm"><input type="checkbox" name="features" value="TractionControl" class="imu-sub"> <span>Nadzor zdrsa</span></label>
-                                <label class="chip sm"><input type="checkbox" name="features" value="AntiWheelie" class="imu-sub"> <span>Anti-Wheelie</span></label>
-                                <label class="chip sm"><input type="checkbox" name="features" value="CorneringABS" class="imu-sub"> <span>Cornering ABS</span></label>
-                                <label class="chip sm"><input type="checkbox" name="features" value="LinkedBraking" class="imu-sub"> <span>Povezano zaviranje</span></label>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </section>
@@ -1667,7 +1613,7 @@
             </div>
 
             <div class="acc-b adv-acc-body">
-                <div class="g3" id="warrantySwitchesRow" style="width:100%;">
+                <div class="g2" id="warrantySwitchesRow" style="width:100%;">
                     <div class="trow" data-warranty-field="serviceBook">
                         <span class="ti"><svg class="i"><use href="#i-book"></use></svg></span>
                         <b>Servisna knjiga potrjena</b>
@@ -1680,13 +1626,6 @@
                         <b>Z garancijo</b>
                         <button type="button" class="sw" role="switch" aria-checked="false" aria-label="Z garancijo" style="margin-left:auto">
                             <input type="checkbox" name="warranty" value="Warranty" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
-                        </button>
-                    </div>
-                    <div class="trow" data-warranty-field="nonSmoker">
-                        <span class="ti"><svg class="i"><use href="#i-wind"></use></svg></span>
-                        <b>Nekadilsko vozilo</b>
-                        <button type="button" class="sw" role="switch" aria-checked="false" aria-label="Nekadilsko vozilo" style="margin-left:auto">
-                            <input type="checkbox" name="history" value="NonSmoker" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
                         </button>
                     </div>
                 </div>

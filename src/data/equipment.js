@@ -1438,7 +1438,7 @@ export function getEquipmentForCategory(category) {
 //
 // `translate` is the i18n t() function (label key → localized text). `opts.exclude`
 // is a Set of values that have bespoke UI elsewhere and must NOT be auto-rendered
-// (e.g. the moto SportExhaust tag input and the IMU sub-chips).
+// (e.g. the moto SportExhaust tag input).
 const _escEq = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function renderEquipmentChipsHtml(category, translate, opts = {}) {

@@ -14,7 +14,7 @@ import {
     formatDisplacement,
     getCardDisplayPrefs
 } from '../../utils/listingUtils.js';
-import { isVehicle, itemFacts, ownersLabel, priceUnit, sellerLabel, usageLabel } from '../../utils/listingFacts.js';
+import { driveLabel, isVehicle, itemFacts, ownersLabel, priceUnit, sellerLabel, usageLabel } from '../../utils/listingFacts.js';
 import { isBusinessListing, vehicleName } from '../../lib/listingDisplay.js';
 import { isUnpoweredTrailer } from '../../data/listingCategories.js';
 import { icon } from './icons.js';
@@ -72,7 +72,7 @@ export function renderAutoHubListingCard(car, { images: allImages, inCompare, fa
     // Additional optional fields
     const ownersText = ownersLabel(car);
     const engineLayoutText = car.engineConfig || car.engineLayout || car.cylinderLayout || car.engineType || '';
-    const driveText = car.driveType || '';
+    const driveText = car.motoDrivetrain || car.driveType ? driveLabel(car) : '';
     const batteryHealthText = Number(car.batteryHealth) > 0 ? `${Number(car.batteryHealth)} %` : '';
     const dispUnit = localStorage.getItem(lsKey('displacement_unit')) || 'cc';
     const dispText = car.engineCc ? formatDisplacement(car.engineCc, dispUnit, getCurrentLang()) : '';

@@ -1,5 +1,5 @@
 import { NO_PHOTO, fuelLabel, getChargingDetails } from '../../utils/listingUtils.js';
-import { bodyTypeLabel, conditionLabel, isVehicle, itemFacts, monthLabel, ownersLabel, priceLabel, priceTerms, priceUnit, sameKind, sellerLabel, usageLabel } from '../../utils/listingFacts.js';
+import { bodyTypeLabel, choiceLabel, conditionLabel, driveLabel, isVehicle, itemFacts, monthLabel, originLabel, ownersLabel, priceLabel, priceTerms, priceUnit, sameKind, sellerLabel, usageLabel } from '../../utils/listingFacts.js';
 import { countLabel, decimalLabel } from '../../utils/countLabels.js';
 import { askingPrice, coverFirst, isBusinessListing, vehicleName } from '../../lib/listingDisplay.js';
 import { isPhone } from '../../utils/viewport.js';
@@ -16,6 +16,7 @@ import { getBrandRgb } from '../../data/brandColors.js';
 import { getBrandLogo, isBrandMonochrome } from '../../data/brandLogos.js';
 import { getVehicleRating } from '../../utils/valuationScore.js';
 import { EQUIPMENT_GROUPS } from '../../data/equipment.js';
+import { TOW_BARS } from '../../data/listingCategories.js';
 import { navigateTo } from '../../router.js';
 import { COUNTRIES } from '../../data/locationData.js';
 import { createGalleryPhotoTransition } from '../../utils/galleryPhotoTransition.js';
@@ -256,7 +257,7 @@ export function renderAutoHubListing(page, listing, allListings = [], extraFacts
         ['i-gear', 'Menjalnik', l.transmission],
         ['i-cog', 'Oblika motorja', l.engineConfig || l.engineLayout || l.engineType],
         ['i-usercheck', 'Prejšnji lastniki', ownersLabel(l)],
-        ['i-wheel', 'Pogon', l.driveType || l.drivetrain],
+        ['i-wheel', 'Pogon', driveLabel(l)],
         ['i-box', 'Prostornina', dispCc ? `${fmtNum(dispCc)} cm³` : '']
     ] : itemFacts(l).map(([label, value]) => ['i-check', label, value])).filter(stated);
     const specCatMap = { avto: 'Avtomobil', moto: 'Motorno kolo', motor: 'Motorno kolo', gospodarska: 'Gospodarsko vozilo', mehanizacija: 'Mehanizacija', 'prosti-cas': 'Prosti čas' };
@@ -288,10 +289,11 @@ export function renderAutoHubListing(page, listing, allListings = [], extraFacts
         ['i-leaf', 'Emisijski razred', l.emissionClass],
         ['i-leaf', 'Izpust CO₂', l.co2 ? `${fmtNum(l.co2)} g/km` : ''],
         ['i-box', 'Nosilnost vleke', l.towingKg ? `${fmtNum(l.towingKg)} kg` : ''],
+        ['i-box', 'Vlečna kljuka', choiceLabel(TOW_BARS, l.trailerCoupling)],
         ['i-check', 'Primerno za izpit A2', l.a2Eligible === true ? t('cl_val_yes', 'Da') : ''],
         ...extraFacts.map(([label, value]) => ['i-check', escHtml(label), value]),
         ['i-box', 'VIN številka', l.vin],
-        ['i-pin', 'Poreklo', l.origin ? fmtSpecVal(l.origin) : '']
+        ['i-pin', 'Poreklo', originLabel(l)]
     ].filter(stated);
 
     // Equipment — real values grouped like the create-listing form

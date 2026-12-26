@@ -1603,3 +1603,21 @@ body.dark-mode .aii-input {
     color: #e2e8f0;
     border-color: rgba(255,255,255,0.18);
 }
+
+/* ── Warranty: the questions that follow "Vključena garancija" ─────────────── */
+.cl-warranty {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) auto;
+    align-items: end;
+    justify-content: start;
+    gap: 0.75rem 1.25rem;
+    padding-left: 1.65rem;
+}
+
+.cl-warranty[hidden] { display: none; }
+.cl-warranty .cl-field { margin: 0; }
+.cl-warranty .cl-checkbox-label { min-height: 46px; }
+
+@media (max-width: 560px) {
+    .cl-warranty { grid-template-columns: minmax(0, 1fr); padding-left: 0; }
+}
