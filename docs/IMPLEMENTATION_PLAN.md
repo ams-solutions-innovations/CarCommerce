@@ -19,14 +19,14 @@ Teh šest stvari čaka na vas. Prve tri so nujne.
 
 **Deluje** (preverjeno od 24. do 26. 12.)
 
-- Vsi samodejni testi na čisti kopiji: 100 enotnih, 79 za API, 394 v brskalniku, 4 za zaščito pred roboti, migracije z vračanjem, gradnja obeh portalov in iskanje po 10.000 oglasih. Od 25. 12. so zeleni tudi na GitHubu, na `dev` in na `main`.
+- Vsi samodejni testi na čisti kopiji: 114 enotnih, 79 za API, 395 v brskalniku, 4 za zaščito pred roboti, migracije z vračanjem, gradnja obeh portalov in iskanje po 10.000 oglasih. Od 25. 12. so zeleni tudi na GitHubu, na `dev` in na `main`.
 - Oba produkcijska portala, produkcijski API in dev okolje se odzivajo. Portala od 25. 12. tečeta na novi izdaji z varnostnim popravkom (naloga 0.8).
 - Oglasi, iskanje, uporabniški računi, administracija, podjetja, rezervacije in dražbe so zgrajeni in na dev vklopljeni.
 
 **Manjka**
 
 - Veja `main` zaostaja za `dev` za več kot 35 commitov, produkcijski bazi manjka šest migracij. Na obeh portalih je 0 oglasov.
-- Popravki iz nalog 0.7, 1.1–1.11, 1.13 in 1.14 so od 25. 12. na dev portalu, urejeni filtri CarCommerce (naloga 1.12) od 26. 12. V produkcijo pridejo s fazo 2.
+- Popravki iz nalog 0.7, 1.1–1.11, 1.13 in 1.14 so od 25. 12. na dev portalu, filtri in polje »Mesto« na CarCommerce (naloga 1.12) od 26. 12. V produkcijo pridejo s fazo 2.
 - Klepet ni začet. Sporočilo z oglasa prodajalec dobi po e-pošti, za povpraševanja podjetjem, rezervacije in shranjena iskanja pa se pošta ne pošilja.
 - Računov za plačila portal ne izdaja, plačila pa delujejo samo kot simulacija pri dražbah na dev.
 - MojaNavtika nima dev portala, lastne domene in kontaktnega obrazca.
@@ -91,12 +91,12 @@ Popravki iz tega pregleda (Claude)
   - **Berljivost in tipkovnica:** prebledo besedilo je popravljeno povsod razen na glavnih gumbih (7.2). Okna se zaprejo s tipko Esc, okno za financiranje tipkovnice ne ujame več, glava strani ne prekrije polja, na katero skočite s tipkovnico.
   - **Shranjeni oglasi:** oglas, shranjen s svoje strani, ni nikoli javil nižje cene. Srce je ostalo polno tudi, ko shranjevanje ni uspelo.
   - **Sporočila o napakah:** nekaj neuspelih dejanj ni povedalo ničesar, druga so izpisala angleško tehnično besedilo. Podjetjem je portal skrival razlog, zaradi katerega je strežnik zavrnil spremembo.
-- [ ] **1.12 Filtri, ki nikoli nič ne najdejo.** CarCommerce je urejen in od 26. 12. na dev (`e584ca8`). Plovila in kraj še čakajo na vašo odločitev.
+- [x] **1.12 Filtri, ki nikoli nič ne najdejo.** Urejeno in objavljeno na dev 26. 12.: vozila (`e584ca8`), plovila in kraj (`b1ebd71`). MojaNavtika nima dev portala, zato plovila v živo še niso preizkušena.
   - **Dodano v obrazec za oglas:** poreklo, vrsta vlečne kljuke, trajanje garancije in tovarniška garancija (tudi pri dražbah in za fizične osebe), pogon motornega kolesa, karoseriji »Športni avto« in »Drugo«, manjkajoče vrste motornih koles, snemljiv bivalnik ter manjkajoče oblike motorja, emisijski razredi in polnjenje iz navadne vtičnice.
   - **Odstranjeno iz iskanja:** dnevna registracija, garažirano, nekadilsko, etanol, EREV, takt motornega kolesa, IMU s povezanimi zavorami ter tisti materiali notranjosti in vrste klimatske naprave, ki jih obrazec ne pozna. Stare povezave in shranjena iskanja s temi izbirami še delujejo.
   - Nov test za vsako izbiro v iskanju vozil preveri, da lahko najde vsaj en oglas.
-  - **Plovila (odprto):** kategorija CE, takt, zagon, upravljanje, trim, polnjenje in dolžina noge motorja, kobilica, glavno jadro, število sedežev vodnega skuterja, največje število oseb, plačan DDV in prikolica.
-  - **Kraj (odprto):** oglas shrani samo državo in regijo, zato se razdalja od kraja računa do središča regije.
+  - **Plovila:** v obrazec je dodanih vseh 15 podatkov, po katerih je iskanje že filtriralo: kategorija CE, največje število oseb, plačan DDV v EU, prikolica, kobilica in glavno jadro, material tubusov in dno gumenjaka, sedeži in polnjenje vodnega skuterja ter takt, dolžina noge, zagon, upravljanje in trim izvenkrmnega motorja. Vsak je neobvezen in se vpraša samo pri svoji vrsti plovila. Oglas in dražba jih pokažeta, filter pa vrne samo oglase, ki podatek imajo. Nič ni odstranjeno.
+  - **Mesto (CarCommerce):** obrazec ima neobvezno polje »Mesto«. Iskanje po razdalji računa od mesta, če je na seznamu krajev, sicer od središča regije.
 - [x] **1.13 Popraviti prikaz, ki so ga razkrili testni podatki.** Popravljeno in objavljeno na dev 25. 12. (`99ec145`):
   - **Kartice oglasov:** pri vseh je pisalo »Zasebni prodajalec«. Zdaj je pri podjetjih izpisano ime podjetja.
   - **Oglas potrjenega podjetja:** namesto »Identiteta ni preverjena« piše »Potrjeno podjetje« s povezavo na profil. Velja samo za podjetja, ki jih je potrdil administrator.
