@@ -50,6 +50,7 @@ test('an incomplete export identifies failed records and preserves empty results
     const retryPayload = JSON.parse(Buffer.concat(retryChunks).toString('utf8'));
     expect(retryPayload.exportStatus).toEqual({ complete: true, failedRecords: [] });
     expect(retryPayload.records.bookings).toEqual([]);
+    expect(retryPayload.records.views3d).toEqual([]);
     await expect(page.locator('[data-export-status]')).toHaveText('Izvoz je pripravljen.');
 });
 

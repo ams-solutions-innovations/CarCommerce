@@ -9,7 +9,7 @@ export function incompleteExportMessage(failedRecords) {
   const labels = {
     profile: 'profil', listings: 'oglasi', businesses: 'podjetja', leads: 'povpraševanja',
     bookings: 'rezervacije', reviews: 'ocene', tireOrders: 'naročila gum',
-    services: 'storitve', inventory: 'zaloga', tireStorage: 'hramba pnevmatik',
+    services: 'storitve', inventory: 'zaloga', tireStorage: 'hramba pnevmatik', views3d: '3D ogledi',
     otherData: 'dražbe, kontakti oglasov, servisni vnosi, prijave in ocene prodajalcev',
   };
   return `Izvoz je nepopoln. Podatkov za naslednje sklope ni bilo mogoče pridobiti: ${failedRecords.map(name => labels[name] || name).join(', ')}. Poskusite znova.`;
@@ -49,6 +49,9 @@ export async function downloadMyGdprExport(user) {
     collect('tireStorage', own('tire_storage', query => query.eq('provider_id', uid))),
     collect('otherData', () => single(supabase.rpc('my_data_export'))),
   ]);
+  // Only cars have a 3D view.
+  const views3d = PLATFORM.id === 'avto' ? await collect('views3d', () => allRows(() => supabase.from('listing_3d')
+    .select('listing_id,exterior,interior,updated_at,listings!inner()').eq('listings.owner_id', uid).order('listing_id'))) : undefined;
 
   const payload = {
     exportedAt: new Date().toISOString(),
@@ -80,6 +83,7 @@ export async function downloadMyGdprExport(user) {
       services,
       inventory,
       tireStorage,
+      views3d,
       ...otherData,
     },
   };

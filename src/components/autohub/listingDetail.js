@@ -11,6 +11,7 @@ import { attachTabGlider } from '../../utils/tabGlider.js';
 import { escHtml } from '../../utils/escHtml.js';
 import { getCurrentLang, t } from '../../core/i18n.js';
 import { openSellerContact } from './contact.js';
+import { add3dButton } from './listing3d.js';
 import { formatPrice } from '../../services/listingService.js';
 import { getBrandRgb } from '../../data/brandColors.js';
 import { getBrandLogo, isBrandMonochrome } from '../../data/brandLogos.js';
@@ -820,6 +821,8 @@ export function renderAutoHubListing(page, listing, allListings = [], extraFacts
             openLightbox(5);
         }, true);
     }
+
+    void add3dButton(page, l.id, brandTitle);
 
     // Load similar listings
     loadAutoHubSimilar(l, allListings);

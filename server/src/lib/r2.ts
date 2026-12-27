@@ -14,14 +14,16 @@ export const r2 = new S3Client({
 });
 
 
-export async function cleanImage(bytes: Buffer, type: string) {
+export const publicUrl = (key: string) => env.R2_PUBLIC_BASE_URL.replace(/\/$/,'') + '/' + key;
+
+export async function cleanImage(bytes: Buffer, type: string, longest = 2560) {
   try {
     const input = sharp(bytes, { limitInputPixels: 40_000_000, failOn: 'warning' });
     const meta = await input.metadata();
     const format = meta.format === 'heif' && meta.compression === 'av1' ? 'avif' : meta.format;
     if (!format || !['jpeg','png','webp','avif'].includes(format) || type !== 'image/' + format || (meta.pages ?? 1) !== 1) throw Error();
     // Sharp drops EXIF, GPS, comments and embedded thumbnails unless explicitly retained.
-    return await input.rotate().resize(2560,2560,{fit:'inside',withoutEnlargement:true}).webp({quality:86}).toBuffer();
+    return await input.rotate().resize(longest,longest,{fit:'inside',withoutEnlargement:true}).webp({quality:86}).toBuffer();
   } catch {
     throw Object.assign(new Error('Neveljavna fotografija.'), { statusCode:400 });
   }
@@ -34,7 +36,7 @@ export async function storeImage(key: string, bytes: Buffer, type: string) {
     key = key.replace('.webp','-' + digest + '.webp');
   }
   await r2.send(new PutObjectCommand({Bucket: env.R2_BUCKET, Key:key, Body, ContentType:'image/webp'}));
-  return { key, publicUrl: env.R2_PUBLIC_BASE_URL.replace(/\/$/,'') + '/' + key };
+  return { key, publicUrl: publicUrl(key) };
 }
 
 export async function deleteImage(key: string) {

@@ -1372,3 +1372,24 @@ body.ah-lightbox-open { overflow: hidden; }
 .ah-lightbox-nav.prev { left: 16px; }
 .ah-lightbox-nav.next { right: 16px; }
 @media (max-width: 599px) { .ah-lightbox-nav { display: none; } }
+
+/* ── 3D view ──────────────────────────────────────────────────────────────── */
+.platform-avto .ah-listing-detail .lp-3d-btn {
+  position: absolute; left: 20px; bottom: 80px; z-index: 5;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 13px;
+  border: 0; border-radius: 9999px; background: linear-gradient(135deg, #ffb45c, #fb923c); color: #0b1f3f;
+  font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 14px rgba(9, 22, 42, .3);
+}
+.platform-avto .ah-listing-detail .lp-3d-btn .i { width: 19px; height: 19px; }
+.ah-view3d { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; }
+.ah-view3d-parts { display: inline-flex; gap: 4px; padding: 4px; border-radius: 9999px; background: rgba(255, 255, 255, .14); }
+.ah-view3d-parts button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 9999px; background: transparent; color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+.ah-view3d-parts button.active { background: #fff; color: #0b1f3f; }
+.ah-view3d-stage { position: relative; flex: 1; min-height: 0; }
+.ah-view3d-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.ah-view3d-stage canvas:active { cursor: grabbing; }
+.ah-view3d-stage progress { position: absolute; left: 50%; bottom: 8px; width: min(240px, 60%); height: 6px; transform: translateX(-50%); accent-color: #fb923c; }
+.ah-view3d-failed { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; }
+.ah-view3d-failed button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 9999px; background: #fff; color: #0b1f3f; font: inherit; font-weight: 700; cursor: pointer; }
+.ah-view3d-hint { margin: 0; padding: 8px 16px max(16px, env(safe-area-inset-bottom)); text-align: center; font-size: 14px; color: rgba(255, 255, 255, .8); }
+@media (max-width: 599px) { .platform-avto .ah-listing-detail .lp-3d-btn { left: 12px; bottom: 74px; } }

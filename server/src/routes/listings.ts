@@ -8,6 +8,7 @@ import { supabaseAdmin, supabaseForUser, supabasePublic } from '../lib/supabase.
 import { indexListing, removeListingFromIndex } from '../lib/typesense.js';
 import { enforceContactLimit, enforceIpLimit, ipUploadLimiter, writeLimiter } from '../plugins/rateLimit.js';
 import { assertOwner } from '../lib/ownership.js';
+import { is3dFile, removeUnusedFiles, urlsOf3d, urlsOfPhotos } from '../lib/listingFiles.js';
 import { audit } from '../lib/audit.js';
 import { claimView } from '../lib/abuse.js';
 import { requireTurnstile } from '../lib/turnstile.js';
@@ -39,6 +40,14 @@ export const listingInput = z
   })
   .strip();
 
+// Both parts are always named, so leaving one out by mistake cannot remove it.
+export const view3dInput = z
+  .object({
+    exterior: z.object({ frames: z.array(z.string().max(2048)).min(8).max(48) }).strip().nullable(),
+    interior: z.object({ url: z.string().max(2048), lowest: z.number().min(-90).max(0), highest: z.number().min(0).max(90) }).strip().nullable(),
+  })
+  .strip();
+
 // Metrics, payment grants and ownership are maintained by their server flows.
 export function listingData(input: Record<string, unknown>) {
   const data = { ...input };
@@ -61,6 +70,15 @@ function toSearchDoc(row: Record<string, unknown>) {
     status: row.status ?? 'active',
     createdAt: row.created_at ? Math.floor(new Date(row.created_at as string).getTime() / 1000) : 0,
   };
+}
+
+/** Files that no listing shows any more. They are not worth failing a finished change for: the account's deletion removes them too. */
+async function cleanFiles(req: FastifyRequest, urls: unknown[]) {
+  try {
+    await removeUnusedFiles(req.user!.id, urls);
+  } catch (err) {
+    req.log.warn({ err }, 'Could not delete unused listing files');
+  }
 }
 
 async function syncSearchIndex(req: FastifyRequest, listingId: string, update: Promise<unknown>) {
@@ -190,14 +208,41 @@ export const listingRoutes: FastifyPluginAsync = async (app) => {
     return data;
   });
 
+  // The 3D view of a car: replaced as a whole, removed when both parts are null.
+  app.put('/listings/:id/3d', { preHandler: app.requireAuth }, async (req, reply) => {
+    const { id } = z.object({ id: z.string().uuid() }).strip().parse(req.params);
+    const view = view3dInput.parse(req.body);
+    const uid = req.user!.id;
+    const urls = [...(view.exterior?.frames ?? []), ...(view.interior ? [view.interior.url] : [])];
+    if (!urls.every(url => is3dFile(url, uid))) return reply.code(400).send({ error: 'Neveljaven naslov slike', statusCode: 400 });
+    if (isProd) await enforceContactLimit(writeLimiter, uid);
+    const listing = await assertOwner('listings', id, uid);
+    if (listing.platform !== 'avto' || listing.item_type !== 'vehicle') return reply.code(400).send({ error: '3D ogled je na voljo le za vozila.', statusCode: 400 });
+    if (listing.status !== 'active') return reply.code(409).send({ error: 'Oglas ni aktiven.', statusCode: 409 });
+
+    const { data: before, error: readError } = await supabaseAdmin.from('listing_3d').select('exterior,interior').eq('listing_id', id).maybeSingle();
+    if (readError) throw readError;
+    const { error } = urls.length
+      ? await supabaseAdmin.from('listing_3d').upsert({ listing_id: id, ...view, updated_at: new Date().toISOString() })
+      : await supabaseAdmin.from('listing_3d').delete().eq('listing_id', id);
+    if (error) throw error;
+    if (before) await cleanFiles(req, urlsOf3d(before));
+    await audit({ actorId: uid, action: 'listing.update', targetType: 'listing', targetId: id });
+    return reply.code(204).send();
+  });
+
   app.delete('/listings/:id', { preHandler: app.requireAuth }, async (req, reply) => {
     const { id } = z.object({ id: z.string().uuid() }).strip().parse(req.params);
     if(isProd) await enforceContactLimit(writeLimiter,req.user!.id);
-    await assertOwner('listings', id, req.user!.id); // throws 403/404
+    const listing = await assertOwner('listings', id, req.user!.id); // throws 403/404
+    // The row of the 3D view goes with the listing, so its files are noted before.
+    const { data: view } = listing.platform === 'avto'
+      ? await supabaseAdmin.from('listing_3d').select('exterior,interior').eq('listing_id', id).maybeSingle() : { data: null };
 
     const db = supabaseForUser(req.accessToken!);
     const { error } = await db.from('listings').delete().eq('id', id);
     if (error) return reply.code(400).send({error:'Izbris ni uspel.'});
+    if (listing.platform === 'avto') await cleanFiles(req, [...urlsOfPhotos(listing), ...urlsOf3d(view)]);
     await syncSearchIndex(req, id, removeListingFromIndex(id));
     await audit({ actorId: req.user!.id, action: 'listing.delete', targetType: 'listing', targetId: id });
     return reply.code(204).send();
