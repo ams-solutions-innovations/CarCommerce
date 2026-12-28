@@ -121,7 +121,8 @@ export const auctionRoutes: FastifyPluginAsync = async (app) => {
   // is charged.
   app.post('/auctions/:id/pay', write, async (req, reply) => {
     const id = idParam(req);
-    const { flow } = z.object({ flow: z.enum(['listing_fee', 'premium_only']) }).parse(req.body) as { flow: AuctionFlow };
+    // The mobile app sets app, so that Stripe returns to a page that leads back to it.
+    const { flow, app: fromApp } = z.object({ flow: z.enum(['listing_fee', 'premium_only']), app: z.boolean().optional() }).parse(req.body) as { flow: AuctionFlow; app?: boolean };
     const mode = paymentMode();
     if (mode === 'unavailable') return reply.code(503).send({ error: 'Plačila trenutno niso na voljo.', statusCode: 503 });
     const who = { p_user: req.user!.id, p_auction: id, p_flow: flow };
@@ -135,7 +136,7 @@ export const auctionRoutes: FastifyPluginAsync = async (app) => {
     try {
       session = await createCheckout({
         paymentId: pay.payment_id, attempt: pay.attempt, startedAt: pay.started_at, auctionId: id, flow, amount: Number(pay.amount),
-        currency: pay.currency, title: pay.title, email: req.user!.email, returnUrl: `${base}/drazba?id=${id}`,
+        currency: pay.currency, title: pay.title, email: req.user!.email, returnUrl: `${base}/${fromApp && pay.platform === 'avto' ? 'app-placilo' : 'drazba'}?id=${id}`,
       });
     } catch (error) {
       req.log.error({ auction: id, reason: (error as { type?: string }).type ?? 'unknown' }, 'Checkout page was not created');

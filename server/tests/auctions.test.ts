@@ -201,6 +201,21 @@ test('checkout uses the stored amount, one key per attempt and a fixed return ad
   assert.ok(!failed.body.includes('secret detail'));
 });
 
+test('a payment from the mobile app returns to the page that opens the app', async () => {
+  stripe = () => Response.json({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
+  for (const [app, platform, page] of [[true, 'avto', 'https://carcommerce.net/app-placilo'], [false, 'avto', 'https://carcommerce.net/drazba'], [true, 'navtika', '/drazba']] as const) {
+    clean();
+    set({ STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x' });
+    database = (name) => name === 'begin_auction_checkout' ? { ...checkout, platform } : true;
+    const res = await call('POST', `/api/auctions/${id}/pay`, { flow: 'listing_fee', app });
+    assert.equal(res.statusCode, 200);
+    const sent = calls.find(c => c.host === 'api.stripe.com')!;
+    assert.ok(sent.body.success_url.endsWith(`${page}?id=${id}&placilo=uspeh`), sent.body.success_url);
+    assert.ok(sent.body.cancel_url.endsWith(`${page}?id=${id}&placilo=preklic`), sent.body.cancel_url);
+  }
+  assert.equal((await call('POST', `/api/auctions/${id}/pay`, { flow: 'listing_fee', app: 'yes' })).statusCode, 400);
+});
+
 const sign = (body: string, secret = 'whsec_x', at = Math.floor(Date.now() / 1000)) => `t=${at},v1=${createHmac('sha256', secret).update(`${at}.${body}`).digest('hex')}`;
 const event = (over: object = {}, type = 'checkout.session.completed', object: object = {}) => JSON.stringify({ id: 'evt_1', type, livemode: false, ...over,
   data: { object: { id: 'cs_test_1', payment_intent: 'pi_1', payment_status: 'paid', amount_total: 4999, currency: 'eur', metadata: { kind: 'auction_payment', paymentId: payment }, ...object } } });

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="sl">
+<!-- Stripe returns here after an auction payment that began in the CarCommerce mobile app:
+     /app-placilo?id=<auction>&placilo=uspeh or preklic. Anyone can open this address, so it
+     never says that the auction is paid. The app asks the server. vite.config.js copies the
+     page into the CarCommerce build. -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Vrnitev v aplikacijo | CarCommerce.net</title>
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <style>
+    :root { color-scheme: light dark; --bg: #dbeafe; --surface: #f4f9ff; --ink: #0c1b30; --muted: #4b607b; --line: #bfd4f2; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0b1628; --surface: #13233a; --ink: #edf4ff; --muted: #a7b9d1; --line: #2c405b; }
+    }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    main { box-sizing: border-box; max-width: 440px; margin: 0 auto; padding: 48px 20px; text-align: center; }
+    img { width: 180px; height: 60px; margin-bottom: 24px; }
+    section { padding: 28px 20px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+    h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.25; letter-spacing: -.02em; }
+    p { margin: 0; }
+    a { display: block; margin: 24px 0 16px; padding: 14px 20px; border-radius: 999px; background: #2563eb; color: #fff; font-weight: 700; text-decoration: none; }
+    a[hidden] { display: none; }
+    small { display: block; margin-top: 16px; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/brand/autohub/b49ac8db89e3166c448617abd7a553fe.svg" alt="CarCommerce">
+    <section>
+      <h1 id="title">Vrnitev v aplikacijo</h1>
+      <p id="text">Stanje dražbe preverite v aplikaciji CarCommerce.</p>
+      <a id="back" hidden>Nazaj v aplikacijo</a>
+      <small>Če se aplikacija ne odpre, zaprite to stran in jo odprite sami.</small>
+    </section>
+  </main>
+  <script>
+    (function () {
+      var query = new URLSearchParams(location.search);
+      var id = query.get('id') || '';
+      var texts = {
+        uspeh: ['Hvala', 'Plačilo potrdimo v aplikaciji.'],
+        preklic: ['Plačilo ni bilo opravljeno', 'Poskusite lahko znova v aplikaciji.'],
+      }[query.get('placilo')];
+      if (texts) {
+        document.getElementById('title').textContent = texts[0];
+        document.getElementById('text').textContent = texts[1];
+      }
+      if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return;
+      var back = document.getElementById('back');
+      back.href = 'net.carcommerce.app://placilo?id=' + id;
+      back.hidden = false;
+    })();
+  </script>
+</body>
+</html>
