@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
-import { cpSync, readFileSync, readdirSync } from 'node:fs';
+import { cpSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 // Active platform, selected at build time: VITE_PLATFORM=avto|navtika (default avto).
 const PLATFORM = process.env.VITE_PLATFORM || 'avto';
@@ -27,6 +27,22 @@ const HTML_META = {
     description: 'MojaNavtika.si — spletni oglasnik plovil. Čolni, jadrnice, gumenjaki, jet-ski in izvenkrmni motorji za prodajo in najem.',
   },
 };
+
+// Pages for the CarCommerce mobile app: the robot check it opens and the account
+// deletion steps the app stores link to. They stand on their own, so the portal
+// neither loads nor links them.
+function mobileApp(siteKey = '') {
+  return {
+    name: 'mobile-app',
+    apply: 'build',
+    writeBundle() {
+      if (PLATFORM !== 'avto') return;
+      const page = readFileSync('infra/app/app-preverjanje.html', 'utf8');
+      writeFileSync(OUT_DIR + '/app-preverjanje.html', page.replace('%TURNSTILE_SITE_KEY%', () => siteKey.replace(/[^\w-]/g, '')));
+      cpSync('infra/app/izbris-racuna.html', OUT_DIR + '/izbris-racuna.html');
+    },
+  };
+}
 
 // Replace the %APP_…% placeholders in index.html.
 function injectHtmlMeta() {
@@ -135,6 +151,7 @@ function earlyLoading(files, database = '') {
 
 export default defineConfig(({ command, mode }) => {
   const files = command === 'build' ? hashedFiles() : {};
+  const settings = loadEnv(mode, '.', 'VITE_');
   return {
   base: BASE_URL,
   root: '.',
@@ -143,7 +160,7 @@ export default defineConfig(({ command, mode }) => {
     'import.meta.env.VITE_PLATFORM': JSON.stringify(PLATFORM),
     '__STATIC_FILES__': JSON.stringify(Object.fromEntries(Object.entries(files).map(([path, { target }]) => [path, target]))),
   },
-  plugins: [react(), injectHtmlMeta(), earlyLoading(files, loadEnv(mode, '.', 'VITE_').VITE_SUPABASE_URL)],
+  plugins: [react(), injectHtmlMeta(), earlyLoading(files, settings.VITE_SUPABASE_URL), mobileApp(settings.VITE_TURNSTILE_SITE_KEY)],
   build: {
     outDir: OUT_DIR,
     emptyOutDir: true,

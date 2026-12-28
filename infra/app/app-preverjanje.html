@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="sl">
+<!-- The robot check for the CarCommerce mobile app. The app opens this page in a small
+     window, for example /app-preverjanje?action=login&lang=sl&theme=dark, and receives
+     { token } or { error } through the CarCommerceApp channel. The server then checks the
+     token as it does for the portal. vite.config.js inserts the site key and copies the
+     page into the CarCommerce build. The portal itself does not use it. -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Varnostno preverjanje | CarCommerce.net</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0; background: transparent; }
+    #check { min-height: 65px; }
+  </style>
+</head>
+<body>
+  <div id="check"></div>
+  <script>
+    (function () {
+      var siteKey = '%TURNSTILE_SITE_KEY%';
+      var query = new URLSearchParams(location.search);
+      var action = query.get('action') || '';
+      var answered = false;
+
+      function answer(result) {
+        if (answered) return;
+        answered = true;
+        if (window.CarCommerceApp) window.CarCommerceApp.postMessage(JSON.stringify(result));
+      }
+      function failed(code) { answer({ error: String(code || 'failed') }); return true; }
+
+      window.showCheck = function () {
+        window.turnstile.render('#check', {
+          sitekey: siteKey,
+          action: action,
+          language: query.get('lang') === 'en' ? 'en' : 'sl',
+          theme: query.get('theme') === 'dark' ? 'dark' : 'light',
+          size: 'flexible',
+          retry: 'never',
+          callback: function (token) { token ? answer({ token: token }) : failed(); },
+          'error-callback': failed,
+          'expired-callback': function () { failed('expired'); },
+          'timeout-callback': function () { failed('timeout'); },
+          'unsupported-callback': function () { failed('unsupported'); },
+        });
+      };
+
+      if (!siteKey) return failed('not_configured');
+      if (!/^[a-zA-Z0-9_-]{1,32}$/.test(action)) return failed('wrong_action');
+      var script = document.createElement('script');
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=showCheck';
+      script.async = true;
+      script.onerror = function () { failed('offline'); };
+      document.head.appendChild(script);
+    })();
+  </script>
+</body>
+</html>
