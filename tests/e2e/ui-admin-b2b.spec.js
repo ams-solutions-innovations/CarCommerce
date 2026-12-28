@@ -104,6 +104,23 @@ test.describe('phone', () => {
     });
 });
 
+test('a service entry never publishes the email of a user without a name', async ({ page }) => {
+    const writes = await open(page);
+    await page.addInitScript(() => {
+        const key = 'sb-placeholder-auth-token';
+        const session = JSON.parse(localStorage.getItem(key));
+        delete session.user.user_metadata.display_name;
+        localStorage.setItem(key, JSON.stringify(session));
+    });
+    await page.goto('/b2b/servis-vnos');
+    await page.locator('#se-vin').fill('WVWZZZ1JZXW000001');
+    await page.locator('#service-entry-page button[type="submit"]').click();
+    await expect.poll(() => writes.filter(([name]) => name === 'service_records').length).toBe(1);
+    const [, record] = writes.find(([name]) => name === 'service_records');
+    expect(record.data.mechanicName).toBe('Servis');
+    expect(JSON.stringify(record)).not.toContain('@');
+});
+
 test('admin command palette finds a section without the mouse', async ({ page }) => {
     await open(page, { admin: true });
     await page.goto('/admin');

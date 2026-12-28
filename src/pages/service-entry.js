@@ -172,7 +172,8 @@ function renderForm(page, user) {
                 serviceType,
                 description,
                 mechanicId: user.id,
-                mechanicName: user.user_metadata?.display_name || user.email || 'Service',
+                // Every visitor of the listing sees this name, so never the email.
+                mechanicName: user.user_metadata?.display_name || 'Servis',
             });
             showToast(t('service_toast_success', '✅ Vnos uspešno shranjen!'));
             form.reset();
