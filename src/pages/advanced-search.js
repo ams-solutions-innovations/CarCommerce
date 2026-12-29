@@ -547,6 +547,7 @@ function bindSearchLogic(catContext) {
     let restoringSearch = false;
     const openingSubmittedSearch = initialParams.get('advanced') === '1';
     let motoFacets = null;
+    let electricPicked = false;
     let syncMotoControls = () => {};
     let restoreMotoCylinders = () => {};
 
@@ -1053,10 +1054,17 @@ function bindSearchLogic(catContext) {
             }
         }
         const checkedFuels = Array.from(searchForm.querySelectorAll('input[name="fuel"]:checked'), input => normalizeSearchFuel(input.value));
-        const hybridAvailable = availableFuels && [...availableFuels].some(fuel => ['Hibrid', 'Priključni hibrid', 'Blagi hibrid'].includes(fuel));
         const knownOnly = (fuel) => availableFuels?.size === 1 && availableFuels.has(fuel);
         const pluginSelected = searchForm.querySelector('input[name="hybridType"][value="Plug-in hibrid"]')?.checked && checkedFuels.includes('Hibrid');
-        const carElectric = activeTab !== 'moto' && (checkedFuels.includes('Elektrika') || knownOnly('Elektrika'));
+        // A chosen model that is also sold as electric asks for range and charging
+        // until another fuel is chosen; a make alone only if all its cars are electric.
+        const electricModel = activeTab !== 'moto' && selections.some(selection => {
+            if (selection.model && !catalog?.[selection.make]?.[selection.model]) return false;
+            const fuels = variantsFor(getAvtoVariants, selection).map(variant => normalizeSearchFuel(variant.fuel_type));
+            return selection.model ? fuels.includes('Elektrika') : fuels.length > 0 && fuels.every(fuel => fuel === 'Elektrika');
+        });
+        const carElectric = activeTab !== 'moto' && (checkedFuels.includes('Elektrika') || knownOnly('Elektrika')
+            || (!checkedFuels.length && electricModel));
         const carPlugin = activeTab !== 'moto' && (pluginSelected || knownOnly('Priključni hibrid'));
         const motoTypes = (document.getElementById('bodyTypeHidden')?.value || '').split(',').filter(Boolean);
         const motoGroups = activeTab === 'moto' ? selections.map(selection => variantsFor(getMotoVariants, selection)) : [];
@@ -1083,6 +1091,11 @@ function bindSearchLogic(catContext) {
             const isLightEv = evMode === 'light_ev';
             const showEv = spec.showEngine && evMode !== 'none' && (isLightEv || carElectric || carPlugin || electricMotoSearch);
             evSection.hidden = !showEv;
+            // The fields a newly chosen electric model brings along must not stay in a closed section.
+            const picked = showEv && (electricModel || (motoVariants.length > 0 && motoVariants.every(isElectricMotoVariant)));
+            const trigger = evSection.closest('.adv-accordion')?.querySelector('.adv-acc-trigger');
+            if (picked && !electricPicked && trigger?.getAttribute('aria-expanded') === 'false') trigger.click();
+            electricPicked = picked;
             const evRange = document.getElementById('evRangeGroup');
             const phevRange = document.getElementById('phevRangeGroup');
             const evBattKwh = document.getElementById('evBatteryKwhGroup');
@@ -1159,13 +1172,9 @@ function bindSearchLogic(catContext) {
             if (fuelGroup) fuelGroup.style.display = spec.engineFields?.fuel ? '' : 'none';
             syncHybridSubGroups();
         } else if (activeTab === 'avto') {
-            const allowed = availableFuels && new Set(
-                Array.from(searchForm.querySelectorAll('input[name="fuel"]'))
-                    .filter(input => availableFuels.has(normalizeSearchFuel(input.value))
-                        || normalizeSearchFuel(input.value) === 'Hibrid' && hybridAvailable)
-                    .map(input => input.value),
-            );
-            applyChipGroup('fuel', allowed?.size ? allowed : null);
+            // The catalogue lacks many engines (it knows the BMW X5 only with petrol),
+            // so only an all-electric choice hides the other fuels.
+            applyChipGroup('fuel', knownOnly('Elektrika') ? new Set(['Elektrika']) : null);
             syncHybridSubGroups();
             if (fuelGroup) fuelGroup.style.display = '';
         }

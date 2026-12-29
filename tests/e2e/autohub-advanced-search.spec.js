@@ -75,6 +75,27 @@ test('electric filters use recorded range and capacity and clear when hidden',as
  await page.locator('#searchBtn').click();await expect(page.locator('.listing-card')).toHaveCount(1);await expect(page.locator('.listing-card')).toHaveAttribute('data-car-id','electric-match');
  await page.goto('/iskanje?fuel=Elektrika&rangeKmFrom=400');await openSection(page, 'acc-engine');await expect(page.locator('.ah-electric-filters')).toBeVisible();await page.locator('[name="fuel"][value="Elektrika"]').uncheck();await expect(page.locator('.ah-electric-filters')).toBeHidden();await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 3');
 });
+test('a model sold as electric shows range and charging without choosing a fuel',async({page})=>{
+ test.setTimeout(60000); // Opens the form anew for every make and model.
+ await page.setViewportSize({width:390,height:844});
+ const engine=page.locator('#acc-engine .adv-acc-trigger');
+ const pick=async(make,model)=>{
+  await page.goto('/iskanje');await expect(page.locator('#advancedSearchForm[data-ready="true"]')).toBeVisible();
+  for(const [id,value] of [['#make',make],['#model',model]]){if(!value)continue;await expect(page.locator(id+' option[value="'+value+'"]').first()).toBeAttached();await page.locator(id).evaluate((select,value)=>{select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));},value);}
+ };
+ for(const [make,model] of [['Tesla'],['Tesla','Model 3'],['Volkswagen','ID.3'],['Hyundai','Kona']]){
+  await pick(make,model);await expect(engine).toHaveAttribute('aria-expanded','true');await expect(page.locator('[name="rangeKmFrom"]')).toBeVisible();await expect(page.locator('[name="batteryKwhFrom"]')).toBeVisible();
+ }
+ // Kona is also sold with a petrol engine, so its fields stay and choosing petrol removes the electric ones.
+ await expect(page.locator('[name="displacementFrom"]')).toBeEnabled();await page.locator('[name="fuel"][value="Petrol"]').check();await expect(page.locator('.ah-electric-filters')).toBeHidden();
+ await page.locator('[name="fuel"][value="Petrol"]').uncheck();await expect(page.locator('.ah-electric-filters')).toBeVisible();
+ // A section the buyer closed stays closed.
+ await engine.click();await expect(engine).toHaveAttribute('aria-expanded','false');await page.locator('[name="priceTo"]').fill('30000');await expect(engine).toHaveAttribute('aria-expanded','false');
+ // Only an all-electric model hides the other fuels: the catalogue does not know every engine.
+ await pick('Tesla','Model 3');await expect(page.locator('.chip:has([name="fuel"][value="Dizel"])')).toBeHidden();
+ await pick('BMW','X5');await openSection(page,'acc-engine');await expect(page.locator('.chip:has([name="fuel"][value="Dizel"])')).toBeVisible();
+ for(const [make,model] of [['BMW'],['Dacia','Duster']]){await pick(make,model);await expect(engine).toHaveAttribute('aria-expanded','false');await expect(page.locator('.ah-electric-filters')).toBeHidden();}
+});
 test('body type deep links and city radius use the same result rules',async({page})=>{
  await page.goto('/iskanje?vtype=Limuzina');await expect(page.locator('#searchBtnText')).toHaveText('Prikaži rezultate · 1');await expect(page.locator('#grid-cars [data-value="Limuzina"]')).toHaveClass(/active/);
  const near={...rows[0],id:'near-car',data:{...rows[0].data,location:{country:'SI',city:'Domžale',lat:46.1381,lng:14.5972}}};const far={...rows[0],id:'far-car',data:{...rows[0].data,location:{country:'SI',city:'Koper',lat:45.5481,lng:13.7302}}};
