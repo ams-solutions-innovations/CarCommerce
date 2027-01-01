@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="sl">
+<!-- The passwordless sign-in link that the CarCommerce mobile app requests returns here:
+     /app-prijava?code=<one-time code>, or with an error when the link is no longer valid.
+     The code works only together with the key stored on the phone that asked for it, so this
+     page cannot sign anyone in. It only hands the code to the app. vite.config.js copies the
+     page into the CarCommerce build. -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Prijava v aplikacijo | CarCommerce.net</title>
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <style>
+    :root { color-scheme: light dark; --bg: #dbeafe; --surface: #f4f9ff; --ink: #0c1b30; --muted: #4b607b; --line: #bfd4f2; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0b1628; --surface: #13233a; --ink: #edf4ff; --muted: #a7b9d1; --line: #2c405b; }
+    }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    main { box-sizing: border-box; max-width: 440px; margin: 0 auto; padding: 48px 20px; text-align: center; }
+    img { width: 180px; height: 60px; margin-bottom: 24px; }
+    section { padding: 28px 20px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+    h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.25; letter-spacing: -.02em; }
+    p { margin: 0; }
+    a { display: block; margin: 24px 0 16px; padding: 14px 20px; border-radius: 999px; background: #2563eb; color: #fff; font-weight: 700; text-decoration: none; }
+    small { display: block; margin-top: 16px; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/brand/autohub/b49ac8db89e3166c448617abd7a553fe.svg" alt="CarCommerce">
+    <section>
+      <h1 id="title">Povezava ne velja več</h1>
+      <p id="text">V aplikaciji CarCommerce zahtevajte novo povezavo za prijavo.</p>
+      <a id="open" href="net.carcommerce.app://login-callback?error=expired">Nazaj v aplikacijo</a>
+      <small>Gumb deluje na telefonu, na katerem ste zahtevali povezavo.</small>
+    </section>
+  </main>
+  <script>
+    (function () {
+      var code = new URLSearchParams(location.search).get('code') || '';
+      if (!/^[\w-]{8,200}$/.test(code)) return;
+      document.getElementById('title').textContent = 'Prijava v aplikacijo';
+      document.getElementById('text').textContent = 'Prijavo dokončajte v aplikaciji CarCommerce.';
+      var open = document.getElementById('open');
+      open.href = 'net.carcommerce.app://login-callback?code=' + code;
+      open.textContent = 'Nadaljuj v aplikaciji';
+    })();
+  </script>
+</body>
+</html>

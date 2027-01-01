@@ -29,8 +29,8 @@ const HTML_META = {
 };
 
 // Pages for the CarCommerce mobile app: the robot check it opens, the way back from
-// a payment and the account deletion steps the app stores link to. They stand on
-// their own, so the portal neither loads nor links them.
+// a payment or a sign-in link and the account deletion steps the app stores link to.
+// They stand on their own, so the portal neither loads nor links them.
 function mobileApp(siteKey = '') {
   return {
     name: 'mobile-app',
@@ -39,7 +39,7 @@ function mobileApp(siteKey = '') {
       if (PLATFORM !== 'avto') return;
       const page = readFileSync('infra/app/app-preverjanje.html', 'utf8');
       writeFileSync(OUT_DIR + '/app-preverjanje.html', page.replace('%TURNSTILE_SITE_KEY%', () => siteKey.replace(/[^\w-]/g, '')));
-      for (const name of ['app-placilo.html', 'izbris-racuna.html']) cpSync('infra/app/' + name, OUT_DIR + '/' + name);
+      for (const name of ['app-placilo.html', 'app-prijava.html', 'izbris-racuna.html']) cpSync('infra/app/' + name, OUT_DIR + '/' + name);
     },
   };
 }
