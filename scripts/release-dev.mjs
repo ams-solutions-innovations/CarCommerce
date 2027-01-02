@@ -69,6 +69,8 @@ try {
   const source = unpack('portal', '.', ':!scratch', ':!test-results');
   const clean = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(VITE|GITHUB)_/.test(name)));
   run('npm ci --prefer-offline --no-audit --no-fund', source, clean);
+  // The API carries a built copy of the portal's search rules; publish only a current one.
+  run('npm run check:matcher', source, clean);
   run('npm run build:avto', source, { ...clean, VITE_SUPABASE_URL: database, VITE_SUPABASE_ANON_KEY: key,
     VITE_API_BASE_URL: api, VITE_R2_PUBLIC_BASE_URL: images, VITE_ENABLE_MOCK_DATA: 'false' });
 

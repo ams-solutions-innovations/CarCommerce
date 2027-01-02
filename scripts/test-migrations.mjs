@@ -10,7 +10,7 @@ const image = 'public.ecr.aws/supabase/postgres:17.6.1.159';
 // The latest migrations; their rollback is tested as well.
 const newest = ['20261224090000_auction_settlement.sql', '20261224100000_catalog_ingest.sql',
   '20261224110000_drop_listing_payment_columns.sql', '20261224120000_personal_data_export.sql',
-  '20261224130000_search_prices_and_machinery.sql', '20261227120000_listing_3d.sql'];
+  '20261224130000_search_prices_and_machinery.sql', '20261227120000_listing_3d.sql', '20270102120000_search_alerts.sql'];
 const name = 'carcommerce-migrations-' + process.pid;
 const psql = (user, file, single = true) => {
   const result = spawnSync('docker', ['exec', '-i', '-e', 'PGPASSWORD=local', '-e', 'PGOPTIONS=-c client_min_messages=warning', name,
@@ -33,7 +33,8 @@ try {
   for (const file of readdirSync('supabase/migrations').sort()) psql('postgres', 'supabase/migrations/' + file);
   const test = () => {
     for (const [file, expected] of [['pilot_integrity', 'pilot integrity ok'], ['admin_b2b', 'admin b2b ok'],
-      ['auction_settlement', 'auction settlement ok'], ['catalog_ingest', 'catalog ingest ok'], ['personal_data_export', 'personal data export ok'], ['listing_3d', 'listing 3d ok']]) {
+      ['auction_settlement', 'auction settlement ok'], ['catalog_ingest', 'catalog ingest ok'], ['personal_data_export', 'personal data export ok'], ['listing_3d', 'listing 3d ok'],
+      ['search_alerts', 'search alerts ok']]) {
       const last = psql('postgres', `supabase/tests/${file}.sql`, false).split('\n').at(-1).trim();
       if (last !== expected) throw new Error('Unexpected result: ' + last);
     }

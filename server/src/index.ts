@@ -7,11 +7,13 @@ import { importEnabled, importer } from './catalog/run.js';
 import { initSentry, flushSentry } from './lib/sentry.js';
 import { shutdownPosthog } from './lib/posthog.js';
 import { startAuctionJobs } from './lib/auctionJobs.js';
+import { startSearchAlertJobs } from './lib/searchAlertJobs.js';
 
 initSentry();
 
 const app = await buildApp();
 if (startAuctionJobs(app)) app.log.info('Auctions are enabled');
+if (startSearchAlertJobs(app)) app.log.info('Search alerts are enabled');
 if (env.APP_ENV === 'production' && env.BREVO_API_KEY) {
   const timer = setInterval(() => {
     void reviewDigest().catch(() => app.log.warn('Review notification pending'));

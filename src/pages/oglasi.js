@@ -63,6 +63,8 @@ import { getVehicleRating } from '../utils/valuationScore.js';
 import { renderRatingBadgeCard, ratingFallbackStars } from '../utils/priceRatingUi.js';
 import { getModelVariants, getModelBodyTypes } from '../utils/bodyType.js';
 import { setupNumericFormatter, parseFormattedNumber } from '../utils/inputFormatters.js';
+import { confirmSearchAlertStop, openSearchAlertDialog } from '../components/searchAlert.js';
+import { searchAlertsEnabled } from '../services/searchAlertService.js';
 
 // ── Power unit toggle ────────────────────────────────────────
 let currentPowerUnit = 'km'; // 'km' = KM/HP (default), 'kw' = kW
@@ -1173,6 +1175,37 @@ function initViewToggle() {
     });
 }
 
+// ── E-mail alerts ────────────────────────────────────────────
+function addSearchAlertButton(actions) {
+    void searchAlertsEnabled().then(on => {
+        if (!on || !actions.isConnected) return;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.id = 'sidebarSearchAlert';
+        button.className = 'ah-sidebar-adv-btn';
+        button.textContent = t('sa_button', 'Obvesti me po e-pošti');
+        button.addEventListener('click', () => {
+            // The filter sheet of a phone holds the focus; close it before the window opens.
+            const backdrop = document.getElementById('mobileSheetBackdrop');
+            if (backdrop?.classList.contains('active')) backdrop.click();
+            void openSearchAlertDialog(parseHashParams().toString());
+        });
+        actions.append(button);
+    });
+}
+
+// The unsubscribe link of a mail ends here. The token leaves the address before
+// the filters are read from it.
+function openSearchAlertStop() {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('odjavaObvestila');
+    if (!token) return;
+    params.delete('odjavaObvestila');
+    const rest = params.toString();
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${rest ? `?${rest}` : ''}`);
+    confirmSearchAlertStop(token);
+}
+
 // ── Page Init ────────────────────────────────────────────────
 export function initOglasiPage() {
     if(PLATFORM.id==='avto')enhanceSearchLayout();
@@ -1188,7 +1221,9 @@ export function initOglasiPage() {
             actions.className = 'ah-sidebar-search-actions';
             actions.append(link);
             form.prepend(actions);
+            addSearchAlertButton(actions);
         }
+        openSearchAlertStop();
     }
     if(PLATFORM.id==='avto')compareList=readVehicleComparison();
     console.log('[OglasiPage] init, SAMPLE_LISTINGS count:', SAMPLE_LISTINGS?.length);

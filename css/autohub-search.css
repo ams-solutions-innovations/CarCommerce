@@ -2315,7 +2315,55 @@ body.dark-mode .platform-avto .location-radius-map .leaflet-tile {
 }
 
 .platform-avto .ah-sidebar-search-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     padding: 8px 16px 14px;
+}
+
+/* E-mail alerts: the summary in the window and the list in the profile. */
+.platform-avto .ah-alert-summary {
+    margin: 0 0 4px;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.platform-avto .ah-alert-list {
+    display: grid;
+    gap: 12px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.platform-avto .ah-alert-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--ah-line);
+    border-radius: 18px;
+}
+
+.platform-avto .ah-alert-about {
+    display: flex;
+    flex: 1 1 220px;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.platform-avto .ah-alert-about span {
+    color: var(--ah-muted);
+    font-size: 12px;
+}
+
+.platform-avto .ah-alert-row .ah-product-switch {
+    margin: 0;
 }
 
 .platform-avto #vehicleResultsMore {

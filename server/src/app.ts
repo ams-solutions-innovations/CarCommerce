@@ -21,6 +21,7 @@ import { uploadRoutes } from './routes/uploads.js';
 import { searchRoutes } from './routes/search.js';
 import { listingRoutes } from './routes/listings.js';
 import { auctionRoutes } from './routes/auctions.js';
+import { searchAlertRoutes } from './routes/searchAlerts.js';
 import { leadRoutes } from './routes/leads.js';
 import { emailRoutes } from './routes/emails.js';
 import { webhookRoutes } from './routes/webhooks.js';
@@ -165,6 +166,7 @@ export async function buildApp() {
       await api.register(searchRoutes);
       await api.register(listingRoutes);
       await api.register(auctionRoutes);
+      await api.register(searchAlertRoutes);
       await api.register(leadRoutes);
       await api.register(emailRoutes);
       await api.register(accountRoutes);

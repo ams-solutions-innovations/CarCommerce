@@ -8,6 +8,9 @@ import { REGIONS } from '../data/locationData.js';
 import { text, icon, escHtml } from '../components/autohub/vehicleUi.js';
 import { brandAsset, AUTOHUB_LOGO } from '../components/autohub/icons.js';
 import { failureText } from '../utils/errorMap.js';
+import { syncIntroSearchAlert } from '../components/searchAlert.js';
+import { searchAlertsEnabled } from '../services/searchAlertService.js';
+import { t } from '../core/i18n.js';
 
 const intents = [
     ['buy', 'car', 'ob_buy', 'Iščem vozilo'],
@@ -237,6 +240,29 @@ export async function initAutoHubOnboardingPage() {
     };
     let saving = false;
 
+    // The note under the switches says what the server really does.
+    void searchAlertsEnabled().then(on => {
+        if (on && !signal.aborted) form.querySelector('.ah-onboarding-note').textContent = t('ob_notification_note_alerts',
+            'Shranimo vaše preference. Če vklopite obvestila po e-pošti, vam pišemo o novih oglasih, ki ustrezajo izbiri. Push in SMS še nista povezana.');
+    });
+
+    // The e-mail switch keeps one alert for the chosen filters. Categories and
+    // countries alone are not a choice: that would mail every new listing.
+    async function keepSearchAlert(selection) {
+        const query = introSearchParams(selection);
+        const alertId = await syncIntroSearchAlert({
+            id: selection.searchAlertId,
+            wanted: selection.emailNotifications,
+            chosen: [...query.keys()].some(key => !['cat', 'advanced', 'country'].includes(key)),
+            name: selection.searchName || t('ob_my_search', 'Moj izbor vozil'),
+            query: query.toString(),
+        });
+        if (alertId !== selection.searchAlertId) {
+            state.searchAlertId = alertId;
+            await savePrivateIntro(user.id, { searchAlertId: alertId });
+        }
+    }
+
     async function finish(skip) {
         if (saving) return;
         const terms = form.elements.namedItem('terms');
@@ -249,6 +275,8 @@ export async function initAutoHubOnboardingPage() {
             const selection = skip ? original : readChoices(form, state);
             const termsAcceptedAt = state.termsAcceptedAt || new Date().toISOString();
             await savePrivateIntro(user.id, { ...selection, termsAcceptedAt, completed: true, step: 'welcome' });
+            if (signal.aborted) return;
+            if (!skip) await keepSearchAlert(selection);
             if (signal.aborted) return;
             const search = skip ? '/oglasi' : `/oglasi?${introSearchParams(selection)}`;
             await navigateTo(returnTo || search);

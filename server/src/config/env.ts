@@ -77,6 +77,11 @@ const schema = z.object({
   PORTAL_URL_AVTO: z.string().trim().default('').transform((v) => v || 'https://carcommerce.net').pipe(z.string().url()),
   PORTAL_URL_NAVTIKA: z.string().trim().default('').transform((v) => v || 'https://navtika.carcommerce.net').pipe(z.string().url()),
 
+  // ── E-mail alerts for new listings (CarCommerce) ──────────────────────
+  // Off: the portal and the app hide them and nothing is sent. Outside
+  // production only AUCTION_EMAIL_ALLOWLIST addresses get mail.
+  SEARCH_ALERTS_ENABLED: z.string().trim().toLowerCase().default('false').transform((v) => v === 'true'),
+
   // ── Stripe (auction listing fee and buyer premium) ────────────────────
   // Production needs a live key and STRIPE_WEBHOOK_SECRET. Elsewhere a live key
   // stops the server, and without a key fees are marked as a test.
